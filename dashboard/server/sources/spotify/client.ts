@@ -1,3 +1,5 @@
+import type { Sample } from './live'
+
 const BASE = 'https://api.spotify.com/v1'
 
 export class SpotifyApiError extends Error {
@@ -44,6 +46,25 @@ export function spotifyClient(token: string, fetchFn: typeof fetch) {
         url = container?.next ?? null
       }
       return out
+    },
+    async currentlyPlaying(): Promise<Sample | null> {
+      const res = await get('/me/player/currently-playing?additional_types=episode')
+      const item = res?.item
+      if (!item) return null
+      const isEpisode = item.type === 'episode'
+      return {
+        isPlaying: Boolean(res.is_playing),
+        progressMs: Number(res.progress_ms ?? 0),
+        uri: item.uri,
+        type: isEpisode ? 'episode' : 'track',
+        name: item.name,
+        artists: isEpisode
+          ? [{ uri: item.show?.uri ?? '', name: item.show?.name ?? '' }]
+          : (item.artists ?? []).map((a: { uri: string; name: string }) => ({ uri: a.uri, name: a.name })),
+        album: isEpisode ? item.show?.name ?? null : item.album?.name ?? null,
+        durationMs: Number(item.duration_ms ?? 0),
+        deviceType: res.device?.type ?? null,
+      }
     },
     async recentlyPlayed(after?: number): Promise<RecentItem[]> {
       const q = after ? `&after=${after}` : ''

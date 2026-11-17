@@ -20,3 +20,10 @@ test('putSnapshot replaces the same source/kind/day', async () => {
   const rows = await db.select().from(snapshot).orderBy(snapshot.takenOn)
   expect(rows.map(r => r.data)).toEqual([{ v: 2 }, { v: 3 }])
 })
+
+test('setting a key to null removes it', async () => {
+  const db = await createTestDb()
+  await setSetting(db, 'k', 'v')
+  await setSetting(db, 'k', null)
+  expect(await getSetting(db, 'k')).toBeNull()
+})

@@ -4,6 +4,7 @@ import { localDate } from '../../lib/dates'
 import { getSetting, setSetting } from '../../settings/store'
 import { type SpotifyStatus, getAccessToken } from './auth'
 import { spotifyClient } from './client'
+import { type LiveState, advancePlayback } from './live'
 import { savePlays } from './plays'
 import { recentToPlays } from './recent'
 import { takeLibrarySnapshot } from './snapshot'
@@ -36,5 +37,21 @@ export const spotifySnapshot = defineJob({
     const client = await connectedClient(db, fetch, now)
     if (!client) return { skipped: 'not-connected' }
     return takeLibrarySnapshot(db, client, localDate(now()))
+  },
+})
+
+export const spotifyLive = defineJob({
+  name: 'spotify-live',
+  cron: '* * * * *',
+  async run({ db, fetch, now }) {
+    const client = await connectedClient(db, fetch, now)
+    if (!client) return { skipped: 'not-connected' }
+    const state = await getSetting<LiveState>(db, 'spotify.live')
+    const sample = await client.currentlyPlaying()
+    const next = advancePlayback(state, sample, now().getTime())
+    await setSetting(db, 'spotify.live', next.state)
+    if (next.closed) await savePlays(db, [next.closed])
+    await setSetting(db, 'spotify.lastLiveAt', now().toISOString())
+    return { playing: Boolean(next.state), closed: next.closed ? 1 : 0 }
   },
 })

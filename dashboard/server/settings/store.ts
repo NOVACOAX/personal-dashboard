@@ -7,7 +7,12 @@ export async function getSetting<T>(db: Db, key: string): Promise<T | null> {
   return row ? (row.value as T) : null
 }
 
-export async function setSetting<T>(db: Db, key: string, value: T): Promise<void> {
+/** Store a JSON value; `null` deletes the key. */
+export async function setSetting<T>(db: Db, key: string, value: T | null): Promise<void> {
+  if (value === null || value === undefined) {
+    await db.delete(setting).where(eq(setting.key, key))
+    return
+  }
   await db.insert(setting).values({ key, value })
     .onConflictDoUpdate({ target: setting.key, set: { value: sql`excluded.value`, updatedAt: sql`now()` } })
 }

@@ -1,0 +1,67 @@
+import { createTestDb } from '../../helpers/db'
+import { fakeFetch } from '../../helpers/fetch'
+import { connectSpotify } from '../../helpers/spotify'
+import { listEvents } from '../../../server/events/store'
+import { getSetting } from '../../../server/settings/store'
+import { runJob } from '../../../server/jobs/runner'
+import { type Sample, advancePlayback } from '../../../server/sources/spotify/live'
+import { spotifyLive } from '../../../server/sources/spotify/jobs'
+
+const T0 = Date.parse('2026-11-17T10:00:00Z')
+const S = 1000
+const sample = (uri: string, progressMs: number, isPlaying = true): Sample => ({
+  isPlaying, progressMs, uri, type: 'track', name: `Song ${uri}`, artists: [{ uri: 'spotify:artist:X', name: 'X' }],
+  album: 'Album', durationMs: 150 * S, deviceType: null,
+})
+
+test('continuous play accumulates and closes on track change', () => {
+  let r = advancePlayback(null, sample('A', 10 * S), T0)
+  r = advancePlayback(r.state, sample('A', 70 * S), T0 + 60 * S)
+  r = advancePlayback(r.state, sample('A', 130 * S), T0 + 120 * S)
+  expect(r.closed).toBeNull()
+  r = advancePlayback(r.state, sample('B', 20 * S), T0 + 180 * S)
+  expect(r.closed).toMatchObject({ origin: 'live', uri: 'A', msPlayed: 150 * S, endAt: new Date(T0 + 140 * S), name: 'Song A', album: 'Album' })
+  expect(r.state).toMatchObject({ uri: 'B', startedAt: T0 + 160 * S, playedMs: 20 * S })
+})
+
+test('pause closes the play at lastSeenAt', () => {
+  let r = advancePlayback(null, sample('A', 10 * S), T0)
+  r = advancePlayback(r.state, sample('A', 70 * S), T0 + 60 * S)
+  r = advancePlayback(r.state, sample('A', 70 * S, false), T0 + 120 * S)
+  expect(r.state).toBeNull()
+  expect(r.closed).toMatchObject({ uri: 'A', msPlayed: 70 * S, endAt: new Date(T0 + 60 * S) })
+})
+
+test('restart after >5 min gap with same track closes old play and starts new', () => {
+  let r = advancePlayback(null, sample('A', 10 * S), T0)
+  r = advancePlayback(r.state, sample('A', 30 * S), T0 + 10 * 60 * S)
+  expect(r.closed).toMatchObject({ uri: 'A', msPlayed: 10 * S, endAt: new Date(T0) })
+  expect(r.state).toMatchObject({ uri: 'A', startedAt: T0 + 10 * 60 * S - 30 * S, playedMs: 30 * S })
+})
+
+test('seek backwards on same track (repeat) starts a new play', () => {
+  let r = advancePlayback(null, sample('A', 100 * S), T0)
+  r = advancePlayback(r.state, sample('A', 5 * S), T0 + 60 * S)
+  expect(r.closed).toMatchObject({ uri: 'A', msPlayed: 150 * S, endAt: new Date(T0 + 50 * S) })
+  expect(r.state).toMatchObject({ uri: 'A', playedMs: 5 * S })
+})
+
+test('no sample and no state is a no-op', () => {
+  expect(advancePlayback(null, null, T0)).toEqual({ state: null, closed: null })
+})
+
+test('live job persists state across runs and saves the closed play', async () => {
+  const db = await createTestDb()
+  await connectSpotify(db)
+  const playing = (progress: number) => ({ is_playing: true, progress_ms: progress, currently_playing_type: 'track',
+    item: { uri: 'spotify:track:A', type: 'track', name: 'Song A', duration_ms: 150 * S, artists: [{ uri: 'spotify:artist:X', name: 'X' }], album: { name: 'Album' } } })
+  await runJob(db, spotifyLive, { fetch: fakeFetch({ 'currently-playing': playing(10 * S) }), now: () => new Date(T0) })
+  await runJob(db, spotifyLive, { fetch: fakeFetch({ 'currently-playing': playing(70 * S) }), now: () => new Date(T0 + 60 * S) })
+  expect(await getSetting(db, 'spotify.live')).toMatchObject({ uri: 'spotify:track:A', playedMs: 70 * S })
+  const res = await runJob(db, spotifyLive, { fetch: fakeFetch({ 'currently-playing': { status: 204 } }), now: () => new Date(T0 + 120 * S) })
+  expect(res.stats).toMatchObject({ closed: 1 })
+  expect(await getSetting(db, 'spotify.live')).toBeNull()
+  const ev = await listEvents(db, { from: new Date('2026-11-17Z'), to: new Date('2026-11-18Z') })
+  expect(ev).toHaveLength(1)
+  expect(ev[0].data).toMatchObject({ origin: 'live', uri: 'spotify:track:A', msPlayed: 70 * S })
+})
