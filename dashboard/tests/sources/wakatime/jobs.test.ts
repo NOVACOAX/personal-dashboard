@@ -16,13 +16,13 @@ test('jobs skip without an API key', async () => {
   expect((await runJob(db, wakatimeBackfill, { fetch: fakeFetch({}), now })).stats).toEqual({ skipped: 'no-api-key' })
 })
 
-test('recent job stores snapshots and events for today and yesterday, with basic auth', async () => {
+test('recent job stores snapshots and events for today and yesterday, with the personal token as Bearer', async () => {
   const db = await createTestDb()
   await setSetting(db, 'wakatime.apiKey', 'k')
   const fetch = fakeFetch({ '/summaries?': summaries, '/durations?date=2026-11-16': durations, '/durations?date=2026-11-17': { data: [] } })
   const res = await runJob(db, wakatimeRecent, { fetch, now })
   expect(res.ok).toBe(true)
-  expect(fetch.calls[0].init?.headers).toMatchObject({ Authorization: `Basic ${Buffer.from('k').toString('base64')}` })
+  expect(fetch.calls[0].init?.headers).toMatchObject({ Authorization: 'Bearer k' })
   const ev = await listEvents(db, { from: new Date('2026-11-01Z'), to: new Date('2026-12-01Z'), sources: ['wakatime'] })
   expect(ev).toHaveLength(2)
   const kinds = (await db.select().from(snapshot)).map(s => `${s.kind}:${s.takenOn}`).sort()

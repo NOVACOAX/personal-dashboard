@@ -66,7 +66,34 @@ test('snapshot falls back to single artist lookups when batch lookup is closed',
   const res = await runJob(db, spotifySnapshot, { fetch, now })
   expect(res.stats).toMatchObject({ artists: 1 })
   const artist = (await db.select().from(snapshot)).find(s => s.kind === 'artist:X')
-  expect(artist?.data).toEqual({ id: 'X', genres: ['afrobeats'] })
+  expect(artist?.data).toMatchObject({ id: 'X', genres: ['afrobeats'] })
   const again = await runJob(db, spotifySnapshot, { fetch, now })
   expect(again.stats).toMatchObject({ artists: 0 })
+})
+
+test('top lists stop at 200 entries and tracks are stored without bulky fields', async () => {
+  const db = await createTestDb()
+  await connectSpotify(db)
+  const fullTrack = (n: number) => ({ id: `t${n}`, uri: `spotify:track:t${n}`, name: `Song ${n}`, duration_ms: 1000, popularity: 50, explicit: false,
+    available_markets: Array(180).fill('KE'), external_ids: { isrc: 'X' },
+    artists: [{ id: 'a', uri: 'spotify:artist:a', name: 'A', href: 'h', external_urls: {} }],
+    album: { id: 'al', name: 'Album', release_date: '2020-01-01', available_markets: Array(180).fill('KE'), images: [{ url: 'big' }, { url: 'small' }] } })
+  // An endless top-tracks feed: every page points to another.
+  const others = fakeFetch({ '/me/tracks': { items: [{ added_at: '2026-01-01T00:00:00Z', track: fullTrack(1) }], next: null } })
+  const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    if (!url.includes('/me/top/tracks')) return others(input, init)
+    const offset = Number(new URL(url).searchParams.get('offset') ?? 0)
+    const body = { items: Array.from({ length: 50 }, (_, i) => fullTrack(offset + i)), next: `https://api.spotify.com/v1/me/top/tracks?offset=${offset + 50}` }
+    return new Response(JSON.stringify(body), { status: 200 })
+  }) as typeof globalThis.fetch
+  await runJob(db, spotifySnapshot, { fetch, now })
+  const rows = await db.select().from(snapshot)
+  const top = rows.find(r => r.kind === 'top-tracks:long_term')!.data as Record<string, unknown>[]
+  expect(top).toHaveLength(200)
+  expect(top[0]).toEqual({ id: 't0', uri: 'spotify:track:t0', name: 'Song 0', duration_ms: 1000, popularity: 50, explicit: false,
+    artists: [{ id: 'a', uri: 'spotify:artist:a', name: 'A' }], album: { id: 'al', name: 'Album', release_date: '2020-01-01', image: 'small' } })
+  const saved = rows.find(r => r.kind === 'saved-tracks')!.data as Record<string, unknown>[]
+  expect(saved[0]).toMatchObject({ added_at: '2026-01-01T00:00:00Z', track: { id: 't1' } })
+  expect(JSON.stringify(saved)).not.toContain('available_markets')
 })

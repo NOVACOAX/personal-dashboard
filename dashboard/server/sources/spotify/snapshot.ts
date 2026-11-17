@@ -6,6 +6,26 @@ import { SpotifyApiError, type SpotifyClient } from './client'
 
 const RANGES = ['short_term', 'medium_term', 'long_term'] as const
 const MAX_ARTISTS_PER_RUN = 500
+const TOP_LIMIT = 200
+
+/* Keep only the fields the dashboard uses; Spotify objects carry ~180-entry market lists, links and image sets. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Obj = any
+const smallestImage = (images: Obj[] | undefined) => images?.length ? images[images.length - 1].url : null
+const slimArtistRef = (a: Obj) => ({ id: a.id, uri: a.uri, name: a.name })
+export const slimTrack = (t: Obj) => t && ({
+  id: t.id, uri: t.uri, name: t.name, duration_ms: t.duration_ms, popularity: t.popularity, explicit: t.explicit,
+  artists: (t.artists ?? []).map(slimArtistRef),
+  album: t.album ? { id: t.album.id, name: t.album.name, release_date: t.album.release_date, image: smallestImage(t.album.images) } : null,
+})
+export const slimArtist = (a: Obj) => a && ({
+  id: a.id, uri: a.uri, name: a.name, genres: a.genres ?? [], popularity: a.popularity,
+  followers: a.followers?.total ?? null, image: smallestImage(a.images),
+})
+const slimPlaylist = (p: Obj) => p && ({
+  id: p.id, uri: p.uri, name: p.name, public: p.public, collaborative: p.collaborative,
+  owner: p.owner?.display_name ?? p.owner?.id ?? null, tracks: p.tracks?.total ?? p.items?.total ?? null, image: smallestImage(p.images),
+})
 
 export async function takeLibrarySnapshot(db: Db, client: SpotifyClient, takenOn: string) {
   const unavailable: string[] = []
@@ -22,11 +42,15 @@ export async function takeLibrarySnapshot(db: Db, client: SpotifyClient, takenOn
   }
 
   await step('me', () => client.get('/me'))
-  for (const r of RANGES) await step(`top-artists:${r}`, () => client.paginate(`/me/top/artists?limit=50&time_range=${r}`))
-  for (const r of RANGES) await step(`top-tracks:${r}`, () => client.paginate(`/me/top/tracks?limit=50&time_range=${r}`))
-  await step('saved-tracks', () => client.paginate('/me/tracks?limit=50'))
-  await step('playlists', () => client.paginate('/me/playlists?limit=50'))
-  await step('followed-artists', () => client.paginate('/me/following?type=artist&limit=50'))
+  for (const r of RANGES) {
+    await step(`top-artists:${r}`, async () => (await client.paginate(`/me/top/artists?limit=50&time_range=${r}`, TOP_LIMIT)).map(slimArtist))
+  }
+  for (const r of RANGES) {
+    await step(`top-tracks:${r}`, async () => (await client.paginate(`/me/top/tracks?limit=50&time_range=${r}`, TOP_LIMIT)).map(slimTrack))
+  }
+  await step('saved-tracks', async () => (await client.paginate('/me/tracks?limit=50')).map((i: Obj) => ({ added_at: i.added_at, track: slimTrack(i.track) })))
+  await step('playlists', async () => (await client.paginate('/me/playlists?limit=50')).map(slimPlaylist))
+  await step('followed-artists', async () => (await client.paginate('/me/following?type=artist&limit=50')).map(slimArtist))
 
   const artists = await snapshotNewArtists(db, client, takenOn, unavailable)
   return { stored: stored.length, artists, unavailable }
@@ -43,7 +67,7 @@ async function snapshotNewArtists(db: Db, client: SpotifyClient, takenOn: string
   const ids = rows.map(r => r.id)
   let saved = 0
   const save = async (artist: { id: string }) => {
-    await putSnapshot(db, { source: 'spotify', kind: `artist:${artist.id}`, takenOn, data: artist })
+    await putSnapshot(db, { source: 'spotify', kind: `artist:${artist.id}`, takenOn, data: slimArtist(artist) })
     saved++
   }
   let batchClosed = false

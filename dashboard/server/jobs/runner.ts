@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { eq, isNull } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import { jobRun } from '../db/schema'
 
@@ -16,6 +16,15 @@ export type JobResult = { ok: boolean; skipped?: true; error?: string; stats?: R
 export const defineJob = (def: JobDef): JobDef => def
 
 const running = new Set<string>()
+
+/** Call once at boot: any run still open was cut off by the previous process exiting. */
+export async function markInterruptedRuns(db: Db): Promise<number> {
+  const rows = await db.update(jobRun)
+    .set({ finishedAt: new Date(), ok: false, error: 'interrupted: server restarted' })
+    .where(isNull(jobRun.finishedAt))
+    .returning({ id: jobRun.id })
+  return rows.length
+}
 
 export async function runJob(
   db: Db,

@@ -33,19 +33,22 @@ export function spotifyClient(token: string, fetchFn: typeof fetch) {
   return {
     get,
     getUrl,
-    /** Follows `next` links; handles both `{ items, next }` and wrapped `{ artists: { items, next } }` pages. */
+    /**
+     * Follows `next` links; handles both `{ items, next }` and wrapped `{ artists: { items, next } }` pages.
+     * Stops at `maxItems`: Spotify's top lists are no longer capped at 50 and can run to 10,000+ entries.
+     */
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    async paginate(path: string): Promise<any[]> {
+    async paginate(path: string, maxItems = Number.POSITIVE_INFINITY): Promise<any[]> {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const out: any[] = []
       let url: string | null = `${BASE}${path}`
-      while (url) {
+      while (url && out.length < maxItems) {
         const page = await getUrl(url)
         const container = page?.items ? page : page?.artists ?? page?.tracks ?? page
         out.push(...(container?.items ?? []))
         url = container?.next ?? null
       }
-      return out
+      return out.slice(0, maxItems)
     },
     async currentlyPlaying(): Promise<Sample | null> {
       const res = await get('/me/player/currently-playing?additional_types=episode')

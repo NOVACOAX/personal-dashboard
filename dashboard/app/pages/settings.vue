@@ -17,7 +17,7 @@ async function saveWaka() {
   try {
     await $fetch('/api/sources/wakatime', { method: 'PUT', body: { apiKey: wakaKey.value } })
     wakaKey.value = ''
-    message.value = 'WakaTime key saved'
+    message.value = 'WakaTime token saved'
     await refreshStatus()
   } catch (e) { fail(e) }
 }
@@ -99,9 +99,13 @@ const origin = useRequestURL().origin
         Backfill: {{ status?.wakatime.backfill.done ? 'done' : 'in progress' }}<span v-if="status?.wakatime.backfill.oldest">, back to {{ status.wakatime.backfill.oldest }}</span>.
       </p>
       <form class="row" @submit.prevent="saveWaka">
-        <input v-model="wakaKey" type="password" placeholder="WakaTime API key" autocomplete="off" style="min-width: 280px">
-        <button type="submit">Save key</button>
+        <input v-model="wakaKey" type="password" placeholder="WakaTime personal token" autocomplete="off" style="min-width: 280px">
+        <button type="submit">Save token</button>
       </form>
+      <p class="muted">
+        Get it at <code>wakatime.com/oauth</code> (your personal OAuth token, not the plugin API key).
+        If it asks for scopes, allow <code>read_summaries</code>, <code>read_stats</code> and <code>read_heartbeats</code>; durations need the last one.
+      </p>
     </section>
 
     <section>

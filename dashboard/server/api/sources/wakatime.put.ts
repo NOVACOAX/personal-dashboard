@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
     const detail = err instanceof WakaTimeError
       ? `HTTP ${err.status}${err.reason ? `: ${err.reason}` : ''}`
       : `could not reach WakaTime (${err instanceof Error ? err.message : String(err)})`
-    throw createError({ statusCode: 400, statusMessage: `WakaTime rejected the key — ${detail}` })
+    throw createError({ statusCode: 400, statusMessage: `WakaTime rejected the token — ${detail}` })
   }
   await setSetting(getDb(), 'wakatime.apiKey', apiKey)
   return { ok: true }

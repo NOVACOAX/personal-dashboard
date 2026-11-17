@@ -31,3 +31,14 @@ test('overlapping run of same job is skipped', async () => {
   expect((await first).ok).toBe(true)
   expect(await db.select().from(jobRun)).toHaveLength(1)
 })
+
+test('runs left unfinished by a restart are marked interrupted', async () => {
+  const { markInterruptedRuns } = await import('../../server/jobs/runner')
+  const db = await createTestDb()
+  await db.insert(jobRun).values({ job: 'spotify-snapshot' })
+  await db.insert(jobRun).values({ job: 'done', ok: true, finishedAt: new Date() })
+  expect(await markInterruptedRuns(db)).toBe(1)
+  const rows = await db.select().from(jobRun)
+  expect(rows.find(r => r.job === 'spotify-snapshot')).toMatchObject({ ok: false, error: 'interrupted: server restarted' })
+  expect(rows.find(r => r.job === 'done')).toMatchObject({ ok: true, error: null })
+})

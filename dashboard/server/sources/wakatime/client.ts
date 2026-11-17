@@ -19,8 +19,12 @@ async function reasonOf(res: Response): Promise<string> {
   return text.slice(0, 200)
 }
 
-export function wakatimeClient(apiKey: string, fetchFn: typeof fetch) {
-  const headers = { Authorization: `Basic ${Buffer.from(apiKey).toString('base64')}` }
+/**
+ * `token` is a WakaTime personal OAuth token (wakatime.com/oauth). Plugin API keys are write-only
+ * and get "403 API Keys are only for plugins".
+ */
+export function wakatimeClient(token: string, fetchFn: typeof fetch) {
+  const headers = { Authorization: `Bearer ${token}` }
   async function get<T>(path: string): Promise<T> {
     const res = await fetchFn(`${BASE}${path}`, { headers })
     if (!res.ok) throw new WakaTimeError(res.status, await reasonOf(res))
