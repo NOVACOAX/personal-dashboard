@@ -1,0 +1,70 @@
+import { sql } from 'drizzle-orm'
+import {
+  bigserial, boolean, date, index, integer, jsonb, pgTable, serial, smallint, text, timestamp, uniqueIndex,
+} from 'drizzle-orm/pg-core'
+
+const tsz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
+
+export const event = pgTable('event', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  source: text('source').notNull(),
+  kind: text('kind').notNull(),
+  startAt: tsz('start_at').notNull(),
+  endAt: tsz('end_at'),
+  utcOffsetMin: smallint('utc_offset_min'),
+  device: text('device'),
+  externalId: text('external_id').notNull(),
+  provisional: boolean('provisional').notNull().default(false),
+  data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: tsz('created_at').notNull().defaultNow(),
+  updatedAt: tsz('updated_at').notNull().defaultNow(),
+}, t => [
+  uniqueIndex('event_source_external_id').on(t.source, t.externalId),
+  index('event_start_at').on(t.startAt),
+  index('event_source_start_at').on(t.source, t.startAt),
+])
+
+export const setting = pgTable('setting', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: tsz('updated_at').notNull().defaultNow(),
+})
+
+export const snapshot = pgTable('snapshot', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  source: text('source').notNull(),
+  kind: text('kind').notNull(),
+  takenOn: date('taken_on', { mode: 'string' }).notNull(),
+  data: jsonb('data').notNull(),
+  fetchedAt: tsz('fetched_at').notNull().defaultNow(),
+}, t => [uniqueIndex('snapshot_source_kind_taken_on').on(t.source, t.kind, t.takenOn)])
+
+export const deviceToken = pgTable('device_token', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  createdAt: tsz('created_at').notNull().defaultNow(),
+  lastUsedAt: tsz('last_used_at'),
+  revokedAt: tsz('revoked_at'),
+})
+
+export const jobRun = pgTable('job_run', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  job: text('job').notNull(),
+  startedAt: tsz('started_at').notNull().defaultNow(),
+  finishedAt: tsz('finished_at'),
+  ok: boolean('ok'),
+  error: text('error'),
+  stats: jsonb('stats').$type<Record<string, unknown>>(),
+}, t => [index('job_run_job_started_at').on(t.job, sql`${t.startedAt} desc`)])
+
+export const importFile = pgTable('import_file', {
+  id: serial('id').primaryKey(),
+  source: text('source').notNull(),
+  filename: text('filename').notNull(),
+  sha256: text('sha256').notNull().unique(),
+  sizeBytes: integer('size_bytes').notNull(),
+  storedPath: text('stored_path').notNull(),
+  receivedAt: tsz('received_at').notNull().defaultNow(),
+  result: jsonb('result'),
+})
