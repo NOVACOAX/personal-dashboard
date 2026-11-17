@@ -1,0 +1,74 @@
+import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
+import type { Db } from '../db/client'
+import { event } from '../db/schema'
+
+export type NewEvent = {
+  source: string
+  kind: string
+  startAt: Date
+  endAt?: Date | null
+  utcOffsetMin?: number | null
+  device?: string | null
+  externalId: string
+  provisional?: boolean
+  data: Record<string, unknown>
+}
+
+export type EventRow = typeof event.$inferSelect
+
+const BATCH = 1000
+
+export async function upsertEvents(db: Db, events: NewEvent[]): Promise<{ inserted: number; updated: number }> {
+  let inserted = 0
+  let updated = 0
+  for (let i = 0; i < events.length; i += BATCH) {
+    const rows = events.slice(i, i + BATCH).map(e => ({
+      source: e.source,
+      kind: e.kind,
+      startAt: e.startAt,
+      endAt: e.endAt ?? null,
+      utcOffsetMin: e.utcOffsetMin ?? null,
+      device: e.device ?? null,
+      externalId: e.externalId,
+      provisional: e.provisional ?? false,
+      data: e.data,
+    }))
+    const result = await db.insert(event).values(rows)
+      .onConflictDoUpdate({
+        target: [event.source, event.externalId],
+        set: {
+          kind: sql`excluded.kind`,
+          startAt: sql`excluded.start_at`,
+          endAt: sql`excluded.end_at`,
+          utcOffsetMin: sql`excluded.utc_offset_min`,
+          device: sql`excluded.device`,
+          provisional: sql`excluded.provisional`,
+          data: sql`excluded.data`,
+          updatedAt: sql`now()`,
+        },
+      })
+      .returning({ inserted: sql<boolean>`(xmax = 0)` })
+    for (const r of result) {
+      if (r.inserted) inserted++
+      else updated++
+    }
+  }
+  return { inserted, updated }
+}
+
+export async function listEvents(db: Db, q: { from: Date; to: Date; sources?: string[] }): Promise<EventRow[]> {
+  const conds = [
+    lt(event.startAt, q.to),
+    gte(sql`coalesce(${event.endAt}, ${event.startAt})`, q.from),
+  ]
+  if (q.sources?.length) conds.push(inArray(event.source, q.sources))
+  return db.select().from(event).where(and(...conds)).orderBy(asc(event.startAt), asc(event.id))
+}
+
+export async function deleteEvents(db: Db, source: string, externalIds: string[]): Promise<number> {
+  if (!externalIds.length) return 0
+  const rows = await db.delete(event)
+    .where(and(eq(event.source, source), inArray(event.externalId, externalIds)))
+    .returning({ id: event.id })
+  return rows.length
+}
