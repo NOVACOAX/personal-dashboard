@@ -1,0 +1,16 @@
+{
+  "data": [
+    {
+      "grand_total": { "total_seconds": 1500.5, "text": "25 mins", "hours": 0, "minutes": 25 },
+      "range": { "date": "2026-11-16", "start": "2026-11-15T21:00:00Z", "end": "2026-11-16T20:59:59Z", "timezone": "Africa/Nairobi" },
+      "projects": [ { "name": "project-a", "total_seconds": 1200.5, "percent": 80 }, { "name": "project-b", "total_seconds": 300, "percent": 20 } ],
+      "languages": [ { "name": "Vue", "total_seconds": 1200.5, "percent": 80 }, { "name": "Markdown", "total_seconds": 300, "percent": 20 } ],
+      "editors": [ { "name": "VS Code", "total_seconds": 1500.5, "percent": 100 } ],
+      "operating_systems": [ { "name": "Mac", "total_seconds": 1500.5, "percent": 100 } ],
+      "machines": [ { "name": "Laptop", "total_seconds": 1500.5, "percent": 100 } ],
+      "categories": [ { "name": "Coding", "total_seconds": 1500.5, "percent": 100 } ]
+    }
+  ],
+  "start": "2026-11-15T21:00:00Z",
+  "end": "2026-11-16T20:59:59Z"
+}

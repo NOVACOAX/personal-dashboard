@@ -1,0 +1,9 @@
+{
+  "data": [
+    { "project": "project-a", "time": 1794900000.0, "duration": 1200.5 },
+    { "project": "project-b", "time": 1794902000.0, "duration": 300.0 }
+  ],
+  "start": "2026-11-15T21:00:00Z",
+  "end": "2026-11-16T20:59:59Z",
+  "timezone": "Africa/Nairobi"
+}
