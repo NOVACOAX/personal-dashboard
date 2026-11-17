@@ -11,6 +11,14 @@ test('upsert is idempotent and reports insert vs update', async () => {
   expect(rows[0].data).toEqual({ v: 2 })
 })
 
+test('the same event twice in one batch is stored once (last copy wins)', async () => {
+  const db = await createTestDb()
+  const e = { source: 'wakatime', kind: 'coding', startAt: new Date('2026-07-29T12:12:37Z'), externalId: '2026-07-29:prebundled:1785327157.731' }
+  expect(await upsertEvents(db, [{ ...e, data: { v: 1 } }, { ...e, data: { v: 2 } }])).toEqual({ inserted: 1, updated: 0 })
+  const rows = await listEvents(db, { from: new Date('2026-07-29Z'), to: new Date('2026-07-30Z') })
+  expect(rows.map(r => r.data)).toEqual([{ v: 2 }])
+})
+
 test('event crossing midnight appears on both days', async () => {
   const db = await createTestDb()
   await upsertEvents(db, [{ source: 'wakatime', kind: 'coding', externalId: 'm',

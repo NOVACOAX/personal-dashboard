@@ -18,7 +18,12 @@ export type EventRow = typeof event.$inferSelect
 
 const BATCH = 1000
 
-export async function upsertEvents(db: Db, events: NewEvent[]): Promise<{ inserted: number; updated: number }> {
+export async function upsertEvents(db: Db, input: NewEvent[]): Promise<{ inserted: number; updated: number }> {
+  // Postgres rejects an upsert that touches the same row twice, and sources do repeat items
+  // (WakaTime returned one duration twice for 2026-07-29). Keep the last copy of each.
+  const unique = new Map<string, NewEvent>()
+  for (const e of input) unique.set(`${e.source}\u0000${e.externalId}`, e)
+  const events = [...unique.values()]
   let inserted = 0
   let updated = 0
   for (let i = 0; i < events.length; i += BATCH) {
