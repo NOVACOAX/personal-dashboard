@@ -11,6 +11,23 @@ test('failed job is recorded, not thrown', async () => {
   expect(r.finishedAt).not.toBeNull()
 })
 
+test('a database error is recorded by its reason, not the whole query', async () => {
+  const db = await createTestDb()
+  const job = defineJob({ name: 'db', cron: '* * * * *', run: async () => {
+    throw new Error(`Failed query: insert into "event" ${'($1, $2) '.repeat(500)}`, { cause: new Error('ON CONFLICT DO UPDATE command cannot affect row a second time') })
+  } })
+  const res = await runJob(db, job)
+  expect(res.error).toBe('database: ON CONFLICT DO UPDATE command cannot affect row a second time')
+  const [r] = await db.select().from(jobRun)
+  expect(r.error).toBe(res.error)
+})
+
+test('very long error messages are shortened', async () => {
+  const db = await createTestDb()
+  const job = defineJob({ name: 'long', cron: '* * * * *', run: async () => { throw new Error('x'.repeat(5000)) } })
+  expect((await runJob(db, job)).error!.length).toBeLessThanOrEqual(500)
+})
+
 test('successful job records its stats', async () => {
   const db = await createTestDb()
   const job = defineJob({ name: 'fine', cron: '* * * * *', run: async ({ now }) => ({ at: now().toISOString() }) })

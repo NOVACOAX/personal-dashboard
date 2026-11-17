@@ -16,6 +16,19 @@ export type JobResult = { ok: boolean; skipped?: true; error?: string; stats?: R
 export const defineJob = (def: JobDef): JobDef => def
 
 const running = new Set<string>()
+const MAX_ERROR = 500
+
+/**
+ * A short, readable reason for the Jobs table. Drizzle wraps database errors as
+ * "Failed query: <the whole SQL and every parameter>", with the actual reason in `cause`.
+ */
+export function describeError(err: unknown): string {
+  let msg = err instanceof Error ? err.message : String(err)
+  if (err instanceof Error && msg.startsWith('Failed query:') && err.cause instanceof Error) {
+    msg = `database: ${err.cause.message}`
+  }
+  return msg.length > MAX_ERROR ? `${msg.slice(0, MAX_ERROR - 1)}…` : msg
+}
 
 /** Call once at boot: any run still open was cut off by the previous process exiting. */
 export async function markInterruptedRuns(db: Db): Promise<number> {
@@ -40,13 +53,13 @@ export async function runJob(
       await db.update(jobRun).set({ finishedAt: new Date(), ok: true, stats }).where(eq(jobRun.id, row.id))
       return { ok: true, stats }
     } catch (err) {
-      const error = err instanceof Error ? err.message : String(err)
+      const error = describeError(err)
       await db.update(jobRun).set({ finishedAt: new Date(), ok: false, error }).where(eq(jobRun.id, row.id))
       return { ok: false, error }
     }
   } catch (err) {
     // The DB itself failed (e.g. down); never throw out of a scheduled job.
-    return { ok: false, error: err instanceof Error ? err.message : String(err) }
+    return { ok: false, error: describeError(err) }
   } finally {
     running.delete(job.name)
   }
