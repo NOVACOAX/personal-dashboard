@@ -77,7 +77,16 @@ function eventToPlay(e: { externalId: string; endAt: Date | null; startAt: Date;
   }
 }
 
-export async function savePlays(db: Db, incoming: Play[]): Promise<{ saved: number; replaced: number }> {
+let saving: Promise<unknown> = Promise.resolve()
+
+/** Serialised: the live and recent jobs can fire in the same second, and each reads before it writes. */
+export function savePlays(db: Db, incoming: Play[]): Promise<{ saved: number; replaced: number }> {
+  const run = saving.then(() => savePlaysNow(db, incoming))
+  saving = run.catch(() => {})
+  return run
+}
+
+async function savePlaysNow(db: Db, incoming: Play[]): Promise<{ saved: number; replaced: number }> {
   if (!incoming.length) return { saved: 0, replaced: 0 }
   const times = incoming.map(p => p.endAt.getTime())
   const rows = await listEvents(db, {

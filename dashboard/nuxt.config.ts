@@ -2,6 +2,8 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   modules: ['nuxt-auth-utils'],
   devtools: { enabled: false },
+  // Served over plain http on the LAN/Tailscale; a Secure cookie would be dropped by browsers.
+  runtimeConfig: { session: { cookie: { secure: false } } },
   app: {
     head: {
       title: 'Personal Dashboard',

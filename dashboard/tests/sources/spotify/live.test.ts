@@ -24,19 +24,45 @@ test('continuous play accumulates and closes on track change', () => {
   expect(r.state).toMatchObject({ uri: 'B', startedAt: T0 + 160 * S, playedMs: 20 * S })
 })
 
-test('pause closes the play at lastSeenAt', () => {
+test('stop (nothing playing) closes the play at lastSeenAt', () => {
+  let r = advancePlayback(null, sample('A', 10 * S), T0)
+  r = advancePlayback(r.state, sample('A', 70 * S), T0 + 60 * S)
+  r = advancePlayback(r.state, null, T0 + 120 * S)
+  expect(r.state).toBeNull()
+  expect(r.closed).toMatchObject({ uri: 'A', msPlayed: 70 * S, endAt: new Date(T0 + 60 * S) })
+})
+
+test('short pause then resume is one play with no double counting', () => {
   let r = advancePlayback(null, sample('A', 10 * S), T0)
   r = advancePlayback(r.state, sample('A', 70 * S), T0 + 60 * S)
   r = advancePlayback(r.state, sample('A', 70 * S, false), T0 + 120 * S)
-  expect(r.state).toBeNull()
-  expect(r.closed).toMatchObject({ uri: 'A', msPlayed: 70 * S, endAt: new Date(T0 + 60 * S) })
+  expect(r.closed).toBeNull()
+  r = advancePlayback(r.state, sample('A', 70 * S, false), T0 + 180 * S)
+  r = advancePlayback(r.state, sample('A', 130 * S), T0 + 240 * S)
+  expect(r.closed).toBeNull()
+  r = advancePlayback(r.state, sample('B', 5 * S), T0 + 270 * S)
+  expect(r.closed).toMatchObject({ uri: 'A', msPlayed: 150 * S })
+})
+
+test('long pause splits the play but the total never exceeds what was heard', () => {
+  let r = advancePlayback(null, sample('A', 10 * S), T0)
+  r = advancePlayback(r.state, sample('A', 70 * S), T0 + 60 * S)
+  r = advancePlayback(r.state, sample('A', 70 * S, false), T0 + 120 * S)
+  r = advancePlayback(r.state, sample('A', 70 * S, false), T0 + 8 * 60 * S)
+  const first = r.closed
+  expect(first).toMatchObject({ uri: 'A', msPlayed: 70 * S, endAt: new Date(T0 + 60 * S) })
+  r = advancePlayback(r.state, sample('A', 100 * S), T0 + 9 * 60 * S)
+  r = advancePlayback(r.state, null, T0 + 10 * 60 * S)
+  expect(r.closed!.msPlayed).toBe(30 * S)
+  expect(first!.msPlayed + r.closed!.msPlayed).toBe(100 * S)
 })
 
 test('restart after >5 min gap with same track closes old play and starts new', () => {
   let r = advancePlayback(null, sample('A', 10 * S), T0)
   r = advancePlayback(r.state, sample('A', 30 * S), T0 + 10 * 60 * S)
   expect(r.closed).toMatchObject({ uri: 'A', msPlayed: 10 * S, endAt: new Date(T0) })
-  expect(r.state).toMatchObject({ uri: 'A', startedAt: T0 + 10 * 60 * S - 30 * S, playedMs: 30 * S })
+  // Resuming the same track further along counts only the new 20 s, not the 10 s already saved.
+  expect(r.state).toMatchObject({ uri: 'A', startedAt: T0 + 10 * 60 * S - 20 * S, playedMs: 20 * S })
 })
 
 test('seek backwards on same track (repeat) starts a new play', () => {

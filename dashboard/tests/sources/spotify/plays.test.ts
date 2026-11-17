@@ -44,3 +44,10 @@ test('savePlays end-to-end replaces live event with recent', async () => {
   expect(ev).toHaveLength(1)
   expect(ev[0].data.origin).toBe('recent')
 })
+
+test('concurrent saves of the same play (live and recent jobs at once) store one event', async () => {
+  const db = await createTestDb()
+  await Promise.all([savePlays(db, [p('live', '2026-11-17T10:01:00Z')]), savePlays(db, [p('recent', '2026-11-17T10:00:00Z')])])
+  const ev = await listEvents(db, { from: new Date('2026-11-17Z'), to: new Date('2026-11-18Z') })
+  expect(ev.map(e => e.data.origin)).toEqual(['recent'])
+})

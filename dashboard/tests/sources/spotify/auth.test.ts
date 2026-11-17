@@ -55,3 +55,11 @@ test('not connected throws a clear error', async () => {
   const db = await setup()
   await expect(getAccessToken(db, fakeFetch({}), now)).rejects.toThrow('spotify:not-connected')
 })
+
+test('concurrent callers share one refresh request', async () => {
+  const db = await setup({ expiresAt: 0 })
+  const fetch = fakeFetch({ '/api/token': { access_token: 'new', refresh_token: 'r2', expires_in: 3600 } })
+  const tokens = await Promise.all([getAccessToken(db, fetch, now), getAccessToken(db, fetch, now)])
+  expect(tokens).toEqual(['new', 'new'])
+  expect(fetch.calls).toHaveLength(1)
+})

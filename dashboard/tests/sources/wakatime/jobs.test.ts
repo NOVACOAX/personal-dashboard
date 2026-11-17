@@ -62,3 +62,15 @@ test('backfill resumes from the saved oldest day', async () => {
   await runJob(db, wakatimeBackfill, { fetch, now })
   expect(fetch.calls[0].url).toContain('date=2026-11-09')
 })
+
+test('recent job removes durations WakaTime no longer reports for that day', async () => {
+  const db = await createTestDb()
+  await setSetting(db, 'wakatime.apiKey', 'k')
+  const day = '2026-11-16'
+  await runJob(db, wakatimeRecent, { fetch: fakeFetch({ '/summaries?': summaries, [`/durations?date=${day}`]: durations, '/durations?date=2026-11-17': { data: [] } }), now })
+  // WakaTime merged the two durations into one that starts earlier.
+  const merged = { data: [{ project: 'project-a', time: 1794899000.0, duration: 3500.0 }] }
+  await runJob(db, wakatimeRecent, { fetch: fakeFetch({ '/summaries?': summaries, [`/durations?date=${day}`]: merged, '/durations?date=2026-11-17': { data: [] } }), now })
+  const ev = await listEvents(db, { from: new Date('2026-11-01Z'), to: new Date('2026-12-01Z'), sources: ['wakatime'] })
+  expect(ev.map(e => e.externalId)).toEqual([`${day}:project-a:1794899000`])
+})

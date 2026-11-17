@@ -1,5 +1,5 @@
 import type { Db } from '../../db/client'
-import { upsertEvents } from '../../events/store'
+import { deleteEvents, listEvents, upsertEvents } from '../../events/store'
 import { addDays, localDate } from '../../lib/dates'
 import { defineJob } from '../../jobs/runner'
 import { getSetting, setSetting } from '../../settings/store'
@@ -9,6 +9,18 @@ import { durationsToEvents } from './toEvents'
 
 const MAX_DAYS = 365
 const EMPTY_STOP = 14
+
+/** Store a day's durations as events, removing ones WakaTime no longer reports (it re-merges durations). */
+async function replaceDay(db: Db, date: string, events: ReturnType<typeof durationsToEvents>) {
+  const keep = new Set(events.map(e => e.externalId))
+  const from = new Date(`${addDays(date, -1)}T00:00:00Z`)
+  const to = new Date(`${addDays(date, 2)}T00:00:00Z`)
+  const stale = (await listEvents(db, { from, to, sources: ['wakatime'] }))
+    .filter(e => e.externalId.startsWith(`${date}:`) && !keep.has(e.externalId))
+    .map(e => e.externalId)
+  await deleteEvents(db, 'wakatime', stale)
+  return upsertEvents(db, events)
+}
 
 async function clientFor(db: Db, fetchFn: typeof fetch) {
   const key = await getSetting<string>(db, 'wakatime.apiKey')
@@ -31,7 +43,7 @@ export const wakatimeRecent = defineJob({
     for (const date of [yesterday, today]) {
       const durs = await client.durations(date)
       await putSnapshot(db, { source: 'wakatime', kind: 'durations', takenOn: date, data: durs })
-      const r = await upsertEvents(db, durationsToEvents(date, durs.data))
+      const r = await replaceDay(db, date, durationsToEvents(date, durs.data))
       events += r.inserted + r.updated
     }
     return { days: 2, events }
@@ -73,7 +85,7 @@ export const wakatimeBackfill = defineJob({
       } else {
         empty = 0
         await putSnapshot(db, { source: 'wakatime', kind: 'durations', takenOn: date, data: durs })
-        const r = await upsertEvents(db, durationsToEvents(date, durs.data))
+        const r = await replaceDay(db, date, durationsToEvents(date, durs.data))
         events += r.inserted + r.updated
         try {
           const sums = await client.summaries(date, date)

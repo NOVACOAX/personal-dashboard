@@ -43,7 +43,15 @@ export async function exchangeCode(db: Db, code: string, redirectUri: string, fe
   await setSetting(db, 'spotify.status', 'connected' satisfies SpotifyStatus)
 }
 
-export async function getAccessToken(db: Db, fetchFn: typeof fetch, now: () => Date): Promise<string> {
+let inFlight: Promise<string> | null = null
+
+/** Single-flight: concurrent jobs share one refresh, so a rotated refresh token is never used twice. */
+export function getAccessToken(db: Db, fetchFn: typeof fetch, now: () => Date): Promise<string> {
+  inFlight ??= accessTokenNow(db, fetchFn, now).finally(() => { inFlight = null })
+  return inFlight
+}
+
+async function accessTokenNow(db: Db, fetchFn: typeof fetch, now: () => Date): Promise<string> {
   const token = await getSetting<SpotifyToken>(db, 'spotify.token')
   const status = await getSetting<SpotifyStatus>(db, 'spotify.status')
   if (!token) throw new Error('spotify:not-connected')
