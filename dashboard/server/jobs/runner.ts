@@ -1,0 +1,44 @@
+import { eq } from 'drizzle-orm'
+import type { Db } from '../db/client'
+import { jobRun } from '../db/schema'
+
+export type JobContext = { db: Db; fetch: typeof fetch; now: () => Date }
+
+export type JobDef = {
+  name: string
+  cron: string
+  runOnBoot?: boolean
+  run: (ctx: JobContext) => Promise<Record<string, unknown>>
+}
+
+export type JobResult = { ok: boolean; skipped?: true; error?: string; stats?: Record<string, unknown> }
+
+export const defineJob = (def: JobDef): JobDef => def
+
+const running = new Set<string>()
+
+export async function runJob(
+  db: Db,
+  job: JobDef,
+  deps: { fetch?: typeof fetch; now?: () => Date } = {},
+): Promise<JobResult> {
+  if (running.has(job.name)) return { ok: true, skipped: true }
+  running.add(job.name)
+  try {
+    const [row] = await db.insert(jobRun).values({ job: job.name }).returning({ id: jobRun.id })
+    try {
+      const stats = await job.run({ db, fetch: deps.fetch ?? fetch, now: deps.now ?? (() => new Date()) })
+      await db.update(jobRun).set({ finishedAt: new Date(), ok: true, stats }).where(eq(jobRun.id, row.id))
+      return { ok: true, stats }
+    } catch (err) {
+      const error = err instanceof Error ? err.message : String(err)
+      await db.update(jobRun).set({ finishedAt: new Date(), ok: false, error }).where(eq(jobRun.id, row.id))
+      return { ok: false, error }
+    }
+  } catch (err) {
+    // The DB itself failed (e.g. down); never throw out of a scheduled job.
+    return { ok: false, error: err instanceof Error ? err.message : String(err) }
+  } finally {
+    running.delete(job.name)
+  }
+}
