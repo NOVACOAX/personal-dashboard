@@ -10,8 +10,10 @@ export default defineEventHandler(async (event) => {
   try {
     await wakatimeClient(apiKey, fetch).me()
   } catch (err) {
-    const status = err instanceof WakaTimeError ? err.status : 502
-    throw createError({ statusCode: 400, statusMessage: `WakaTime rejected the key (HTTP ${status})` })
+    const detail = err instanceof WakaTimeError
+      ? `HTTP ${err.status}${err.reason ? `: ${err.reason}` : ''}`
+      : `could not reach WakaTime (${err instanceof Error ? err.message : String(err)})`
+    throw createError({ statusCode: 400, statusMessage: `WakaTime rejected the key — ${detail}` })
   }
   await setSetting(getDb(), 'wakatime.apiKey', apiKey)
   return { ok: true }

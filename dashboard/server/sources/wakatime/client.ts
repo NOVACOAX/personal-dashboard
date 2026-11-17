@@ -4,16 +4,26 @@ export type Duration = { project: string; time: number; duration: number; [k: st
 export type DaySummary = { range: { date: string; [k: string]: unknown }; [k: string]: unknown }
 
 export class WakaTimeError extends Error {
-  constructor(public status: number) {
-    super(`wakatime: HTTP ${status}`)
+  constructor(public status: number, public reason = '') {
+    super(`wakatime: HTTP ${status}${reason ? `: ${reason}` : ''}`)
   }
+}
+
+async function reasonOf(res: Response): Promise<string> {
+  const text = await res.text().catch(() => '')
+  try {
+    const body = JSON.parse(text) as { error?: unknown; errors?: unknown }
+    if (typeof body.error === 'string') return body.error
+    if (Array.isArray(body.errors)) return body.errors.map(String).join('; ')
+  } catch { /* not JSON */ }
+  return text.slice(0, 200)
 }
 
 export function wakatimeClient(apiKey: string, fetchFn: typeof fetch) {
   const headers = { Authorization: `Basic ${Buffer.from(apiKey).toString('base64')}` }
   async function get<T>(path: string): Promise<T> {
     const res = await fetchFn(`${BASE}${path}`, { headers })
-    if (!res.ok) throw new WakaTimeError(res.status)
+    if (!res.ok) throw new WakaTimeError(res.status, await reasonOf(res))
     return res.json() as Promise<T>
   }
   return {

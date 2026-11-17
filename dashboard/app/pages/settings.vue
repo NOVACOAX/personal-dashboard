@@ -62,6 +62,20 @@ async function revoke(id: number) {
   await refreshTokens()
 }
 
+const pw = reactive({ current: '', next: '', confirm: '' })
+async function savePassword() {
+  message.value = ''
+  if (pw.next !== pw.confirm) {
+    message.value = 'The two new passwords do not match'
+    return
+  }
+  try {
+    await $fetch('/api/auth/password', { method: 'POST', body: { current: pw.current, next: pw.next } })
+    Object.assign(pw, { current: '', next: '', confirm: '' })
+    message.value = 'Password changed'
+  } catch (e) { fail(e) }
+}
+
 const runningJob = ref('')
 async function runNow(name: string) {
   runningJob.value = name
@@ -76,7 +90,7 @@ const origin = useRequestURL().origin
 
 <template>
   <main>
-    <p v-if="message" class="muted">{{ message }}</p>
+    <p v-if="message" class="notice" role="status">{{ message }}</p>
 
     <section>
       <h2>WakaTime</h2>
@@ -137,6 +151,16 @@ const origin = useRequestURL().origin
           </tr>
         </table>
       </div>
+    </section>
+
+    <section>
+      <h2>Password</h2>
+      <form class="row" @submit.prevent="savePassword">
+        <input v-model="pw.current" type="password" placeholder="Current password" autocomplete="current-password" required>
+        <input v-model="pw.next" type="password" placeholder="New password (10+ characters)" autocomplete="new-password" minlength="10" required>
+        <input v-model="pw.confirm" type="password" placeholder="New password again" autocomplete="new-password" minlength="10" required>
+        <button type="submit">Change password</button>
+      </form>
     </section>
 
     <section>

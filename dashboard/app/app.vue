@@ -73,6 +73,7 @@ table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { color: var(--muted); font-weight: 500; }
 .muted { color: var(--muted); }
+.notice { position: sticky; top: 8px; z-index: 1; background: var(--panel); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; }
 .error, .bad { color: var(--bad); }
 .good { color: var(--good); }
 code { background: var(--code); padding: 2px 6px; border-radius: 4px; word-break: break-all; }

@@ -16,8 +16,8 @@ Nothing secret is in the compose files. `deploy/init-secrets.sh` runs on the ser
 - `config/db-password`: the Postgres password (read through `POSTGRES_PASSWORD_FILE`);
 - `config/secrets.env` (mode 600): `DATABASE_URL`, `DASHBOARD_PASSWORD` (the web login), `NUXT_APP_SECRET`. The app loads it with `node --env-file-if-exists`.
 
-A copy of the login password is on the Mac at `~/.config/personal-dashboard/login.txt` (mode 600).
-To change it, edit `DASHBOARD_PASSWORD` in `secrets.env` on the server and run `./deploy/deploy.sh`.
+A copy of the first login password is on the Mac at `~/.config/personal-dashboard/login.txt` (mode 600).
+Change the password in the dashboard under Settings → Password. Once changed, the stored (hashed) password replaces `DASHBOARD_PASSWORD`.
 
 ## First install (done 2026-11-17)
 
@@ -29,16 +29,16 @@ ssh home-server 'casaos-cli app-management install -f ~/personal-dashboard-src/d
 `casaos-cli` installs without sudo, and CasaOS accepts the locally built image (`pull_policy: never`).
 
 DNS: `dashboard.home` and `opengym.home` → 192.168.1.10 are Pi-hole local records (`pihole-FTL --config dns.hosts`).
-Nginx Proxy Manager (port 80) needs a proxy host for each: `dashboard.home → 192.168.1.10:8790`, `opengym.home → 192.168.1.10:8794`.
+Nginx Proxy Manager (port 80) has a proxy host for each: `dashboard.home → 192.168.1.10:8790`, `opengym.home → 192.168.1.10:8794` (added by the user 2026-11-18).
 
 ## Updates
 
 ```sh
 ./deploy/deploy.sh
 ```
-It tags the running image as `personal-dashboard:prev`, rebuilds, and recreates only the `dashboard` container. Migrations run on start.
+It tags the running image as `personal-dashboard:prev`, rebuilds, and hands the update to CasaOS (`casaos-cli app-management apply`). Migrations run on start.
+**Don't** recreate the container with plain `docker compose up`: that replaces CasaOS's labels, and the app drops to "legacy apps" without its icon. (This happened once on 2026-11-17. The fix was `docker rm -f personal-dashboard`, then `casaos-cli app-management install --file …`; data is unaffected.)
 
-Rollback: `ssh home-server 'docker tag personal-dashboard:prev personal-dashboard:local && docker compose -p personal-dashboard -f ~/personal-dashboard-src/deploy/casaos/personal-dashboard.yml up -d --no-deps dashboard'`
+Rollback: `ssh home-server 'docker tag personal-dashboard:prev personal-dashboard:local && casaos-cli app-management apply personal-dashboard --file ~/personal-dashboard-src/deploy/casaos/personal-dashboard.yml'`
 
-If you change the compose file itself (ports, volumes), apply it through CasaOS so its copy matches:
-`casaos-cli app-management apply` (or edit the app in the CasaOS UI).
+Compose changes (ports, volumes) go through the same `apply`, so CasaOS's copy always matches this repo.

@@ -74,3 +74,9 @@ test('recent job removes durations WakaTime no longer reports for that day', asy
   const ev = await listEvents(db, { from: new Date('2026-11-01Z'), to: new Date('2026-12-01Z'), sources: ['wakatime'] })
   expect(ev.map(e => e.externalId)).toEqual([`${day}:project-a:1794899000`])
 })
+
+test('WakaTime errors carry the reason WakaTime gives', async () => {
+  const { wakatimeClient } = await import('../../../server/sources/wakatime/client')
+  const client = wakatimeClient('k', fakeFetch({ '/users/current': { status: 403, body: { error: 'Forbidden: key lacks read_stats scope' } } }))
+  await expect(client.me()).rejects.toThrow('HTTP 403: Forbidden: key lacks read_stats scope')
+})
