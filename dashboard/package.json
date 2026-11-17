@@ -13,6 +13,7 @@
   "dependencies": {
     "croner": "11.0.1",
     "drizzle-orm": "0.45.4",
+    "fflate": "0.8.3",
     "nuxt": "4.6.4",
     "nuxt-auth-utils": "0.6.2",
     "postgres": "4.1.1",
