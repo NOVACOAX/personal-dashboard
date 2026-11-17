@@ -1,0 +1,72 @@
+import { createTestDb } from '../../helpers/db'
+import { fakeFetch } from '../../helpers/fetch'
+import { connectSpotify } from '../../helpers/spotify'
+import { getSetting } from '../../../server/settings/store'
+import { listEvents } from '../../../server/events/store'
+import { snapshot } from '../../../server/db/schema'
+import { runJob } from '../../../server/jobs/runner'
+import { recentToPlays } from '../../../server/sources/spotify/recent'
+import { spotifyRecent, spotifySnapshot } from '../../../server/sources/spotify/jobs'
+
+const item = (uri: string, playedAt: string) => ({
+  played_at: playedAt,
+  track: { uri, type: 'track', name: `Song ${uri}`, duration_ms: 200000, artists: [{ uri: 'spotify:artist:X', name: 'Artist X', id: 'X' }], album: { name: 'Album' } },
+})
+const now = () => new Date('2026-11-17T12:00:00Z')
+
+test('recentToPlays marks duration as estimated', () => {
+  const [play] = recentToPlays([item('spotify:track:A', '2026-11-17T10:00:00.000Z')])
+  expect(play).toMatchObject({ origin: 'recent', uri: 'spotify:track:A', type: 'track', name: 'Song spotify:track:A',
+    artists: [{ uri: 'spotify:artist:X', name: 'Artist X' }], album: 'Album', endAt: new Date('2026-11-17T10:00:00Z'),
+    msPlayed: 200000, msPlayedEstimated: true })
+})
+
+test('recent job saves plays and advances the cursor', async () => {
+  const db = await createTestDb()
+  await connectSpotify(db)
+  const fetch = fakeFetch({ '/me/player/recently-played': { items: [item('spotify:track:A', '2026-11-17T10:00:00.000Z'), item('spotify:track:B', '2026-11-17T10:04:00.000Z')] } })
+  const res = await runJob(db, spotifyRecent, { fetch, now })
+  expect(res).toMatchObject({ ok: true, stats: { fetched: 2, saved: 2 } })
+  expect((fetch.calls[0].init!.headers as Record<string, string>).Authorization).toBe('Bearer tok')
+  expect(await getSetting(db, 'spotify.recent.cursor')).toBe(Date.parse('2026-11-17T10:04:00Z'))
+  await runJob(db, spotifyRecent, { fetch, now })
+  expect(fetch.calls[1].url).toContain(`after=${Date.parse('2026-11-17T10:04:00Z')}`)
+  expect(await listEvents(db, { from: new Date('2026-11-17Z'), to: new Date('2026-11-18Z') })).toHaveLength(2)
+})
+
+test('jobs skip when spotify is not connected', async () => {
+  const db = await createTestDb()
+  expect((await runJob(db, spotifyRecent, { fetch: fakeFetch({}), now })).stats).toEqual({ skipped: 'not-connected' })
+})
+
+test('snapshot job records closed endpoints as unavailable and stores the rest', async () => {
+  const db = await createTestDb()
+  await connectSpotify(db)
+  const fetch = fakeFetch({
+    '/me/top/artists': { status: 403 },
+    '/me/top/tracks': { items: [{ id: 't' }], next: null },
+    '/me/tracks': { items: [{ track: { id: 't' } }], next: null },
+    '/me/playlists': { items: [{ id: 'p' }], next: null },
+    '/me/following': { artists: { items: [{ id: 'X' }], next: null } },
+    '/me': { id: 'mine' },
+  })
+  const res = await runJob(db, spotifySnapshot, { fetch, now })
+  expect(res.ok).toBe(true)
+  expect(res.stats!.unavailable).toEqual(['top-artists:short_term', 'top-artists:medium_term', 'top-artists:long_term'])
+  const kinds = (await db.select().from(snapshot)).map(s => s.kind).sort()
+  expect(kinds).toEqual(['followed-artists', 'me', 'playlists', 'saved-tracks',
+    'top-tracks:long_term', 'top-tracks:medium_term', 'top-tracks:short_term'])
+})
+
+test('snapshot falls back to single artist lookups when batch lookup is closed', async () => {
+  const db = await createTestDb()
+  await connectSpotify(db)
+  await runJob(db, spotifyRecent, { fetch: fakeFetch({ '/me/player/recently-played': { items: [item('spotify:track:A', '2026-11-17T10:00:00.000Z')] } }), now })
+  const fetch = fakeFetch({ '/artists?ids=X': { status: 403 }, '/artists/X': { id: 'X', genres: ['afrobeats'] }, '/me': { status: 403 } })
+  const res = await runJob(db, spotifySnapshot, { fetch, now })
+  expect(res.stats).toMatchObject({ artists: 1 })
+  const artist = (await db.select().from(snapshot)).find(s => s.kind === 'artist:X')
+  expect(artist?.data).toEqual({ id: 'X', genres: ['afrobeats'] })
+  const again = await runJob(db, spotifySnapshot, { fetch, now })
+  expect(again.stats).toMatchObject({ artists: 0 })
+})

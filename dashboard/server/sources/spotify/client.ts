@@ -1,0 +1,56 @@
+const BASE = 'https://api.spotify.com/v1'
+
+export class SpotifyApiError extends Error {
+  constructor(public status: number, path: string) {
+    super(`spotify: HTTP ${status} on ${path}`)
+  }
+}
+
+export type RecentItem = {
+  played_at: string
+  track: {
+    uri: string
+    type?: string
+    name: string
+    duration_ms: number
+    artists: { uri: string; name: string; id?: string }[]
+    album?: { name: string } | null
+  }
+}
+
+export function spotifyClient(token: string, fetchFn: typeof fetch) {
+  const headers = { Authorization: `Bearer ${token}` }
+  async function getUrl(url: string) {
+    const res = await fetchFn(url, { headers })
+    if (res.status === 204) return null
+    if (!res.ok) throw new SpotifyApiError(res.status, url.replace(BASE, ''))
+    return res.json()
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const get = (path: string): Promise<any> => getUrl(`${BASE}${path}`)
+  return {
+    get,
+    getUrl,
+    /** Follows `next` links; handles both `{ items, next }` and wrapped `{ artists: { items, next } }` pages. */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    async paginate(path: string): Promise<any[]> {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const out: any[] = []
+      let url: string | null = `${BASE}${path}`
+      while (url) {
+        const page = await getUrl(url)
+        const container = page?.items ? page : page?.artists ?? page?.tracks ?? page
+        out.push(...(container?.items ?? []))
+        url = container?.next ?? null
+      }
+      return out
+    },
+    async recentlyPlayed(after?: number): Promise<RecentItem[]> {
+      const q = after ? `&after=${after}` : ''
+      const res = await get(`/me/player/recently-played?limit=50${q}`)
+      return res?.items ?? []
+    },
+  }
+}
+
+export type SpotifyClient = ReturnType<typeof spotifyClient>
