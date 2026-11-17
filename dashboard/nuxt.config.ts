@@ -2,4 +2,24 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   modules: ['nuxt-auth-utils'],
   devtools: { enabled: false },
+  app: {
+    head: {
+      title: 'Personal Dashboard',
+      meta: [
+        { name: 'color-scheme', content: 'light dark' },
+        { name: 'theme-color', content: '#f6f7fb', media: '(prefers-color-scheme: light)' },
+        { name: 'theme-color', content: '#0f1117', media: '(prefers-color-scheme: dark)' },
+      ],
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/icon.svg' },
+        { rel: 'icon', type: 'image/png', href: '/icon.png' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+      ],
+      // Apply the saved theme before first paint, so there's no flash of the wrong theme.
+      script: [{
+        tagPosition: 'head',
+        innerHTML: `try{var t=localStorage.getItem('pd-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`,
+      }],
+    },
+  },
 })

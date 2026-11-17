@@ -1,0 +1,76 @@
+# CasaOS app: Personal Dashboard. This file is the source of truth; CasaOS gets a copy at install.
+# Secrets are NOT here: they live in /DATA/AppData/personal-dashboard/config (see deploy/init-secrets.sh).
+name: personal-dashboard
+services:
+  dashboard:
+    image: personal-dashboard:local
+    pull_policy: never
+    container_name: personal-dashboard
+    restart: unless-stopped
+    depends_on:
+      dashboard-db:
+        condition: service_healthy
+    ports:
+      - "8790:3000"
+    environment:
+      TZ: Africa/Nairobi
+      IMPORT_DIR: /data/imports
+    volumes:
+      - /DATA/AppData/personal-dashboard/imports:/data/imports
+      - /DATA/AppData/personal-dashboard/config:/config:ro
+    networks:
+      - default
+      - pd-shared
+    x-casaos:
+      ports:
+        - container: "3000"
+          description:
+            en_us: Web UI and API
+      volumes:
+        - container: /data/imports
+          description:
+            en_us: Uploaded import files (Spotify export etc.)
+        - container: /config
+          description:
+            en_us: Secrets (read-only)
+
+  dashboard-db:
+    image: postgres:17-alpine
+    container_name: personal-dashboard-db
+    restart: unless-stopped
+    environment:
+      TZ: Africa/Nairobi
+      POSTGRES_USER: dashboard
+      POSTGRES_DB: dashboard
+      POSTGRES_PASSWORD_FILE: /config/db-password
+    volumes:
+      - /DATA/AppData/personal-dashboard/db:/var/lib/postgresql/data
+      - /DATA/AppData/personal-dashboard/config:/config:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dashboard -d dashboard"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+networks:
+  pd-shared:
+    external: true
+
+x-casaos:
+  architectures:
+    - amd64
+  main: dashboard
+  store_app_id: personal-dashboard
+  author: The user
+  developer: The user
+  category: Utilities
+  icon: http://192.168.1.10:8790/icon.png
+  title:
+    en_us: Personal Dashboard
+  tagline:
+    en_us: Your life, recorded
+  description:
+    en_us: Collects coding, music, media, health and places into one timeline.
+  port_map: "8790"
+  scheme: http
+  index: /

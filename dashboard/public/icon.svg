@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Personal Dashboard">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5B5BF0"/>
+      <stop offset="1" stop-color="#14B8A6"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".18"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#shine)"/>
+  <!-- day dial: four parts of the day, circumference of r=150 is ~942.5 -->
+  <g transform="rotate(-90 256 256)" fill="none" stroke="#fff" stroke-width="38" stroke-linecap="round">
+    <circle cx="256" cy="256" r="150" stroke-dasharray="230 942.5" stroke-dashoffset="0"/>
+    <circle cx="256" cy="256" r="150" stroke-dasharray="150 942.5" stroke-dashoffset="-272" opacity=".62"/>
+    <circle cx="256" cy="256" r="150" stroke-dasharray="290 942.5" stroke-dashoffset="-464" opacity=".85"/>
+    <circle cx="256" cy="256" r="150" stroke-dasharray="125 942.5" stroke-dashoffset="-796" opacity=".45"/>
+  </g>
+  <!-- activity bars -->
+  <g fill="#fff">
+    <rect x="199" y="246" width="26" height="66" rx="13"/>
+    <rect x="243" y="200" width="26" height="112" rx="13"/>
+    <rect x="287" y="228" width="26" height="84" rx="13"/>
+  </g>
+</svg>

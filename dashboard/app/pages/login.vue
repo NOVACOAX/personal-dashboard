@@ -17,7 +17,10 @@ async function submit() {
 
 <template>
   <main class="login">
-    <h1>Personal Dashboard</h1>
+    <div class="brand">
+      <AppLogo :size="72" />
+      <h1>Personal Dashboard</h1>
+    </div>
     <form @submit.prevent="submit">
       <label>Password <input v-model="password" type="password" autocomplete="current-password" autofocus></label>
       <button type="submit">Log in</button>
