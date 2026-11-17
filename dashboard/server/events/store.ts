@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, lt, sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import { event } from '../db/schema'
 
@@ -59,7 +59,8 @@ export async function upsertEvents(db: Db, events: NewEvent[]): Promise<{ insert
 export async function listEvents(db: Db, q: { from: Date; to: Date; sources?: string[] }): Promise<EventRow[]> {
   const conds = [
     lt(event.startAt, q.to),
-    gte(sql`coalesce(${event.endAt}, ${event.startAt})`, q.from),
+    // Raw SQL bypasses drizzle's column mapping, so pass an ISO string with an explicit cast.
+    sql`coalesce(${event.endAt}, ${event.startAt}) >= ${q.from.toISOString()}::timestamptz`,
   ]
   if (q.sources?.length) conds.push(inArray(event.source, q.sources))
   return db.select().from(event).where(and(...conds)).orderBy(asc(event.startAt), asc(event.id))
