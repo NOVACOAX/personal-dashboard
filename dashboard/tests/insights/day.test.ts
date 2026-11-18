@@ -148,3 +148,19 @@ test('a finished stay gives arrival and departure feed items, sorted with blocks
   expect(v.feed.map(f => [f.lane, f.title])).toEqual([['place', 'Arrived at Nairobi'], ['music', '1 song'], ['place', 'Left Nairobi']])
   expect(v.feed.map(f => f.at)).toEqual([...v.feed.map(f => f.at)].sort())
 })
+
+test('a stay across midnight has an arrival only on its first day and a departure only on its last', async () => {
+  const db = await createTestDb()
+  const now = at(D, '12:00')
+  await upsertEvents(db, [stay('night', at('2026-11-17', '22:00'), at(D, '07:00'))])
+  const titles = (v: DayView) => v.feed.filter(f => f.lane === 'place').map(f => f.title)
+
+  const prev = await buildDay(db, '2026-11-17', now)
+  expect(titles(prev)).toEqual(['Arrived at Nairobi'])
+  expect(prev.stays[0]).toMatchObject({ running: false, minutes: 120 })
+
+  const day = await buildDay(db, D, now)
+  expect(titles(day)).toEqual(['Left Nairobi'])
+  expect(day.feed[0].at).toBe(at(D, '07:00').toISOString())
+  expect(day.stays[0]).toMatchObject({ start: '2026-11-17T21:00:00.000Z', minutes: 420 })
+})

@@ -173,9 +173,11 @@ function buildStay(e: EventRow, from: Date, to: Date, now: Date): StayView {
   }
 }
 
-function stayFeed(s: StayView, e: EventRow): FeedItem[] {
-  const items: FeedItem[] = [{ at: s.start, lane: 'place', title: `Arrived at ${s.name}`, sub: s.running ? 'Still here' : plural(s.minutes, 'min'), minutes: s.minutes, refs: [ref(e)] }]
-  if (!s.running) items.push({ at: s.end, lane: 'place', title: `Left ${s.name}`, sub: '', minutes: null, refs: [ref(e)] })
+/** Arrival and departure only when the real start / end fall inside the day: an overnight stay has neither at midnight. */
+function stayFeed(s: StayView, e: EventRow, from: Date, to: Date): FeedItem[] {
+  const items: FeedItem[] = []
+  if (e.startAt >= from) items.push({ at: s.start, lane: 'place', title: `Arrived at ${s.name}`, sub: s.running ? 'Still here' : plural(s.minutes, 'min'), minutes: s.minutes, refs: [ref(e)] })
+  if (!s.running && e.endAt !== null && e.endAt <= to) items.push({ at: s.end, lane: 'place', title: `Left ${s.name}`, sub: '', minutes: null, refs: [ref(e)] })
   return items
 }
 
@@ -229,7 +231,7 @@ export async function buildDay(db: Db, date: string, now = new Date()): Promise<
   })
 
   const stays = stayEvents.map(e => ({ e, view: buildStay(e, from, to, now) }))
-  for (const { e, view } of stays) feed.push(...stayFeed(view, e))
+  for (const { e, view } of stays) feed.push(...stayFeed(view, e, from, to))
   feed.sort((a, b) => a.at.localeCompare(b.at))
 
   return { date, lanes, stays: stays.map(s => s.view), feed, photos: { clusters: [], unplaced: [] } }
