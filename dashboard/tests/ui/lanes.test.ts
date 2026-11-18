@@ -35,7 +35,7 @@ test('doom blocks use the doom colour', () => {
 test('minutes are local', () => {
   const view = day([lane('coding', 'Coding', { blocks: [block('2026-11-18T06:05:00Z', '2026-11-18T07:35:00Z', { detail: 'TypeScript' })] })])
   const [row] = laneRows(view, ['coding'])
-  expect(row!.blocks[0]).toEqual({ start: 545, end: 635, label: 'b', detail: 'TypeScript', doom: false })
+  expect(row!.blocks[0]).toEqual({ start: 545, end: 635, label: 'b', detail: 'TypeScript', doom: false, pin: false })
 })
 
 test('a block that crosses midnight is clipped to the day', () => {
@@ -53,8 +53,26 @@ test('pins become zero-length entries carrying the pin label', () => {
     lane('weighin', 'Weigh-in', { count: 1, pins: [{ at: '2026-11-18T04:05:00Z', label: '72.4 kg', refs: [] }] }),
   ])
   const rows = laneRows(view, ['photos', 'weighin'])
-  expect(rows[0]!.blocks).toEqual([{ start: 768, end: 768, label: '7 photos near Java House', doom: false }])
+  expect(rows[0]!.blocks).toEqual([{ start: 768, end: 768, label: '7 photos near Java House', doom: false, pin: true }])
   expect(rows[0]!.color).toBe('var(--c-photo)')
-  expect(rows[1]!.blocks).toEqual([{ start: 425, end: 425, label: '72.4 kg', doom: false }])
+  expect(rows[1]!.blocks).toEqual([{ start: 425, end: 425, label: '72.4 kg', doom: false, pin: true }])
   expect(rows[1]!.color).toBe('var(--c-workout)')
+})
+
+test('a real block shorter than a minute is still a block, not a pin', () => {
+  // 20 s long, inside one minute: both ends round to the same minute
+  const view = day([lane('web', 'Websites', { blocks: [block('2026-11-18T06:05:10Z', '2026-11-18T06:05:30Z', { label: 'example.com' })] })])
+  const [row] = laneRows(view, ['web'])
+  expect(row!.blocks[0]).toMatchObject({ start: 545, end: 546, pin: false })
+})
+
+test('a short block at the very end of the day keeps one minute inside the day', () => {
+  const view = day([lane('web', 'Websites', { blocks: [block('2026-11-18T20:59:50Z', '2026-11-18T21:00:00Z')] })])
+  const [row] = laneRows(view, ['web'])
+  expect(row!.blocks[0]).toMatchObject({ start: 1439, end: 1440, pin: false })
+})
+
+test('rows carry their lane key', () => {
+  const view = day([lane('music', 'Music', { blocks: [block('2026-11-18T05:00:00Z', '2026-11-18T05:30:00Z')] })])
+  expect(laneRows(view, ['music'])[0]!.key).toBe('music')
 })

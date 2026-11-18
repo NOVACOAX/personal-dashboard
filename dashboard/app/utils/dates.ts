@@ -5,6 +5,8 @@ const DAY_MS = 86_400_000
 
 const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: HOME_TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
 const longFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })
+const monthFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' })
+const dayMonthFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long' })
 const shortFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })
 
 /** The Nairobi calendar date (YYYY-MM-DD) of an instant. */
@@ -38,3 +40,9 @@ export const fmtLongDate = (date: string): string => longFmt.format(new Date(`${
 
 /** 'Wed 18 Nov' */
 export const fmtShortDate = (date: string): string => shortFmt.format(new Date(`${date}T00:00:00Z`)).replace(/,/g, '')
+
+/** 'November 2026' */
+export const fmtMonthYear = (date: string): string => monthFmt.format(new Date(`${date}T00:00:00Z`))
+
+/** '9 November' */
+export const fmtDayMonth = (date: string): string => dayMonthFmt.format(new Date(`${date}T00:00:00Z`))

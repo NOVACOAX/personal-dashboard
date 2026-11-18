@@ -2,7 +2,7 @@ import type { Db } from '../db/client'
 import { type EventRow, listEvents } from '../events/store'
 import { listStayRows } from '../places/store'
 import { getSetting } from '../settings/store'
-import type { Block, DayView, FeedItem, Lane, LaneKey, Pin, Ref, StayView } from '../../shared/types/insights'
+import type { Block, DayView, FeedItem, Lane, LaneKey, Pin, EventRef, StayView } from '../../shared/types/insights'
 import { type DoomEntry, doomLabel, getDoomSettings } from './doom'
 import { LANE_LABELS, LANE_ORDER, PIN_LANES, laneOf } from './lanes'
 import { clusterPhotos, photoOf } from './photos'
@@ -19,7 +19,7 @@ type Group = { items: Item[]; start: Date; end: Date }
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 const iso = (d: Date) => d.toISOString()
-const ref = (e: EventRow): Ref => ({ source: e.source, id: e.id })
+const ref = (e: EventRow): EventRef => ({ source: e.source, id: e.id })
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 const dataOf = (e: EventRow) => e.data as Record<string, unknown>

@@ -1,0 +1,129 @@
+<script setup lang="ts">
+import type { DayView } from '~~/shared/types/insights'
+import { LANE_LABELS, laneColor } from '~/utils/lanes'
+import type { TrailPoint } from '~/utils/mapTrail'
+import { fmtDistance, whileHere, type Selection } from '~/utils/timelineSelect'
+
+// What was picked on the lanes, in the feed or on the map. A photo cluster also gets "while here" (distance,
+// songs, time off the phone), worked out here from the day's trail and lanes, and a link into Immich.
+const props = defineProps<{
+  selection: Selection | null
+  day: DayView
+  date: string
+  trail: TrailPoint[]
+  /** False while the trail loads or when it failed: distance is then not claimed. */
+  trailOk: boolean
+  people: { id: string; name: string }[] | null
+  immich: string | null
+}>()
+
+const SHOWN = 12
+const clockOf = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+const thumb = (id: string) => `/api/photos/${encodeURIComponent(id)}/thumbnail`
+const personThumb = (id: string) => `/api/people/${encodeURIComponent(id)}/thumbnail`
+const placesLink = computed(() => `/places?from=${props.date}&to=${props.date}`)
+const hasPhoneData = computed(() => (props.day.lanes.find(l => l.key === 'iphone')?.blocks.length ?? 0) > 0)
+
+const named = (counts: { id: string; count?: number }[]) => {
+  const byId = new Map((props.people ?? []).map(p => [p.id, p.name]))
+  return counts.flatMap(c => (byId.has(c.id) ? [{ id: c.id, name: byId.get(c.id)!, count: c.count }] : []))
+}
+
+const panel = computed(() => {
+  const s = props.selection
+  if (!s) return null
+  if (s.kind === 'block') return { title: s.block.label, color: laneColor(s.lane), more: s.block.pin ? clockOf(s.block.start) : `${clockOf(s.block.start)}–${clockOf(s.block.end)}` }
+  if (s.kind === 'feed') return { title: s.item.title, color: laneColor(s.item.lane), more: fmtClock(s.item.at) }
+  if (s.kind === 'stay') return { title: s.stay.name, color: 'var(--c-place)', more: s.stay.running ? `Since ${fmtClock(s.stay.start)}` : `${fmtClock(s.stay.start)}–${fmtClock(s.stay.end)}` }
+  const n = s.cluster.photoIds.length
+  return { title: `${n} ${n === 1 ? 'photo' : 'photos'}`, color: 'var(--c-photo)', more: `${fmtClock(s.cluster.start)}–${fmtClock(s.cluster.end)}` }
+})
+
+const here = computed(() => (props.selection?.kind === 'cluster' ? whileHere(props.day, props.trail, props.selection.cluster) : null))
+const clusterFaces = computed(() => (props.selection?.kind === 'cluster' ? named(props.selection.cluster.people).sort((a, b) => (b.count ?? 0) - (a.count ?? 0)) : []))
+const feedFaces = computed(() => (props.selection?.kind === 'feed' ? named((props.selection.item.personIds ?? []).map(id => ({ id }))) : []))
+const immichLink = computed(() => {
+  const s = props.selection
+  if (s?.kind !== 'cluster' || !props.immich) return null
+  return `${props.immich.replace(/\/+$/, '')}/photos/${encodeURIComponent(s.cluster.photoIds[0]!)}`
+})
+</script>
+
+<template>
+  <Card :title="panel?.title ?? 'Selected item'" :color="panel?.color" :more="panel?.more" aria-live="polite">
+    <EmptyState v-if="!selection || !panel" title="Nothing picked" text="Click a block or photo pin on the lanes, an entry in the list, or a place or photo group on the map." />
+
+    <template v-else-if="selection.kind === 'block'">
+      <dl class="kv">
+        <dt>Source</dt><dd>{{ LANE_LABELS[selection.lane] }}</dd>
+        <template v-if="selection.block.pin"><dt>Time</dt><dd>{{ clockOf(selection.block.start) }}</dd></template>
+        <template v-else>
+          <dt>Time</dt><dd>{{ clockOf(selection.block.start) }}–{{ clockOf(selection.block.end) }}</dd>
+          <dt>Duration</dt><dd>{{ fmtMinutes(selection.block.end - selection.block.start) }}</dd>
+        </template>
+        <template v-if="selection.block.detail"><dt>Detail</dt><dd>{{ selection.block.detail }}</dd></template>
+      </dl>
+      <p v-if="selection.block.doom" class="note"><i class="d" aria-hidden="true" />Counts as doom-scrolling: this app or site is on your doom list (Settings).</p>
+    </template>
+
+    <template v-else-if="selection.kind === 'feed'">
+      <dl class="kv">
+        <dt>Source</dt><dd>{{ LANE_LABELS[selection.item.lane] }}</dd>
+        <dt>Time</dt><dd>{{ fmtClock(selection.item.at) }}</dd>
+        <template v-if="selection.item.minutes"><dt>Duration</dt><dd>{{ fmtMinutes(selection.item.minutes) }}</dd></template>
+        <template v-if="selection.item.sub"><dt>Detail</dt><dd>{{ selection.item.sub }}</dd></template>
+      </dl>
+      <div v-if="selection.item.photoIds?.length" class="photos">
+        <div v-for="id in selection.item.photoIds.slice(0, SHOWN)" :key="id" class="ph"><ImgTile :src="thumb(id)" /></div>
+      </div>
+      <p v-if="(selection.item.photoIds?.length ?? 0) > SHOWN" class="rest">+{{ selection.item.photoIds!.length - SHOWN }} more</p>
+      <div v-if="feedFaces.length" class="faces"><FaceChip v-for="f in feedFaces" :key="f.id" :src="personThumb(f.id)" :name="f.name" /></div>
+    </template>
+
+    <template v-else-if="selection.kind === 'stay'">
+      <dl class="kv">
+        <dt>Arrived</dt><dd>{{ fmtClock(selection.stay.start) }}</dd>
+        <dt>Left</dt><dd>{{ selection.stay.running ? 'Still here' : fmtClock(selection.stay.end) }}</dd>
+        <dt>Time there</dt><dd>{{ fmtMinutes(selection.stay.minutes) }}</dd>
+      </dl>
+      <p v-if="selection.stay.isHome"><span class="tag">Home</span></p>
+      <NuxtLink v-if="selection.stay.placeId === null" class="link" :to="placesLink">Name this place</NuxtLink>
+    </template>
+
+    <template v-else>
+      <div class="photos">
+        <div v-for="id in selection.cluster.photoIds.slice(0, SHOWN)" :key="id" class="ph"><ImgTile :src="thumb(id)" /></div>
+      </div>
+      <p v-if="selection.cluster.photoIds.length > SHOWN" class="rest">+{{ selection.cluster.photoIds.length - SHOWN }} more</p>
+      <div v-if="clusterFaces.length" class="faces"><FaceChip v-for="f in clusterFaces" :key="f.id" :src="personThumb(f.id)" :name="f.name" :count="f.count" /></div>
+      <dl class="kv">
+        <dt>Place</dt><dd>{{ selection.cluster.place ?? 'Unnamed spot' }}</dd>
+        <dt>While here</dt>
+        <dd v-if="!here">Too short a visit to say.</dd>
+        <dd v-else class="here">
+          <span v-if="!trailOk">Distance not available (the trail didn't load).</span>
+          <span v-else-if="here.distanceM === null">No location trail for this time.</span>
+          <span v-else>Walked {{ fmtDistance(here.distanceM) }}</span>
+          <span>{{ here.songs ? `${here.songs} ${here.songs === 1 ? 'song' : 'songs'}` : 'No songs' }}</span>
+          <span v-if="hasPhoneData">No phone for {{ fmtMinutes(here.phoneFreeMin) }}</span>
+          <span v-else>No iPhone screen time recorded this day.</span>
+        </dd>
+        <template v-if="immichLink"><dt>Open in</dt><dd><a class="link" :href="immichLink" target="_blank" rel="noopener noreferrer">Immich</a></dd></template>
+      </dl>
+    </template>
+  </Card>
+</template>
+
+<style scoped>
+.kv { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 12.5px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.here { display: flex; flex-direction: column; gap: 2px; }
+.photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ph { aspect-ratio: 1; min-width: 0; }
+.rest { margin: 0; color: var(--muted); font-size: 12px; }
+p { margin: 0; }
+.note { color: var(--muted); font-size: 12.5px; display: flex; gap: 8px; align-items: baseline; }
+.note .d { width: 9px; height: 9px; border-radius: 2px; background: var(--c-doom); flex: none; }
+.link { color: var(--accent); }
+</style>

@@ -1,4 +1,4 @@
-import { dayBounds, fmtLongDate, fmtShortDate, isDateString, localDateOf, shiftDate, todayLocal } from '../../app/utils/dates'
+import { dayBounds, fmtDayMonth, fmtLongDate, fmtMonthYear, fmtShortDate, isDateString, localDateOf, shiftDate, todayLocal } from '../../app/utils/dates'
 
 test('todayLocal reads the Nairobi calendar, whatever the browser zone is', () => {
   expect(todayLocal(new Date('2026-11-18T20:59:00Z'))).toBe('2026-11-18')
@@ -29,4 +29,9 @@ test('date labels', () => {
 
 test('localDateOf gives the Nairobi date of an instant', () => {
   expect(localDateOf('2026-11-17T21:30:00Z')).toBe('2026-11-18')
+})
+
+test('month and day-month names', () => {
+  expect(fmtMonthYear('2026-11-18')).toBe('November 2026')
+  expect(fmtDayMonth('2026-11-09')).toBe('9 November')
 })
