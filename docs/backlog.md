@@ -1,24 +1,34 @@
 # Backlog
 
-Known issues to fix later. Found in the stage 1a final review (2026-11-17) unless noted. None of these blocks use today. Each fix should come with a test that fails first.
+Known issues to fix later. Each fix comes with a test that fails first.
+
+## Open
 
 | # | Issue | Where | Effect today | Fix idea |
 |---|---|---|---|---|
-| 1 | An event ending exactly at midnight also lists on the next day. The event list groups plays that cross midnight under the start hour. | `server/events/store.ts` (`listEvents`, `>=`), `app/pages/index.vue` | A coding block clipped at 00:00 appears on both days. | Use `>` for the end bound, or clip display at the day boundary. Decide when the stage 1d timeline is built. |
-| 2 | A replay of the same track ending within 90 s of another in one batch is dropped. | `server/sources/spotify/plays.ts` (`reconcilePlays`) | Very short back-to-back replays are undercounted. | Also compare `msPlayed`, or require overlapping play windows rather than near end times. |
-| 3 | Local-file plays never match between sources: live uses `spotify:local:…`, history uses `local:name:artist`. | `server/sources/spotify/client.ts`, `importHistory.ts` | Local files you played can appear twice once the history import arrives. | Normalise both to `local:name:artist`. |
-| 4 | The 200 MB upload limit relies on `content-length`, so a chunked upload bypasses it. A very large upload can outlast the proxy timeout. | `server/api/imports/spotify.post.ts` | A huge upload may show a 504 while the import still finishes on the server (re-uploading is safe). | Stream-count bytes; run imports as a background job with progress shown in Settings. |
-| 5 | A 429 (rate limit) fails the whole daily library snapshot. | `server/sources/spotify/snapshot.ts` | That day's snapshot is skipped; it runs again the next day. | Honour `Retry-After`, then record the step as `rate-limited` and continue. |
-| 6 | `job_run` grows by about 525k rows a year (mostly `spotify-live`). | `server/jobs/runner.ts` | Slow database growth (tens of MB a year). | A daily prune: keep failures, keep a week of successes. |
-| 7 | No automated test for which `/api` routes need a login (the review found no bypass). | `server/middleware/auth.ts` | None now; guards against future mistakes. | A test that walks every API route without a session and expects 401. |
-| 8 | `db-password` on the server is readable by all users (mode 644). | `deploy/init-secrets.sh` | Single-user server, and Postgres isn't exposed. | `chown 70` (the postgres user in the alpine image) plus mode 600. |
-| 10 | The daily Spotify library copy re-stores your whole saved-tracks list (~0.9 MB) every day, even when nothing changed. *(Added 2026-11-18.)* | `server/sources/spotify/snapshot.ts` | Roughly 300 MB a year of mostly duplicate data. | Store saved tracks only when the list changed (compare a hash), or store adds and removes as events. |
-| 11 | Immich's first full walk pages by offset; an upload or delete mid-walk can shift pages. *(Stage 1b review.)* | `server/sources/immich/jobs.ts` | An asset can be missed for up to a week; the weekly 30-day resync picks it up. | Page with a stable cursor (e.g. `takenAfter` of the last item) instead of offsets. |
-| 12 | A token response without `refresh_token` is stored as the string `"undefined"`. *(1b review)* | `server/lib/oauth.ts` (exchangeCode) | None today: Spotify and Google (with `prompt=consent`) always send one. | Keep the previous refresh token or fail clearly. |
-| 13 | `PUT /api/sources/constructor` (an inherited object key) gives a 500 for a logged-in user; changing the Jellyfin URL keeps the old server's chosen account. *(1b review)* | `server/api/sources/[provider].put.ts` | Cosmetic error; a wrong account until re-picked. | `Object.hasOwn(SOURCE_CONFIGS, name)`; clear `userId` when `baseUrl` changes. |
-| 14 | The Immich thumbnail proxy has no timeout; Settings' "Disconnect" has no error message on failure. *(1b review)* | `server/sources/immich/client.ts`, `app/components/settings/PullSource.vue` | A stuck Immich makes previews hang; a failed disconnect is silent. | Abort after ~15 s; try/catch with a message. |
-| 15 | Calendars you untick or delete keep their past events; events more than 2 days old aren't re-checked after the backfill. *(1b review)* | `server/sources/google/jobs.ts` | Old or edited past events can linger. | A weekly re-check of the last 90 days; drop events of calendars no longer listed. |
-| 16 | The dashboard's read-only openGym mount also exposes openGym's own `secret` and `db.json` to the dashboard container. *(1b)* | `deploy/casaos/personal-dashboard.yml` | None (read-only, same server, same owner). | Ask openGym upstream for a state-only export, or copy state files via a small sidecar. |
-| 17 | openGym can't be "disconnected": with a single profile it's picked automatically. *(1b)* | `server/sources/opengym/jobs.ts` | None today (openGym is yours). | A `disabled` flag if ever needed. |
-| 9 | CasaOS tile icon URL uses the LAN IP (`http://192.168.1.10:8790/icon.png`). *(Added 2026-11-18.)* | `deploy/casaos/personal-dashboard.yml` | The icon won't load when CasaOS is opened over Tailscale only. | Consider a Tailscale subnet route, or host the icon somewhere both networks reach. |
-| 18 | Stage 1c review, not yet fixed: (a) the web ingest rejects a whole batch for one bad item, and `_` in hostnames fails the domain check (the extension now drops a rejected batch instead of retrying forever); (b) one failed App Store lookup aborts the whole app-name run, with no throttling (Apple allows about 20 calls a minute). *(2026-11-18)* | `server/sources/web/ingest.ts`, `server/sources/screentime/names.ts` | (a) a rare site with `_` loses that batch; (b) iPhone app names may stay unresolved if Apple rate-limits. | Skip invalid items server-side and allow `_`; catch errors per id, save progress, wait about 3 s between calls. |
+| 16 | The dashboard's read-only mount of openGym's data folder also exposes openGym's own `secret` and `db.json` to the dashboard container. **Won't fix for now:** mounting only the state file would break, because openGym saves by replacing the file, and a single-file mount keeps pointing at the old copy. The mount is read-only, on the same server and owner. | `deploy/casaos/personal-dashboard.yml` | None in practice. | Revisit if openGym gains a state-only export, or use a small sidecar that copies just `state-*.json`. |
+| 19 | The current iPhone and the stale second device (`C4682DD7…`) are both called "iPhone" if both are iOS. *(Stage 1c review.)* | `mac-helper/Sources/ScreenTimeCore/Biome.swift` | Two devices with the same name in the data. | Name devices from `DevicePeer.name`/model, or hide devices that haven't synced for 30 days. |
+| 20 | The helper sends its token over plain HTTP on the LAN. The Tailscale HTTPS address is only the fallback. *(1c review)* | `mac-helper` `helper.env` | Someone on the home Wi-Fi could read the token in transit. | Make the Tailscale HTTPS address the primary one (the Mac is always on Tailscale). |
+| 21 | iPhone app names use the US App Store, so region-only apps stay unnamed. *(1c review)* | `server/sources/screentime/names.ts` | Some apps show bundle ids. | Retry not-found ids with `country=ke`; a Settings field to name apps by hand. |
+
+## Done (2026-11-18)
+
+| # | Was | Fixed in |
+|---|---|---|
+| 1 | An event ending exactly at midnight also showed on the next day. | `listEvents` window bound |
+| 2 | A short song replayed back to back was merged into one play. | `reconcilePlays`: same origin needs an identical end time |
+| 3 | Local-file plays had different ids live and in the export. | `normalizeUri` |
+| 4 | Upload limit bypassable without Content-Length; big imports could time out. | 411 without a length; imports run in the background with progress in Settings |
+| 5 | A Spotify 429 failed the whole library snapshot. | Rate-limited lists are skipped and reported |
+| 6 | `job_run` grew without limit. | Daily `job-history-prune` (successes kept 7 days, failures 90) |
+| 7 | No test of which API routes need a login. | `isPublicApiPath` + a test walking every route; case-insensitive `/api/` check |
+| 8 | `db-password` readable by every user on the server. | Owned by the postgres user (uid 70), mode 600 |
+| 9 | CasaOS tile icon only loaded on the LAN. | Icon embedded in the app definition |
+| 10 | Saved tracks re-stored daily even when unchanged. | Stored only when the list's hash changes |
+| 11 | Immich offset paging could skip photos during a long walk. | Next pass starts from when the previous began; weekly sweep fills in missed photos |
+| 12 | A missing refresh token was stored as `"undefined"`. | Previous token kept, or a clear error |
+| 13 | `constructor` gave a 500; the Jellyfin account carried over to a new server address. | `Object.hasOwn`; `mergeSourceConfig` drops the account when the address changes |
+| 14 | Thumbnail proxy had no timeout; Disconnect failed silently. | 15 s timeout; error message |
+| 15 | Calendar events older than 2 days never re-checked; unticked calendars kept their events. | Weekly `calendar-recheck` (90 days) drops calendars no longer ticked |
+| 17 | openGym couldn't be disconnected. | `disabled` flag |
+| 18 | One bad website visit or screen-time session rejected the whole upload; one failed App Store lookup aborted the run. | Bad items skipped and counted; lookups caught per app, paced 3 s, 15 per run |
