@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { immichClient } from './immich/client'
 import { jellyfinClient } from './jellyfin/client'
 
 const url = z.string().trim().url().transform(s => s.replace(/\/$/, ''))
@@ -12,6 +13,10 @@ export const SOURCE_CONFIGS = {
   jellyfin: {
     schema: z.object({ baseUrl: url, apiKey: key, userId: z.string().trim().default('') }),
     check: async (c: { baseUrl: string; apiKey: string }, fetchFn: typeof fetch) => { await jellyfinClient(c, fetchFn).info() },
+  },
+  immich: {
+    schema: z.object({ baseUrl: url, apiKey: key }),
+    check: async (c: { baseUrl: string; apiKey: string }, fetchFn: typeof fetch) => { await immichClient(c, fetchFn).me() },
   },
 } satisfies Record<string, { schema: z.ZodType; check: (c: never, f: typeof fetch) => Promise<void> }>
 

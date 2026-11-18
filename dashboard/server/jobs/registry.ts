@@ -1,3 +1,4 @@
+import { immichPeople, immichPhotos, immichResync } from '../sources/immich/jobs'
 import { jellyfinPlayedBackfill, jellyfinPlays } from '../sources/jellyfin/jobs'
 import { spotifyLive, spotifyRecent, spotifySnapshot } from '../sources/spotify/jobs'
 import { wakatimeBackfill, wakatimeRecent } from '../sources/wakatime/jobs'
@@ -7,4 +8,5 @@ export const jobs: JobDef[] = [
   wakatimeRecent, wakatimeBackfill,
   spotifyLive, spotifyRecent, spotifySnapshot,
   jellyfinPlays, jellyfinPlayedBackfill,
+  immichPhotos, immichPeople, immichResync,
 ]
