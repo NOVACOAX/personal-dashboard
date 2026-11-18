@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>Website time: settings</title>
+  <style>
+    :root { --bg: #f6f7fb; --panel: #fff; --line: #e3e6ee; --text: #171a23; --muted: #5f6577; --accent: #4f46e5; --accent-text: #fff; --good: #13795b; --bad: #c62828; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0f1117; --panel: #171a23; --line: #262a36; --text: #e6e8ee; --muted: #8b90a0; --accent: #7c83ff; --accent-text: #0f1117; --good: #4cd38a; --bad: #ff6b6b; } }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, sans-serif; min-width: 340px; }
+    main { max-width: 520px; margin: 0 auto; padding: 16px; }
+    h1 { font-size: 16px; display: flex; gap: 8px; align-items: center; margin: 0 0 8px; }
+    p { margin: 0 0 12px; color: var(--muted); }
+    label { display: block; margin-bottom: 10px; font-weight: 500; }
+    input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button { font: inherit; cursor: pointer; border-radius: 6px; padding: 6px 12px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text); }
+    button.ghost { background: none; color: var(--text); border-color: var(--line); }
+    #status { margin-top: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+    .good { color: var(--good); } .bad { color: var(--bad); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1><img src="icons/48.png" width="24" height="24" alt=""> Website time</h1>
+    <p>Counts time on the website in your active tab while this window has focus and you're not idle. Only the site's name (like <code>youtube.com</code>) is sent, never full addresses. Private windows are ignored.</p>
+    <form id="form">
+      <label>Dashboard address
+        <input id="url" type="url" placeholder="http://192.168.1.10:8790" required>
+      </label>
+      <label>Device token (create one in the dashboard: Settings → Device tokens, e.g. "chrome-mac")
+        <input id="token" type="password" placeholder="pd_…" autocomplete="off" required>
+      </label>
+      <label>Browser name
+        <input id="browser" placeholder="Chrome">
+      </label>
+      <div class="row">
+        <button type="submit">Save</button>
+        <button type="button" class="ghost" id="send">Send now</button>
+      </div>
+    </form>
+    <div id="status">…</div>
+  </main>
+  <script src="options.js" type="module"></script>
+</body>
+</html>
