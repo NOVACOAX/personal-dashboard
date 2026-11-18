@@ -28,6 +28,8 @@ ssh home-server 'casaos-cli app-management install -f ~/personal-dashboard-src/d
 ```
 `casaos-cli` installs without sudo, and CasaOS accepts the locally built image (`pull_policy: never`).
 
+HTTPS (tailnet only, for the iPhone): `https://home-server.example.ts.net:10000` via `tailscale serve` (see home-server CHANGELOG 2026-11-18).
+
 DNS: `dashboard.home` and `opengym.home` → 192.168.1.10 are Pi-hole local records (`pihole-FTL --config dns.hosts`).
 Nginx Proxy Manager (port 80) has a proxy host for each: `dashboard.home → 192.168.1.10:8790`, `opengym.home → 192.168.1.10:8794` (added by the user 2026-11-18).
 

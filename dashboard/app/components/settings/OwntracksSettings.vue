@@ -7,7 +7,7 @@
       <li>In OwnTracks → Settings (iPhone: the ⓘ icon → Settings; Android: Preferences → Connection):
         <ul>
           <li>Mode: <strong>HTTP</strong></li>
-          <li>URL: <code>http://100.64.0.10:8790/api/ingest/owntracks</code> (works anywhere Tailscale is on)</li>
+          <li>URL: <code>https://home-server.example.ts.net:10000/api/ingest/owntracks</code> (works anywhere Tailscale is on; the iPhone requires https). Android can also use <code>http://100.64.0.10:8790/api/ingest/owntracks</code>.</li>
           <li>Authentication on; username <code>mine</code>; password: that phone's device token</li>
         </ul>
       </li>
