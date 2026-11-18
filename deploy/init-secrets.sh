@@ -7,7 +7,6 @@ mkdir -p "$BASE/config" "$BASE/imports" /DATA/AppData/opengym/data
 cd "$BASE/config"
 if [ ! -f db-password ]; then
   openssl rand -hex 24 > db-password
-  chmod 644 db-password   # read by the postgres container user
 fi
 if [ ! -f secrets.env ]; then
   {
@@ -16,5 +15,10 @@ if [ ! -f secrets.env ]; then
     echo "NUXT_APP_SECRET=$(openssl rand -base64 32)"
   } > secrets.env
   chmod 600 secrets.env
+fi
+# db-password is read only by the postgres container's own user (uid 70); secrets.env stays ours.
+# chown needs root, so it's done from a throwaway container using the already-present postgres image.
+if [ "$(stat -c '%u %a' db-password)" != "70 600" ]; then
+  docker run --rm --pull never -v "$BASE/config:/c" postgres:17-alpine sh -c 'chown 70:70 /c/db-password && chmod 600 /c/db-password'
 fi
 echo "secrets ready in $BASE/config"

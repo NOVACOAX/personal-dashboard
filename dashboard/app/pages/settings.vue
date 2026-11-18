@@ -53,7 +53,22 @@ async function upload() {
   try {
     const form = new FormData()
     for (const f of files.value) form.append('files', f, f.name)
-    importResult.value = await $fetch<ImportResult>('/api/imports/spotify', { method: 'POST', body: form })
+    await $fetch('/api/imports/spotify', { method: 'POST', body: form })
+    message.value = 'Upload received; importing in the background…'
+    // The import keeps running on the server even if this page is closed.
+    for (;;) {
+      await new Promise(r => setTimeout(r, 2000))
+      const s = await $fetch<{ state: string; result?: ImportResult; error?: string }>('/api/imports/spotify/status')
+      if (s.state === 'done') {
+        importResult.value = s.result ?? null
+        message.value = 'Spotify import finished'
+        break
+      }
+      if (s.state === 'failed') {
+        message.value = `Spotify import failed: ${s.error}`
+        break
+      }
+    }
   } catch (e) { fail(e) } finally { uploading.value = false }
 }
 

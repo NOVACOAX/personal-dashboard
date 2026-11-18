@@ -6,6 +6,7 @@ import { unzipSync } from 'fflate'
 import type { Db } from '../../db/client'
 import { importFile } from '../../db/schema'
 import { localDate } from '../../lib/dates'
+import { getSetting, setSetting } from '../../settings/store'
 import { putSnapshot } from '../../snapshots/store'
 import { type Play, savePlays } from './plays'
 
@@ -112,4 +113,29 @@ export async function importSpotifyFiles(
     results.push(result)
   }
   return { files: results }
+}
+
+export type ImportProgress = { state: 'running' | 'done' | 'failed'; startedAt: string; finishedAt?: string; result?: unknown; error?: string }
+const STALE_MS = 3 * 3_600_000
+
+/**
+ * Start an import and return at once; progress is kept in setting `spotify.import` for Settings to
+ * poll. A big export can take minutes, longer than a browser or proxy will wait for one request.
+ * `done` resolves when it finishes (for tests and logging); it never rejects.
+ */
+export async function startSpotifyImport(db: Db, files: { filename: string; bytes: Uint8Array }[], storeDir: string): Promise<{ done: Promise<void> }> {
+  const current = await getSetting<ImportProgress>(db, 'spotify.import')
+  if (current?.state === 'running' && Date.now() - Date.parse(current.startedAt) < STALE_MS) throw new Error('an import is already running')
+  const startedAt = new Date().toISOString()
+  await setSetting(db, 'spotify.import', { state: 'running', startedAt } satisfies ImportProgress)
+  const done = (async () => {
+    await new Promise(r => setTimeout(r, 0))
+    try {
+      const result = await importSpotifyFiles(db, files, storeDir)
+      await setSetting(db, 'spotify.import', { state: 'done', startedAt, finishedAt: new Date().toISOString(), result } satisfies ImportProgress)
+    } catch (err) {
+      await setSetting(db, 'spotify.import', { state: 'failed', startedAt, finishedAt: new Date().toISOString(), error: err instanceof Error ? err.message : String(err) } satisfies ImportProgress)
+    }
+  })()
+  return { done }
 }

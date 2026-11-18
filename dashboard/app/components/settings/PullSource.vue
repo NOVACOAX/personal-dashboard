@@ -26,9 +26,11 @@ async function save() {
 }
 
 async function disconnect() {
-  await $fetch(`/api/sources/${props.source}`, { method: 'PUT', body: { remove: true } })
-  emit('message', `${props.title} disconnected`)
-  emit('changed')
+  try {
+    await $fetch(`/api/sources/${props.source}`, { method: 'PUT', body: { remove: true } })
+    emit('message', `${props.title} disconnected`)
+    emit('changed')
+  } catch (e) { emit('message', errorOf(e)) }
 }
 </script>
 

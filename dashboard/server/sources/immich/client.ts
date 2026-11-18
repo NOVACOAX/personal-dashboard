@@ -32,6 +32,7 @@ export function immichClient(cfg: ImmichConfig, fetchFn: typeof fetch) {
       }, fetchFn)
       return res.assets
     },
+    asset: (id: string) => jsonFetch<ImmichAsset>(`${base}/api/assets/${encodeURIComponent(id)}`, { headers }, fetchFn),
     /** Just the ids of every asset, a page at a time (for spotting deletions). */
     async idsPage(page: number): Promise<{ ids: string[]; nextPage: string | null }> {
       const res = await jsonFetch<{ assets: { items: { id: string }[]; nextPage: string | null } }>(`${base}/api/search/metadata`, {
@@ -49,6 +50,6 @@ export function immichClient(cfg: ImmichConfig, fetchFn: typeof fetch) {
       }
     },
     thumbnail: (id: string, size: 'thumbnail' | 'preview') =>
-      fetchFn(`${base}/api/assets/${encodeURIComponent(id)}/thumbnail?size=${size}`, { headers: { 'x-api-key': cfg.apiKey } }),
+      fetchFn(`${base}/api/assets/${encodeURIComponent(id)}/thumbnail?size=${size}`, { headers: { 'x-api-key': cfg.apiKey }, signal: AbortSignal.timeout(15_000) }),
   }
 }

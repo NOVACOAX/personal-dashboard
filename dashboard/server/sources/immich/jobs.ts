@@ -16,7 +16,10 @@ const PAGE_SIZE = 250
  * Sync position. We page through every asset updated after `updatedAfter` (new uploads, late uploads
  * of old photos, edits, face changes). When a pass finishes, `updatedAfter` moves to the newest seen.
  */
-type SyncState = { updatedAfter: string | null; page: number; maxUpdated: string | null }
+type SyncState = { updatedAfter: string | null; page: number; passStartedAt?: string | null }
+
+/** Overlap between passes, so a change made just before a pass started is never missed. */
+const PASS_OVERLAP_MS = 5 * 60_000
 
 async function clientFor(db: Db, fetchFn: typeof fetch) {
   const cfg = await getSourceConfig<ImmichConfig>(db, 'immich')
@@ -27,10 +30,14 @@ export function makeImmichPhotos({ maxPagesPerRun = 40 } = {}) {
   return defineJob({
     name: 'immich-photos',
     cron: '*/20 * * * *',
-    async run({ db, fetch }) {
+    async run({ db, fetch, now }) {
       const client = await clientFor(db, fetch)
       if (!client) return NOT_CONFIGURED
-      const state = (await getSetting<SyncState>(db, 'immich.sync')) ?? { updatedAfter: null, page: 1, maxUpdated: null }
+      const state = (await getSetting<SyncState>(db, 'immich.sync')) ?? { updatedAfter: null, page: 1 }
+      // Pages are offsets, so uploads or deletions during a long pass can shift items past us. The next
+      // pass therefore starts from when this one began (not from the newest item seen), re-reading
+      // anything changed meanwhile; the weekly sweep fills in anything still missed.
+      if (state.page === 1 || !state.passStartedAt) state.passStartedAt = now().toISOString()
       let pages = 0
       let saved = 0
       let done = false
@@ -40,13 +47,12 @@ export function makeImmichPhotos({ maxPagesPerRun = 40 } = {}) {
         if (res.items.length) {
           await upsertEvents(db, res.items.map(assetToEvent))
           saved += res.items.length
-          const newest = res.items.reduce((m, a) => (a.updatedAt > m ? a.updatedAt : m), state.maxUpdated ?? '')
-          state.maxUpdated = newest || state.maxUpdated
         }
         if (!res.nextPage) {
           done = true
-          state.updatedAfter = state.maxUpdated ?? state.updatedAfter
+          state.updatedAfter = new Date(Date.parse(state.passStartedAt!) - PASS_OVERLAP_MS).toISOString()
           state.page = 1
+          state.passStartedAt = null
           break
         }
         state.page = Number(res.nextPage)
@@ -91,10 +97,17 @@ export const immichPrune = defineJob({
     }
     if (!present.size) return { skipped: 'empty-sweep' }
     const stored = await db.select({ externalId: event.externalId }).from(event).where(eq(event.source, 'immich'))
-    const gone = stored.map(s => s.externalId).filter(id => !present.has(id))
+    const storedIds = new Set(stored.map(s => s.externalId))
+    const gone = [...storedIds].filter(id => !present.has(id))
     let removed = 0
     for (let i = 0; i < gone.length; i += 1000) removed += await deleteEvents(db, 'immich', gone.slice(i, i + 1000))
-    return { seen: present.size, removed }
+    // Photos Immich has that the sync missed (e.g. shifted past during a long first walk).
+    let added = 0
+    for (const id of [...present].filter(id => !storedIds.has(id)).slice(0, 500)) {
+      await upsertEvents(db, [assetToEvent(await client.asset(id))])
+      added++
+    }
+    return { seen: present.size, removed, added }
   },
 })
 

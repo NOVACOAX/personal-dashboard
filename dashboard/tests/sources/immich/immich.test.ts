@@ -62,7 +62,8 @@ test('job pages through results, caps pages per run, then advances the updated-a
   expect(first.stats).toMatchObject({ pages: 2, saved: 2, done: false })
   const second = await runJob(db, job, { fetch })
   expect(second.stats).toMatchObject({ pages: 1, saved: 1, done: true })
-  expect(await getSetting(db, 'immich.sync')).toMatchObject({ updatedAfter: '2026-11-13T00:00:00.000Z', page: 1 })
+  // The pass began at the first run (2026-11-18T00:00Z); the next pass re-reads from 5 minutes before that.
+  expect(await getSetting(db, 'immich.sync')).toMatchObject({ updatedAfter: '2026-11-17T23:55:00.000Z', page: 1 })
   expect(await listEvents(db, all)).toHaveLength(3)
 }, 20000)
 
