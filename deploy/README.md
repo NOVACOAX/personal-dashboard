@@ -36,7 +36,7 @@ Nginx Proxy Manager (port 80) has a proxy host for each: `dashboard.home → 192
 ```sh
 ./deploy/deploy.sh
 ```
-It tags the running image as `personal-dashboard:prev`, rebuilds, and hands the update to CasaOS (`casaos-cli app-management apply`). Migrations run on start.
+It tags the running image as `personal-dashboard:prev`, rebuilds, stamps the new image id into `BUILD_ID` in a copy of the app definition (`~/.cache/personal-dashboard.yml` on the server), and hands that to CasaOS (`casaos-cli app-management apply`). The stamp matters: `apply` only recreates the container when the definition changes, and a new image under the same tag doesn't count (found 2026-11-18, when an update silently kept the old image). The script then waits until the new image is running and fails loudly if it isn't. Migrations run on start.
 **Don't** recreate the container with plain `docker compose up`: that replaces CasaOS's labels, and the app drops to "legacy apps" without its icon. (This happened once on 2026-11-17. The fix was `docker rm -f personal-dashboard`, then `casaos-cli app-management install --file …`; data is unaffected.)
 
 Rollback: `ssh home-server 'docker tag personal-dashboard:prev personal-dashboard:local && casaos-cli app-management apply personal-dashboard --file ~/personal-dashboard-src/deploy/casaos/personal-dashboard.yml'`

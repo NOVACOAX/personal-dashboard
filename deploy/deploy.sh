@@ -1,7 +1,9 @@
 #!/bin/sh
 # Build the dashboard image on the server and (re)start it through CasaOS. Run from the repo root on the Mac.
-# Updates must go through `casaos-cli … apply`: recreating the container with plain `docker compose`
-# strips CasaOS's labels, and the app drops to "legacy apps" without its icon.
+# - Updates must go through `casaos-cli … apply`: recreating the container with plain `docker compose`
+#   strips CasaOS's labels, and the app drops to "legacy apps" without its icon.
+# - `apply` only recreates the container when the app definition changes; a new image under the same
+#   tag doesn't count. So each deploy stamps the new image id into BUILD_ID, then checks it's running.
 set -eu
 HOST=${HOST:-home-server}
 SRC='~/personal-dashboard-src'
@@ -15,9 +17,22 @@ ssh "$HOST" "set -e
   sh $SRC/deploy/init-secrets.sh
   if docker image inspect personal-dashboard:local >/dev/null 2>&1; then docker tag personal-dashboard:local personal-dashboard:prev; fi
   cd $SRC/dashboard && docker build -q -t personal-dashboard:local .
-  if casaos-cli app-management list apps 2>/dev/null | grep -q '^personal-dashboard '; then
-    casaos-cli app-management apply personal-dashboard --file $COMPOSE
-    echo 'dashboard update sent to CasaOS'
-  else
-    echo 'Image built. First install: casaos-cli app-management install --file $COMPOSE (see deploy/README.md)'
-  fi"
+  IMG=\$(docker image inspect personal-dashboard:local -f '{{.Id}}')
+  STAMPED=\$HOME/.cache/personal-dashboard.yml
+  mkdir -p \$HOME/.cache
+  sed \"s|BUILD_ID: dev|BUILD_ID: \$IMG|\" $COMPOSE > \$STAMPED
+  if ! casaos-cli app-management list apps 2>/dev/null | grep -q '^personal-dashboard '; then
+    echo 'Image built. First install: casaos-cli app-management install --file '\$STAMPED' (see deploy/README.md)'
+    exit 0
+  fi
+  casaos-cli app-management apply personal-dashboard --file \$STAMPED
+  for i in \$(seq 1 60); do
+    [ \"\$(docker inspect -f '{{.Image}}' personal-dashboard 2>/dev/null)\" = \"\$IMG\" ] && [ \"\$(docker inspect -f '{{.State.Status}}' personal-dashboard)\" = running ] && break
+    sleep 3
+  done
+  if [ \"\$(docker inspect -f '{{.Image}}' personal-dashboard)\" != \"\$IMG\" ]; then
+    echo 'DEPLOY FAILED: CasaOS did not start the new image' >&2
+    exit 1
+  fi
+  for i in \$(seq 1 40); do curl -sf localhost:8790/api/health >/dev/null && break; sleep 2; done
+  echo \"dashboard running \$(echo \$IMG | cut -c8-19)\""
