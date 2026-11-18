@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import { createError, readBody } from 'h3'
 import { getDb } from '../db/client'
-import { getSourceConfig, setSourceConfig } from '../lib/sourceConfig'
+import { getSourceConfig, mergeSourceConfig, setSourceConfig } from '../lib/sourceConfig'
 import { SOURCE_CONFIGS } from './validate'
 
 /**
@@ -16,7 +16,8 @@ export async function saveSourceConfig(event: H3Event, name: string) {
   const spec = SOURCE_CONFIGS[name as keyof typeof SOURCE_CONFIGS]
   const body = await readBody(event)
   if (body?.remove === true) {
-    await setSourceConfig(getDb(), name, null)
+    // openGym needs no key (it's read from disk), so "disconnected" has to be remembered explicitly.
+    await setSourceConfig(getDb(), name, name === 'opengym' ? { disabled: true } : null)
     return { ok: true, removed: true }
   }
   const parsed = spec.schema.safeParse(body)
@@ -26,8 +27,7 @@ export async function saveSourceConfig(event: H3Event, name: string) {
   } catch (err) {
     throw createError({ statusCode: 400, statusMessage: `Could not connect to ${name}: ${err instanceof Error ? err.message : String(err)}` })
   }
-  // Keep settings the form doesn't send (e.g. the chosen Jellyfin account when only the key changes).
   const existing = (await getSourceConfig<Record<string, unknown>>(getDb(), name)) ?? {}
-  await setSourceConfig(getDb(), name, { ...existing, ...parsed.data })
+  await setSourceConfig(getDb(), name, mergeSourceConfig(existing, parsed.data as Record<string, unknown>))
   return { ok: true }
 }

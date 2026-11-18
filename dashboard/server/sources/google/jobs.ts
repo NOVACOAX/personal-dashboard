@@ -1,5 +1,7 @@
 import type { Db } from '../../db/client'
-import { type NewEvent, replaceWindow } from '../../events/store'
+import { eq } from 'drizzle-orm'
+import { event } from '../../db/schema'
+import { type NewEvent, deleteEvents, replaceWindow } from '../../events/store'
 import { addDays, localDate, startOfLocalDay } from '../../lib/dates'
 import { defineJob } from '../../jobs/runner'
 import { getSetting, setSetting } from '../../settings/store'
@@ -58,5 +60,27 @@ export const calendarBackfill = defineJob({
     }
     await setSetting(db, 'calendar.backfillDone', true)
     return { windows: 12, events }
+  },
+})
+
+/**
+ * Weekly: re-read the last 90 days (events edited or cancelled after they passed) and drop events of
+ * calendars no longer ticked or no longer existing.
+ */
+export const calendarRecheck = defineJob({
+  name: 'calendar-recheck',
+  cron: '0 6 * * 0',
+  async run({ db, fetch, now }) {
+    const client = await clientFor(db, fetch, now)
+    if (!client) return { skipped: 'not-connected' }
+    const today = localDate(now())
+    const calendars = await client.calendars()
+    const events = await syncWindow(db, client, calendars, startOfLocalDay(addDays(today, -90)), startOfLocalDay(addDays(today, -2)))
+    const keep = calendars.map(c => `${c.id}:`)
+    const stored = await db.select({ externalId: event.externalId }).from(event).where(eq(event.source, 'calendar'))
+    const orphans = stored.map(s => s.externalId).filter(id => !keep.some(p => id.startsWith(p)))
+    const droppedCalendars = new Set(orphans.map(id => id.slice(0, id.lastIndexOf(':')))).size
+    for (let i = 0; i < orphans.length; i += 1000) await deleteEvents(db, 'calendar', orphans.slice(i, i + 1000))
+    return { calendars: calendars.length, events, droppedCalendars, removed: orphans.length }
   },
 })

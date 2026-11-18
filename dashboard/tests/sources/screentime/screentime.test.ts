@@ -31,7 +31,7 @@ test('sessions map to app events with device and duration', () => {
 
 test('same session re-sent is stored once', async () => {
   const db = await createTestDb()
-  expect(await ingestScreentime(db, payload())).toEqual({ ok: true, stored: 2 })
+  expect(await ingestScreentime(db, payload())).toEqual({ ok: true, stored: 2, skipped: 0 })
   await ingestScreentime(db, payload())
   expect(await listEvents(db, day)).toHaveLength(2)
   expect(await getSetting(db, 'screentime.lastIngestAt')).toBeTruthy()
@@ -57,16 +57,16 @@ test('app-name job looks up only unnamed ids, and caches not-found for a week', 
   })
   const job = makeScreentimeAppNames()
   const now = () => new Date('2026-11-18T10:00:00Z')
-  expect((await runJob(db, job, { fetch, now })).stats).toEqual({ looked: 1, found: 1 })
+  expect((await runJob(db, job, { fetch, now })).stats).toEqual({ looked: 1, found: 1, failed: 0 })
   expect(fetch.calls.map(c => new URL(c.url).searchParams.get('bundleId'))).toEqual(['com.burbn.instagram'])
   expect(await getSetting(db, 'screentime.appNames')).toMatchObject({ 'com.burbn.instagram': 'Instagram' })
 
   await ingestScreentime(db, payload({ devices: [{ ...payload().devices[1], sessions: [{ bundleId: 'com.unknown.app', start: T, end: T + 10 }] }], names: {} }))
   const missing = fakeFetch({ 'bundleId=com.unknown.app': { resultCount: 0, results: [] } })
-  expect((await runJob(db, job, { fetch: missing, now })).stats).toEqual({ looked: 1, found: 0 })
-  expect((await runJob(db, job, { fetch: missing, now })).stats).toEqual({ looked: 0, found: 0 })
+  expect((await runJob(db, job, { fetch: missing, now })).stats).toEqual({ looked: 1, found: 0, failed: 0 })
+  expect((await runJob(db, job, { fetch: missing, now })).stats).toEqual({ looked: 0, found: 0, failed: 0 })
   const weekLater = () => new Date('2026-11-26T10:00:00Z')
-  expect((await runJob(db, job, { fetch: missing, now: weekLater })).stats).toEqual({ looked: 1, found: 0 })
+  expect((await runJob(db, job, { fetch: missing, now: weekLater })).stats).toEqual({ looked: 1, found: 0, failed: 0 })
 })
 
 test('app-name job caps lookups per run', async () => {
@@ -74,5 +74,5 @@ test('app-name job caps lookups per run', async () => {
   const sessions = Array.from({ length: 5 }, (_, i) => ({ bundleId: `com.app${i}`, start: T + i, end: T + i + 10 }))
   await ingestScreentime(db, payload({ devices: [{ ...payload().devices[1], sessions }], names: {} }))
   const fetch = fakeFetch({ 'itunes.apple.com': { resultCount: 0, results: [] } })
-  expect((await runJob(db, makeScreentimeAppNames({ maxPerRun: 2 }), { fetch })).stats).toEqual({ looked: 2, found: 0 })
+  expect((await runJob(db, makeScreentimeAppNames({ maxPerRun: 2, sleep: async () => {} }), { fetch })).stats).toEqual({ looked: 2, found: 0, failed: 0 })
 })

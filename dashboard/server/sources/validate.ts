@@ -25,7 +25,7 @@ export const SOURCE_CONFIGS = {
     check: async (c: { baseUrl: string; apiKey: string }, fetchFn: typeof fetch) => { await kavitaClient(c, fetchFn).login() },
   },
   opengym: {
-    schema: z.object({ file: z.string().regex(/^state-[\w-]+\.json$/) }),
+    schema: z.object({ file: z.string().regex(/^state-[\w-]+\.json$/) }).transform(c => ({ ...c, disabled: false })),
     check: async (c: { file: string }) => {
       if (!(await listStateFiles()).includes(c.file)) throw new Error(`no openGym profile file named ${c.file}`)
     },

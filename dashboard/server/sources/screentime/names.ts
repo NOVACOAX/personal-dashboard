@@ -11,7 +11,9 @@ const WEEK = 7 * 86_400_000
  * setting `screentime.appNames` (null = not found; retried after a week). Only the bundle id is sent.
  * Mac app names arrive with the helper's upload instead.
  */
-export function makeScreentimeAppNames({ maxPerRun = 50 } = {}) {
+const PACE_MS = 3_000 // Apple allows about 20 lookups a minute
+
+export function makeScreentimeAppNames({ maxPerRun = 15, sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms)) }: { maxPerRun?: number; sleep?: (ms: number) => Promise<void> } = {}) {
   return defineJob({
     name: 'screentime-app-names',
     cron: '25 * * * *',
@@ -27,19 +29,28 @@ export function makeScreentimeAppNames({ maxPerRun = 50 } = {}) {
       }).slice(0, maxPerRun)
 
       let found = 0
-      for (const id of due) {
-        const res = await jsonFetch<{ resultCount: number; results: { trackName?: string }[] }>(
-          `https://itunes.apple.com/lookup?bundleId=${encodeURIComponent(id)}`, { timeoutMs: 15_000 }, fetch)
-        const name = res.results[0]?.trackName ?? null
-        names[id] = name
-        triedAt[id] = now().toISOString()
-        if (name) found++
+      let failed = 0
+      for (const [i, id] of due.entries()) {
+        if (i > 0) await sleep(PACE_MS)
+        try {
+          const res = await jsonFetch<{ resultCount: number; results: { trackName?: string }[] }>(
+            `https://itunes.apple.com/lookup?bundleId=${encodeURIComponent(id)}`, { timeoutMs: 15_000 }, fetch)
+          const name = res.results[0]?.trackName ?? null
+          if (name) {
+            names[id] = name
+            found++
+          } else {
+            triedAt[id] = now().toISOString() // not in the App Store: ask again in a week
+          }
+        } catch {
+          failed++ // network or rate limit: try again next run
+        }
       }
       if (due.length) {
         await setSetting(db, 'screentime.appNames', names)
         await setSetting(db, 'screentime.lookupTriedAt', triedAt)
       }
-      return { looked: due.length, found }
+      return { looked: due.length, found, failed }
     },
   })
 }

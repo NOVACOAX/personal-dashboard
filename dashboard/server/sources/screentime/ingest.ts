@@ -12,7 +12,7 @@ const Device = z.object({
   platform: z.enum(['ios', 'macos', 'unknown']),
   osBuild: z.string().nullable().optional(),
   source: z.string().max(100),
-  sessions: z.array(Session).max(200_000),
+  sessions: z.array(z.unknown()).max(200_000),
 })
 export const ScreentimePayload = z.object({
   helperVersion: z.string(),
@@ -22,8 +22,11 @@ export const ScreentimePayload = z.object({
 })
 export type ScreentimePayload = z.infer<typeof ScreentimePayload>
 
+/** Valid sessions only; a bad one (e.g. an empty app id) is skipped rather than failing the upload. */
+const validSessions = (sessions: unknown[]) => sessions.map(s => Session.safeParse(s)).filter(r => r.success).map(r => r.data!)
+
 export function screentimeToEvents(p: ScreentimePayload): NewEvent[] {
-  return p.devices.flatMap(d => d.sessions.map(s => ({
+  return p.devices.flatMap(d => validSessions(d.sessions).map(s => ({
     source: 'screentime',
     kind: 'app',
     startAt: new Date(s.start * 1000),
@@ -36,7 +39,7 @@ export function screentimeToEvents(p: ScreentimePayload): NewEvent[] {
 }
 
 /** Store a helper upload. Throws (→ 400) on a malformed payload. */
-export async function ingestScreentime(db: Db, body: unknown): Promise<{ ok: true; stored: number }> {
+export async function ingestScreentime(db: Db, body: unknown): Promise<{ ok: true; stored: number; skipped: number }> {
   const p = ScreentimePayload.parse(body)
   const events = screentimeToEvents(p)
   await upsertEvents(db, events)
@@ -46,5 +49,6 @@ export async function ingestScreentime(db: Db, body: unknown): Promise<{ ok: tru
   }
   await setSetting(db, 'screentime.lastIngestAt', new Date().toISOString())
   await setSetting(db, 'screentime.devices', p.devices.map(d => ({ id: d.id, name: d.name, platform: d.platform, osBuild: d.osBuild ?? null })))
-  return { ok: true, stored: events.length }
+  const total = p.devices.reduce((n, d) => n + d.sessions.length, 0)
+  return { ok: true, stored: events.length, skipped: total - events.length }
 }

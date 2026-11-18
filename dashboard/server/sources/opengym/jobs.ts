@@ -27,8 +27,10 @@ export function makeOpengymSync(opts: { dir?: string; catalogue?: ExerciseCatalo
       const dir = opts.dir ?? OPENGYM_DIR()
       const files = await listStateFiles(dir)
       if (!files.length) return { skipped: 'no-opengym-data' }
+      const cfg = await getSourceConfig<{ file?: string; disabled?: boolean }>(db, 'opengym')
+      if (cfg?.disabled) return { skipped: 'disconnected' }
       // Never guess between profiles: a wrong guess would replace the user's workouts with someone else's.
-      let file = (await getSourceConfig<{ file?: string }>(db, 'opengym'))?.file
+      let file = cfg?.file
       if (file && !files.includes(file)) return { skipped: 'profile-missing' }
       if (!file) {
         if (files.length > 1) return { skipped: 'choose-profile' }

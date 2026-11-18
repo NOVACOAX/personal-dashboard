@@ -1,4 +1,4 @@
-import { calendarBackfill, calendarSync } from '../sources/google/jobs'
+import { calendarBackfill, calendarRecheck, calendarSync } from '../sources/google/jobs'
 import { immichPeople, immichPhotos, immichPrune, immichResync } from '../sources/immich/jobs'
 import { jellyfinPlayedBackfill, jellyfinPlays } from '../sources/jellyfin/jobs'
 import { kavitaBackfill, kavitaReading } from '../sources/kavita/jobs'
@@ -7,6 +7,7 @@ import { owntracksStays } from '../sources/owntracks/jobs'
 import { screentimeAppNames } from '../sources/screentime/names'
 import { spotifyLive, spotifyRecent, spotifySnapshot } from '../sources/spotify/jobs'
 import { wakatimeBackfill, wakatimeRecent } from '../sources/wakatime/jobs'
+import { jobRunPrune } from './prune'
 import type { JobDef } from './runner'
 
 export const jobs: JobDef[] = [
@@ -15,8 +16,9 @@ export const jobs: JobDef[] = [
   jellyfinPlays, jellyfinPlayedBackfill,
   immichPhotos, immichPeople, immichResync, immichPrune,
   kavitaReading, kavitaBackfill,
-  calendarSync, calendarBackfill,
+  calendarSync, calendarBackfill, calendarRecheck,
   opengymSync,
   owntracksStays,
   screentimeAppNames,
+  jobRunPrune,
 ]
