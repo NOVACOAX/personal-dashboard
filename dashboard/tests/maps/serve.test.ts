@@ -1,9 +1,11 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { IncomingMessage, ServerResponse, createServer } from 'node:http'
+import { Socket, type AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Readable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { serveMapFile } from '../../server/maps/serve'
+import { destroyStreamWithResponse, serveMapFile } from '../../server/maps/serve'
 
 let dir: string
 const FILE = Buffer.from('0123456789abcdefghij') // 20 bytes
@@ -81,5 +83,45 @@ describe('serveMapFile', () => {
     expect((await serveMapFile(dir, 'assets/fonts', undefined)).status).toBe(404)
     expect((await serveMapFile(dir, '', undefined)).status).toBe(404)
     expect((await serveMapFile(join(dir, 'absent'), 'kenya.pmtiles', undefined)).status).toBe(404)
+  })
+})
+
+describe('destroyStreamWithResponse', () => {
+  const until = async (cond: () => boolean) => {
+    for (let i = 0; i < 100 && !cond(); i++) await new Promise(r => setTimeout(r, 20))
+  }
+
+  it('destroys the file stream when the client aborts mid-transfer', async () => {
+    await writeFile(join(dir, 'big.bin'), Buffer.alloc(20 * 1024 * 1024))
+    let stream: Readable | null = null
+    const server = createServer(async (req, res) => {
+      const r = await serveMapFile(dir, 'big.bin', undefined)
+      stream = r.stream
+      res.writeHead(200, r.headers)
+      destroyStreamWithResponse(res, r.stream!)
+      r.stream!.pipe(res)
+    })
+    await new Promise<void>(ok => server.listen(0, ok))
+    try {
+      const ac = new AbortController()
+      const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`, { signal: ac.signal })
+      await res.body!.getReader().read()
+      expect(stream!.destroyed).toBe(false)
+      ac.abort()
+      await until(() => stream!.destroyed)
+      expect(stream!.destroyed).toBe(true)
+    } finally {
+      server.closeAllConnections()
+      await new Promise(ok => server.close(ok))
+    }
+  })
+
+  it('destroys the stream at once when the response is already gone', async () => {
+    const r = await serveMapFile(dir, 'kenya.pmtiles', undefined)
+    const res = new ServerResponse(new IncomingMessage(new Socket()))
+    res.destroy()
+    destroyStreamWithResponse(res, r.stream!)
+    await until(() => r.stream!.destroyed)
+    expect(r.stream!.destroyed).toBe(true)
   })
 })

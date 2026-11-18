@@ -1,7 +1,8 @@
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { extname, join, resolve, sep } from 'node:path'
-import type { Readable } from 'node:stream'
+import type { ServerResponse } from 'node:http'
+import { finished, type Readable } from 'node:stream'
 
 /** Where the map files live in the container (host: /DATA/AppData/personal-dashboard/maps, mounted read-only). */
 export const mapsDir = () => process.env.MAPS_DIR ?? '/data/maps'
@@ -71,4 +72,14 @@ export async function serveMapFile(dir: string, rawPath: string, rangeHeader: st
     headers: { ...base, 'Content-Length': String(range.end - range.start + 1), 'Content-Range': `bytes ${range.start}-${range.end}/${size}` },
     stream: createReadStream(file, { start: range.start, end: range.end }),
   }
+}
+
+/**
+ * Destroys `stream` when the response ends for any reason, including the client aborting mid-transfer or
+ * the socket being gone already. h3's sendStream only calls `stream.abort?.()` on close, which an
+ * fs.ReadStream does not have, so without this every aborted tile request would leak a file descriptor.
+ */
+export function destroyStreamWithResponse(res: ServerResponse, stream: Readable) {
+  if (res.destroyed || res.writableFinished) { stream.destroy(); return }
+  finished(res, () => { stream.destroy() })
 }
