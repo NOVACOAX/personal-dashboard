@@ -1,12 +1,14 @@
 /**
  * Builds reference data into DATA_DIR (default server/data) at image build time:
  *  - opengym-exercises.json: openGym's built-in exercise names (id → [name, body part, category]).
+ *  - cities1000.tsv: GeoNames towns with 1000+ people (CC BY 4.0), for offline place names.
  *
  * Downloaded files are parsed as text and never executed.
  * Usage: pnpm tsx scripts/build-data.ts
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { strFromU8, unzipSync } from 'fflate'
 
 export const OPENGYM_TAG = 'v1.4.5'
 const OPENGYM_EXERCISES = `https://raw.githubusercontent.com/DuarteSantos8/openGym/${OPENGYM_TAG}/frontend/src/lib/exercises-data.js`
@@ -23,6 +25,19 @@ export function unescapeJsSingleQuoted(body: string): string {
 function jsonParseArg(src: string, name: string): unknown {
   const m = src.match(new RegExp(`export const ${name}\\s*=\\s*JSON\\.parse\\('((?:\\\\[\\s\\S]|[^'\\\\])*)'\\)`))
   return m ? JSON.parse(unescapeJsSingleQuoted(m[1])) : null
+}
+
+const GEONAMES_CITIES = 'https://download.geonames.org/export/dump/cities1000.zip'
+
+/** GeoNames `cities1000.txt` rows → `name\tcountry\tlat\tlon` lines (columns 1, 8, 4, 5). */
+export function extractCities(txt: string): string {
+  let out = ''
+  for (const line of txt.split('\n')) {
+    const c = line.split('\t')
+    if (c.length < 9 || !c[1]) continue
+    out += `${c[1]}\t${c[8]}\t${c[4]}\t${c[5]}\n`
+  }
+  return out
 }
 
 export function extractExerciseCatalogue(src: string): Record<string, [string, string, string]> {
@@ -44,6 +59,15 @@ async function main() {
   if (Object.keys(catalogue).length < 100) throw new Error('openGym exercises: catalogue looks empty; format changed?')
   writeFileSync(join(dir, 'opengym-exercises.json'), JSON.stringify(catalogue))
   console.log(`opengym-exercises.json: ${Object.keys(catalogue).length} exercises`)
+
+  const zip = await fetch(GEONAMES_CITIES)
+  if (!zip.ok) throw new Error(`GeoNames: HTTP ${zip.status}`)
+  const files = unzipSync(new Uint8Array(await zip.arrayBuffer()))
+  const txt = files['cities1000.txt']
+  if (!txt) throw new Error('GeoNames: cities1000.txt missing from the zip')
+  const tsv = extractCities(strFromU8(txt))
+  writeFileSync(join(dir, 'cities1000.tsv'), tsv)
+  console.log(`cities1000.tsv: ${tsv.split('\n').length - 1} places (GeoNames, CC BY 4.0)`)
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
