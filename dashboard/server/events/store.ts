@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lt, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, like, lt, sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import { event } from '../db/schema'
 
@@ -69,6 +69,29 @@ export async function listEvents(db: Db, q: { from: Date; to: Date; sources?: st
   ]
   if (q.sources?.length) conds.push(inArray(event.source, q.sources))
   return db.select().from(event).where(and(...conds)).orderBy(asc(event.startAt), asc(event.id))
+}
+
+/**
+ * Make `events` the complete set for this source and kinds with `startAt` in [from, to):
+ * upsert them, and delete ones the source no longer reports (moved, merged or cancelled).
+ * `prefix` narrows deletion to externalIds starting with it (e.g. one calendar or one day).
+ */
+export async function replaceWindow(
+  db: Db,
+  source: string,
+  kinds: string[],
+  from: Date,
+  to: Date,
+  events: NewEvent[],
+  opts: { prefix?: string } = {},
+): Promise<{ upserted: number; removed: number }> {
+  const conds = [eq(event.source, source), inArray(event.kind, kinds), gte(event.startAt, from), lt(event.startAt, to)]
+  if (opts.prefix) conds.push(like(event.externalId, `${opts.prefix.replace(/[\\%_]/g, c => `\\${c}`)}%`))
+  const existing = await db.select({ externalId: event.externalId }).from(event).where(and(...conds))
+  const keep = new Set(events.map(e => e.externalId))
+  const removed = await deleteEvents(db, source, existing.map(e => e.externalId).filter(id => !keep.has(id)))
+  const r = await upsertEvents(db, events)
+  return { upserted: r.inserted + r.updated, removed }
 }
 
 export async function deleteEvents(db: Db, source: string, externalIds: string[]): Promise<number> {

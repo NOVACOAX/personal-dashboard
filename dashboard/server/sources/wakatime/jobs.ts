@@ -1,5 +1,5 @@
 import type { Db } from '../../db/client'
-import { deleteEvents, listEvents, upsertEvents } from '../../events/store'
+import { replaceWindow } from '../../events/store'
 import { addDays, localDate } from '../../lib/dates'
 import { defineJob } from '../../jobs/runner'
 import { getSetting, setSetting } from '../../settings/store'
@@ -12,14 +12,11 @@ const EMPTY_STOP = 14
 
 /** Store a day's durations as events, removing ones WakaTime no longer reports (it re-merges durations). */
 async function replaceDay(db: Db, date: string, events: ReturnType<typeof durationsToEvents>) {
-  const keep = new Set(events.map(e => e.externalId))
+  // A day's durations can start up to a day either side of the local date in UTC terms.
   const from = new Date(`${addDays(date, -1)}T00:00:00Z`)
   const to = new Date(`${addDays(date, 2)}T00:00:00Z`)
-  const stale = (await listEvents(db, { from, to, sources: ['wakatime'] }))
-    .filter(e => e.externalId.startsWith(`${date}:`) && !keep.has(e.externalId))
-    .map(e => e.externalId)
-  await deleteEvents(db, 'wakatime', stale)
-  return upsertEvents(db, events)
+  const r = await replaceWindow(db, 'wakatime', ['coding'], from, to, events, { prefix: `${date}:` })
+  return { inserted: r.upserted, updated: 0 }
 }
 
 async function clientFor(db: Db, fetchFn: typeof fetch) {
