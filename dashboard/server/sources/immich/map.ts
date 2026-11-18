@@ -1,10 +1,11 @@
 import type { NewEvent } from '../../events/store'
 import type { ImmichAsset } from './client'
 
-/** "H:MM:SS.ffffff" → seconds. */
-export function parseDuration(d: string | null | undefined): number {
-  if (!d) return 0
-  const [h, m, s] = d.split(':').map(Number)
+/** Video length in seconds. Immich 3.1 sends milliseconds as a number; older versions sent "H:MM:SS.ffffff". */
+export function parseDuration(d: number | string | null | undefined): number {
+  if (d === null || d === undefined || d === '') return 0
+  if (typeof d === 'number') return Number.isFinite(d) ? d / 1000 : 0
+  const [h, m, s] = String(d).split(':').map(Number)
   return (h || 0) * 3600 + (m || 0) * 60 + (s || 0)
 }
 

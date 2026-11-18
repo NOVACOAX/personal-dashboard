@@ -10,7 +10,7 @@ import { assetToEvent } from '../../../server/sources/immich/map'
 
 const asset = (id: string, over: Record<string, unknown> = {}) => ({
   id, type: 'IMAGE', fileCreatedAt: '2026-11-17T07:30:00.000Z', localDateTime: '2026-11-17T10:30:00.000Z',
-  updatedAt: '2026-11-17T08:00:00.000Z', isFavorite: false, width: 4000, height: 3000, duration: '0:00:00.00000',
+  updatedAt: '2026-11-17T08:00:00.000Z', isFavorite: false, width: 4000, height: 3000, duration: null,
   exifInfo: { latitude: -1.2864, longitude: 36.8172, city: 'Nairobi', state: 'Nairobi', country: 'Kenya', timeZone: 'Africa/Nairobi' },
   people: [{ id: 'p1', name: 'Alex' }, { id: 'p2', name: '' }],
   ...over,
@@ -33,9 +33,14 @@ test('asset maps to a photo event with place and person ids only', () => {
   expect(JSON.stringify(e)).not.toContain('Alex')
 })
 
-test('video maps to video kind with duration', () => {
-  const e = assetToEvent(asset('v1', { type: 'VIDEO', duration: '0:01:05.500000' }) as never)
+test('video maps to video kind with duration (Immich 3.1: milliseconds as a number)', () => {
+  const e = assetToEvent(asset('v1', { type: 'VIDEO', duration: 65_500 }) as never)
   expect(e).toMatchObject({ kind: 'video', endAt: new Date('2026-11-17T07:31:05.500Z'), data: { durationSec: 65.5 } })
+})
+
+test('older Immich duration text still works', () => {
+  const e = assetToEvent(asset('v2', { type: 'VIDEO', duration: '0:01:05.500000' }) as never)
+  expect(e.data.durationSec).toBe(65.5)
 })
 
 test('asset without location has null place fields', () => {

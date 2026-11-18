@@ -10,7 +10,8 @@ export type ImmichAsset = {
   /** The camera's wall-clock time, written as if it were UTC. */
   localDateTime: string
   updatedAt: string
-  duration: string | null
+  /** Milliseconds (Immich 3.1); older versions: "H:MM:SS.ffffff". */
+  duration: number | string | null
   isFavorite: boolean
   width?: number | null
   height?: number | null
