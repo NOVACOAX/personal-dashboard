@@ -51,5 +51,7 @@ export function immichClient(cfg: ImmichConfig, fetchFn: typeof fetch) {
     },
     thumbnail: (id: string, size: 'thumbnail' | 'preview') =>
       fetchFn(`${base}/api/assets/${encodeURIComponent(id)}/thumbnail?size=${size}`, { headers: { 'x-api-key': cfg.apiKey }, signal: AbortSignal.timeout(15_000) }),
+    personThumbnail: (id: string) =>
+      fetchFn(`${base}/api/people/${encodeURIComponent(id)}/thumbnail`, { headers: { 'x-api-key': cfg.apiKey }, signal: AbortSignal.timeout(15_000) }),
   }
 }
