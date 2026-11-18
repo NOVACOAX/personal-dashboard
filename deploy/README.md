@@ -33,6 +33,20 @@ HTTPS (tailnet only, for the iPhone): `https://home-server.example.ts.net:10000`
 DNS: `dashboard.home` and `opengym.home` → 192.168.1.10 are Pi-hole local records (`pihole-FTL --config dns.hosts`).
 Nginx Proxy Manager (port 80) has a proxy host for each: `dashboard.home → 192.168.1.10:8790`, `opengym.home → 192.168.1.10:8794` (added by the user 2026-11-18).
 
+## Map files
+
+The dashboard draws its own maps from files on the server, so no browser ever asks a third party for tiles. They live in `/DATA/AppData/personal-dashboard/maps/` (mounted read-only at `/data/maps`, served by the app under `/maps/`, login required) with a **2 GB** budget:
+- `world.pmtiles`: the world at zoom 0-7;
+- `kenya.pmtiles`: Kenya (bbox `33.9,-4.7,41.9,5.5`) at zoom 0-15, also the source of "places of interest" near a stay;
+- `assets/fonts/` and `assets/sprites/`: map labels and icons.
+
+`deploy/maps/fetch-maps.sh` makes them. It downloads the pinned `go-pmtiles` release binary (checksum verified, aborts on a mismatch), cuts both extracts from the newest Protomaps daily build (`build.protomaps.com`), fetches the fonts and sprites from `protomaps/basemaps-assets` at a pinned commit, builds everything in a temp folder, prints each size, and only moves the files into place if the total is under 2 GB. It runs on the server:
+
+```sh
+scp deploy/maps/fetch-maps.sh home-server:/tmp/ && ssh home-server sh /tmp/fetch-maps.sh
+```
+No container restart is needed. Run it again every few months to refresh the map data (OpenStreetMap changes daily); the app reopens a replaced file on the next request. The Satellite view is the one exception to "no third party": it loads Esri imagery only after the user accepts a notice.
+
 ## Updates
 
 ```sh
