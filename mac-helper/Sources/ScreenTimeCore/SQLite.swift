@@ -74,6 +74,14 @@ public final class DB {
     }
 }
 
+/// Delete a snapshot made by `DB.snapshot` (and any SQLite side files). The copies hold
+/// Full-Disk-Access-protected data, so they never outlive the read.
+public func removeSnapshot(_ url: URL) {
+    for suffix in ["", "-wal", "-shm", "-journal"] {
+        try? FileManager.default.removeItem(atPath: url.path + suffix)
+    }
+}
+
 /// macOS refused to let us read one of Apple's stores: Full Disk Access is missing (or was lost on rebuild).
 public struct PermissionDenied: Error, CustomStringConvertible {
     public let path: String

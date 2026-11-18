@@ -97,9 +97,11 @@ public enum Biome {
     static func peers(_ paths: Paths, tmp: URL) -> [String: (platform: Int, build: String?)] {
         var peers: [String: (platform: Int, build: String?)] = [:]
         guard FileManager.default.fileExists(atPath: paths.biomeSyncDB.path),
-              let snap = try? DB.snapshot(paths.biomeSyncDB, into: tmp),
-              let db = try? DB(path: snap.path, flags: SQLITE_OPEN_READONLY),
-              db.tableExists("DevicePeer"),
+              let snap = try? DB.snapshot(paths.biomeSyncDB, into: tmp) else { return peers }
+        defer { removeSnapshot(snap) }
+        guard let db = try? DB(path: snap.path, flags: SQLITE_OPEN_READONLY) else { return peers }
+        defer { db.close() }
+        guard db.tableExists("DevicePeer"),
               let st = try? db.prepare("SELECT device_identifier, platform, model FROM DevicePeer WHERE me = 0")
         else { return peers }
         while (try? st.step()) == true {
@@ -129,7 +131,10 @@ public enum Biome {
                 // Read a private copy: Biome may be appending to the live file.
                 let copy = tmp.appendingPathComponent("segb-\(id)-\(seg.lastPathComponent)")
                 try? fm.removeItem(at: copy)
-                guard (try? fm.copyItem(at: seg, to: copy)) != nil, let data = try? Data(contentsOf: copy) else {
+                let copied = (try? fm.copyItem(at: seg, to: copy)) != nil
+                let data = copied ? try? Data(contentsOf: copy) : nil
+                try? fm.removeItem(at: copy) // never leave protected data lying around
+                guard let data else {
                     stats.unreadable += 1
                     continue
                 }

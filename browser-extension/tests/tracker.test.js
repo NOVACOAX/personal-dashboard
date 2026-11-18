@@ -76,3 +76,21 @@ test('state survives the background worker being stopped and restarted', () => {
     { domain: 'github.com', start: 30 * S, end: 90 * S },
   ])
 })
+
+test('sleep or a closed browser is not counted: a long silence ends the visit when last seen', () => {
+  const t = createTracker()
+  t.onActive('youtube.com', 0)
+  assert.deepEqual(t.drain(60 * S), [{ domain: 'youtube.com', start: 0, end: 60 * S }]) // the 1-minute alarm
+  // Lid closed for an hour; on wake the next event (or alarm) arrives at 3660 s.
+  assert.deepEqual(t.drain(3660 * S), [])
+  assert.deepEqual(t.drain(3720 * S), [{ domain: 'youtube.com', start: 3660 * S, end: 3720 * S }])
+})
+
+test('the silence check survives a restart of the worker', () => {
+  const t = createTracker()
+  t.onActive('x.com', 0)
+  t.drain(60 * S)
+  const revived = createTracker({ state: JSON.parse(JSON.stringify(t.snapshot())) })
+  revived.onActive('y.com', 7200 * S) // browser reopened two hours later
+  assert.deepEqual(revived.drain(7260 * S), [{ domain: 'y.com', start: 7200 * S, end: 7260 * S }])
+})

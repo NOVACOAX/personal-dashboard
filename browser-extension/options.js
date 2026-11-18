@@ -21,12 +21,12 @@ $('form').addEventListener('submit', async (e) => {
   } catch {
     return status('That address doesn\'t look right.', 'bad')
   }
-  // Ask for access to the dashboard's address only; the extension can't read any other site.
-  const granted = await chrome.permissions.request({ origins: [`${origin}/*`] })
-  if (!granted) return status('Permission to reach the dashboard was refused.', 'bad')
+  // Save first, then ask for access to the dashboard's address only (the extension can't read any other site).
   const update = { dashboardUrl: origin, browserName: $('browser').value.trim() || 'Chrome' }
   if ($('token').value.trim()) update.token = $('token').value.trim()
   await chrome.storage.local.set(update)
+  const granted = await chrome.permissions.request({ origins: [`${origin}/*`] })
+  if (!granted) return status('Saved, but permission to reach the dashboard was refused. Click Save again to allow it.', 'bad')
   $('token').value = ''
   await show()
   status('Saved.', 'good')

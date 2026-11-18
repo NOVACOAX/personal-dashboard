@@ -39,6 +39,21 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(p.devices[0].sessions.map(\.bundleId), ["new"])
     }
 
+    func testSyncedDevicesGetAFourteenDayWindow() {
+        // iPhone data can reach the Mac days late; re-sending is free, so its window is wider.
+        let day = 86_400.0
+        let phone = DeviceSessions(id: "P", name: "iPhone", platform: "ios", osBuild: nil, source: "biome:App.InFocus", sessions: [
+            Session(bundleId: "late", start: 30 * day - 10 * day, end: 30 * day - 10 * day + 60),
+            Session(bundleId: "tooOld", start: 30 * day - 20 * day, end: 30 * day - 20 * day + 60),
+        ])
+        let macOld = DeviceSessions(id: "M", name: "Mac", platform: "macos", osBuild: nil, source: "knowledgeC:/app/usage", sessions: [
+            Session(bundleId: "macOld", start: 30 * day - 10 * day, end: 30 * day - 10 * day + 60),
+        ])
+        let p = Report.build(devices: [macOld, phone], since: 30 * day - 3 * day, names: [:], now: 30 * day)
+        XCTAssertEqual(p.devices[0].sessions.map(\.bundleId), [])
+        XCTAssertEqual(p.devices[1].sessions.map(\.bundleId), ["late"])
+    }
+
     func testFirstRunSendsEverything() {
         let p = Report.build(devices: [mac], since: nil, names: ["new": "New App"], now: 600_000)
         XCTAssertEqual(p.devices[0].sessions.count, 2)

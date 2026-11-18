@@ -81,6 +81,50 @@ final class SessionsTests: XCTestCase {
         XCTAssertEqual(sessions.map(\.bundleId).sorted(), ["com.apple.Safari", "com.microsoft.VSCode"])
     }
 
+    func testReadingLeavesNoCopiesBehind() throws {
+        // knowledgeC + sync.db snapshots and Biome segment copies must be deleted after reading:
+        // they hold Full-Disk-Access-protected data.
+        let root = try tempDir()
+        let paths = Paths(biome: root.appendingPathComponent("Biome"), knowledgeDB: root.appendingPathComponent("knowledgeC.db"))
+        let k = try DB(path: paths.knowledgeDB.path)
+        try k.exec("CREATE TABLE ZSOURCE (Z_PK INTEGER PRIMARY KEY, ZDEVICEID TEXT)")
+        try k.exec("CREATE TABLE ZOBJECT (Z_PK INTEGER PRIMARY KEY, ZSTREAMNAME TEXT, ZVALUESTRING TEXT, ZSTARTDATE REAL, ZENDDATE REAL, ZSOURCE INTEGER)")
+        k.close()
+        let dev = paths.appInFocusRemote.appendingPathComponent("DEV")
+        try FileManager.default.createDirectory(at: dev, withIntermediateDirectories: true)
+        try FakeSEGB.build(payloads: [FakeSEGB.inFocus(starting: true, appleTime: 1, bundle: "a")]).write(to: dev.appendingPathComponent("1"))
+        try FileManager.default.createDirectory(at: paths.biomeSyncDB.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let s = try DB(path: paths.biomeSyncDB.path)
+        try s.exec("CREATE TABLE DevicePeer (device_identifier TEXT, me INTEGER, model TEXT, platform INTEGER)")
+        s.close()
+
+        let tmp = try tempDir()
+        _ = try Knowledge.localSessions(path: paths.knowledgeDB, tmp: tmp)
+        _ = try Biome.devices(paths: paths, tmp: tmp)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: tmp.path), [])
+    }
+
+    func testSessionSpanningTwoSegmentsIsPaired() throws {
+        let root = try tempDir()
+        let paths = Paths(biome: root, knowledgeDB: root.appendingPathComponent("k.db"))
+        let dev = paths.appInFocusRemote.appendingPathComponent("DEV")
+        try FileManager.default.createDirectory(at: dev, withIntermediateDirectories: true)
+        try FakeSEGB.build(payloads: [FakeSEGB.inFocus(starting: true, appleTime: 1000, bundle: "a")]).write(to: dev.appendingPathComponent("100"))
+        try FakeSEGB.build(payloads: [FakeSEGB.inFocus(starting: false, appleTime: 1300, bundle: "a")]).write(to: dev.appendingPathComponent("200"))
+        let devices = try Biome.devices(paths: paths, tmp: try tempDir())
+        XCTAssertEqual(devices.first?.sessions, [Session(bundleId: "a", start: 1000 + apple, end: 1300 + apple)])
+    }
+
+    func testEmptyBundleIdsAreSkipped() throws {
+        let path = try tempDir().appendingPathComponent("knowledgeC.db")
+        let db = try DB(path: path.path)
+        try db.exec("CREATE TABLE ZSOURCE (Z_PK INTEGER PRIMARY KEY, ZDEVICEID TEXT)")
+        try db.exec("CREATE TABLE ZOBJECT (Z_PK INTEGER PRIMARY KEY, ZSTREAMNAME TEXT, ZVALUESTRING TEXT, ZSTARTDATE REAL, ZENDDATE REAL, ZSOURCE INTEGER)")
+        try db.exec("INSERT INTO ZOBJECT VALUES (1, '/app/usage', '', 785000000, 785000600, NULL), (2, '/app/usage', 'ok.app', 785000000, 785000600, NULL)")
+        db.close()
+        XCTAssertEqual(try Knowledge.localSessions(path: path, tmp: try tempDir()).map(\.bundleId), ["ok.app"])
+    }
+
     func tempDir() throws -> URL {
         let u = FileManager.default.temporaryDirectory.appendingPathComponent("st-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)

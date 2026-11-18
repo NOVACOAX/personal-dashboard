@@ -27,9 +27,10 @@ if [ -f "$BIN" ] && cmp -s .build/release/screentime-helper "$BIN.unsigned" 2>/d
   echo "Helper unchanged; keeping the installed binary (Full Disk Access stays valid)."
   CHANGED=0
 else
-  cp .build/release/screentime-helper "$BIN.unsigned"
   cp .build/release/screentime-helper "$BIN"
   codesign --force --sign - --identifier "$LABEL" "$BIN"
+  # Only after signing worked: this copy is what "unchanged" is checked against next time.
+  cp .build/release/screentime-helper "$BIN.unsigned"
   CHANGED=1
 fi
 
@@ -62,7 +63,12 @@ cat > "$PLIST" <<EOF
 EOF
 
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
-launchctl bootstrap "gui/$(id -u)" "$PLIST"
+# Right after a bootout, bootstrap can briefly fail ("Input/output error"); retry a few times.
+for i in 1 2 3 4 5; do
+  launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null && break
+  [ "$i" = 5 ] && { echo "launchctl bootstrap failed" >&2; exit 1; }
+  sleep 1
+done
 
 echo "Installed. Runs every hour and at login; log: $LOG"
 if [ "$CHANGED" = 1 ]; then

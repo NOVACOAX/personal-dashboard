@@ -8,20 +8,24 @@ import SQLite3
 public enum Knowledge {
     public static func localSessions(path: URL, tmp: URL) throws -> [Session] {
         let snap = try DB.snapshot(path, into: tmp)
-        let db = try DB(path: snap.path, flags: SQLITE_OPEN_READONLY)
-        guard db.tableExists("ZOBJECT") else { throw HelperError("knowledgeC.db has no ZOBJECT table (unexpected schema)") }
-        let st = try db.prepare("""
-            SELECT o.ZVALUESTRING, o.ZSTARTDATE, o.ZENDDATE
-            FROM ZOBJECT o LEFT JOIN ZSOURCE s ON s.Z_PK = o.ZSOURCE
-            WHERE o.ZSTREAMNAME = '/app/usage' AND o.ZVALUESTRING IS NOT NULL AND o.ZENDDATE > o.ZSTARTDATE
-              AND (s.ZDEVICEID IS NULL OR s.ZDEVICEID = '')
-            """)
+        defer { removeSnapshot(snap) }
         var out: [Session] = []
-        while try st.step() {
-            guard let bundle = st.string(0) else { continue }
-            let s = st.double(1) + appleEpochOffset, e = st.double(2) + appleEpochOffset
-            if e - s <= maxSessionSeconds { out.append(Session(bundleId: bundle, start: s, end: e)) }
-        }
+        try {
+            let db = try DB(path: snap.path, flags: SQLITE_OPEN_READONLY)
+            defer { db.close() }
+            guard db.tableExists("ZOBJECT") else { throw HelperError("knowledgeC.db has no ZOBJECT table (unexpected schema)") }
+            let st = try db.prepare("""
+                SELECT o.ZVALUESTRING, o.ZSTARTDATE, o.ZENDDATE
+                FROM ZOBJECT o LEFT JOIN ZSOURCE s ON s.Z_PK = o.ZSOURCE
+                WHERE o.ZSTREAMNAME = '/app/usage' AND o.ZVALUESTRING IS NOT NULL AND o.ZVALUESTRING != ''
+                  AND o.ZENDDATE > o.ZSTARTDATE AND (s.ZDEVICEID IS NULL OR s.ZDEVICEID = '')
+                """)
+            while try st.step() {
+                guard let bundle = st.string(0), !bundle.isEmpty else { continue }
+                let s = st.double(1) + appleEpochOffset, e = st.double(2) + appleEpochOffset
+                if e - s <= maxSessionSeconds { out.append(Session(bundleId: bundle, start: s, end: e)) }
+            }
+        }()
         return out
     }
 

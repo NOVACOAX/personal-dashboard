@@ -11,12 +11,19 @@ public struct Payload: Codable {
     public let names: [String: String]
 }
 
+/// Synced devices (the iPhone via Biome) can reach the Mac days late, so they always re-send this much.
+let syncedWindow: Double = 14 * 86_400
+
 public enum Report {
     /// Sessions that ended at or after `since` (nil = everything the stores still hold).
+    /// Synced devices get at least a 14-day window, so a stalled iPhone sync isn't lost.
     public static func build(devices: [DeviceSessions], since: Double?, names: [String: String], now: Double) -> Payload {
         let kept = devices.map { d -> DeviceSessions in
             var d = d
-            if let since { d.sessions = d.sessions.filter { $0.end >= since } }
+            if let since {
+                let cutoff = d.source.hasPrefix("biome:") ? min(since, now - syncedWindow) : since
+                d.sessions = d.sessions.filter { $0.end >= cutoff }
+            }
             return d
         }
         return Payload(helperVersion: helperVersion, sentAt: now, devices: kept, names: names)

@@ -1,6 +1,6 @@
 // Website time → Personal Dashboard. Chrome may stop this worker after ~30 s of quiet, so the
-// tracker is saved to chrome.storage.session after every change, and finished visits wait in a
-// chrome.storage.local queue until the dashboard has accepted them.
+// tracker is saved to chrome.storage.local after every change (it survives browser restarts too),
+// and finished visits wait in a chrome.storage.local queue until the dashboard has accepted them.
 import { createTracker, domainOf } from './tracker.js'
 
 const QUEUE_MAX = 10_000
@@ -15,10 +15,10 @@ function serial(fn) {
 }
 
 async function withTracker(fn) {
-  const { tracker } = await chrome.storage.session.get('tracker')
+  const { tracker } = await chrome.storage.local.get('tracker')
   const t = createTracker({ state: tracker })
   const result = await fn(t)
-  await chrome.storage.session.set({ tracker: t.snapshot() })
+  await chrome.storage.local.set({ tracker: t.snapshot() })
   return result
 }
 
@@ -57,11 +57,13 @@ chrome.idle.onStateChanged.addListener((state) => {
   serial(() => withTracker(t => t.onIdle(state, at)))
 })
 
+// The 1-minute alarm sends visits and lets the tracker notice sleep. Alarms can be cleared when the
+// browser restarts, so make sure it exists every time this worker wakes.
+chrome.alarms.get('flush').then((a) => { if (!a) chrome.alarms.create('flush', { periodInMinutes: 1 }) })
 chrome.runtime.onStartup.addListener(onActivity)
-chrome.runtime.onInstalled.addListener(() => {
-  chrome.alarms.create('flush', { periodInMinutes: 1 })
-  onActivity()
-})
+chrome.runtime.onInstalled.addListener(onActivity)
+// The toolbar icon opens settings in a full tab: Chrome's permission prompt would close a popup mid-save.
+chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage())
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'flush') flush() })
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg?.type === 'send-now') {
@@ -92,9 +94,16 @@ function flush() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ browser: browserName || 'Chrome', visits: batch }),
+        signal: AbortSignal.timeout(20_000), // a hung upload must not hold up recording
       })
     } catch (err) {
       return { ok: false, queued: queue.length, error: `Dashboard unreachable (${err.message}); will retry.` }
+    }
+    if (res.status === 400) {
+      // The dashboard refused this batch's contents; retrying the same batch would block the queue forever.
+      const rest = (await chrome.storage.local.get('queue')).queue?.slice(batch.length) ?? []
+      await chrome.storage.local.set({ queue: rest })
+      return { ok: false, queued: rest.length, error: `Dashboard rejected ${batch.length} visit(s) (HTTP 400); they were dropped.` }
     }
     if (!res.ok) return { ok: false, queued: queue.length, error: `Dashboard answered HTTP ${res.status}` }
     const remaining = (await chrome.storage.local.get('queue')).queue?.slice(batch.length) ?? []
