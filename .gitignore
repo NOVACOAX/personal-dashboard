@@ -6,4 +6,4 @@ node_modules
 *.local
 .superpowers/
 .DS_Store
-server/data/
+dashboard/server/data/
