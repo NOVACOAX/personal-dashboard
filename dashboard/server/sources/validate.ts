@@ -13,7 +13,7 @@ const key = z.string().trim().min(8)
  */
 export const SOURCE_CONFIGS = {
   jellyfin: {
-    schema: z.object({ baseUrl: url, apiKey: key, userId: z.string().trim().default('') }),
+    schema: z.object({ baseUrl: url, apiKey: key, userId: z.string().trim().optional() }),
     check: async (c: { baseUrl: string; apiKey: string }, fetchFn: typeof fetch) => { await jellyfinClient(c, fetchFn).info() },
   },
   immich: {

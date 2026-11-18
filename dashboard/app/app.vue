@@ -61,7 +61,7 @@ nav .spacer { flex: 1; }
 section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: var(--shadow); }
 h1, h2 { margin: 0 0 12px; font-weight: 600; }
 h2 { font-size: 16px; }
-input, button { font: inherit; color: inherit; background: var(--input); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+input, select, button { font: inherit; color: inherit; background: var(--input); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
 button { cursor: pointer; background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 button:disabled { opacity: .6; cursor: default; }
 button.link { background: none; border: none; color: var(--muted); padding: 0; }

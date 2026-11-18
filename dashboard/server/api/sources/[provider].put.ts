@@ -1,5 +1,5 @@
 import { getDb } from '../../db/client'
-import { setSourceConfig } from '../../lib/sourceConfig'
+import { getSourceConfig, setSourceConfig } from '../../lib/sourceConfig'
 import { type ConfigurableSource, SOURCE_CONFIGS } from '../../sources/validate'
 
 /**
@@ -23,6 +23,8 @@ export default defineEventHandler(async (event) => {
   } catch (err) {
     throw createError({ statusCode: 400, statusMessage: `Could not connect to ${name}: ${err instanceof Error ? err.message : String(err)}` })
   }
-  await setSourceConfig(getDb(), name, parsed.data)
+  // Keep settings the form doesn't send (e.g. the chosen Jellyfin account when only the key changes).
+  const existing = (await getSourceConfig<Record<string, unknown>>(getDb(), name)) ?? {}
+  await setSourceConfig(getDb(), name, { ...existing, ...parsed.data })
   return { ok: true }
 })

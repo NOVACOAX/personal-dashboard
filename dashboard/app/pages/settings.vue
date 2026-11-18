@@ -1,7 +1,16 @@
 <script setup lang="ts">
 type Job = { name: string; cron: string; lastRun: { startedAt: string; ok: boolean | null; error: string | null; stats: Record<string, unknown> | null } | null }
 type Token = { id: number; name: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null }
-type Status = { wakatime: { configured: boolean; backfill: { done: boolean; oldest: string | null } }; spotify: { clientConfigured: boolean; clientId: string | null; status: string; lastLiveAt: string | null } }
+type Pull = { configured: boolean; baseUrl: string | null; userId: string | null; file: string | null }
+type Status = {
+  wakatime: { configured: boolean; backfill: { done: boolean; oldest: string | null } }
+  spotify: { clientConfigured: boolean; clientId: string | null; status: string; lastLiveAt: string | null }
+  google: { clientConfigured: boolean; clientId: string | null; status: string }
+  jellyfin: Pull & { reportingSince: string | null }
+  immich: Pull
+  kavita: Pull
+  opengym: Pull & { files: string[] }
+}
 type ImportResult = { files: { filename: string; status: string; plays?: { saved: number; replaced: number }; skippedRows?: number }[] }
 
 const { data: status, refresh: refreshStatus } = await useFetch<Status>('/api/settings/status')
@@ -84,6 +93,8 @@ async function runNow(name: string) {
   await Promise.all([refreshJobs(), refreshStatus()])
 }
 
+const refreshAll = () => Promise.all([refreshStatus(), refreshJobs()])
+
 const when = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleString('en-GB', { timeZone: 'Africa/Nairobi' }) : '—'
 const origin = useRequestURL().origin
 </script>
@@ -119,7 +130,7 @@ const origin = useRequestURL().origin
         <button type="submit">Save app</button>
       </form>
       <p class="muted">The Spotify app's redirect URI must be <code>http://127.0.0.1:8888/callback</code>. Then, on the Mac, from <code>personal-dashboard/dashboard</code>:</p>
-      <p><code>DASHBOARD_URL={{ origin }} DASHBOARD_TOKEN=&lt;device token&gt; pnpm tsx scripts/oauth-loopback.ts spotify</code></p>
+      <p><code>DASHBOARD_URL={{ origin }} DASHBOARD_TOKEN=$(cat ~/.config/personal-dashboard/device-token) pnpm tsx scripts/oauth-loopback.ts spotify</code></p>
     </section>
 
     <section>
@@ -138,6 +149,40 @@ const origin = useRequestURL().origin
         </table>
       </div>
     </section>
+
+    <template v-if="status">
+      <SettingsPullSource
+        source="jellyfin" title="Jellyfin" default-url="http://192.168.1.10:8097"
+        :configured="status.jellyfin.configured" :base-url="status.jellyfin.baseUrl"
+        @message="message = $event" @changed="refreshAll"
+      >
+        <template #help>Create a key in Jellyfin → Dashboard → API Keys.</template>
+        <SettingsJellyfinExtras
+          v-if="status.jellyfin.configured" :base-url="status.jellyfin.baseUrl" :user-id="status.jellyfin.userId"
+          :reporting-since="status.jellyfin.reportingSince" @message="message = $event" @changed="refreshAll"
+        />
+      </SettingsPullSource>
+
+      <SettingsPullSource
+        source="immich" title="Immich" default-url="http://192.168.1.10:2283"
+        :configured="status.immich.configured" :base-url="status.immich.baseUrl"
+        @message="message = $event" @changed="refreshAll"
+      >
+        <template #help>Create a key in Immich → Account settings → API keys (read access to assets and people). Photos stay in Immich; only their time, place and people are recorded.</template>
+      </SettingsPullSource>
+
+      <SettingsPullSource
+        source="kavita" title="Kavita" default-url="http://192.168.1.10:5150"
+        :configured="status.kavita.configured" :base-url="status.kavita.baseUrl"
+        @message="message = $event" @changed="refreshAll"
+      >
+        <template #help>Your key is in Kavita → User settings → API key. Records reading sessions: time, pages and book.</template>
+      </SettingsPullSource>
+
+      <SettingsOpengymSettings :files="status.opengym.files" :file="status.opengym.file" @message="message = $event" @changed="refreshAll" />
+      <SettingsGoogleSettings :status="status.google.status" :client-id="status.google.clientId" :origin="origin" @message="message = $event" @changed="refreshAll" />
+      <SettingsOwntracksSettings />
+    </template>
 
     <section>
       <h2>Device tokens</h2>
