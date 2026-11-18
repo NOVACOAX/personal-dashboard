@@ -1,0 +1,81 @@
+<script setup lang="ts">
+import type { UnnamedPlace } from '~/utils/placesPage'
+
+// "Places you went": saved places by time spent (with "This is home"), then spots with no name yet, each with a
+// box to name it. Unnamed spots come from the stays, grouped by 150 m, so a name covers exactly what it lists.
+type Named = { placeId: number | null; name: string; minutes: number; visits: number; lastAt: string; isHome: boolean }
+const props = defineProps<{ named: Named[]; unnamed: UnnamedPlace[] }>()
+const emit = defineEmits<{ changed: [] }>()
+
+const SHOWN = 12
+const saved = computed(() => props.named.filter(p => p.placeId !== null))
+const busy = ref<number | null>(null)
+const error = ref('')
+
+const visits = (n: number) => `${n} ${n === 1 ? 'visit' : 'visits'}`
+const last = (iso: string) => {
+  const d = localDateOf(iso)
+  return d === todayLocal() ? 'Today' : `Last ${fmtShortDate(d)}`
+}
+
+async function makeHome(id: number) {
+  busy.value = id
+  error.value = ''
+  try {
+    await $fetch(`/api/places/${id}`, { method: 'PATCH', body: { isHome: true } })
+    emit('changed')
+  } catch {
+    error.value = 'Couldn\'t set home. Try again.'
+  } finally {
+    busy.value = null
+  }
+}
+</script>
+
+<template>
+  <div>
+    <EmptyState v-if="!saved.length && !unnamed.length" title="No places in this range" text="Places appear once a phone has sent its location and stayed somewhere a while." />
+    <ul v-else class="pl">
+      <li v-for="p in saved.slice(0, SHOWN)" :key="`p${p.placeId}`" class="pl-row">
+        <div class="l">
+          <span class="n">{{ p.name }} <span v-if="p.isHome" class="tag">Home</span></span>
+          <span class="s">{{ last(p.lastAt) }}</span>
+        </div>
+        <div class="r">
+          <span>{{ fmtMinutes(p.minutes) }}</span>
+          <small>{{ visits(p.visits) }}</small>
+        </div>
+        <button v-if="!p.isHome" type="button" class="btn home" :disabled="busy !== null" @click="makeHome(p.placeId!)">{{ busy === p.placeId ? 'Saving…' : 'This is home' }}</button>
+      </li>
+      <li v-for="u in unnamed.slice(0, SHOWN)" :key="`u${u.lat},${u.lon}`" class="pl-row un">
+        <div class="l">
+          <span class="n">Unnamed place</span>
+          <span class="s">Near {{ u.town }} · {{ visits(u.visits) }}</span>
+        </div>
+        <div class="r">
+          <span>{{ fmtMinutes(u.minutes) }}</span>
+          <small>{{ last(u.lastAt) }}</small>
+        </div>
+        <PlacesNamePlace class="full" :lat="u.lat" :lon="u.lon" @saved="emit('changed')" />
+      </li>
+    </ul>
+    <p v-if="unnamed.length > SHOWN" class="card-sub more">{{ unnamed.length - SHOWN }} more unnamed places; name the ones above first.</p>
+    <p v-if="error" class="card-err" role="alert">{{ error }}</p>
+  </div>
+</template>
+
+<style scoped>
+.pl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.pl-row:last-child { border-bottom: 0; }
+.l { display: flex; flex-direction: column; min-width: 0; }
+.n { font-weight: 500; overflow-wrap: anywhere; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.un .n { color: var(--muted); font-style: italic; font-weight: 400; }
+.s { color: var(--muted); font-size: 12px; }
+.r { display: flex; flex-direction: column; align-items: flex-end; font-size: 12.5px; white-space: nowrap; }
+.r small { color: var(--muted); font-size: 11.5px; }
+.home { grid-column: 1 / -1; justify-self: start; min-height: 30px; padding: 3px 10px; font-size: 12px; background: var(--panel); color: var(--text); border-color: var(--line); }
+.full { grid-column: 1 / -1; }
+.more { margin: 8px 0 0; }
+@media (max-width: 859.98px) { .home { min-height: 44px; } }
+</style>
