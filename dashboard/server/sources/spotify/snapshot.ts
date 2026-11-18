@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import type { Db } from '../../db/client'
 import { queryRows } from '../../lib/sql'
+import { getSetting, setSetting } from '../../settings/store'
 import { putSnapshot } from '../../snapshots/store'
 import { SpotifyApiError, type SpotifyClient } from './client'
 
@@ -29,14 +31,27 @@ const slimPlaylist = (p: Obj) => p && ({
 
 export async function takeLibrarySnapshot(db: Db, client: SpotifyClient, takenOn: string) {
   const unavailable: string[] = []
+  const rateLimited: string[] = []
+  const unchanged: string[] = []
   const stored: string[] = []
-  async function step(kind: string, load: () => Promise<unknown>) {
+  /** `onlyIfChanged`: skip storing when identical to the last stored copy (big lists that rarely change). */
+  async function step(kind: string, load: () => Promise<unknown>, onlyIfChanged = false) {
     try {
       const data = await load()
+      if (onlyIfChanged) {
+        const hash = createHash('sha256').update(JSON.stringify(data)).digest('hex')
+        if ((await getSetting<string>(db, `spotify.hash.${kind}`)) === hash) {
+          unchanged.push(kind)
+          return
+        }
+        await setSetting(db, `spotify.hash.${kind}`, hash)
+      }
       await putSnapshot(db, { source: 'spotify', kind, takenOn, data })
       stored.push(kind)
     } catch (err) {
       if (err instanceof SpotifyApiError && (err.status === 403 || err.status === 404)) unavailable.push(kind)
+      // Rate limited: skip this list today rather than failing the whole snapshot.
+      else if (err instanceof SpotifyApiError && err.status === 429) rateLimited.push(kind)
       else throw err
     }
   }
@@ -48,12 +63,12 @@ export async function takeLibrarySnapshot(db: Db, client: SpotifyClient, takenOn
   for (const r of RANGES) {
     await step(`top-tracks:${r}`, async () => (await client.paginate(`/me/top/tracks?limit=50&time_range=${r}`, TOP_LIMIT)).map(slimTrack))
   }
-  await step('saved-tracks', async () => (await client.paginate('/me/tracks?limit=50')).map((i: Obj) => ({ added_at: i.added_at, track: slimTrack(i.track) })))
+  await step('saved-tracks', async () => (await client.paginate('/me/tracks?limit=50')).map((i: Obj) => ({ added_at: i.added_at, track: slimTrack(i.track) })), true)
   await step('playlists', async () => (await client.paginate('/me/playlists?limit=50')).map(slimPlaylist))
   await step('followed-artists', async () => (await client.paginate('/me/following?type=artist&limit=50')).map(slimArtist))
 
   const artists = await snapshotNewArtists(db, client, takenOn, unavailable)
-  return { stored: stored.length, artists, unavailable }
+  return { stored: stored.length, artists, unavailable, rateLimited, unchanged }
 }
 
 /** Full artist objects (genres, images) for artists seen in plays that have no snapshot yet. */

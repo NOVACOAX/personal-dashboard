@@ -28,7 +28,10 @@ if [ -f "$BIN" ] && cmp -s .build/release/screentime-helper "$BIN.unsigned" 2>/d
   CHANGED=0
 else
   cp .build/release/screentime-helper "$BIN"
-  codesign --force --sign - --identifier "$LABEL" "$BIN"
+  # Sign with an Apple Development certificate when there is one: Full Disk Access then follows the
+  # certificate and survives rebuilds. Otherwise ad-hoc (access must be re-granted after each rebuild).
+  IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development/ {print $2; exit}')
+  codesign --force --sign "${IDENTITY:--}" --identifier "$LABEL" "$BIN"
   # Only after signing worked: this copy is what "unchanged" is checked against next time.
   cp .build/release/screentime-helper "$BIN.unsigned"
   CHANGED=1
@@ -74,7 +77,8 @@ echo "Installed. Runs every hour and at login; log: $LOG"
 if [ "$CHANGED" = 1 ]; then
   cat <<EOF
 
-ONE MORE STEP (needed after every install that rebuilt the helper):
+ONE MORE STEP (needed when the helper was rebuilt and isn't signed with an Apple Development certificate,
+or the first time it is):
   System Settings › Privacy & Security › Full Disk Access › +  →  press ⌘⇧G and paste:
     $BIN
   Then run:  launchctl kickstart -k gui/$(id -u)/$LABEL

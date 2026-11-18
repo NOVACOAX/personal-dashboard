@@ -11,9 +11,12 @@ public enum Knowledge {
         defer { removeSnapshot(snap) }
         var out: [Session] = []
         try {
-            let db = try DB(path: snap.path, flags: SQLITE_OPEN_READONLY)
+            // Read-write on our private copy, so SQLite can apply the copied -wal file.
+            let db = try DB(path: snap.path)
             defer { db.close() }
-            guard db.tableExists("ZOBJECT") else { throw HelperError("knowledgeC.db has no ZOBJECT table (unexpected schema)") }
+            guard db.tableExists("ZOBJECT") else {
+                throw HelperError("knowledgeC.db has no ZOBJECT table (unexpected schema; copy: \(DB.describe(snap)), original: \(DB.describe(path)))")
+            }
             let st = try db.prepare("""
                 SELECT o.ZVALUESTRING, o.ZSTARTDATE, o.ZENDDATE
                 FROM ZOBJECT o LEFT JOIN ZSOURCE s ON s.Z_PK = o.ZSOURCE

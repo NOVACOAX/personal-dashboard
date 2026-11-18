@@ -99,7 +99,7 @@ public enum Biome {
         guard FileManager.default.fileExists(atPath: paths.biomeSyncDB.path),
               let snap = try? DB.snapshot(paths.biomeSyncDB, into: tmp) else { return peers }
         defer { removeSnapshot(snap) }
-        guard let db = try? DB(path: snap.path, flags: SQLITE_OPEN_READONLY) else { return peers }
+        guard let db = try? DB(path: snap.path) else { return peers }
         defer { db.close() }
         guard db.tableExists("DevicePeer"),
               let st = try? db.prepare("SELECT device_identifier, platform, model FROM DevicePeer WHERE me = 0")

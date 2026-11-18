@@ -125,6 +125,29 @@ final class SessionsTests: XCTestCase {
         XCTAssertEqual(try Knowledge.localSessions(path: path, tmp: try tempDir()).map(\.bundleId), ["ok.app"])
     }
 
+    func testSnapshotOfLiveWALDatabaseSeesUncheckpointedRows() throws {
+        // knowledgeC.db is in WAL mode and in use; recent rows live only in the -wal file.
+        let dir = try tempDir()
+        let path = dir.appendingPathComponent("live.db")
+        let writer = try DB(path: path.path)
+        try writer.exec("PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0;")
+        try writer.exec("CREATE TABLE ZOBJECT (x TEXT)")
+        try writer.exec("INSERT INTO ZOBJECT VALUES ('recent')")
+        // keep `writer` open, like the system process that owns the database; and like
+        // ~/Library/Application Support/Knowledge, we can't write next to it.
+        let fm = FileManager.default
+        for f in ["live.db", "live.db-wal", "live.db-shm"] { try? fm.setAttributes([.posixPermissions: 0o444], ofItemAtPath: dir.appendingPathComponent(f).path) }
+        try fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: dir.path)
+        defer { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dir.path) }
+        let snap = try DB.snapshot(path, into: try tempDir())
+        defer { removeSnapshot(snap) }
+        let reader = try DB(path: snap.path)
+        let st = try reader.prepare("SELECT x FROM ZOBJECT")
+        XCTAssertTrue(try st.step())
+        XCTAssertEqual(st.string(0), "recent")
+        writer.close()
+    }
+
     func tempDir() throws -> URL {
         let u = FileManager.default.temporaryDirectory.appendingPathComponent("st-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)

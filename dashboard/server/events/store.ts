@@ -64,8 +64,10 @@ export async function upsertEvents(db: Db, input: NewEvent[]): Promise<{ inserte
 export async function listEvents(db: Db, q: { from: Date; to: Date; sources?: string[] }): Promise<EventRow[]> {
   const conds = [
     lt(event.startAt, q.to),
-    // Raw SQL bypasses drizzle's column mapping, so pass an ISO string with an explicit cast.
-    sql`coalesce(${event.endAt}, ${event.startAt}) >= ${q.from.toISOString()}::timestamptz`,
+    // Starts inside the window, or is still running after its start. An event ending exactly at
+    // `from` (e.g. midnight) belongs to the previous day only.
+    // Raw SQL bypasses drizzle's column mapping, so pass ISO strings with an explicit cast.
+    sql`(${event.startAt} >= ${q.from.toISOString()}::timestamptz or ${event.endAt} > ${q.from.toISOString()}::timestamptz)`,
   ]
   if (q.sources?.length) conds.push(inArray(event.source, q.sources))
   return db.select().from(event).where(and(...conds)).orderBy(asc(event.startAt), asc(event.id))

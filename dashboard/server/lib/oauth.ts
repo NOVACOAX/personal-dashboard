@@ -49,9 +49,13 @@ export function oauthProvider(spec: OAuthProviderSpec) {
   async function exchangeCode(db: Db, code: string, redirectUri: string, fetchFn: typeof fetch, now: () => Date = () => new Date()) {
     const r = await tokenRequest(db, { grant_type: 'authorization_code', code, redirect_uri: redirectUri }, fetchFn)
     if (!r.ok) throw new Error(`${spec.name}: code exchange failed (HTTP ${r.status} ${String(r.body.error_description ?? r.body.error ?? '')})`)
+    // Providers normally return a refresh token here; if not, keep the one we have (or fail clearly).
+    const previous = await getSetting<OAuthToken>(db, key('token'))
+    const refreshToken = typeof r.body.refresh_token === 'string' ? r.body.refresh_token : previous?.refreshToken
+    if (!refreshToken) throw new Error(`${spec.name}: the sign-in returned no refresh token; remove the app's access in your account and connect again`)
     const token: OAuthToken = {
       accessToken: String(r.body.access_token),
-      refreshToken: String(r.body.refresh_token),
+      refreshToken,
       expiresAt: now().getTime() + Number(r.body.expires_in) * 1000,
       scope: String(r.body.scope ?? ''),
     }

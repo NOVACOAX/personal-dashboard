@@ -34,7 +34,14 @@ export function playToEvent(p: Play): NewEvent {
   }
 }
 
-const same = (a: Play, b: Play) => a.uri === b.uri && Math.abs(a.endAt.getTime() - b.endAt.getTime()) <= SAME_PLAY_MS
+/**
+ * Two records of the same play: same track and, from different sources, ending within 90 s.
+ * Within one source (e.g. two export rows) only an identical end time is a duplicate: a short song
+ * replayed back to back is two real plays.
+ */
+const same = (a: Play, b: Play) => a.uri === b.uri && (a.origin === b.origin
+  ? a.endAt.getTime() === b.endAt.getTime()
+  : Math.abs(a.endAt.getTime() - b.endAt.getTime()) <= SAME_PLAY_MS)
 
 export function reconcilePlays(
   existing: (Play & { externalId: string })[],

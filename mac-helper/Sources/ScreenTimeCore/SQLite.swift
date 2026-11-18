@@ -58,19 +58,37 @@ public final class DB {
         public func int(_ i: Int32) -> Int { Int(sqlite3_column_int64(st, i)) }
     }
 
-    /// Consistent copy of a live database (WAL included) via SQLite's backup API. Apple's file is
-    /// opened read-only and never written. A permission error names the file, so the caller can say
-    /// "Full Disk Access is missing".
+    /// Private copy of a live database: the file plus its `-wal` (recent, not yet merged changes) and
+    /// `-shm`, copied byte for byte. Apple's files are only read. SQLite's backup API was used first,
+    /// but under launchd it produced an empty copy of knowledgeC.db on macOS 27 (2026-11-18): opening
+    /// a WAL database read-only in a folder we can't write to is fragile. A permission error names the
+    /// file, so the caller can say "Full Disk Access is missing".
     public static func snapshot(_ source: URL, into dir: URL) throws -> URL {
-        guard FileManager.default.isReadableFile(atPath: source.path) else { throw PermissionDenied(path: source.path) }
+        let fm = FileManager.default
+        guard fm.isReadableFile(atPath: source.path) else { throw PermissionDenied(path: source.path) }
         let dest = dir.appendingPathComponent("snap-\(UUID().uuidString)-\(source.lastPathComponent)")
-        let src = try DB(path: source.path, flags: SQLITE_OPEN_READONLY)
-        let dst = try DB(path: dest.path)
-        guard let b = sqlite3_backup_init(dst.handle, "main", src.handle, "main") else { throw HelperError("backup of \(source.path) failed") }
-        let rc = sqlite3_backup_step(b, -1)
-        sqlite3_backup_finish(b)
-        guard rc == SQLITE_DONE else { throw HelperError("backup of \(source.path) failed (\(rc))") }
+        do {
+            try fm.copyItem(at: source, to: dest)
+        } catch let e as CocoaError where e.code == .fileReadNoPermission {
+            throw PermissionDenied(path: source.path)
+        }
+        for suffix in ["-wal", "-shm"] {
+            let side = URL(fileURLWithPath: source.path + suffix)
+            if fm.fileExists(atPath: side.path) { try? fm.copyItem(at: side, to: URL(fileURLWithPath: dest.path + suffix)) }
+        }
+        try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: dest.path)
         return dest
+    }
+
+    /// Size and table count of a database file, for error messages ("unexpected schema").
+    public static func describe(_ url: URL) -> String {
+        let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? -1
+        let wal = (try? FileManager.default.attributesOfItem(atPath: url.path + "-wal")[.size] as? Int) ?? -1
+        var tables = -1
+        if let db = try? DB(path: url.path, flags: SQLITE_OPEN_READONLY), let st = try? db.prepare("SELECT count(*) FROM sqlite_master WHERE type='table'"), (try? st.step()) == true {
+            tables = st.int(0)
+        }
+        return "\(size) bytes, wal \(wal) bytes, \(tables) tables"
     }
 }
 

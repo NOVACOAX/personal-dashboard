@@ -2,6 +2,14 @@ import type { Sample } from './live'
 
 const BASE = 'https://api.spotify.com/v1'
 
+/**
+ * Local files have a different id in each Spotify source (live: `spotify:local:Artist:Album:Title:secs`,
+ * export: none). Use `local:<title>:<artist>` everywhere, as the export import does, so they match.
+ */
+export function normalizeUri(uri: string, name: string, artist: string | undefined): string {
+  return uri?.startsWith('spotify:local:') ? `local:${name}:${artist ?? ''}` : uri
+}
+
 export class SpotifyApiError extends Error {
   constructor(public status: number, path: string) {
     super(`spotify: HTTP ${status} on ${path}`)
@@ -58,7 +66,7 @@ export function spotifyClient(token: string, fetchFn: typeof fetch) {
       return {
         isPlaying: Boolean(res.is_playing),
         progressMs: Number(res.progress_ms ?? 0),
-        uri: item.uri,
+        uri: normalizeUri(item.uri, item.name, item.artists?.[0]?.name),
         type: isEpisode ? 'episode' : 'track',
         name: item.name,
         artists: isEpisode
