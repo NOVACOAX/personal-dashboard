@@ -11,15 +11,7 @@ let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => { timer = setInterval(() => { now.value = Date.now() }, 60_000) })
 onBeforeUnmount(() => clearInterval(timer))
 
-const health = computed(() => {
-  const list = jobs.value ?? []
-  const failing = list.filter(j => j.lastRun?.ok === false).length
-  if (failing) return { warn: true, text: `${failing} ${failing === 1 ? 'source' : 'sources'} failing` }
-  const times = list.map(j => (j.lastRun?.ok && j.lastRun.finishedAt ? Date.parse(j.lastRun.finishedAt) : 0)).filter(Boolean)
-  if (!times.length) return { warn: false, text: list.length ? 'Waiting for the first sync' : 'Checking sync…' }
-  const mins = Math.max(0, Math.round((now.value - Math.max(...times)) / 60_000))
-  return { warn: false, text: `All sources synced ${mins < 1 ? 'just now' : mins < 60 ? `${mins} min ago` : `${Math.round(mins / 60)} h ago`}` }
-})
+const health = computed(() => syncHealth(jobs.value ?? [], now.value))
 
 const groups = ['main', 'sources', 'settings'] as const
 const items = (g: typeof groups[number]) => NAV.filter(n => n.group === g)

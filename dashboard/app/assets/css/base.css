@@ -42,7 +42,7 @@ code { background: var(--code); padding: 2px 6px; border-radius: 4px; word-break
 .nav a:hover { background: var(--hover); color: var(--text); }
 .nav a.on { background: var(--hover); color: var(--text); font-weight: 500; }
 .nav-sep { height: 1px; background: var(--line); margin: 8px 6px; }
-.side-toggle { font: inherit; background: none; border: 1px solid transparent; color: var(--muted); border-radius: 7px; width: 34px; height: 34px; min-height: 0; padding: 0; display: grid; place-items: center; cursor: pointer; flex: none; }
+.side-toggle { font: inherit; background: none; border: 1px solid transparent; color: var(--muted); border-radius: 7px; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; cursor: pointer; flex: none; }
 .side-toggle:hover { background: var(--hover); color: var(--text); }
 .side-foot { margin-top: auto; padding: 10px; color: var(--muted); font-size: 12px; display: flex; flex-direction: column; gap: 8px; }
 .side-foot a { text-decoration: none; }
@@ -50,7 +50,7 @@ code { background: var(--code); padding: 2px 6px; border-radius: 4px; word-break
 .sync i { width: 7px; height: 7px; border-radius: 50%; background: var(--good); display: inline-block; flex: none; }
 .sync.warn i { background: var(--bad); }
 .foot-btns { display: flex; gap: 6px; flex-wrap: wrap; }
-.foot-btns button { font-size: 12px; padding: 4px 8px; min-height: 32px; }
+.foot-btns button { font-size: 12px; padding: 4px 8px; }
 /* collapsed icon rail: driven by html[data-sidebar="mini"], set before first paint from pd-sidebar */
 :root[data-sidebar="mini"] .side { flex-basis: 68px; width: 68px; padding-inline: 10px; }
 :root[data-sidebar="mini"] .side .t { display: none; }
@@ -74,7 +74,7 @@ code { background: var(--code); padding: 2px 6px; border-radius: 4px; word-break
 .btn { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 7px 12px; min-height: 36px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; text-decoration: none; }
 .btn.icon { padding: 7px 9px; }
 .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 2px; }
-.seg button, .seg a { font: inherit; color: var(--muted); background: none; border: 0; border-radius: 6px; padding: 5px 12px; min-height: 30px; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
+.seg button, .seg a { font: inherit; color: var(--muted); background: none; border: 0; border-radius: 6px; padding: 5px 12px; min-height: 36px; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
 .seg .on { background: var(--hover); color: var(--text); font-weight: 500; }
 
 /* ---- grid and cards ---- */
@@ -117,7 +117,8 @@ code { background: var(--code); padding: 2px 6px; border-radius: 4px; word-break
 }
 
 /* ---- phone width ---- */
-@media (max-width: 860px) {
+/* phone is strictly < 860px; exactly 860px is desktop (spec §6) */
+@media (max-width: 859.98px) {
   .app { flex-direction: column; }
   .side { display: none; }
   .main { padding: 14px 14px calc(76px + env(safe-area-inset-bottom)); }
@@ -125,7 +126,7 @@ code { background: var(--code); padding: 2px 6px; border-radius: 4px; word-break
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .btn, .side-toggle, button, select, input:not([type=checkbox]):not([type=radio]) { min-height: 44px; }
   .side-toggle { width: 44px; height: 44px; }
-  .seg button, .seg a { min-height: 38px; }
+  .seg button, .seg a, .foot-btns button { min-height: 44px; }
   .phone-top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
   .phone-top h1 { margin: 0; font-size: 17px; font-weight: 600; flex: 1; text-align: center; }
   .phone-top .slot { display: flex; gap: 4px; min-width: 44px; justify-content: flex-end; }
