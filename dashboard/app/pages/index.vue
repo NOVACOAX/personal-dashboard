@@ -35,6 +35,9 @@ const { data: dayRaw, error: dayError } = useFetch<DayView>('/api/timeline/day',
 const { data: trailRaw, error: trailError, status: trailStatus } = useFetch<TrailPoint[]>('/api/places/trail', { ...opts, query: bounds })
 const { data: people, error: peopleError } = useFetch<{ id: string; name: string }[]>('/api/people', opts)
 const { data: links } = useFetch<{ jellyfin: string | null; immich: string | null; kavita: string | null }>('/api/sources/links', opts)
+const { data: jobs } = useFetch<SourceJob[]>('/api/jobs', { ...opts, default: () => [] })
+// A card whose source is failing says when it last synced. Each Today card's root is a <Card>, so `warn` passes through.
+const warn = (job: string) => sourceSyncNote(jobs.value ?? [], job, clockNow.value)
 
 // While the next day loads, the old day's data is not shown under the new date.
 const today = computed(() => (todayRaw.value?.date === date.value ? todayRaw.value : null))
@@ -110,22 +113,22 @@ const enlarge = computed(() => `/places?from=${date.value}&to=${date.value}`)
     </Card>
 
     <div class="grid">
-      <Card class="s7" title="Where you went" color="var(--c-place)" :more="mapMore" to="/places">
+      <Card class="s7" title="Where you went" color="var(--c-place)" :more="mapMore" to="/places" :warn="warn('owntracks-stays')">
         <p v-if="mapFailed" class="card-err" role="alert">Couldn't load the places for this day. Try refreshing the page.</p>
         <template v-else>
           <MapView :trail="trail" :stays="day?.stays ?? []" :clusters="day?.photos.clusters ?? []" :height="mapHeight" :enlarge-to="enlarge" />
           <p v-if="dayFailed" class="card-err" role="alert">Couldn't load named stays and photo pins.</p>
         </template>
       </Card>
-      <TodayPhotosCard class="s5" :day="day" :failed="dayFailed" :people="people ?? null" :people-failed="!!peopleError" />
-      <TodayReadingCard class="s4" />
+      <TodayPhotosCard class="s5" :warn="warn('immich-photos')" :day="day" :failed="dayFailed" :people="people ?? null" :people-failed="!!peopleError" />
+      <TodayReadingCard class="s4" :warn="warn('kavita-reading')" />
       <TodayHabitsCard class="s8" />
-      <TodayCalendarCard class="s4" :today="today" :failed="todayFailed" />
-      <TodayBodyCard class="s4" :today="today" :failed="todayFailed" />
-      <TodayCodingCard class="s4" :today="today" :failed="todayFailed" />
+      <TodayCalendarCard class="s4" :warn="warn('calendar-sync')" :today="today" :failed="todayFailed" />
+      <TodayBodyCard class="s4" :warn="warn('opengym-sync')" :today="today" :failed="todayFailed" />
+      <TodayCodingCard class="s4" :warn="warn('wakatime-recent')" :today="today" :failed="todayFailed" />
       <TodayScreenCard class="s4" :today="today" :failed="todayFailed" />
-      <TodayMusicCard class="s4" :today="today" :failed="todayFailed" />
-      <TodayWatchingCard class="s4" :today="today" :failed="todayFailed" :jellyfin="links?.jellyfin ?? null" />
+      <TodayMusicCard class="s4" :warn="warn('spotify-recent')" :today="today" :failed="todayFailed" />
+      <TodayWatchingCard class="s4" :warn="warn('jellyfin-plays')" :today="today" :failed="todayFailed" :jellyfin="links?.jellyfin ?? null" />
     </div>
   </div>
 </template>

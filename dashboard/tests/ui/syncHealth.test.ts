@@ -1,4 +1,4 @@
-import { syncHealth } from '../../app/utils/syncHealth'
+import { sourceSyncNote, syncHealth } from '../../app/utils/syncHealth'
 
 const NOW = Date.parse('2026-11-18T12:00:00Z')
 const ok = (minsAgo: number) => ({ lastRun: { ok: true, finishedAt: new Date(NOW - minsAgo * 60_000).toISOString() } })
@@ -25,5 +25,30 @@ describe('syncHealth', () => {
   })
   test('no jobs loaded yet', () => {
     expect(syncHealth([], NOW).text).toBe('Checking sync…')
+  })
+})
+
+describe('sourceSyncNote', () => {
+  const NOW = Date.parse('2026-11-19T12:00:00Z')
+  const job = (name: string, ok: boolean | null, lastOkAt: string | null) => ({
+    name,
+    lastRun: { finishedAt: '2026-11-19T11:55:00Z', ok },
+    lastOk: lastOkAt ? { finishedAt: lastOkAt } : null,
+  })
+
+  test('nothing to say while the job is fine, running, or unknown', () => {
+    expect(sourceSyncNote([job('wakatime-recent', true, '2026-11-19T11:55:00Z')], 'wakatime-recent', NOW)).toBeNull()
+    expect(sourceSyncNote([job('wakatime-recent', null, '2026-11-19T10:00:00Z')], 'wakatime-recent', NOW)).toBeNull()
+    expect(sourceSyncNote([], 'wakatime-recent', NOW)).toBeNull()
+    expect(sourceSyncNote([job('spotify-recent', false, null)], 'wakatime-recent', NOW)).toBeNull()
+  })
+
+  test('a failing job gives the time of its last good sync', () => {
+    expect(sourceSyncNote([job('wakatime-recent', false, '2026-11-19T09:00:00Z')], 'wakatime-recent', NOW)).toBe('Sync failing · last good sync 3 h ago')
+    expect(sourceSyncNote([job('wakatime-recent', false, '2026-11-16T12:00:00Z')], 'wakatime-recent', NOW)).toBe('Sync failing · last good sync 3 days ago')
+  })
+
+  test('a job that never succeeded says so', () => {
+    expect(sourceSyncNote([job('wakatime-recent', false, null)], 'wakatime-recent', NOW)).toBe('Sync failing · it has never synced')
   })
 })

@@ -29,3 +29,16 @@ export function syncHealth(jobs: SyncJob[], now: number): SyncHealth {
   if (!times.length) return { warn: false, text: 'All sources synced' }
   return { warn: false, text: `All sources synced ${ago(now - Math.min(...times))}` }
 }
+
+export type SourceJob = { name: string; lastRun: { ok: boolean | null } | null; lastOk?: { finishedAt: string | null } | null }
+
+/**
+ * The line a Today card shows when the job that feeds it is failing: when it last synced well, so the card's
+ * numbers can be read as "up to then". null while the job is fine, running, or not known.
+ */
+export function sourceSyncNote(jobs: SourceJob[], jobName: string, now: number): string | null {
+  const job = jobs.find(j => j.name === jobName)
+  if (job?.lastRun?.ok !== false) return null
+  const at = job.lastOk?.finishedAt ? Date.parse(job.lastOk.finishedAt) : NaN
+  return Number.isNaN(at) ? 'Sync failing · it has never synced' : `Sync failing · last good sync ${ago(now - at)}`
+}
