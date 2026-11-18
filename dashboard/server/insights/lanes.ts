@@ -1,0 +1,42 @@
+import type { EventRow } from '../events/store'
+import type { LaneKey } from '../../shared/types/insights'
+
+export const LANE_ORDER: LaneKey[] = ['calendar', 'coding', 'music', 'watching', 'reading', 'workout', 'mac', 'iphone', 'web', 'photos', 'weighin']
+
+export const LANE_LABELS: Record<LaneKey, string> = {
+  calendar: 'Calendar',
+  coding: 'Coding',
+  music: 'Music',
+  watching: 'Watching',
+  reading: 'Reading',
+  workout: 'Workouts',
+  mac: 'Mac',
+  iphone: 'iPhone',
+  web: 'Websites',
+  photos: 'Photos',
+  weighin: 'Weigh-in',
+}
+
+/** Lanes with no duration: they show pins, never blocks. */
+export const PIN_LANES: ReadonlySet<LaneKey> = new Set<LaneKey>(['photos', 'weighin'])
+
+/** Which timeline lane an event belongs to. Stays (owntracks) have their own row, so they are null. */
+export function laneOf(e: EventRow): LaneKey | null {
+  const data = e.data as Record<string, unknown>
+  switch (`${e.source}/${e.kind}`) {
+    // The calendar sync stores source 'calendar'; 'google' is accepted too.
+    case 'calendar/calendar':
+    case 'google/calendar': return 'calendar'
+    case 'wakatime/coding': return 'coding'
+    case 'spotify/play': return 'music'
+    case 'jellyfin/watch': return data.itemType === 'Audio' ? 'music' : 'watching'
+    case 'kavita/reading': return 'reading'
+    case 'opengym/workout': return 'workout'
+    case 'opengym/weigh-in': return 'weighin'
+    case 'screentime/app': return data.platform === 'macos' ? 'mac' : data.platform === 'ios' ? 'iphone' : null
+    case 'web/visit': return 'web'
+    case 'immich/photo':
+    case 'immich/video': return 'photos'
+    default: return null
+  }
+}

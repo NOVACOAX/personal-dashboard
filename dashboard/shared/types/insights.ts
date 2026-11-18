@@ -1,0 +1,9 @@
+export type LaneKey = 'calendar' | 'coding' | 'music' | 'watching' | 'reading' | 'workout' | 'mac' | 'iphone' | 'web' | 'photos' | 'weighin'
+export type Ref = { source: string; id: number }
+export type Block = { start: string; end: string; label: string; detail?: string; doom?: boolean; refs: Ref[] }
+export type Pin = { at: string; label: string; refs: Ref[] }
+export type Lane = { key: LaneKey; label: string; minutes: number; count: number; blocks: Block[]; pins: Pin[] }
+export type StayView = { id: number; start: string; end: string; minutes: number; lat: number; lon: number; name: string; placeId: number | null; isHome: boolean; running: boolean }
+export type FeedItem = { at: string; lane: LaneKey | 'place'; title: string; sub: string; minutes: number | null; photoIds?: string[]; personIds?: string[]; refs: Ref[] }
+export type PhotoCluster = { lat: number; lon: number; start: string; end: string; photoIds: string[]; people: { id: string; count: number }[]; stayId: number | null; place: string | null }
+export type DayView = { date: string; lanes: Lane[]; stays: StayView[]; feed: FeedItem[]; photos: { clusters: PhotoCluster[]; unplaced: string[] } }
