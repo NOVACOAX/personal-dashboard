@@ -1,3 +1,4 @@
+import { placesHome } from '../places/home'
 import { calendarBackfill, calendarRecheck, calendarSync } from '../sources/google/jobs'
 import { immichPeople, immichPhotos, immichPrune, immichResync } from '../sources/immich/jobs'
 import { jellyfinPlayedBackfill, jellyfinPlays } from '../sources/jellyfin/jobs'
@@ -19,6 +20,7 @@ export const jobs: JobDef[] = [
   calendarSync, calendarBackfill, calendarRecheck,
   opengymSync,
   owntracksStays,
+  placesHome,
   screentimeAppNames,
   jobRunPrune,
 ]

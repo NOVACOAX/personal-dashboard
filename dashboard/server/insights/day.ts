@@ -1,5 +1,6 @@
 import type { Db } from '../db/client'
 import { type EventRow, listEvents } from '../events/store'
+import { listStayRows } from '../places/store'
 import { getSetting } from '../settings/store'
 import type { Block, DayView, FeedItem, Lane, LaneKey, Pin, Ref, StayView } from '../../shared/types/insights'
 import { type DoomEntry, doomLabel, getDoomSettings } from './doom'
@@ -9,7 +10,6 @@ import { dayWindow } from './window'
 const MIN = 60_000
 const MERGE_GAP_MS = 5 * MIN
 const PHOTO_GAP_MS = 10 * MIN
-const RUNNING_WITHIN_MS = 15 * MIN
 const DOOM_LANES: ReadonlySet<LaneKey> = new Set<LaneKey>(['mac', 'iphone', 'web'])
 
 /** An event clipped to the day. */
@@ -152,27 +152,6 @@ function weighInPin(e: EventRow): Pin {
   return { at: iso(e.startAt), label: `${d.weight} ${str(d.unit) ?? 'kg'}`, refs: [ref(e)] }
 }
 
-function buildStay(e: EventRow, from: Date, to: Date, now: Date): StayView {
-  const d = dataOf(e)
-  // Running: no end yet, or the last point was moments ago. Only meaningful while `now` is inside this day.
-  const live = now >= from && now < to && (e.endAt === null || now.getTime() - e.endAt.getTime() <= RUNNING_WITHIN_MS)
-  const start = new Date(Math.max(e.startAt.getTime(), from.getTime()))
-  const end = live ? now : new Date(Math.min((e.endAt ?? to).getTime(), to.getTime()))
-  return {
-    id: e.id,
-    start: iso(start),
-    end: iso(end < start ? start : end),
-    minutes: Math.max(0, Math.round((end.getTime() - start.getTime()) / MIN)),
-    lat: Number(d.lat),
-    lon: Number(d.lon),
-    // Task 5 swaps in listStays for the saved place name, placeId and isHome.
-    name: str(d.place) ?? 'Unknown place',
-    placeId: null,
-    isHome: false,
-    running: live,
-  }
-}
-
 /** Arrival and departure only when the real start / end fall inside the day: an overnight stay has neither at midnight. */
 function stayFeed(s: StayView, e: EventRow, from: Date, to: Date): FeedItem[] {
   const items: FeedItem[] = []
@@ -183,17 +162,18 @@ function stayFeed(s: StayView, e: EventRow, from: Date, to: Date): FeedItem[] {
 
 export async function buildDay(db: Db, date: string, now = new Date()): Promise<DayView> {
   const { from, to } = dayWindow(date)
-  const [events, doom, appNames] = await Promise.all([
+  const [events, stays, doom, appNames] = await Promise.all([
     listEvents(db, { from, to }),
+    listStayRows(db, from, to, now),
     getDoomSettings(db),
     getSetting<Record<string, string | null>>(db, 'screentime.appNames'),
   ])
   const ctx: LabelCtx = { appNames: appNames ?? {} }
 
   const byLane = new Map<LaneKey, EventRow[]>()
-  const stayEvents: EventRow[] = []
   for (const e of events) {
-    if (e.source === 'owntracks' && e.kind === 'stay') { stayEvents.push(e); continue }
+    // Stays have their own row (listStayRows), not a lane.
+    if (e.source === 'owntracks' && e.kind === 'stay') continue
     const key = laneOf(e)
     if (!key) continue
     // A pin belongs to the day it happened on, even if a video runs past midnight.
@@ -230,8 +210,7 @@ export async function buildDay(db: Db, date: string, now = new Date()): Promise<
     return lane
   })
 
-  const stays = stayEvents.map(e => ({ e, view: buildStay(e, from, to, now) }))
-  for (const { e, view } of stays) feed.push(...stayFeed(view, e, from, to))
+  for (const { view, event } of stays) feed.push(...stayFeed(view, event, from, to))
   feed.sort((a, b) => a.at.localeCompare(b.at))
 
   return { date, lanes, stays: stays.map(s => s.view), feed, photos: { clusters: [], unplaced: [] } }

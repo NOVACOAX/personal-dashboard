@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
-  bigserial, boolean, date, index, integer, jsonb, pgTable, serial, smallint, text, timestamp, uniqueIndex,
+  bigserial, boolean, date, doublePrecision, index, integer, jsonb, pgTable, serial, smallint, text, timestamp, uniqueIndex,
 } from 'drizzle-orm/pg-core'
 
 const tsz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
@@ -67,4 +67,18 @@ export const importFile = pgTable('import_file', {
   storedPath: text('stored_path').notNull(),
   receivedAt: tsz('received_at').notNull().defaultNow(),
   result: jsonb('result'),
+})
+
+export const place = pgTable('place', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  lat: doublePrecision('lat').notNull(),
+  lon: doublePrecision('lon').notNull(),
+  radiusM: integer('radius_m').notNull().default(150),
+  category: text('category'),
+  /** 'user' (made or claimed by the user), 'poi' (imported) or 'auto' (inferred home). */
+  source: text('source').notNull(),
+  isHome: boolean('is_home').notNull().default(false),
+  createdAt: tsz('created_at').notNull().defaultNow(),
+  updatedAt: tsz('updated_at').notNull().defaultNow(),
 })
