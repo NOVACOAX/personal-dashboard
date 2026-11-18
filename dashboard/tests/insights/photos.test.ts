@@ -86,6 +86,18 @@ test('listPhotos returns immich photos and videos in the window, oldest first', 
   expect(r[0]).toMatchObject({ lat: LAT, lon: LON, personIds: ['P'] })
 })
 
+test('listPhotos returns null coordinates for 0/0 and half-null pairs', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [
+    immich('1', 'photo', '10:00', { lat: 0, lon: 0 }),
+    immich('2', 'photo', '10:01', { lat: 1, lon: null }),
+    immich('3', 'photo', '10:02', { lat: null, lon: 2 }),
+    immich('4', 'photo', '10:03', { lat: 0, lon: 36.8 }),
+  ])
+  const r = await listPhotos(db, at('09:00'), at('12:00'))
+  expect(r.map(p => [p.lat, p.lon])).toEqual([[null, null], [null, null], [null, null], [0, 36.8]])
+})
+
 test('buildDay fills photos with clusters and unplaced ids', async () => {
   const db = await createTestDb()
   await upsertEvents(db, [

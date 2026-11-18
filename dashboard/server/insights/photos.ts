@@ -75,11 +75,15 @@ export type ListedPhoto = PhotoPoint & { isVideo: boolean }
 
 export function photoOf(e: EventRow): ListedPhoto {
   const d = e.data as Record<string, unknown>
+  // Both or neither: a lone coordinate, or the 0/0 of a missing fix, means no location.
+  const lat = asNumber(d.lat)
+  const lon = asNumber(d.lon)
+  const located = lat !== null && lon !== null && !(lat === 0 && lon === 0)
   return {
     id: asString(d.assetId) ?? e.externalId,
     at: e.startAt,
-    lat: asNumber(d.lat),
-    lon: asNumber(d.lon),
+    lat: located ? lat : null,
+    lon: located ? lon : null,
     personIds: Array.isArray(d.personIds) ? d.personIds.filter((p): p is string => typeof p === 'string') : [],
     isVideo: e.kind === 'video',
   }
