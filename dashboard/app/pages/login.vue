@@ -1,4 +1,5 @@
 <script setup lang="ts">
+definePageMeta({ layout: false })
 const password = ref('')
 const error = ref('')
 const { fetch: refreshSession } = useUserSession()

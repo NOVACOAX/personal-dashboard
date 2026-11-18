@@ -12,13 +12,24 @@
     "test:pg": "TEST_DATABASE_URL=${TEST_DATABASE_URL:-postgres://postgres:dev@127.0.0.1:55432/postgres} vitest run"
   },
   "dependencies": {
+    "@mapbox/vector-tile": "3.0.0",
+    "@protomaps/basemaps": "5.7.2",
     "croner": "11.0.1",
     "drizzle-orm": "0.45.4",
+    "echarts": "6.1.0",
     "fflate": "0.8.3",
+    "geist": "1.9.1",
+    "lucide-vue-next": "1.0.0",
+    "maplibre-gl": "6.16.0",
     "nuxt": "4.6.4",
     "nuxt-auth-utils": "0.6.2",
+    "pbf": "5.1.2",
+    "pmtiles": "4.5.0",
     "postgres": "4.1.1",
+    "sharp": "0.35.5",
+    "simple-icons": "16.36.0",
     "vue": "^3.5.45",
+    "vue-echarts": "8.3.2",
     "zod": "4.6.7"
   },
   "devDependencies": {

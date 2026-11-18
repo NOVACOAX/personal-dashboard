@@ -2,6 +2,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   modules: ['nuxt-auth-utils'],
   devtools: { enabled: false },
+  css: ['~/assets/css/fonts.css', '~/assets/css/tokens.css', '~/assets/css/base.css'],
   // Served over plain http on the LAN/Tailscale; a Secure cookie would be dropped by browsers.
   runtimeConfig: { session: { cookie: { secure: false } } },
   app: {
@@ -20,7 +21,7 @@ export default defineNuxtConfig({
       // Apply the saved theme before first paint, so there's no flash of the wrong theme.
       script: [{
         tagPosition: 'head',
-        innerHTML: `try{var t=localStorage.getItem('pd-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`,
+        innerHTML: `try{var t=localStorage.getItem('pd-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('pd-sidebar')==='1')document.documentElement.dataset.sidebar='mini'}catch(e){}`,
       }],
     },
   },

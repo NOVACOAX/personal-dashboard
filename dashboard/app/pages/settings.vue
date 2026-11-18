@@ -248,5 +248,11 @@ const origin = useRequestURL().origin
         </table>
       </div>
     </section>
+
+    <section>
+      <h2>Debug</h2>
+      <p class="muted">The raw event list for any day, handy when a number on a dashboard page looks wrong.</p>
+      <NuxtLink to="/events">Open the event list</NuxtLink>
+    </section>
   </main>
 </template>
