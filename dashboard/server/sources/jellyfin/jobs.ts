@@ -1,5 +1,6 @@
 import type { Db } from '../../db/client'
 import { upsertEvents } from '../../events/store'
+import { fromLocal } from '../../lib/dates'
 import { HttpError } from '../../lib/http'
 import { NOT_CONFIGURED, getSourceConfig } from '../../lib/sourceConfig'
 import { defineJob } from '../../jobs/runner'
@@ -31,7 +32,12 @@ export const jellyfinPlays = defineJob({
       if (err instanceof HttpError && err.status === 404) return { skipped: 'playback-reporting-not-installed' }
       throw err
     }
-    if (!(await getSetting(db, 'jellyfin.reportingSince'))) await setSetting(db, 'jellyfin.reportingSince', now().toISOString())
+    if (!(await getSetting(db, 'jellyfin.reportingSince'))) {
+      // When the plugin began recording (it may predate the dashboard), so the played-flag backfill
+      // only fills the time before that and never doubles a recorded watch.
+      const first = (await c.client.reportingQuery('SELECT MIN(DateCreated) AS first FROM PlaybackActivity')).results[0]?.[0]
+      await setSetting(db, 'jellyfin.reportingSince', (first ? fromLocal(first) : now()).toISOString())
+    }
 
     const rows = res.results.map(r => Object.fromEntries(res.colums.map((col, i) => [col, r[i]])))
     if (!rows.length) return { rows: 0, saved: 0 }

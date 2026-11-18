@@ -1,6 +1,6 @@
 import { replaceWindow } from '../../events/store'
 import { readDataFile } from '../../lib/dataFiles'
-import { getSourceConfig } from '../../lib/sourceConfig'
+import { getSourceConfig, setSourceConfig } from '../../lib/sourceConfig'
 import { defineJob } from '../../jobs/runner'
 import { getSetting, setSetting } from '../../settings/store'
 import { type ExerciseCatalogue, weighInsToEvents, workoutsToEvents } from './map'
@@ -27,8 +27,14 @@ export function makeOpengymSync(opts: { dir?: string; catalogue?: ExerciseCatalo
       const dir = opts.dir ?? OPENGYM_DIR()
       const files = await listStateFiles(dir)
       if (!files.length) return { skipped: 'no-opengym-data' }
-      const chosen = (await getSourceConfig<{ file?: string }>(db, 'opengym'))?.file
-      const file = chosen && files.includes(chosen) ? chosen : files[0]
+      // Never guess between profiles: a wrong guess would replace the user's workouts with someone else's.
+      let file = (await getSourceConfig<{ file?: string }>(db, 'opengym'))?.file
+      if (file && !files.includes(file)) return { skipped: 'profile-missing' }
+      if (!file) {
+        if (files.length > 1) return { skipped: 'choose-profile' }
+        file = files[0]
+        await setSourceConfig(db, 'opengym', { file })
+      }
       const state = await readState(dir, file)
       const rev = `${file}:${state._rev ?? 0}`
       if ((await getSetting<string>(db, 'opengym.rev')) === rev) return { skipped: 'unchanged' }

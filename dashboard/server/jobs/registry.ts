@@ -1,5 +1,5 @@
 import { calendarBackfill, calendarSync } from '../sources/google/jobs'
-import { immichPeople, immichPhotos, immichResync } from '../sources/immich/jobs'
+import { immichPeople, immichPhotos, immichPrune, immichResync } from '../sources/immich/jobs'
 import { jellyfinPlayedBackfill, jellyfinPlays } from '../sources/jellyfin/jobs'
 import { kavitaBackfill, kavitaReading } from '../sources/kavita/jobs'
 import { opengymSync } from '../sources/opengym/jobs'
@@ -12,7 +12,7 @@ export const jobs: JobDef[] = [
   wakatimeRecent, wakatimeBackfill,
   spotifyLive, spotifyRecent, spotifySnapshot,
   jellyfinPlays, jellyfinPlayedBackfill,
-  immichPhotos, immichPeople, immichResync,
+  immichPhotos, immichPeople, immichResync, immichPrune,
   kavitaReading, kavitaBackfill,
   calendarSync, calendarBackfill,
   opengymSync,

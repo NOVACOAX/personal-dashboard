@@ -18,14 +18,22 @@ export async function trailBetween(db: Db, from: Date, to: Date): Promise<TrailP
   })))
 }
 
-/** Recompute the last two days' stays from the merged trail, and name each after the nearest town. */
+/**
+ * Recompute recent stays from the merged trail and name each after the nearest town.
+ * The window is the last two days, stretched back to the start of any stored stay still running at
+ * its edge, so a long stay is recomputed whole (same start, same id) instead of being cut into a
+ * new truncated copy every hour.
+ */
 export function makeOwntracksStays(opts: { places?: ReturnType<typeof loadPlaces> } = {}) {
   return defineJob({
     name: 'owntracks-stays',
     cron: '7 * * * *',
     async run({ db, now }) {
       const to = now()
-      const from = new Date(to.getTime() - 2 * DAY)
+      const edge = new Date(to.getTime() - 2 * DAY)
+      const atEdge = (await listEvents(db, { from: edge, to: new Date(edge.getTime() + 1), sources: ['owntracks'] }))
+        .filter(e => e.kind === 'stay' && e.startAt < edge)
+      const from = new Date(Math.min(edge.getTime(), ...atEdge.map(e => e.startAt.getTime())))
       const trail = await trailBetween(db, from, to)
       const places = opts.places ?? defaultPlaces()
       const stays = computeStays(trail).map((s) => {

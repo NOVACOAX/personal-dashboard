@@ -31,6 +31,13 @@ export function immichClient(cfg: ImmichConfig, fetchFn: typeof fetch) {
       }, fetchFn)
       return res.assets
     },
+    /** Just the ids of every asset, a page at a time (for spotting deletions). */
+    async idsPage(page: number): Promise<{ ids: string[]; nextPage: string | null }> {
+      const res = await jsonFetch<{ assets: { items: { id: string }[]; nextPage: string | null } }>(`${base}/api/search/metadata`, {
+        method: 'POST', headers, body: JSON.stringify({ page, size: 1000, withExif: false, withPeople: false }), timeoutMs: 120_000,
+      }, fetchFn)
+      return { ids: res.assets.items.map(a => a.id), nextPage: res.assets.nextPage }
+    },
     async people(): Promise<ImmichPerson[]> {
       const out: ImmichPerson[] = []
       for (let page = 1; ; page++) {

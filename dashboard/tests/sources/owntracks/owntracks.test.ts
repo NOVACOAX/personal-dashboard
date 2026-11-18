@@ -52,9 +52,41 @@ test('20 minutes within 100 m is one stay; walking away ends it; a 5-minute paus
   for (let m = 41; m <= 45; m++) pts.push({ device: 'iphone', at: new Date((T0 + m * 60) * 1000), lat: WORK[0], lon: WORK[1], acc: 10 })
   const stays = computeStays(mergeTrail(pts))
   expect(stays).toHaveLength(1)
-  expect(stays[0]).toMatchObject({ start: new Date(T0 * 1000), end: new Date((T0 + 20 * 60) * 1000), minutes: 20 })
+  // A stay lasts until you're next seen somewhere else (minute 25).
+  expect(stays[0]).toMatchObject({ start: new Date(T0 * 1000), end: new Date((T0 + 25 * 60) * 1000), minutes: 25 })
   expect(Math.abs(stays[0].lat - HOME[0])).toBeLessThan(0.001)
 })
+
+test('a phone that reports rarely still gives an overnight stay (until next seen elsewhere)', () => {
+  const at = (h: number) => new Date((T0 + h * 3600) * 1000)
+  const stays = computeStays([
+    { device: 'iphone', at: at(0), lat: HOME[0], lon: HOME[1], acc: 10 },
+    { device: 'iphone', at: at(9), lat: WORK[0], lon: WORK[1], acc: 10 },
+  ])
+  expect(stays).toMatchObject([{ start: at(0), end: at(9), minutes: 540 }])
+})
+
+test('a gap longer than 12 hours does not become a stay (phone was off, not there)', () => {
+  const at = (h: number) => new Date((T0 + h * 3600) * 1000)
+  expect(computeStays([
+    { device: 'iphone', at: at(0), lat: HOME[0], lon: HOME[1], acc: 10 },
+    { device: 'iphone', at: at(30), lat: WORK[0], lon: WORK[1], acc: 10 },
+  ])).toEqual([])
+})
+
+test('a long stay seen by many hourly runs is stored once, not once per run', async () => {
+  const db = await createTestDb()
+  const job = makeOwntracksStays({ places: loadPlaces('Nairobi\tKE\t-1.28333\t36.81667') })
+  // 60 hours at home, a point every 30 minutes, the job running every 3 hours as time passes.
+  for (let h = 0; h <= 60; h += 3) {
+    for (let m = h * 60; m < (h + 3) * 60 && m <= 60 * 60; m += 30) await ingestOwnTracks(db, 'iphone', loc(T0 + m * 60, HOME[0], HOME[1]))
+    await runJob(db, job, { now: () => new Date((T0 + (h + 3) * 3600) * 1000) })
+  }
+  const stays = (await listEvents(db, { from: new Date('2026-11-01Z'), to: new Date('2026-12-31Z') })).filter(e => e.kind === 'stay')
+  expect(stays).toHaveLength(1)
+  expect(stays[0].startAt).toEqual(new Date(T0 * 1000))
+  expect(stays[0].endAt).toEqual(new Date((T0 + 60 * 3600) * 1000))
+}, 60000)
 
 const TSV = ['Nairobi\tKE\t-1.28333\t36.81667', 'Thika\tKE\t-1.03326\t37.06933', 'Kampala\tUG\t0.31628\t32.58219'].join('\n')
 

@@ -1,5 +1,7 @@
 import type { Db } from '../../db/client'
-import { upsertEvents } from '../../events/store'
+import { eq } from 'drizzle-orm'
+import { event } from '../../db/schema'
+import { deleteEvents, upsertEvents } from '../../events/store'
 import { localDate } from '../../lib/dates'
 import { NOT_CONFIGURED, getSourceConfig } from '../../lib/sourceConfig'
 import { defineJob } from '../../jobs/runner'
@@ -67,6 +69,32 @@ export const immichPeople = defineJob({
     const people = (await client.people()).map(p => ({ id: p.id, name: p.name, birthDate: p.birthDate ?? null, isHidden: p.isHidden }))
     await putSnapshot(db, { source: 'immich', kind: 'people', takenOn: localDate(now()), data: people })
     return { people: people.length, named: people.filter(p => p.name).length }
+  },
+})
+
+/**
+ * Once a week, list every asset id Immich still has and drop photos deleted there.
+ * Only after a complete sweep, and never when Immich reports nothing at all (a wrong key or an
+ * empty answer must not wipe the timeline).
+ */
+export const immichPrune = defineJob({
+  name: 'immich-prune',
+  cron: '30 5 * * 0',
+  async run({ db, fetch }) {
+    const client = await clientFor(db, fetch)
+    if (!client) return NOT_CONFIGURED
+    const present = new Set<string>()
+    for (let page = 1; ; page++) {
+      const res = await client.idsPage(page)
+      res.ids.forEach(id => present.add(id))
+      if (!res.nextPage) break
+    }
+    if (!present.size) return { skipped: 'empty-sweep' }
+    const stored = await db.select({ externalId: event.externalId }).from(event).where(eq(event.source, 'immich'))
+    const gone = stored.map(s => s.externalId).filter(id => !present.has(id))
+    let removed = 0
+    for (let i = 0; i < gone.length; i += 1000) removed += await deleteEvents(db, 'immich', gone.slice(i, i + 1000))
+    return { seen: present.size, removed }
   },
 })
 
