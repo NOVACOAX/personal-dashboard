@@ -1,0 +1,60 @@
+import { jsonFetch } from '../../lib/http'
+
+export type JellyfinConfig = { baseUrl: string; apiKey: string; userId: string }
+
+export type JellyfinItem = {
+  Id: string
+  Name: string
+  Type: string
+  SeriesName?: string
+  ParentIndexNumber?: number
+  IndexNumber?: number
+  Genres?: string[]
+  ProductionYear?: number
+  RunTimeTicks?: number
+  UserData?: { Played?: boolean; PlayCount?: number; LastPlayedDate?: string }
+}
+
+const ITEM_FIELDS = 'Genres,Studios,ProductionYear,RunTimeTicks,SeriesName,ParentIndexNumber,IndexNumber'
+
+export function jellyfinClient(cfg: Pick<JellyfinConfig, 'baseUrl' | 'apiKey'> & { userId?: string }, fetchFn: typeof fetch) {
+  const base = cfg.baseUrl.replace(/\/$/, '')
+  const headers = { 'Authorization': `MediaBrowser Token="${cfg.apiKey}"`, 'Content-Type': 'application/json' }
+  const get = <T>(path: string) => jsonFetch<T>(`${base}${path}`, { headers }, fetchFn)
+  const post = <T>(path: string, body?: unknown) =>
+    jsonFetch<T>(`${base}${path}`, { method: 'POST', headers, body: body === undefined ? undefined : JSON.stringify(body) }, fetchFn)
+
+  return {
+    info: () => get<{ ServerName: string; Version: string }>('/System/Info'),
+    users: async () => (await get<{ Id: string; Name: string }[]>('/Users')).map(u => ({ id: u.Id, name: u.Name })),
+    plugins: () => get<{ Name: string; Version: string }[]>('/Plugins'),
+    /** Playback Reporting plugin's SQL endpoint. Its response really spells the key `colums`. */
+    reportingQuery: (sql: string) =>
+      post<{ colums: string[]; results: string[][] }>('/user_usage_stats/submit_custom_query', { CustomQueryString: sql, ReplaceUserId: false }),
+    async items(ids: string[]): Promise<JellyfinItem[]> {
+      const out: JellyfinItem[] = []
+      for (let i = 0; i < ids.length; i += 100) {
+        const q = new URLSearchParams({ ids: ids.slice(i, i + 100).join(','), Fields: ITEM_FIELDS, Recursive: 'true' })
+        if (cfg.userId) q.set('userId', cfg.userId)
+        out.push(...(await get<{ Items: JellyfinItem[] }>(`/Items?${q}`)).Items)
+      }
+      return out
+    },
+    async playedItems(userId: string): Promise<JellyfinItem[]> {
+      const out: JellyfinItem[] = []
+      for (let start = 0; ; start += 500) {
+        const q = new URLSearchParams({
+          Filters: 'IsPlayed', Recursive: 'true', IncludeItemTypes: 'Movie,Episode,Audio,AudioBook',
+          Fields: `${ITEM_FIELDS},UserData`, StartIndex: String(start), Limit: '500',
+        })
+        const page = await get<{ Items: JellyfinItem[]; TotalRecordCount: number }>(`/Users/${userId}/Items?${q}`)
+        out.push(...page.Items)
+        if (page.Items.length < 500 || out.length >= page.TotalRecordCount) return out
+      }
+    },
+    installPlugin: (name: string) => post<unknown>(`/Packages/Installed/${encodeURIComponent(name)}`),
+    restart: () => post<unknown>('/System/Restart'),
+  }
+}
+
+export type JellyfinClient = ReturnType<typeof jellyfinClient>

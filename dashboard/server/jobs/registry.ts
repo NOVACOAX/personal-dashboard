@@ -1,5 +1,10 @@
+import { jellyfinPlayedBackfill, jellyfinPlays } from '../sources/jellyfin/jobs'
 import { spotifyLive, spotifyRecent, spotifySnapshot } from '../sources/spotify/jobs'
 import { wakatimeBackfill, wakatimeRecent } from '../sources/wakatime/jobs'
 import type { JobDef } from './runner'
 
-export const jobs: JobDef[] = [wakatimeRecent, wakatimeBackfill, spotifyLive, spotifyRecent, spotifySnapshot]
+export const jobs: JobDef[] = [
+  wakatimeRecent, wakatimeBackfill,
+  spotifyLive, spotifyRecent, spotifySnapshot,
+  jellyfinPlays, jellyfinPlayedBackfill,
+]

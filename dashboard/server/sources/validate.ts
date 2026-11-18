@@ -1,0 +1,18 @@
+import { z } from 'zod'
+import { jellyfinClient } from './jellyfin/client'
+
+const url = z.string().trim().url().transform(s => s.replace(/\/$/, ''))
+const key = z.string().trim().min(8)
+
+/**
+ * Connection settings per pull source, and a live check that runs before saving.
+ * Later tasks add immich, kavita and opengym here.
+ */
+export const SOURCE_CONFIGS = {
+  jellyfin: {
+    schema: z.object({ baseUrl: url, apiKey: key, userId: z.string().trim().default('') }),
+    check: async (c: { baseUrl: string; apiKey: string }, fetchFn: typeof fetch) => { await jellyfinClient(c, fetchFn).info() },
+  },
+} satisfies Record<string, { schema: z.ZodType; check: (c: never, f: typeof fetch) => Promise<void> }>
+
+export type ConfigurableSource = keyof typeof SOURCE_CONFIGS

@@ -1,0 +1,61 @@
+import type { Db } from '../../db/client'
+import { upsertEvents } from '../../events/store'
+import { HttpError } from '../../lib/http'
+import { NOT_CONFIGURED, getSourceConfig } from '../../lib/sourceConfig'
+import { defineJob } from '../../jobs/runner'
+import { getSetting, setSetting } from '../../settings/store'
+import { type JellyfinConfig, jellyfinClient } from './client'
+import { playedToEvents, reportingRowsToEvents } from './map'
+
+const BATCH = 1000
+
+async function configured(db: Db, fetchFn: typeof fetch) {
+  const cfg = await getSourceConfig<JellyfinConfig>(db, 'jellyfin')
+  return cfg?.apiKey && cfg.userId ? { cfg, client: jellyfinClient(cfg, fetchFn) } : null
+}
+
+export const jellyfinPlays = defineJob({
+  name: 'jellyfin-plays',
+  cron: '*/15 * * * *',
+  async run({ db, fetch, now }) {
+    const c = await configured(db, fetch)
+    if (!c) return NOT_CONFIGURED
+    const cursor = (await getSetting<number>(db, 'jellyfin.reportingCursor')) ?? 0
+    let res
+    try {
+      res = await c.client.reportingQuery(
+        `SELECT rowid, DateCreated, UserId, ItemId, ItemType, ItemName, PlaybackMethod, ClientName, DeviceName, PlayDuration `
+        + `FROM PlaybackActivity WHERE rowid > ${Math.floor(cursor)} ORDER BY rowid LIMIT ${BATCH}`,
+      )
+    } catch (err) {
+      if (err instanceof HttpError && err.status === 404) return { skipped: 'playback-reporting-not-installed' }
+      throw err
+    }
+    if (!(await getSetting(db, 'jellyfin.reportingSince'))) await setSetting(db, 'jellyfin.reportingSince', now().toISOString())
+
+    const rows = res.results.map(r => Object.fromEntries(res.colums.map((col, i) => [col, r[i]])))
+    if (!rows.length) return { rows: 0, saved: 0 }
+    const ids = [...new Set(rows.map(r => r.ItemId))]
+    const items = new Map((await c.client.items(ids)).map(i => [i.Id, i]))
+    const events = reportingRowsToEvents(rows, items, c.cfg.userId)
+    await upsertEvents(db, events)
+    await setSetting(db, 'jellyfin.reportingCursor', Math.max(...rows.map(r => Number(r.rowid))))
+    return { rows: rows.length, saved: events.length }
+  },
+})
+
+export const jellyfinPlayedBackfill = defineJob({
+  name: 'jellyfin-played-backfill',
+  cron: '0 4 * * *',
+  runOnBoot: true,
+  async run({ db, fetch, now }) {
+    if (await getSetting<boolean>(db, 'jellyfin.playedBackfillDone')) return { skipped: 'already-done' }
+    const c = await configured(db, fetch)
+    if (!c) return NOT_CONFIGURED
+    const since = await getSetting<string>(db, 'jellyfin.reportingSince')
+    const events = playedToEvents(await c.client.playedItems(c.cfg.userId), since ? new Date(since) : now())
+    await upsertEvents(db, events)
+    await setSetting(db, 'jellyfin.playedBackfillDone', true)
+    return { saved: events.length }
+  },
+})
