@@ -18,6 +18,7 @@ services:
     volumes:
       - /DATA/AppData/personal-dashboard/imports:/data/imports
       - /DATA/AppData/personal-dashboard/config:/config:ro
+      - /DATA/AppData/opengym/data:/data/opengym:ro
     networks:
       - default
       - pd-shared
@@ -33,6 +34,9 @@ services:
         - container: /config
           description:
             en_us: Secrets (read-only)
+        - container: /data/opengym
+          description:
+            en_us: openGym's data, read-only (workouts and weigh-ins)
 
   dashboard-db:
     image: postgres:17-alpine
