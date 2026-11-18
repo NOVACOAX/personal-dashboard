@@ -2,6 +2,12 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   modules: ['nuxt-auth-utils'],
   devtools: { enabled: false },
+  // Chart and ui components are used unprefixed (<Echart>, <StatTile>, ...); shell/ and settings/ keep their folder prefix.
+  components: [
+    { path: '~/components/charts', pathPrefix: false },
+    { path: '~/components/ui', pathPrefix: false },
+    '~/components',
+  ],
   css: ['~/assets/css/fonts.css', '~/assets/css/tokens.css', '~/assets/css/base.css'],
   // Served over plain http on the LAN/Tailscale; a Secure cookie would be dropped by browsers.
   runtimeConfig: { session: { cookie: { secure: false } } },
