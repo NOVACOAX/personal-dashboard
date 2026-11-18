@@ -4,6 +4,7 @@ import { jellyfinPlayedBackfill, jellyfinPlays } from '../sources/jellyfin/jobs'
 import { kavitaBackfill, kavitaReading } from '../sources/kavita/jobs'
 import { opengymSync } from '../sources/opengym/jobs'
 import { owntracksStays } from '../sources/owntracks/jobs'
+import { screentimeAppNames } from '../sources/screentime/names'
 import { spotifyLive, spotifyRecent, spotifySnapshot } from '../sources/spotify/jobs'
 import { wakatimeBackfill, wakatimeRecent } from '../sources/wakatime/jobs'
 import type { JobDef } from './runner'
@@ -17,4 +18,5 @@ export const jobs: JobDef[] = [
   calendarSync, calendarBackfill,
   opengymSync,
   owntracksStays,
+  screentimeAppNames,
 ]

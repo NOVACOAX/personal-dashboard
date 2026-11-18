@@ -26,5 +26,9 @@ export default defineEventHandler(async () => {
     immich: await pull('immich'),
     kavita: await pull('kavita'),
     opengym: { ...(await pull('opengym')), files: await listStateFiles() },
+    screentime: {
+      lastIngestAt: await getSetting<string>(db, 'screentime.lastIngestAt'),
+      devices: (await getSetting<{ id: string; name: string; platform: string }[]>(db, 'screentime.devices')) ?? [],
+    },
   }
 })

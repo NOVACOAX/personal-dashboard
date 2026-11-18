@@ -10,6 +10,7 @@ type Status = {
   immich: Pull
   kavita: Pull
   opengym: Pull & { files: string[] }
+  screentime: { lastIngestAt: string | null; devices: { id: string; name: string; platform: string }[] }
 }
 type ImportResult = { files: { filename: string; status: string; plays?: { saved: number; replaced: number }; skippedRows?: number }[] }
 
@@ -182,6 +183,7 @@ const origin = useRequestURL().origin
       <SettingsOpengymSettings :files="status.opengym.files" :file="status.opengym.file" @message="message = $event" @changed="refreshAll" />
       <SettingsGoogleSettings :status="status.google.status" :client-id="status.google.clientId" :origin="origin" @message="message = $event" @changed="refreshAll" />
       <SettingsOwntracksSettings />
+      <SettingsScreentimeSettings :last-ingest-at="status.screentime.lastIngestAt" :devices="status.screentime.devices" />
     </template>
 
     <section>

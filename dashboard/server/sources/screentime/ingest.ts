@@ -1,0 +1,50 @@
+import { z } from 'zod'
+import type { Db } from '../../db/client'
+import { type NewEvent, upsertEvents } from '../../events/store'
+import { getSetting, setSetting } from '../../settings/store'
+
+/** What mac-helper/screentime-helper sends (Sources/ScreenTimeCore/Report.swift `Payload`). */
+const Session = z.object({ bundleId: z.string().min(1).max(300), start: z.number(), end: z.number() })
+  .refine(s => s.end > s.start && s.end - s.start <= 86_400, 'session must last between 0 and 24 h')
+const Device = z.object({
+  id: z.string().min(1).max(100),
+  name: z.string().min(1).max(100),
+  platform: z.enum(['ios', 'macos', 'unknown']),
+  osBuild: z.string().nullable().optional(),
+  source: z.string().max(100),
+  sessions: z.array(Session).max(200_000),
+})
+export const ScreentimePayload = z.object({
+  helperVersion: z.string(),
+  sentAt: z.number(),
+  devices: z.array(Device).max(20),
+  names: z.record(z.string(), z.string().max(200)).default({}),
+})
+export type ScreentimePayload = z.infer<typeof ScreentimePayload>
+
+export function screentimeToEvents(p: ScreentimePayload): NewEvent[] {
+  return p.devices.flatMap(d => d.sessions.map(s => ({
+    source: 'screentime',
+    kind: 'app',
+    startAt: new Date(s.start * 1000),
+    endAt: new Date(s.end * 1000),
+    device: d.name,
+    // Re-sends of the same session (every run overlaps the last 3 days) land on the same row.
+    externalId: `${d.id}:${s.bundleId}:${s.start}`,
+    data: { bundleId: s.bundleId, deviceId: d.id, platform: d.platform, durationSec: Math.round((s.end - s.start) * 10) / 10 },
+  })))
+}
+
+/** Store a helper upload. Throws (→ 400) on a malformed payload. */
+export async function ingestScreentime(db: Db, body: unknown): Promise<{ ok: true; stored: number }> {
+  const p = ScreentimePayload.parse(body)
+  const events = screentimeToEvents(p)
+  await upsertEvents(db, events)
+  if (Object.keys(p.names).length) {
+    const known = (await getSetting<Record<string, string | null>>(db, 'screentime.appNames')) ?? {}
+    await setSetting(db, 'screentime.appNames', { ...known, ...p.names })
+  }
+  await setSetting(db, 'screentime.lastIngestAt', new Date().toISOString())
+  await setSetting(db, 'screentime.devices', p.devices.map(d => ({ id: d.id, name: d.name, platform: d.platform, osBuild: d.osBuild ?? null })))
+  return { ok: true, stored: events.length }
+}
