@@ -1,0 +1,48 @@
+import type { Db } from '../db/client'
+import { getSourceConfig } from '../lib/sourceConfig'
+import { latestSnapshot } from '../snapshots/store'
+import { type ImmichConfig, immichClient } from '../sources/immich/client'
+import type { JellyfinConfig } from '../sources/jellyfin/client'
+import { ImageFetchError } from './cache'
+
+export const IMAGE_KINDS = ['spotify-artist', 'jellyfin', 'immich-person'] as const
+export type ImageKind = typeof IMAGE_KINDS[number]
+
+export const isImageKind = (v: string): v is ImageKind => (IMAGE_KINDS as readonly string[]).includes(v)
+export const IMAGE_ID = /^[A-Za-z0-9-]{1,64}$/
+
+const TIMEOUT_MS = 15_000
+const SPOTIFY_HOSTS = ['scdn.co', 'spotifycdn.com']
+
+/** Only Spotify's own CDN: a tampered snapshot must not turn this into a fetch-anything proxy. */
+function spotifyImageUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  let url: URL
+  try { url = new URL(raw) } catch { return null }
+  if (url.protocol !== 'https:') return null
+  const host = url.hostname.toLowerCase()
+  return SPOTIFY_HOSTS.some(h => host === h || host.endsWith(`.${h}`)) ? url.href : null
+}
+
+/** How to get one image from its source. Throws `ImageFetchError(404)` when the source can't name it. */
+export async function imageFetcher(db: Db, kind: ImageKind, id: string, fetchFn: typeof fetch = fetch): Promise<() => Promise<Response>> {
+  switch (kind) {
+    case 'spotify-artist': {
+      const snap = await latestSnapshot<{ image?: string | null }>(db, 'spotify', `artist:${id}`)
+      const url = spotifyImageUrl(snap?.data.image)
+      if (!url) throw new ImageFetchError(404, 'No image for this artist')
+      return () => fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+    }
+    case 'jellyfin': {
+      const cfg = await getSourceConfig<JellyfinConfig>(db, 'jellyfin')
+      if (!cfg) throw new ImageFetchError(404, 'Jellyfin is not connected')
+      const url = `${cfg.baseUrl.replace(/\/$/, '')}/Items/${encodeURIComponent(id)}/Images/Primary?maxWidth=512`
+      return () => fetchFn(url, { headers: { Authorization: `MediaBrowser Token="${cfg.apiKey}"` }, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    }
+    case 'immich-person': {
+      const cfg = await getSourceConfig<ImmichConfig>(db, 'immich')
+      if (!cfg) throw new ImageFetchError(404, 'Immich is not connected')
+      return () => immichClient(cfg, fetchFn).personThumbnail(id)
+    }
+  }
+}

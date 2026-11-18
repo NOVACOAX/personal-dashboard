@@ -1,0 +1,147 @@
+import { mkdtemp, mkdir, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import sharp from 'sharp'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getCachedImage, ImageFetchError, pruneImageCache } from '../../server/images/cache'
+import { imageFetcher } from '../../server/images/sources'
+import { putSnapshot } from '../../server/snapshots/store'
+import { setSourceConfig } from '../../server/lib/sourceConfig'
+import { createTestDb } from '../helpers/db'
+
+let dir: string
+beforeEach(async () => { dir = await mkdtemp(join(tmpdir(), 'img-cache-')) })
+afterEach(async () => { await rm(dir, { recursive: true, force: true }) })
+
+const png = (w: number, h: number) => sharp({ create: { width: w, height: h, channels: 3, background: '#c33' } }).png().toBuffer()
+const ok = async (w = 100, h = 100) => new Response(new Uint8Array(await png(w, h)), { headers: { 'content-type': 'image/png' } })
+
+describe('getCachedImage', () => {
+  it('a hit does not call the fetcher again', async () => {
+    const fetcher = vi.fn(() => ok())
+    const first = await getCachedImage({ dir, key: 'jellyfin/abc', fetcher })
+    expect(first.contentType).toBe('image/webp')
+    const old = new Date(Date.now() - 3600_000)
+    await utimes(first.file, old, old)
+    const second = await getCachedImage({ dir, key: 'jellyfin/abc', fetcher })
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(second.file).toBe(first.file)
+    expect((await stat(second.file)).mtimeMs).toBeGreaterThan(old.getTime() + 1000)
+  })
+
+  it('images are resized to fit 512 px', async () => {
+    const { file } = await getCachedImage({ dir, key: 'jellyfin/big', fetcher: () => ok(2000, 1000) })
+    const meta = await sharp(file).metadata()
+    expect(meta.format).toBe('webp')
+    expect(meta.width).toBe(512)
+    expect(meta.height).toBe(256)
+  })
+
+  it('does not enlarge small images', async () => {
+    const { file } = await getCachedImage({ dir, key: 'jellyfin/small', fetcher: () => ok(64, 64) })
+    expect((await sharp(file).metadata()).width).toBe(64)
+  })
+
+  it('a failed fetch is not cached and returns 502', async () => {
+    const err = await getCachedImage({ dir, key: 'jellyfin/bad', fetcher: async () => new Response('no', { status: 503 }) }).catch(e => e)
+    expect(err).toBeInstanceOf(ImageFetchError)
+    expect(err.status).toBe(503)
+    expect(await readdir(dir, { recursive: true }).then(f => f.filter(n => n.endsWith('.webp') || n.endsWith('.tmp')))).toEqual([])
+  })
+
+  it('a timeout throws and writes nothing', async () => {
+    const err = await getCachedImage({ dir, key: 'jellyfin/slow', timeoutMs: 30, fetcher: () => new Promise<Response>(() => {}) }).catch(e => e)
+    expect(err).toBeInstanceOf(ImageFetchError)
+    expect(err.status).toBe(504)
+  })
+
+  it('undecodable data is a 502 and writes nothing', async () => {
+    const err = await getCachedImage({ dir, key: 'jellyfin/junk', fetcher: async () => new Response('not an image') }).catch(e => e)
+    expect(err).toBeInstanceOf(ImageFetchError)
+    expect(err.status).toBe(502)
+    expect((await readdir(dir, { recursive: true })).filter(n => n.endsWith('.webp'))).toEqual([])
+  })
+
+  it('rejects keys that could escape the directory', async () => {
+    await expect(getCachedImage({ dir, key: 'jellyfin/../x', fetcher: () => ok() })).rejects.toThrow()
+    await expect(getCachedImage({ dir, key: '../a/b', fetcher: () => ok() })).rejects.toThrow()
+  })
+})
+
+describe('pruneImageCache', () => {
+  const put = async (name: string, bytes: number, ageMin: number) => {
+    await mkdir(join(dir, 'jellyfin'), { recursive: true })
+    const f = join(dir, 'jellyfin', name)
+    await writeFile(f, Buffer.alloc(bytes))
+    const t = new Date(Date.now() - ageMin * 60_000)
+    await utimes(f, t, t)
+    return f
+  }
+
+  it('prune removes oldest files first until under the cap', async () => {
+    await put('old.webp', 400, 300)
+    await put('mid.webp', 400, 200)
+    await put('new.webp', 400, 100)
+    const res = await pruneImageCache(dir, 900)
+    expect(res).toEqual({ removed: 1, bytes: 800 })
+    expect((await readdir(join(dir, 'jellyfin'))).sort()).toEqual(['mid.webp', 'new.webp'])
+  })
+
+  it('keeps recent temp files and deletes stale ones', async () => {
+    await put('a.webp', 100, 10)
+    await put('fresh.tmp', 100, 5)
+    await put('stale.tmp', 100, 120)
+    await pruneImageCache(dir, 10_000)
+    expect((await readdir(join(dir, 'jellyfin'))).sort()).toEqual(['a.webp', 'fresh.tmp'])
+  })
+
+  it('does nothing when the directory does not exist', async () => {
+    expect(await pruneImageCache(join(dir, 'missing'))).toEqual({ removed: 0, bytes: 0 })
+  })
+})
+
+describe('imageFetcher', () => {
+  it('spotify-artist uses the snapshot image on a Spotify CDN host', async () => {
+    const db = await createTestDb()
+    await putSnapshot(db, { source: 'spotify', kind: 'artist:a1', takenOn: '2026-11-01', data: { image: 'https://i.scdn.co/image/xyz' } })
+    const seen: string[] = []
+    const f = await imageFetcher(db, 'spotify-artist', 'a1', (async (u: string) => { seen.push(u); return new Response('x') }) as unknown as typeof fetch)
+    await f()
+    expect(seen).toEqual(['https://i.scdn.co/image/xyz'])
+  })
+
+  it('spotify-artist refuses other hosts, missing snapshots and null images with 404', async () => {
+    const db = await createTestDb()
+    await putSnapshot(db, { source: 'spotify', kind: 'artist:evil', takenOn: '2026-11-01', data: { image: 'https://evil.example/scdn.co' } })
+    await putSnapshot(db, { source: 'spotify', kind: 'artist:http', takenOn: '2026-11-01', data: { image: 'http://i.scdn.co/x' } })
+    await putSnapshot(db, { source: 'spotify', kind: 'artist:none', takenOn: '2026-11-01', data: { image: null } })
+    for (const id of ['evil', 'http', 'none', 'missing']) {
+      await expect(imageFetcher(db, 'spotify-artist', id)).rejects.toMatchObject({ status: 404 })
+    }
+  })
+
+  it('jellyfin sends the API key and asks for 512 px', async () => {
+    const db = await createTestDb()
+    await setSourceConfig(db, 'jellyfin', { baseUrl: 'http://jf:8096/', apiKey: 'KEY', userId: 'u' })
+    const calls: { url: string; init?: RequestInit }[] = []
+    const f = await imageFetcher(db, 'jellyfin', 'item1', (async (url: string, init?: RequestInit) => { calls.push({ url, init }); return new Response('x') }) as unknown as typeof fetch)
+    await f()
+    expect(calls[0].url).toBe('http://jf:8096/Items/item1/Images/Primary?maxWidth=512')
+    expect((calls[0].init?.headers as Record<string, string>).Authorization).toBe('MediaBrowser Token="KEY"')
+  })
+
+  it('missing source config is a 404', async () => {
+    const db = await createTestDb()
+    await expect(imageFetcher(db, 'jellyfin', 'x')).rejects.toMatchObject({ status: 404 })
+    await expect(imageFetcher(db, 'immich-person', 'x')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('immich-person fetches the person thumbnail', async () => {
+    const db = await createTestDb()
+    await setSourceConfig(db, 'immich', { baseUrl: 'http://im:2283', apiKey: 'K' })
+    const seen: string[] = []
+    const f = await imageFetcher(db, 'immich-person', 'p1', (async (u: string) => { seen.push(u); return new Response('x') }) as unknown as typeof fetch)
+    await f()
+    expect(seen).toEqual(['http://im:2283/api/people/p1/thumbnail'])
+  })
+})

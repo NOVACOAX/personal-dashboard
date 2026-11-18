@@ -21,6 +21,8 @@ services:
       - /DATA/AppData/personal-dashboard/imports:/data/imports
       - /DATA/AppData/personal-dashboard/config:/config:ro
       - /DATA/AppData/opengym/data:/data/opengym:ro
+      - /DATA/AppData/personal-dashboard/cache:/data/cache
+      - /DATA/AppData/personal-dashboard/maps:/data/maps:ro
     networks:
       - default
       - pd-shared
@@ -39,6 +41,12 @@ services:
         - container: /data/opengym
           description:
             en_us: openGym's data, read-only (workouts and weigh-ins)
+        - container: /data/cache
+          description:
+            en_us: Cached, resized images from Spotify, Jellyfin and Immich (capped at 500 MB)
+        - container: /data/maps
+          description:
+            en_us: Offline map files, read-only
 
   dashboard-db:
     image: postgres:17-alpine

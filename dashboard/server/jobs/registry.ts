@@ -8,6 +8,7 @@ import { owntracksStays } from '../sources/owntracks/jobs'
 import { screentimeAppNames } from '../sources/screentime/names'
 import { spotifyLive, spotifyRecent, spotifySnapshot } from '../sources/spotify/jobs'
 import { wakatimeBackfill, wakatimeRecent } from '../sources/wakatime/jobs'
+import { imageCachePrune } from './imageCachePrune'
 import { jobRunPrune } from './prune'
 import type { JobDef } from './runner'
 
@@ -23,4 +24,5 @@ export const jobs: JobDef[] = [
   placesHome,
   screentimeAppNames,
   jobRunPrune,
+  imageCachePrune,
 ]
