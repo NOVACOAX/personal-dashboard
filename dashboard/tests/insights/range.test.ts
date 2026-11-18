@@ -154,3 +154,15 @@ test('ranges over 42 days are rejected', () => {
   expect(TimelineRangeQuery.safeParse({ from: '2026-11-02', to: '2026-11-01' }).success).toBe(false)
   expect(TimelineRangeQuery.safeParse({ from: '2026-11-01', to: 'nope' }).success).toBe(false)
 })
+
+test('calendar events are plans, not recorded time: an all-day event does not make a day 24 h', async () => {
+  const db = await createTestDb()
+  const d = '2026-11-18'
+  await upsertEvents(db, [
+    { source: 'calendar', kind: 'calendar', startAt: at(d, '00:00'), endAt: at('2026-11-19', '00:00'), externalId: 'cal1', data: { title: 'Holiday', allDay: true } },
+    coding('a', at(d, '09:00'), at(d, '09:30')),
+  ])
+  const day = (await buildRange(db, W1, W7, at(W7, '12:00'))).days.find(x => x.date === d)!
+  expect(day.minutes.calendar).toBe(1440)
+  expect(day.recordedMinutes).toBe(30)
+})

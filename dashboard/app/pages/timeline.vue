@@ -238,7 +238,7 @@ const rangeEnlarge = computed(() => `/places?from=${view.value.from}&to=${view.v
     <template v-if="isDay">
       <div class="chips" role="group" aria-label="Sources shown">
         <button
-          v-for="k in SOURCE_KEYS" :key="k" type="button" class="btn chip" :class="{ off: !sources.includes(k), empty: day && !lanesWithData.has(k) }"
+          v-for="k in SOURCE_KEYS" :key="k" type="button" class="btn chip" :class="{ off: !sources.includes(k), nodata: day && !lanesWithData.has(k) }"
           :aria-pressed="sources.includes(k)" @click="toggleSource(k)"
         >
           <i :style="{ background: laneColor(k) }" aria-hidden="true" />{{ LANE_LABELS[k] }}
@@ -314,7 +314,7 @@ const rangeEnlarge = computed(() => `/places?from=${view.value.from}&to=${view.v
               </template>
             </LoadState>
           </Card>
-          <Card title="Photos this week" color="var(--c-photo)" :more="range ? String(range.photoIds.length) : undefined">
+          <Card title="Photos this week" color="var(--c-photo)" :more="range ? String(range.days.reduce((n, d) => n + d.photoCount, 0)) : undefined">
             <LoadState :ready="!!range" :failed="rangeFailed" what="photos">
               <EmptyState v-if="range && !range.photoIds.length" title="No photos this week" text="Photos appear once Immich has synced them." />
               <template v-else-if="range">
@@ -354,7 +354,7 @@ const rangeEnlarge = computed(() => `/places?from=${view.value.from}&to=${view.v
 .chip i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; flex: none; }
 .chip.off { opacity: .45; }
 .chip.off i { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--muted); }
-.chip.empty:not(.off) { color: var(--muted); }
+.chip.nodata:not(.off) { color: var(--muted); }
 .chip.all { color: var(--accent); }
 .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .cmp { margin: -8px 0 0; color: var(--muted); font-size: 12px; }

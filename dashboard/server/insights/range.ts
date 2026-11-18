@@ -150,7 +150,7 @@ export async function buildRange(db: Db, from: string, to: string, now = new Dat
   for (const s of slices(events, days, doom.list)) {
     addMinutes(minutes[s.day], s)
     const r = ranges[s.day]
-    r.all.push([s.start, s.end])
+    if (s.lane !== 'calendar') r.all.push([s.start, s.end]) // a calendar entry is a plan, not time recorded
     if (s.lane === 'coding' || s.lane === 'music' || s.lane === 'watching') r[s.lane].push([s.start, s.end])
     if (s.doom) r.doom.push([s.start, s.end])
   }
