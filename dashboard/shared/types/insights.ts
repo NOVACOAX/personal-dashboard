@@ -19,3 +19,27 @@ export type TodayView = {
   body: { lastWeighIn: { at: string; weight: number; unit: string; change: number | null } | null; lastWorkout: { at: string; name: string | null; minutes: number | null; volume: number } | null }
   watching: { itemId: string; title: string; sub: string; progress: number; kind: 'episode' | 'film' }[]
 }
+
+/** Minutes per lane with a duration, plus doom-scrolling. Keys with no time are left out. */
+export type RangeMinutes = Partial<Record<LaneKey | 'doom', number>>
+export type RangeStripKey = 'coding' | 'music' | 'watching' | 'doom' | 'away'
+export type RangeDay = {
+  date: string
+  minutes: RangeMinutes
+  /** [startMinute, endMinute] pairs of the local day, merged at 10-minute resolution. */
+  strips: Partial<Record<RangeStripKey, [number, number][]>>
+  mainPlace: string | null
+  photoId: string | null
+  photoCount: number
+  recordedMinutes: number
+}
+export type RangeView = {
+  from: string
+  to: string
+  days: RangeDay[]
+  totals: RangeMinutes
+  previous: RangeMinutes
+  places: { name: string; minutes: number; days: number; lat: number; lon: number; isHome: boolean }[]
+  people: { id: string; count: number }[]
+  photoIds: string[]
+}

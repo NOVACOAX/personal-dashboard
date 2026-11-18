@@ -2,6 +2,7 @@ import type { Db } from '../db/client'
 import { listEvents } from '../events/store'
 import { haversineM } from '../sources/owntracks/stays'
 import { trailBetween } from '../sources/owntracks/jobs'
+import type { TrailPoint } from '../sources/owntracks/trail'
 import { type StayRow, listPlaces, listStayRows } from './store'
 
 const MIN = 60_000
@@ -19,7 +20,7 @@ export type PlacesSummary = {
 const round1 = (n: number) => Math.round(n * 10) / 10
 
 /** Overlapping or touching [start, end] ranges (ms) joined into disjoint ones. */
-function mergeRanges(ranges: [number, number][]): [number, number][] {
+export function mergeRanges(ranges: [number, number][]): [number, number][] {
   const out: [number, number][] = []
   for (const [s, e] of [...ranges].sort((a, b) => a[0] - b[0])) {
     const last = out[out.length - 1]
@@ -27,6 +28,13 @@ function mergeRanges(ranges: [number, number][]): [number, number][] {
     else out.push([s, e])
   }
   return out
+}
+
+/** The trail in [from, to), oldest first, fetched in 31-day chunks so a long range never holds the whole trail at once. */
+export async function* trailPoints(db: Db, from: Date, to: Date): AsyncGenerator<TrailPoint> {
+  for (let t = from.getTime(); t < to.getTime(); t += CHUNK_MS) {
+    yield* await trailBetween(db, new Date(t), new Date(Math.min(t + CHUNK_MS, to.getTime())))
+  }
 }
 
 function groupPlaces(stays: StayRow[]): PlacesSummary['places'] {
@@ -53,18 +61,15 @@ export async function placesSummary(db: Db, from: Date, to: Date, now = new Date
   const homeRanges = mergeRanges(stays.filter(s => s.view.isHome).map(s => [Date.parse(s.view.start), Date.parse(s.view.end)]))
   const atHome = (t: number) => homeRanges.some(([s, e]) => t >= s && t <= e)
 
-  // The trail in 31-day chunks, folded as it comes, so a long range never holds the whole trail at once.
   let distanceM = 0
   let longestM = 0
   let first: number | null = null
   let last: { at: number; lat: number; lon: number } | null = null
-  for (let t = from.getTime(); t < to.getTime(); t += CHUNK_MS) {
-    for (const p of await trailBetween(db, new Date(t), new Date(Math.min(t + CHUNK_MS, to.getTime())))) {
-      if (last) distanceM += haversineM(last.lat, last.lon, p.lat, p.lon)
-      if (home) longestM = Math.max(longestM, haversineM(home.lat, home.lon, p.lat, p.lon))
-      first ??= p.at.getTime()
-      last = { at: p.at.getTime(), lat: p.lat, lon: p.lon }
-    }
+  for await (const p of trailPoints(db, from, to)) {
+    if (last) distanceM += haversineM(last.lat, last.lon, p.lat, p.lon)
+    if (home) longestM = Math.max(longestM, haversineM(home.lat, home.lon, p.lat, p.lon))
+    first ??= p.at.getTime()
+    last = { at: p.at.getTime(), lat: p.lat, lon: p.lon }
   }
 
   let awayMinutes = 0
