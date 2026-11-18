@@ -1,3 +1,4 @@
+import { calendarBackfill, calendarSync } from '../sources/google/jobs'
 import { immichPeople, immichPhotos, immichResync } from '../sources/immich/jobs'
 import { jellyfinPlayedBackfill, jellyfinPlays } from '../sources/jellyfin/jobs'
 import { kavitaBackfill, kavitaReading } from '../sources/kavita/jobs'
@@ -11,4 +12,5 @@ export const jobs: JobDef[] = [
   jellyfinPlays, jellyfinPlayedBackfill,
   immichPhotos, immichPeople, immichResync,
   kavitaReading, kavitaBackfill,
+  calendarSync, calendarBackfill,
 ]

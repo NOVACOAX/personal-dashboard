@@ -8,7 +8,7 @@ import { type ConfigurableSource, SOURCE_CONFIGS } from '../../sources/validate'
  * WakaTime and Spotify keep their own routes from stage 1a (static routes win over this one).
  */
 export default defineEventHandler(async (event) => {
-  const name = getRouterParam(event, 'name') as ConfigurableSource
+  const name = getRouterParam(event, 'provider') as ConfigurableSource
   const spec = SOURCE_CONFIGS[name]
   if (!spec) throw createError({ statusCode: 404, statusMessage: `Unknown source: ${name}` })
   const body = await readBody(event)
