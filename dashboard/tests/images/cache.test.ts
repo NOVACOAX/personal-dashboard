@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getCachedImage, ImageFetchError, pruneImageCache } from '../../server/images/cache'
+import { getCachedImage, ImageFetchError, imageErrorStatus, pruneImageCache } from '../../server/images/cache'
 import { imageFetcher } from '../../server/images/sources'
 import { putSnapshot } from '../../server/snapshots/store'
 import { setSourceConfig } from '../../server/lib/sourceConfig'
@@ -17,6 +17,8 @@ const png = (w: number, h: number) => sharp({ create: { width: w, height: h, cha
 const ok = async (w = 100, h = 100) => new Response(new Uint8Array(await png(w, h)), { headers: { 'content-type': 'image/png' } })
 
 describe('getCachedImage', () => {
+  const files = async () => (await readdir(dir, { recursive: true, withFileTypes: true })).filter(e => e.isFile()).map(e => e.name)
+
   it('a hit does not call the fetcher again', async () => {
     const fetcher = vi.fn(() => ok())
     const first = await getCachedImage({ dir, key: 'jellyfin/abc', fetcher })
@@ -46,13 +48,28 @@ describe('getCachedImage', () => {
     const err = await getCachedImage({ dir, key: 'jellyfin/bad', fetcher: async () => new Response('no', { status: 503 }) }).catch(e => e)
     expect(err).toBeInstanceOf(ImageFetchError)
     expect(err.status).toBe(503)
-    expect(await readdir(dir, { recursive: true }).then(f => f.filter(n => n.endsWith('.webp') || n.endsWith('.tmp')))).toEqual([])
+    expect(await files()).toEqual([])
   })
 
   it('a timeout throws and writes nothing', async () => {
     const err = await getCachedImage({ dir, key: 'jellyfin/slow', timeoutMs: 30, fetcher: () => new Promise<Response>(() => {}) }).catch(e => e)
     expect(err).toBeInstanceOf(ImageFetchError)
     expect(err.status).toBe(504)
+    expect(await files()).toEqual([])
+  })
+
+  it('an unreachable source (fetch throws) is a 502 and writes nothing', async () => {
+    const err = await getCachedImage({ dir, key: 'jellyfin/down', fetcher: () => Promise.reject(new TypeError('fetch failed')) }).catch(e => e)
+    expect(err).toBeInstanceOf(ImageFetchError)
+    expect(err.status).toBe(502)
+    expect(await files()).toEqual([])
+  })
+
+  it("the fetcher's own timeout is a 504 and writes nothing", async () => {
+    const err = await getCachedImage({ dir, key: 'jellyfin/late', fetcher: () => Promise.reject(new DOMException('timed out', 'TimeoutError')) }).catch(e => e)
+    expect(err).toBeInstanceOf(ImageFetchError)
+    expect(err.status).toBe(504)
+    expect(await files()).toEqual([])
   })
 
   it('undecodable data is a 502 and writes nothing', async () => {
@@ -65,6 +82,13 @@ describe('getCachedImage', () => {
   it('rejects keys that could escape the directory', async () => {
     await expect(getCachedImage({ dir, key: 'jellyfin/../x', fetcher: () => ok() })).rejects.toThrow()
     await expect(getCachedImage({ dir, key: '../a/b', fetcher: () => ok() })).rejects.toThrow()
+  })
+})
+
+describe('imageErrorStatus', () => {
+  it('maps upstream 404 to 404 and everything else to 502', () => {
+    expect(imageErrorStatus(new ImageFetchError(404))).toBe(404)
+    for (const status of [401, 500, 502, 503, 504]) expect(imageErrorStatus(new ImageFetchError(status))).toBe(502)
   })
 })
 

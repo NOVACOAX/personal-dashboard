@@ -10,6 +10,9 @@ export class ImageFetchError extends Error {
   }
 }
 
+/** Route status for a failed image fetch: 404 when the source has no such image, 502 for every other failure. */
+export const imageErrorStatus = (err: ImageFetchError) => err.status === 404 ? 404 : 502
+
 export const imageCacheDir = () => process.env.IMAGE_CACHE_DIR ?? '/data/cache/images'
 
 const KEY = /^[a-z0-9-]{1,32}\/[A-Za-z0-9-]{1,64}$/
@@ -49,9 +52,17 @@ export async function getCachedImage(opts: {
 
   const body = await Promise.race([
     (async () => {
-      const res = await fetcher()
-      if (!res.ok) throw new ImageFetchError(res.status, `Upstream returned ${res.status}`)
-      return Buffer.from(await res.arrayBuffer())
+      try {
+        const res = await fetcher()
+        if (!res.ok) throw new ImageFetchError(res.status, `Upstream returned ${res.status}`)
+        return Buffer.from(await res.arrayBuffer())
+      } catch (err) {
+        if (err instanceof ImageFetchError) throw err
+        // An unreachable source ("fetch failed") or the fetcher's own timeout is a bad gateway, not a server bug.
+        const name = (err as { name?: string } | null)?.name
+        if (name === 'TimeoutError' || name === 'AbortError') throw new ImageFetchError(504, 'Image source timed out')
+        throw new ImageFetchError(502, `Image source unreachable: ${err instanceof Error ? err.message : String(err)}`)
+      }
     })(),
     timedOut,
   ])
