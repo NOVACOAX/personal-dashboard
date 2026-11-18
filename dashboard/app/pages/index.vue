@@ -1,6 +1,141 @@
+<script setup lang="ts">
+import type { DayView, Tile, TodayView } from '~~/shared/types/insights'
+import type { TrailPoint } from '~/utils/mapTrail'
+
+// Today (spec §8.1). The date comes from ?date=YYYY-MM-DD, else today in Nairobi. Every API call is made after
+// hydration (server: false, lazy), so a slow or failing one never blocks the shell; each card handles its own failure.
+const route = useRoute()
+const router = useRouter()
+const narrow = useNarrow()
+
+const clockNow = ref(Date.now())
+let ticker: ReturnType<typeof setInterval> | undefined
+onMounted(() => { ticker = setInterval(() => { clockNow.value = Date.now() }, 60_000) })
+onBeforeUnmount(() => clearInterval(ticker))
+
+const todayDate = computed(() => todayLocal(new Date(clockNow.value)))
+const date = computed(() => (isDateString(route.query.date) ? route.query.date : todayDate.value))
+const isToday = computed(() => date.value === todayDate.value)
+
+function go(next: string) { void router.push({ path: '/', query: next === todayDate.value ? {} : { date: next } }) }
+const prev = () => go(shiftDate(date.value, -1))
+const next = () => go(shiftDate(date.value, 1))
+const toToday = () => go(todayDate.value)
+
+// The phone top bar shows the short date as its title (the layout reads this for the route that set it).
+const shellTitle = useState<{ path: string; text: string } | null>('shell-title', () => null)
+watchEffect(() => { shellTitle.value = { path: '/', text: fmtShortDate(date.value) } })
+useHead({ title: computed(() => `Today · ${fmtLongDate(date.value)}`) })
+
+const opts = { server: false, lazy: true } as const
+const dateQuery = computed(() => ({ date: date.value }))
+const bounds = computed(() => dayBounds(date.value))
+const { data: todayRaw, error: todayError } = useFetch<TodayView>('/api/today', { ...opts, query: dateQuery })
+const { data: dayRaw, error: dayError } = useFetch<DayView>('/api/timeline/day', { ...opts, query: dateQuery })
+const { data: trailRaw, error: trailError, status: trailStatus } = useFetch<TrailPoint[]>('/api/places/trail', { ...opts, query: bounds })
+const { data: people, error: peopleError } = useFetch<{ id: string; name: string }[]>('/api/people', opts)
+const { data: links } = useFetch<{ jellyfin: string | null; immich: string | null; kavita: string | null }>('/api/sources/links', opts)
+
+// While the next day loads, the old day's data is not shown under the new date.
+const today = computed(() => (todayRaw.value?.date === date.value ? todayRaw.value : null))
+const day = computed(() => (dayRaw.value?.date === date.value ? dayRaw.value : null))
+const todayFailed = computed(() => !!todayError.value && !today.value)
+const dayFailed = computed(() => !!dayError.value && !day.value)
+const trail = computed(() => (trailStatus.value === 'pending' ? [] : trailRaw.value ?? []))
+const mapFailed = computed(() => !!trailError.value && !trailRaw.value)
+
+const TILES: Record<Tile['key'], { label: string; color: string }> = {
+  coding: { label: 'Coding', color: 'var(--c-coding)' },
+  music: { label: 'Music', color: 'var(--c-music)' },
+  screen: { label: 'Screen time', color: 'var(--c-screen)' },
+  doom: { label: 'Doom-scrolling', color: 'var(--c-doom)' },
+  watching: { label: 'Watching', color: 'var(--c-watch)' },
+  steps: { label: 'Steps', color: 'var(--c-water)' },
+}
+const tiles = computed(() => (today.value?.tiles ?? []).map((t) => {
+  const meta = TILES[t.key]
+  if (t.key === 'steps' || t.minutes === null) return { key: t.key, ...meta, value: '—', delta: undefined, note: t.key === 'steps' ? 'Comes with the phone app' : t.note }
+  return { key: t.key, ...meta, value: fmtMinutes(t.minutes), delta: t.avg30 !== null ? delta(t.minutes, t.avg30, t.better) : undefined, note: t.note }
+}))
+
+const placeCount = computed(() => new Set((day.value?.stays ?? []).map(s => s.placeId ?? s.name)).size)
+const mapMore = computed(() => (day.value ? `${placeCount.value} ${placeCount.value === 1 ? 'place' : 'places'}` : undefined))
+const mapHeight = computed(() => (narrow.value ? 220 : 360))
+const enlarge = computed(() => `/places?from=${date.value}&to=${date.value}`)
+</script>
+
 <template>
   <div class="wrap">
-    <div class="head"><h1>Today</h1></div>
-    <p class="muted">The Today dashboard is coming next.</p>
+    <div class="head">
+      <div>
+        <h1>{{ fmtLongDate(date) }}</h1>
+        <p>Compared with your daily average over the 30 days before</p>
+      </div>
+      <div class="tools">
+        <button type="button" class="btn icon date-nav" aria-label="Previous day" @click="prev"><ShellNavIcon name="ChevronLeft" :size="16" /></button>
+        <button type="button" class="btn date-nav" :disabled="isToday" @click="toToday">Today</button>
+        <button type="button" class="btn icon date-nav" aria-label="Next day" :disabled="isToday" @click="next"><ShellNavIcon name="ChevronRight" :size="16" /></button>
+        <NuxtLink class="btn" :to="{ path: '/timeline', query: { date } }">Open in timeline</NuxtLink>
+      </div>
+    </div>
+
+    <ClientOnly>
+      <Teleport defer to="#phone-top-slot">
+        <button v-if="!isToday" type="button" class="side-toggle today-btn" @click="toToday">Today</button>
+        <button type="button" class="side-toggle" aria-label="Previous day" @click="prev"><ShellNavIcon name="ChevronLeft" :size="16" /></button>
+        <button type="button" class="side-toggle" aria-label="Next day" :disabled="isToday" @click="next"><ShellNavIcon name="ChevronRight" :size="16" /></button>
+      </Teleport>
+    </ClientOnly>
+
+    <p v-if="todayFailed" class="card-err" role="alert">Couldn't load the numbers for this day. Try refreshing the page.</p>
+    <section v-else class="tiles" aria-label="The day in numbers">
+      <template v-if="today">
+        <StatTile v-for="t in tiles" :key="t.key" :label="t.label" :color="t.color" :value="t.value" :delta="t.delta" :note="t.note" />
+      </template>
+      <template v-else>
+        <StatTile v-for="(t, k) in TILES" :key="k" :label="t.label" :color="t.color" value="…" />
+      </template>
+    </section>
+
+    <Card title="Your day" class="day-card">
+      <template #default>
+        <LoadState :ready="!!day" :failed="dayFailed" what="your day">
+          <DayLanes v-if="day" :day="day" :order="TODAY_LANE_ORDER" />
+        </LoadState>
+        <div class="legend">
+          <span><i style="background: var(--c-doom)" aria-hidden="true" />Doom-scrolling, on the iPhone and in Chrome on the Mac</span>
+          <span>Steps and health arrive with the phone apps</span>
+        </div>
+      </template>
+    </Card>
+
+    <div class="grid">
+      <Card class="s7" title="Where you went" color="var(--c-place)" :more="mapMore" to="/places">
+        <p v-if="mapFailed" class="card-err" role="alert">Couldn't load the places for this day. Try refreshing the page.</p>
+        <template v-else>
+          <MapView :trail="trail" :stays="day?.stays ?? []" :clusters="day?.photos.clusters ?? []" :height="mapHeight" :enlarge-to="enlarge" />
+          <p v-if="dayFailed" class="card-err" role="alert">Couldn't load named stays and photo pins.</p>
+        </template>
+      </Card>
+      <TodayPhotosCard class="s5" :day="day" :failed="dayFailed" :people="people ?? null" :people-failed="!!peopleError" />
+      <TodayReadingCard class="s4" />
+      <TodayHabitsCard class="s8" />
+      <TodayCalendarCard class="s4" :today="today" :failed="todayFailed" />
+      <TodayBodyCard class="s4" :today="today" :failed="todayFailed" />
+      <TodayCodingCard class="s4" :today="today" :failed="todayFailed" />
+      <TodayScreenCard class="s4" :today="today" :failed="todayFailed" />
+      <TodayMusicCard class="s4" :today="today" :failed="todayFailed" />
+      <TodayWatchingCard class="s4" :today="today" :failed="todayFailed" :jellyfin="links?.jellyfin ?? null" />
+    </div>
   </div>
 </template>
+
+<style scoped>
+.date-nav:disabled, .side-toggle:disabled { opacity: .45; cursor: default; }
+.today-btn { width: auto; padding: 0 10px; font-size: 12.5px; color: var(--text); border-color: var(--line); }
+.btn.date-nav { /* these are <button>s: undo the global filled-button look */ background: var(--panel); color: var(--text); border-color: var(--line); }
+@media (max-width: 859.98px) {
+  /* the phone top bar carries the date and its arrows; the page header keeps only its caption and the timeline link */
+  .head h1, .date-nav { display: none; }
+}
+</style>

@@ -80,6 +80,9 @@ code { background: var(--code); padding: 2px 6px; border-radius: 4px; word-break
 /* ---- grid and cards ---- */
 .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
 .s2 { grid-column: span 2; } .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s9 { grid-column: span 9; } .s12 { grid-column: span 12; }
+/* cards and the tile row are <section>s: undo the legacy section margin, and the tile row has no panel of its own */
+.card, .tiles { margin-bottom: 0; }
+section.tiles { background: none; border: 0; padding: 0; box-shadow: none; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .card-h h2 { margin: 0; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
@@ -103,7 +106,7 @@ code { background: var(--code); padding: 2px 6px; border-radius: 4px; word-break
 /* ---- legend, tags, empty states, faces ---- */
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 12px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
-.legend i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+.legend i { flex: none; width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
 .empty { border: 1px dashed var(--line2); border-radius: 8px; padding: 14px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
 .empty strong { color: var(--text); font-weight: 500; font-size: 13px; }
 .tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; width: fit-content; }
@@ -140,3 +143,14 @@ code { background: var(--code); padding: 2px 6px; border-radius: 4px; word-break
   .sheet .sheet-h { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 8px; font-weight: 600; }
   .sheet .foot { padding: 10px; color: var(--muted); font-size: 12px; display: flex; flex-direction: column; gap: 8px; }
 }
+
+/* ---- small blocks shared by the page cards (from dash.css) ---- */
+.mini { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mini .lbl { color: var(--muted); font-size: 11.5px; }
+.mini .val { font-size: 18px; font-weight: 600; }
+.mini .note { font-size: 11.5px; color: var(--muted); }
+.meter { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin-top: 6px; }
+.meter > div { height: 100%; border-radius: 2px; }
+.rows { display: flex; flex-direction: column; gap: 8px; }
+.card-err { margin: 0; color: var(--bad); font-size: 12.5px; }
+.card-wait { margin: 0; color: var(--muted); font-size: 12.5px; }
