@@ -16,12 +16,12 @@ type Cluster = { lat: number; lon: number; n: number; nights: Set<string> }
 
 /**
  * Work out which place is home: the spot where the most of the last 30 nights (03:00 local) were
- * spent. A home the user chose is never replaced. Otherwise the winning spot reuses a saved place there,
+ * spent. A home the user chose (home_manual) is never replaced. Otherwise the winning spot reuses a saved place there,
  * or becomes a new place called "Home". Returns the home place id, or null with no overnight stays.
  */
 export async function inferHome(db: Db, now: Date): Promise<number | null> {
   const places = await listPlaces(db)
-  const chosen = places.find(p => p.isHome && p.source === 'user')
+  const chosen = places.find(p => p.isHome && p.homeManual)
   if (chosen) return chosen.id
 
   const from = new Date(now.getTime() - WINDOW_DAYS * DAY)
@@ -59,12 +59,12 @@ export async function inferHome(db: Db, now: Date): Promise<number | null> {
     let id: number
     if (existing) {
       id = existing.id
-      await tx.update(place).set({ isHome: true, updatedAt: new Date() }).where(eq(place.id, id))
+      await tx.update(place).set({ isHome: true, homeManual: false, updatedAt: new Date() }).where(eq(place.id, id))
     } else {
-      const [row] = await tx.insert(place).values({ name: 'Home', lat: best.lat, lon: best.lon, source: 'auto', isHome: true }).returning({ id: place.id })
+      const [row] = await tx.insert(place).values({ name: 'Home', lat: best.lat, lon: best.lon, source: 'auto', isHome: true, homeManual: false }).returning({ id: place.id })
       id = row.id
     }
-    await tx.update(place).set({ isHome: false, updatedAt: new Date() }).where(and(ne(place.id, id), eq(place.isHome, true)))
+    await tx.update(place).set({ isHome: false, homeManual: false, updatedAt: new Date() }).where(and(ne(place.id, id), eq(place.isHome, true)))
     return id
   })
 }

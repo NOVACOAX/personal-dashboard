@@ -79,6 +79,8 @@ export const place = pgTable('place', {
   /** 'user' (made or claimed by the user), 'poi' (imported) or 'auto' (inferred home). */
   source: text('source').notNull(),
   isHome: boolean('is_home').notNull().default(false),
+  /** True only when the user chose this home (Settings or POST); an inferred home leaves it false so inference can still move it. */
+  homeManual: boolean('home_manual').notNull().default(false),
   createdAt: tsz('created_at').notNull().defaultNow(),
   updatedAt: tsz('updated_at').notNull().defaultNow(),
 })

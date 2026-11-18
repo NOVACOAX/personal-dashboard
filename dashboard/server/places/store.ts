@@ -31,27 +31,26 @@ export async function createPlace(
   input: { name: string; lat: number; lon: number; category?: string; isHome?: boolean },
 ): Promise<number> {
   return db.transaction(async (tx) => {
-    if (input.isHome) await tx.update(place).set({ isHome: false, updatedAt: new Date() }).where(eq(place.isHome, true))
+    if (input.isHome) await tx.update(place).set({ isHome: false, homeManual: false, updatedAt: new Date() }).where(eq(place.isHome, true))
     const [row] = await tx.insert(place).values({
-      name: input.name, lat: input.lat, lon: input.lon, category: input.category ?? null, source: 'user', isHome: input.isHome ?? false,
+      name: input.name, lat: input.lat, lon: input.lon, category: input.category ?? null, source: 'user', isHome: input.isHome ?? false, homeManual: input.isHome ?? false,
     }).returning({ id: place.id })
     return row.id
   })
 }
 
 /**
- * Rename a place or make it home (which clears the flag everywhere else). A home chosen here counts as
- * The user's choice, so inference leaves it alone. Returns false when there is no such place.
+ * Rename a place or make it home (which clears the flag everywhere else). A home chosen here is marked
+ * manual, so inference leaves it alone; un-homing clears both flags. Returns false when there is no such place.
  */
 export async function updatePlace(db: Db, id: number, patch: { name?: string; isHome?: boolean }): Promise<boolean> {
   return db.transaction(async (tx) => {
     const set: Partial<typeof place.$inferInsert> = { updatedAt: new Date() }
     if (patch.name !== undefined) set.name = patch.name
-    if (patch.isHome !== undefined) set.isHome = patch.isHome
-    if (patch.isHome) set.source = 'user'
+    if (patch.isHome !== undefined) { set.isHome = patch.isHome; set.homeManual = patch.isHome }
     const rows = await tx.update(place).set(set).where(eq(place.id, id)).returning({ id: place.id })
     if (!rows.length) return false
-    if (patch.isHome) await tx.update(place).set({ isHome: false, updatedAt: new Date() }).where(ne(place.id, id))
+    if (patch.isHome) await tx.update(place).set({ isHome: false, homeManual: false, updatedAt: new Date() }).where(ne(place.id, id))
     return true
   })
 }

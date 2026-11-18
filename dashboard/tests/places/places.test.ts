@@ -63,7 +63,7 @@ test('inferHome picks the place with the most nights', async () => {
   expect(id).not.toBeNull()
   const rows = await db.select().from(place)
   expect(rows).toHaveLength(1)
-  expect(rows[0]).toMatchObject({ id, name: 'Home', source: 'auto', isHome: true, lat: A.lat, lon: A.lon })
+  expect(rows[0]).toMatchObject({ id, name: 'Home', source: 'auto', isHome: true, homeManual: false, lat: A.lat, lon: A.lon })
   // Running again reuses the same place.
   expect(await inferHome(db, now)).toBe(id)
   expect(await db.select().from(place)).toHaveLength(1)
@@ -72,7 +72,7 @@ test('inferHome picks the place with the most nights', async () => {
 test('inferHome reuses a place at the winning cluster and moves the home flag to it', async () => {
   const db = await createTestDb()
   const old = await createPlace(db, { name: 'Old flat', lat: B.lat, lon: B.lon, isHome: true })
-  await db.update(place).set({ source: 'auto' }).where(eq(place.id, old))
+  await db.update(place).set({ source: 'auto', homeManual: false }).where(eq(place.id, old))
   const flat = await createPlace(db, { name: 'Flat', lat: A.lat + 0.0003, lon: A.lon })
   await upsertEvents(db, [night('2026-11-10', A), night('2026-11-11', A), night('2026-11-12', B)])
   expect(await inferHome(db, at(D, '12:00'))).toBe(flat)
@@ -90,12 +90,45 @@ test('inferHome returns null with no overnight stays', async () => {
 
 test('inferHome never overrides a home the user set', async () => {
   const db = await createTestDb()
-  const mine = await createPlace(db, { name: 'My house', lat: B.lat, lon: B.lon, isHome: true })
+  const mine = await createPlace(db, { name: 'My house', lat: B.lat, lon: B.lon })
+  await updatePlace(db, mine, { isHome: true })
   await upsertEvents(db, [night('2026-11-10', A), night('2026-11-11', A), night('2026-11-12', A)])
   expect(await inferHome(db, at(D, '12:00'))).toBe(mine)
   const rows = await db.select().from(place)
   expect(rows).toHaveLength(1)
-  expect(rows[0]).toMatchObject({ id: mine, name: 'My house', isHome: true })
+  expect(rows[0]).toMatchObject({ id: mine, name: 'My house', isHome: true, homeManual: true })
+})
+
+test('a home chosen in Settings keeps winning', async () => {
+  const db = await createTestDb()
+  const flat = await createPlace(db, { name: 'Flat', lat: A.lat, lon: A.lon })
+  const other = await createPlace(db, { name: 'Other', lat: B.lat, lon: B.lon })
+  await upsertEvents(db, [night('2026-11-10', A), night('2026-11-11', A)])
+  expect(await inferHome(db, at(D, '12:00'))).toBe(flat)
+  await updatePlace(db, other, { isHome: true })
+  // Many more nights at A do not move a home the user chose.
+  await upsertEvents(db, ['2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15'].map(d => night(d, A)))
+  expect(await inferHome(db, at(D, '12:00'))).toBe(other)
+  const rows = await db.select().from(place)
+  expect(rows.filter(r => r.isHome).map(r => r.id)).toEqual([other])
+  // Un-homing it hands the decision back to inference.
+  await updatePlace(db, other, { isHome: false })
+  expect(await inferHome(db, at(D, '12:00'))).toBe(flat)
+})
+
+test('inferHome may move an inferred home that sits on a user-created place', async () => {
+  const db = await createTestDb()
+  const flat = await createPlace(db, { name: 'Flat', lat: A.lat, lon: A.lon })
+  const bNights = Array.from({ length: 16 }, (_, i) => night(addDays('2026-11-15', i), B))
+  await upsertEvents(db, [...['2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14'].map(d => night(d, A)), ...bNights])
+  expect(await inferHome(db, at(D, '12:00'))).toBe(flat)
+  expect((await db.select().from(place).where(eq(place.id, flat)))[0]).toMatchObject({ source: 'user', isHome: true, homeManual: false })
+  // Two and a half weeks on, the nights are at B: inference moves home there.
+  const moved = await inferHome(db, at('2026-12-05', '12:00'))
+  expect(moved).not.toBe(flat)
+  const rows = await db.select().from(place)
+  expect(rows.filter(r => r.isHome).map(r => r.id)).toEqual([moved])
+  expect(rows.find(r => r.id === moved)).toMatchObject({ name: 'Home', source: 'auto', homeManual: false })
 })
 
 test('setting a new home clears the old one', async () => {

@@ -1,5 +1,5 @@
 {
-  "id": "50b3ce08-355b-46ab-a71b-525a13f69222",
+  "id": "764be2a8-2a27-442b-839e-e84441c0a69b",
   "prevId": "36908767-2b53-4e3b-8512-857d85f99ed6",
   "version": "7",
   "dialect": "postgresql",
@@ -406,6 +406,13 @@
         },
         "is_home": {
           "name": "is_home",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "home_manual": {
+          "name": "home_manual",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
