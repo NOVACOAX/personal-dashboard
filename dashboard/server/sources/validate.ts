@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { immichClient } from './immich/client'
 import { jellyfinClient } from './jellyfin/client'
+import { kavitaClient } from './kavita/client'
 
 const url = z.string().trim().url().transform(s => s.replace(/\/$/, ''))
 const key = z.string().trim().min(8)
@@ -17,6 +18,10 @@ export const SOURCE_CONFIGS = {
   immich: {
     schema: z.object({ baseUrl: url, apiKey: key }),
     check: async (c: { baseUrl: string; apiKey: string }, fetchFn: typeof fetch) => { await immichClient(c, fetchFn).me() },
+  },
+  kavita: {
+    schema: z.object({ baseUrl: url, apiKey: key }),
+    check: async (c: { baseUrl: string; apiKey: string }, fetchFn: typeof fetch) => { await kavitaClient(c, fetchFn).login() },
   },
 } satisfies Record<string, { schema: z.ZodType; check: (c: never, f: typeof fetch) => Promise<void> }>
 
