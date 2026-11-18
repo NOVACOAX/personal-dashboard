@@ -13,7 +13,7 @@ const RUNNING_WITHIN_MS = 15 * MIN
 const DOOM_LANES: ReadonlySet<LaneKey> = new Set<LaneKey>(['mac', 'iphone', 'web'])
 
 /** An event clipped to the day. */
-type Item = { e: EventRow; start: Date; end: Date; min: number }
+export type Item = { e: EventRow; start: Date; end: Date; min: number }
 type Group = { items: Item[]; start: Date; end: Date }
 
 const round1 = (n: number) => Math.round(n * 10) / 10
@@ -23,7 +23,7 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 const dataOf = (e: EventRow) => e.data as Record<string, unknown>
 
-function clip(e: EventRow, from: Date, to: Date): Item {
+export function clip(e: EventRow, from: Date, to: Date): Item {
   const start = new Date(Math.max(e.startAt.getTime(), from.getTime()))
   const end = new Date(Math.min((e.endAt ?? e.startAt).getTime(), to.getTime()))
   const min = Math.max(0, (end.getTime() - start.getTime()) / MIN)

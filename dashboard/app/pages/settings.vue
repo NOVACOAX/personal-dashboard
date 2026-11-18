@@ -201,6 +201,8 @@ const origin = useRequestURL().origin
       <SettingsScreentimeSettings :last-ingest-at="status.screentime.lastIngestAt" :devices="status.screentime.devices" />
     </template>
 
+    <SettingsDoomSettings @message="message = $event" />
+
     <section>
       <h2>Device tokens</h2>
       <form class="row" @submit.prevent="createToken">

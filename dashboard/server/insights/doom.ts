@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import type { Db } from '../db/client'
 import type { EventRow } from '../events/store'
 import { getSetting } from '../settings/store'
@@ -14,12 +15,27 @@ export const DEFAULT_DOOM_LIST: DoomEntry[] = [
 
 export const DEFAULT_DOOM_LIMIT_MIN = 60
 
+/** A plain host name such as `x.com` or `m.youtube.com`: no scheme, path or port. Saved lowercase. */
+const Domain = z.string().trim().regex(/^(?=.{1,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/i, 'domains must be plain host names like x.com').transform(d => d.toLowerCase())
+
+export const DoomEntrySchema = z.object({
+  label: z.string().trim().min(1).max(40),
+  bundleIds: z.array(z.string().trim().min(1).max(200)).max(20),
+  domains: z.array(Domain).max(20),
+})
+export const DoomListSchema = z.array(DoomEntrySchema).max(30)
+export const DoomLimitSchema = z.number().int().min(5).max(600)
+/** The body of PUT /api/settings/doom-list, and what getDoomSettings accepts from the stored settings. */
+export const DoomSettingsSchema = z.object({ list: DoomListSchema, limitMin: DoomLimitSchema })
+
+/** Stored settings that fail validation fall back to the defaults, so a bad value can never break a day or today. */
 export async function getDoomSettings(db: Db): Promise<{ list: DoomEntry[]; limitMin: number }> {
-  const list = await getSetting<DoomEntry[]>(db, 'screentime.doomList')
-  const limitMin = await getSetting<number>(db, 'screentime.doomLimitMin')
+  const [list, limitMin] = await Promise.all([getSetting<unknown>(db, 'screentime.doomList'), getSetting<unknown>(db, 'screentime.doomLimitMin')])
+  const parsedList = DoomListSchema.safeParse(list)
+  const parsedLimit = DoomLimitSchema.safeParse(limitMin)
   return {
-    list: Array.isArray(list) ? list : DEFAULT_DOOM_LIST,
-    limitMin: typeof limitMin === 'number' && Number.isFinite(limitMin) ? limitMin : DEFAULT_DOOM_LIMIT_MIN,
+    list: parsedList.success ? parsedList.data : DEFAULT_DOOM_LIST,
+    limitMin: parsedLimit.success ? parsedLimit.data : DEFAULT_DOOM_LIMIT_MIN,
   }
 }
 

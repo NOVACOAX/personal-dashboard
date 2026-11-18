@@ -7,3 +7,15 @@ export type StayView = { id: number; start: string; end: string; minutes: number
 export type FeedItem = { at: string; lane: LaneKey | 'place'; title: string; sub: string; minutes: number | null; photoIds?: string[]; personIds?: string[]; refs: Ref[] }
 export type PhotoCluster = { lat: number; lon: number; start: string; end: string; photoIds: string[]; people: { id: string; count: number }[]; stayId: number | null; place: string | null }
 export type DayView = { date: string; lanes: Lane[]; stays: StayView[]; feed: FeedItem[]; photos: { clusters: PhotoCluster[]; unplaced: string[] } }
+
+export type Tile = { key: 'coding' | 'music' | 'screen' | 'doom' | 'watching' | 'steps'; minutes: number | null; avg30: number | null; better: 'more' | 'less' | 'neutral'; note: string }
+export type TodayView = {
+  date: string
+  tiles: Tile[]
+  coding: { projects: { name: string; minutes: number }[]; aiLines: number; humanLines: number; aiCost: number }
+  screen: { apps: { name: string; device: 'Mac' | 'iPhone' | 'Chrome on Mac'; minutes: number; doom: boolean }[]; doom: { appMinutes: number; webMinutes: number; limitMin: number } }
+  music: { songs: number; genres: { name: string; minutes: number }[]; artists: { id: string; name: string; image: string | null }[] }
+  calendar: { start: string; end: string | null; title: string; location: string | null; done: boolean }[]
+  body: { lastWeighIn: { at: string; weight: number; unit: string; change: number | null } | null; lastWorkout: { at: string; name: string | null; minutes: number | null; volume: number } | null }
+  watching: { itemId: string; title: string; sub: string; progress: number; kind: 'episode' | 'film' }[]
+}
