@@ -21,3 +21,11 @@ export async function latestSnapshot<T>(db: Db, source: string, kind: string): P
     .limit(1)
   return row ? { data: row.data as T, takenOn: row.takenOn } : null
 }
+
+/** The stored copy of one snapshot for one day, or null. */
+export async function getSnapshot<T>(db: Db, source: string, kind: string, takenOn: string): Promise<{ data: T } | null> {
+  const [row] = await db.select({ data: snapshot.data }).from(snapshot)
+    .where(and(eq(snapshot.source, source), eq(snapshot.kind, kind), eq(snapshot.takenOn, takenOn)))
+    .limit(1)
+  return row ? { data: row.data as T } : null
+}

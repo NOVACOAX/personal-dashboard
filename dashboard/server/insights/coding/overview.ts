@@ -77,7 +77,9 @@ export async function codingColors(db: Db, today: string, projects: string[], la
   const projMin = new Map<string, number>()
   for (const s of spans) projMin.set(s.project, (projMin.get(s.project) ?? 0) + s.seconds / 60)
   const langMin = new Map(sumNamed(sums.map(s => s.languages)).map(l => [l.name, l.seconds / 60]))
+  // Busiest first, so newcomers take free slots by time, not by the order they were listed in.
   const ent = (names: string[], m: Map<string, number>) => names.map(key => ({ key, minutes90d: m.get(key) ?? 0 }))
+    .sort((a, b) => b.minutes90d - a.minutes90d || a.key.localeCompare(b.key))
   return {
     projects: await colorsFor(db, 'projects', ent(projects, projMin)),
     languages: await colorsFor(db, 'languages', ent(languages, langMin)),
