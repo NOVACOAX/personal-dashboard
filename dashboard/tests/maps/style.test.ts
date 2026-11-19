@@ -52,4 +52,29 @@ describe('buildStyle', () => {
     expect(s.sprite).toBeUndefined()
     expect(s.glyphs).toBe(`${ORIGIN}/maps/assets/fonts/{fontstack}/{range}.pbf`)
   })
+
+  it('shows more kinds of places, earlier, with an icon for each, and hides noise', () => {
+    const pois = buildStyle('streets', ORIGIN).layers.find(l => l.id === 'kenya-pois') as { filter: unknown; layout: Record<string, unknown> }
+    const filter = JSON.stringify(pois.filter)
+    for (const hidden of ['residential', 'motorway_junction', 'apartment', 'parking']) expect(filter).toContain(`"${hidden}"`)
+    expect(filter).toContain('"!"') // the listed kinds are excluded, everything else is shown
+    expect(filter).toContain('["-",["get","min_zoom"],1]') // one zoom level sooner than the default style
+    const icon = JSON.stringify(pois.layout['icon-image'])
+    expect(icon).toContain('"pub","bar"')
+    expect(icon).toContain('"college","university"')
+    expect(icon).toContain('"townspot"') // anything without its own icon gets a dot
+  })
+
+  it('streets and dark have colour: warm roads, green parks, blue water', () => {
+    for (const view of ['streets', 'dark'] as MapView[]) {
+      const layers = buildStyle(view, ORIGIN).layers
+      const color = (id: string, prop: string) => JSON.stringify((layers.find(l => l.id === id) as { paint: Record<string, unknown> }).paint[prop])
+      expect(color('kenya-roads_highway', 'line-color'), view).toMatch(/#(f2b54b|c58a3a)/i)
+      expect(color('kenya-landuse_park', 'fill-color'), view).toMatch(/#(c8e6bf|1f3a26)/i)
+      expect(color('kenya-water', 'fill-color'), view).toMatch(/#(9cd3ee|1d3f57)/i)
+    }
+    // Muted stays grey.
+    const muted = buildStyle('muted', ORIGIN).layers.find(l => l.id === 'kenya-roads_highway') as { paint: Record<string, unknown> }
+    expect(JSON.stringify(muted.paint['line-color'])).not.toMatch(/f2b54b/i)
+  })
 })
