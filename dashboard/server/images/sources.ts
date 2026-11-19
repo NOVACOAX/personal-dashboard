@@ -4,10 +4,12 @@ import { queryRows } from '../lib/sql'
 import { getSourceConfig } from '../lib/sourceConfig'
 import { latestSnapshot } from '../snapshots/store'
 import { type ImmichConfig, immichClient } from '../sources/immich/client'
+import { type KavitaConfig, kavitaClient } from '../sources/kavita/client'
+import { COVER_HEADERS, coverUrl } from '../sources/openlibrary/client'
 import type { JellyfinConfig } from '../sources/jellyfin/client'
 import { ImageFetchError } from './cache'
 
-export const IMAGE_KINDS = ['spotify-artist', 'spotify-album', 'spotify-playlist', 'jellyfin', 'jellyfin-series', 'immich-person'] as const
+export const IMAGE_KINDS = ['spotify-artist', 'spotify-album', 'spotify-playlist', 'jellyfin', 'jellyfin-series', 'kavita-series', 'openlibrary', 'immich-person'] as const
 export type ImageKind = typeof IMAGE_KINDS[number]
 
 export const isImageKind = (v: string): v is ImageKind => (IMAGE_KINDS as readonly string[]).includes(v)
@@ -72,6 +74,17 @@ export async function imageFetcher(db: Db, kind: ImageKind, id: string, fetchFn:
         const res = await primary(id)
         return res.ok || !ep ? res : primary(ep.item_id)
       }
+    }
+    case 'kavita-series': {
+      if (!/^\d{1,9}$/.test(id)) throw new ImageFetchError(404, 'Not a Kavita series id')
+      const cfg = await getSourceConfig<KavitaConfig>(db, 'kavita')
+      if (!cfg?.apiKey) throw new ImageFetchError(404, 'Kavita is not connected')
+      return () => kavitaClient(cfg, fetchFn).seriesCover(Number(id))
+    }
+    case 'openlibrary': {
+      if (!/^\d{1,12}$/.test(id)) throw new ImageFetchError(404, 'Not an Open Library cover id')
+      // default=false: a missing cover is a 404, not Open Library's blank placeholder.
+      return () => fetchFn(`${coverUrl(id)}?default=false`, { headers: COVER_HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) })
     }
     case 'immich-person': {
       const cfg = await getSourceConfig<ImmichConfig>(db, 'immich')

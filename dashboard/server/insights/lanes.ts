@@ -31,7 +31,8 @@ export function laneOf(e: EventRow): LaneKey | null {
     case 'spotify/play':
     case 'youtube/play': return 'music'
     case 'jellyfin/watch': return data.itemType === 'Audio' ? 'music' : 'watching'
-    case 'kavita/reading': return 'reading'
+    case 'kavita/reading':
+    case 'book/reading': return 'reading'
     case 'opengym/workout': return 'workout'
     case 'opengym/weigh-in': return 'weighin'
     case 'screentime/app': return data.platform === 'macos' ? 'mac' : data.platform === 'ios' ? 'iphone' : null

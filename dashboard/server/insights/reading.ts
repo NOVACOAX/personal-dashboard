@@ -1,0 +1,160 @@
+import { sql } from 'drizzle-orm'
+import type { Db } from '../db/client'
+import { getBook, listHighlights } from '../books/store'
+import { addDays, localDate, startOfLocalDay } from '../lib/dates'
+import { queryRows } from '../lib/sql'
+import { previousRange, rangeWindow } from '../places/range'
+import { datesBetween } from './coding/range'
+import type { BookDetail, ReadingDay, ReadingSummary } from '../../shared/types/reading'
+
+type Row = {
+  source: string; start_at: Date | string; end_at: Date | string | null; data: Record<string, unknown>
+  book_id: number | null; title: string | null; authors: string[] | null; genres: string[] | null; status: string | null; book_source: string | null
+}
+type S = { start: Date; end: Date | null; min: number; pages: number; medium: 'kavita' | 'physical'; bookKey: string; bookId: number | null; title: string; authors: string[]; genres: string[]; finished: boolean }
+
+const asDate = (v: Date | string) => (v instanceof Date ? v : new Date(v))
+const round1 = (n: number) => Math.round(n * 10) / 10
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0)
+
+/** Kavita and timer sessions starting in [from, to), each with its book when one matches. */
+async function loadSessions(db: Db, from: Date, to: Date, bookId?: number): Promise<S[]> {
+  const rows = await queryRows<Row>(db, sql`
+    select e.source, e.start_at, e.end_at, e.data, b.id as book_id, b.title, b.authors, b.genres, b.status, b.source as book_source
+    from event e
+    left join book b on (e.source = 'kavita' and b.kavita_series_id = (e.data->>'seriesId')::int)
+                     or (e.source = 'book' and b.id = (e.data->>'bookId')::int)
+    where e.kind = 'reading' and e.source in ('kavita', 'book')
+      and e.start_at >= ${from.toISOString()} and e.start_at < ${to.toISOString()}
+      ${bookId === undefined ? sql`` : sql`and b.id = ${bookId}`}
+    order by e.start_at`)
+  return rows.map((r) => {
+    const start = asDate(r.start_at)
+    const end = r.end_at ? asDate(r.end_at) : null
+    const d = r.data
+    const medium = r.source === 'kavita' ? 'kavita' as const : 'physical' as const
+    const min = medium === 'kavita' && d.durationSec !== undefined ? num(d.durationSec) / 60 : end ? Math.max(0, end.getTime() - start.getTime()) / 60_000 : 0
+    const title = r.title ?? (typeof d.seriesName === 'string' ? d.seriesName : typeof d.title === 'string' ? d.title : 'Unknown book')
+    return {
+      start, end, min, pages: num(d.pagesRead), medium,
+      bookKey: r.book_id !== null ? `b${r.book_id}` : `${medium}:${title}`, bookId: r.book_id, title,
+      authors: r.authors ?? [], genres: r.genres ?? [], finished: r.status === 'finished',
+    }
+  })
+}
+
+/** Longest run of consecutive dates, and the run ending at `last` (or the day before, if `last` has none). */
+function streaks(dates: Set<string>, first: string, last: string): { current: number; best: number } {
+  let best = 0
+  let run = 0
+  for (const d of datesBetween(first, last)) {
+    run = dates.has(d) ? run + 1 : 0
+    best = Math.max(best, run)
+  }
+  let current = 0
+  let d = dates.has(last) ? last : addDays(last, -1)
+  while (dates.has(d) && d >= first) {
+    current++
+    d = addDays(d, -1)
+  }
+  return { current, best }
+}
+
+function figures(ss: S[], from: string, to: string) {
+  const days = new Set(ss.map(s => localDate(s.start)))
+  const lastByBook = new Map<string, S>()
+  for (const s of ss) lastByBook.set(s.bookKey, s)
+  const st = streaks(days, from, to)
+  return {
+    minutes: round1(ss.reduce((a, s) => a + s.min, 0)),
+    sessions: ss.length,
+    pages: ss.reduce((a, s) => a + s.pages, 0),
+    finished: [...lastByBook.values()].filter(s => s.finished).length,
+    readingNow: lastByBook.size,
+    streakDays: st.current,
+    bestStreak: st.best,
+  }
+}
+
+export async function buildReadingSummary(db: Db, from: string, to: string): Promise<ReadingSummary> {
+  const prev = previousRange({ from, to })
+  const w = rangeWindow({ from, to })
+  const pw = rangeWindow(prev)
+  const heatFrom = addDays(to, -364)
+  const [cur, before, heat, kavitaAny] = await Promise.all([
+    loadSessions(db, w.from, w.to), loadSessions(db, pw.from, pw.to),
+    loadSessions(db, startOfLocalDay(heatFrom), w.to),
+    queryRows<{ n: number }>(db, sql`select 1 as n from event where source = 'kavita' and kind = 'reading' limit 1`),
+  ])
+  const a = figures(cur, from, to)
+  const b = figures(before, prev.from, prev.to)
+
+  const byDay = new Map<string, S[]>()
+  for (const s of cur) byDay.set(localDate(s.start), [...(byDay.get(localDate(s.start)) ?? []), s])
+  const byDate: ReadingDay[] = datesBetween(from, to).map((date) => {
+    const list = byDay.get(date) ?? []
+    const books = new Map<string, { title: string; minutes: number; pages: number }>()
+    for (const s of list) {
+      const x = books.get(s.bookKey) ?? { title: s.title, minutes: 0, pages: 0 }
+      x.minutes += s.min
+      x.pages += s.pages
+      books.set(s.bookKey, x)
+    }
+    return {
+      date,
+      kavitaMin: round1(list.filter(s => s.medium === 'kavita').reduce((x, s) => x + s.min, 0)),
+      physicalMin: round1(list.filter(s => s.medium === 'physical').reduce((x, s) => x + s.min, 0)),
+      pages: list.reduce((x, s) => x + s.pages, 0),
+      sessions: list.length,
+      books: [...books.values()].map(x => ({ ...x, minutes: round1(x.minutes) })).sort((p, q) => q.minutes - p.minutes),
+    }
+  })
+
+  const heatMin = new Map<string, number>()
+  for (const s of heat) heatMin.set(localDate(s.start), (heatMin.get(localDate(s.start)) ?? 0) + s.min)
+
+  const booksRead = new Map<string, S>()
+  for (const s of cur) booksRead.set(s.bookKey, s)
+  const genreCount = new Map<string, number>()
+  for (const s of booksRead.values()) for (const g of s.genres) genreCount.set(g, (genreCount.get(g) ?? 0) + 1)
+  const authorMin = new Map<string, number>()
+  for (const s of cur) for (const name of s.authors) authorMin.set(name, (authorMin.get(name) ?? 0) + s.min)
+
+  const c = <T>(value: T, previous: T) => ({ value, previous })
+  return {
+    tiles: {
+      minutes: c(a.minutes, b.minutes), sessions: c(a.sessions, b.sessions), pages: c(a.pages, b.pages), finished: c(a.finished, b.finished),
+      readingNow: c(a.readingNow, b.readingNow), streakDays: c(a.streakDays, b.streakDays), bestStreak: c(a.bestStreak, b.bestStreak),
+    },
+    byDate,
+    yearHeat: datesBetween(heatFrom, to).map(date => ({ date, minutes: round1(heatMin.get(date) ?? 0) })),
+    genres: [...genreCount.entries()].map(([name, n]) => ({ name, books: n })).sort((x, y) => y.books - x.books || x.name.localeCompare(y.name)),
+    authors: [...authorMin.entries()].map(([name, m]) => ({ name, minutes: round1(m) })).sort((x, y) => y.minutes - x.minutes).slice(0, 8),
+    split: {
+      books: { kavita: [...booksRead.values()].filter(s => s.medium === 'kavita').length, physical: [...booksRead.values()].filter(s => s.medium === 'physical').length },
+      minutes: { kavita: round1(cur.filter(s => s.medium === 'kavita').reduce((x, s) => x + s.min, 0)), physical: round1(cur.filter(s => s.medium === 'physical').reduce((x, s) => x + s.min, 0)) },
+    },
+    kavitaHasSessions: kavitaAny.length > 0,
+  }
+}
+
+/** One book with every session of it, its highlights and the figures for the book page. */
+export async function buildBookDetail(db: Db, id: number): Promise<BookDetail | null> {
+  const book = await getBook(db, id)
+  if (!book) return null
+  const [sessions, highlights] = await Promise.all([loadSessions(db, new Date(0), new Date(Date.now() + 86_400_000), id), listHighlights(db, id)])
+  const minutes = sessions.reduce((a, s) => a + s.min, 0)
+  const pages = sessions.reduce((a, s) => a + s.pages, 0)
+  return {
+    book,
+    sessions: [...sessions].reverse().map(s => ({ at: s.start.toISOString(), end: s.end?.toISOString() ?? null, minutes: round1(s.min), pages: s.pages, medium: s.medium })),
+    stats: {
+      minutes: round1(minutes), sessions: sessions.length, pages,
+      pagesPerHour: minutes > 0 && pages > 0 ? round1(pages / (minutes / 60)) : null,
+      startedAt: sessions[0]?.start.toISOString() ?? null,
+      lastReadAt: sessions.at(-1)?.end?.toISOString() ?? sessions.at(-1)?.start.toISOString() ?? null,
+      highlights: highlights.length,
+    },
+    highlights,
+  }
+}

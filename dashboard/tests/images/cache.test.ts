@@ -175,6 +175,19 @@ describe('imageFetcher', () => {
     expect(seen).toEqual(['http://jf/Items/S1/Images/Primary?maxWidth=512', 'http://jf/Items/ep9/Images/Primary?maxWidth=512'])
   })
 
+  it('kavita-series uses the API key in the query; openlibrary asks the cover host for a real cover only', async () => {
+    const db = await createTestDb()
+    await setSourceConfig(db, 'kavita', { baseUrl: 'http://kv/', apiKey: 'KEY12345' })
+    const seen: { url: string; init?: RequestInit }[] = []
+    const fetchFn = (async (url: string, init?: RequestInit) => { seen.push({ url, init }); return new Response('x') }) as unknown as typeof fetch
+    await (await imageFetcher(db, 'kavita-series', '7', fetchFn))()
+    await (await imageFetcher(db, 'openlibrary', '12539702', fetchFn))()
+    expect(seen.map(c => c.url)).toEqual(['http://kv/api/image/series-cover?seriesId=7&apiKey=KEY12345', 'https://covers.openlibrary.org/b/id/12539702-L.jpg?default=false'])
+    expect((seen[1]!.init!.headers as Record<string, string>)['User-Agent']).toBe('PersonalDashboard/1.0')
+    await expect(imageFetcher(db, 'kavita-series', 'abc')).rejects.toMatchObject({ status: 404 })
+    await expect(imageFetcher(db, 'openlibrary', 'abc')).rejects.toMatchObject({ status: 404 })
+  })
+
   it('jellyfin sends the API key and asks for 512 px', async () => {
     const db = await createTestDb()
     await setSourceConfig(db, 'jellyfin', { baseUrl: 'http://jf:8096/', apiKey: 'KEY', userId: 'u' })
