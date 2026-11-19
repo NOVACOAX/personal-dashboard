@@ -73,11 +73,18 @@ export async function takeLibrarySnapshot(db: Db, client: SpotifyClient, takenOn
 
 /** Full artist objects (genres, images) for artists seen in plays that have no snapshot yet. */
 async function snapshotNewArtists(db: Db, client: SpotifyClient, takenOn: string, unavailable: string[]) {
+  // Artist ids come from a play's artist URIs (live and recent plays) or its `artistIds` (history plays, once
+  // spotify-artwork has looked the track up). The most played artists come first.
   const rows = await queryRows<{ id: string }>(db, sql`
-    select distinct split_part(a->>'uri', ':', 3) as id
-    from event, jsonb_array_elements(event.data->'artists') a
-    where event.source = 'spotify' and a->>'uri' like 'spotify:artist:%'
-      and not exists (select 1 from snapshot s where s.source = 'spotify' and s.kind = 'artist:' || split_part(a->>'uri', ':', 3))
+    select id from (
+      select split_part(a->>'uri', ':', 3) as id from event, jsonb_array_elements(case when jsonb_typeof(event.data->'artists') = 'array' then event.data->'artists' else '[]'::jsonb end) a
+        where event.source = 'spotify' and event.kind = 'play' and a->>'uri' like 'spotify:artist:%'
+      union all
+      select x #>> '{}' from event, jsonb_array_elements(case when jsonb_typeof(event.data->'artistIds') = 'array' then event.data->'artistIds' else '[]'::jsonb end) x
+        where event.source = 'spotify' and event.kind = 'play'
+    ) t
+    where id <> '' and not exists (select 1 from snapshot s where s.source = 'spotify' and s.kind = 'artist:' || t.id)
+    group by id order by count(*) desc
     limit ${MAX_ARTISTS_PER_RUN}`)
   const ids = rows.map(r => r.id)
   let saved = 0

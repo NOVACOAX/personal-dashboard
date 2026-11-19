@@ -2,7 +2,8 @@ import { createTestDb } from '../../helpers/db'
 import { fakeFetch } from '../../helpers/fetch'
 import { connectSpotify } from '../../helpers/spotify'
 import { getSetting } from '../../../server/settings/store'
-import { listEvents } from '../../../server/events/store'
+import { eq } from 'drizzle-orm'
+import { listEvents, upsertEvents } from '../../../server/events/store'
 import { snapshot } from '../../../server/db/schema'
 import { runJob } from '../../../server/jobs/runner'
 import { recentToPlays } from '../../../server/sources/spotify/recent'
@@ -96,4 +97,17 @@ test('top lists stop at 200 entries and tracks are stored without bulky fields',
   const saved = rows.find(r => r.kind === 'saved-tracks')!.data as Record<string, unknown>[]
   expect(saved[0]).toMatchObject({ added_at: '2026-01-01T00:00:00Z', track: { id: 't1' } })
   expect(JSON.stringify(saved)).not.toContain('available_markets')
+})
+
+test('artists known only by id (history plays after the artwork lookup) get snapshots too', async () => {
+  const db = await createTestDb()
+  await connectSpotify(db)
+  await upsertEvents(db, [{
+    source: 'spotify', kind: 'play', startAt: new Date('2026-11-17T09:00:00Z'), endAt: new Date('2026-11-17T09:03:00Z'), externalId: 'history:a',
+    data: { origin: 'history', uri: 'spotify:track:T', artists: [{ name: 'Mumford & Sons' }], artistIds: ['MUM'] },
+  }])
+  const fetch = fakeFetch({ '/artists?ids=MUM': { artists: [{ id: 'MUM', name: 'Mumford & Sons', genres: [], images: [{ url: 'https://i.scdn.co/image/m' }] }] }, '/me': { status: 403 } })
+  await runJob(db, spotifySnapshot, { fetch, now })
+  const [snap] = await db.select().from(snapshot).where(eq(snapshot.kind, 'artist:MUM'))
+  expect(snap?.data).toMatchObject({ name: 'Mumford & Sons', image: 'https://i.scdn.co/image/m' })
 })
