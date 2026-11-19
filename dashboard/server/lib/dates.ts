@@ -1,15 +1,27 @@
 export const HOME_TZ = 'Africa/Nairobi'
 
+// Building an Intl.DateTimeFormat is slow; summaries call these for tens of thousands of events, so keep one per zone.
+const dateFormats = new Map<string, Intl.DateTimeFormat>()
+const partFormats = new Map<string, Intl.DateTimeFormat>()
+function cached(map: Map<string, Intl.DateTimeFormat>, tz: string, make: () => Intl.DateTimeFormat): Intl.DateTimeFormat {
+  let f = map.get(tz)
+  if (!f) {
+    f = make()
+    map.set(tz, f)
+  }
+  return f
+}
+
 /** Calendar date (YYYY-MM-DD) of an instant in the given time zone. */
 export function localDate(d: Date, tz = HOME_TZ): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+  return cached(dateFormats, tz, () => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })).format(d)
 }
 
 /** Offset of `tz` from UTC at instant `d`, in minutes (Nairobi: +180). */
 export function tzOffsetMinutes(d: Date, tz = HOME_TZ): number {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+  const parts = Object.fromEntries(cached(partFormats, tz, () => new Intl.DateTimeFormat('en-US', {
     timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
-  }).formatToParts(d).map(p => [p.type, p.value]))
+  })).formatToParts(d).map(p => [p.type, p.value]))
   const asUtc = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second)
   return Math.round((asUtc - Math.floor(d.getTime() / 1000) * 1000) / 60_000)
 }
