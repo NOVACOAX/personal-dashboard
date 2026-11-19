@@ -52,3 +52,8 @@ export function fmtMinSec(min: number): string {
   const s = Math.max(0, Math.round(min * 60))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
+
+/** A book status in words. */
+export function statusLabel(s: string): string {
+  return ({ 'not-started': 'Not started', 'reading': 'Reading', 'finished': 'Finished', 'want': 'Want to read', 'stopped': 'Stopped' } as Record<string, string>)[s] ?? s
+}

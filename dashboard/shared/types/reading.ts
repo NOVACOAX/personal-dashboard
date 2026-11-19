@@ -2,7 +2,10 @@ import type { Book, BookHighlight } from './books'
 
 export type Compared<T> = { value: T; previous: T }
 
-export type ReadingDay = { date: string; kavitaMin: number; physicalMin: number; pages: number; sessions: number; books: { title: string; minutes: number; pages: number }[] }
+export type ReadingDay = {
+  date: string; kavitaMin: number; physicalMin: number; pages: number; sessions: number
+  kavitaPages: number; physicalPages: number; kavitaSessions: number; physicalSessions: number
+  books: { title: string; minutes: number; pages: number }[] }
 
 export type ReadingSummary = {
   tiles: {

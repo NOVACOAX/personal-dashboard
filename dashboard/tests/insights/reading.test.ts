@@ -53,7 +53,7 @@ test('reading by date sums Kavita and physical sessions per day with their books
   ])
   const s = await buildReadingSummary(db, '2026-11-01', '2026-11-30')
   const d = s.byDate.find(x => x.date === '2026-11-10')!
-  expect(d).toMatchObject({ kavitaMin: 45, physicalMin: 40, pages: 50, sessions: 3 })
+  expect(d).toMatchObject({ kavitaMin: 45, physicalMin: 40, pages: 50, sessions: 3, kavitaPages: 28, physicalPages: 22, kavitaSessions: 2, physicalSessions: 1 })
   expect(d.books).toEqual([{ title: 'Dune', minutes: 45, pages: 28 }, { title: 'Piranesi', minutes: 40, pages: 22 }])
   expect(s.byDate).toHaveLength(30)
   expect(s.tiles.minutes.value).toBe(95)

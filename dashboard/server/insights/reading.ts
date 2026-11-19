@@ -106,6 +106,10 @@ export async function buildReadingSummary(db: Db, from: string, to: string): Pro
       physicalMin: round1(list.filter(s => s.medium === 'physical').reduce((x, s) => x + s.min, 0)),
       pages: list.reduce((x, s) => x + s.pages, 0),
       sessions: list.length,
+      kavitaPages: list.filter(s => s.medium === 'kavita').reduce((x, s) => x + s.pages, 0),
+      physicalPages: list.filter(s => s.medium === 'physical').reduce((x, s) => x + s.pages, 0),
+      kavitaSessions: list.filter(s => s.medium === 'kavita').length,
+      physicalSessions: list.filter(s => s.medium === 'physical').length,
       books: [...books.values()].map(x => ({ ...x, minutes: round1(x.minutes) })).sort((p, q) => q.minutes - p.minutes),
     }
   })
