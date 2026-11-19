@@ -12,7 +12,11 @@ const props = defineProps<{
 }>()
 const { css } = useChartTheme()
 const NEVER = -1
-const saved = computed(() => props.days.filter(d => d.saved).map(d => [d.date, props.value(d) ?? 0] as [string, number]))
+// A third value marks a day the figure doesn't apply to (e.g. no lines changed, so no AI share).
+const saved = computed(() => props.days.filter(d => d.saved).map((d) => {
+  const v = props.value(d)
+  return [d.date, v ?? 0, v === null ? 1 : 0] as [string, number, number]
+}))
 const never = computed(() => props.days.filter(d => !d.saved).map(d => [d.date, NEVER] as [string, number]))
 // The top of the scale is the 95th percentile, so a few very long days don't wash out the rest.
 const max = computed(() => {
@@ -25,8 +29,8 @@ const option = computed<EChartsOption>(() => {
   return {
     tooltip: {
       formatter: (p: unknown) => {
-        const [date, v] = (p as { value: [string, number] }).value
-        return `<b>${fmtShortDate(date)}</b><br>${v === NEVER ? 'Never saved' : props.format(v)}`
+        const [date, v, none] = (p as { value: [string, number, number?] }).value
+        return `<b>${fmtShortDate(date)}</b><br>${v === NEVER ? 'Never saved' : none ? 'Nothing to measure' : props.format(v)}`
       },
     },
     visualMap: {
