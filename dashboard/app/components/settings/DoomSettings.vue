@@ -24,7 +24,7 @@ async function save() {
 </script>
 
 <template>
-  <section>
+  <section id="doom">
     <h2>Doom-scrolling</h2>
     <p class="muted">
       The apps and sites that count as doom-scrolling on Today. An iPhone app is matched by its bundle id and a site by its domain

@@ -1,6 +1,57 @@
 <script setup lang="ts">
-// Placeholder until this page is built (stage 1d plans 2 and 3), so the nav never leads to a 404.
+import type { AppRow, DoomRow, HeatCell, ScreenDevice, ScreenSummary, SiteRow } from '~~/shared/types/screentime'
+
+// Screen time (spec §8.9): Mac and iPhone apps, Chrome websites, the TV, and doom-scrolling across all of them.
 useHead({ title: 'Screen time' })
+const route = useRoute()
+const router = useRouter()
+
+const DEVICES: { id: ScreenDevice; label: string }[] = [{ id: 'all', label: 'All devices' }, { id: 'mac', label: 'Mac' }, { id: 'iphone', label: 'iPhone' }, { id: 'tv', label: 'TV' }]
+const device = computed<ScreenDevice>(() => (DEVICES.some(d => d.id === route.query.device) ? route.query.device as ScreenDevice : 'all'))
+const range = computed(() => pageRangeOf(route.query.range))
+const dates = computed(() => pageRangeDates(range.value))
+const phrase = computed(() => PAGE_RANGES.find(r => r.id === range.value)!.phrase)
+function go(q: { range?: string; device?: string }) {
+  const next = { range: q.range ?? range.value, device: q.device ?? device.value }
+  void router.push({ path: '/screen-time', query: { ...(next.range === '30d' ? {} : { range: next.range }), ...(next.device === 'all' ? {} : { device: next.device }) } })
+}
+
+const opts = { server: false, lazy: true } as const
+const key = computed(() => `${range.value}-${device.value}`)
+function load<T>(name: string, url: string, withDevice = false) {
+  const { data, error } = useAsyncData(() => `screen-${name}-${key.value}`,
+    () => $fetch<T>(url, { query: { from: dates.value.from, to: dates.value.to, ...(withDevice ? { device: device.value } : {}) } }).then(v => ({ v, k: key.value })), opts)
+  const value = computed(() => (data.value?.k === key.value ? data.value.v : null))
+  return { value, failed: computed(() => !!error.value && !value.value) }
+}
+const summary = load<ScreenSummary>('summary', '/api/screentime/summary', true)
+const doom = load<DoomRow[]>('doom', '/api/screentime/doom')
+const apps = load<AppRow[]>('apps', '/api/screentime/apps', true)
+const sites = load<SiteRow[]>('sites', '/api/screentime/sites')
+const heat = load<HeatCell[]>('heat', '/api/screentime/heat')
+const s = summary.value
+
+const yesterday = shiftDate(todayLocal(), -1)
+const iphoneNote = computed(() => {
+  const d = s.value?.iphoneSyncedTo
+  if (!d) return 'nothing synced yet'
+  return d >= todayLocal() ? 'up to today' : d === yesterday ? 'up to yesterday' : `up to ${fmtDayMonth(d)}`
+})
+const perDay = (min: number) => `${fmtMinutes(min / dates.value.days)} a day`
+const tiles = computed(() => {
+  const x = s.value
+  if (!x) return []
+  const t = x.tiles
+  return [
+    { label: 'Screen time', color: 'var(--c-screen)', value: fmtMinutes(t.total.value), delta: delta(t.total.value, t.total.previous, 'less'), note: perDay(t.total.value) },
+    { label: 'Mac', color: 'var(--c-screen)', value: fmtMinutes(t.mac.value), delta: delta(t.mac.value, t.mac.previous, 'less'), note: 'apps' },
+    { label: 'iPhone', color: 'var(--c-screen)', value: fmtMinutes(t.iphone.value), delta: delta(t.iphone.value, t.iphone.previous, 'less'), note: iphoneNote.value },
+    { label: 'Doom-scrolling', color: 'var(--c-doom)', value: fmtMinutes(t.doom.value.minutes), delta: delta(t.doom.value.minutes, t.doom.previous.minutes, 'less'), note: `iPhone ${fmtMinutes(t.doom.value.appMin)} · Mac web ${fmtMinutes(t.doom.value.webMin)}` },
+    { label: 'YouTube', color: 'var(--c-doom)', value: fmtMinutes(t.youtube.value), delta: delta(t.youtube.value, t.youtube.previous, 'less'), note: 'app + youtube.com' },
+    { label: 'Websites', color: 'var(--c-web)', value: fmtMinutes(t.web.value), delta: delta(t.web.value, t.web.previous, 'neutral'), note: sites.value.value ? `${sites.value.value.length}${sites.value.value.length >= 40 ? '+' : ''} sites` : 'in Chrome on the Mac' },
+  ]
+})
+const deviceMax = computed(() => Math.max(1, ...(s.value?.devices ?? []).map(d => d.minutes)))
 </script>
 
 <template>
@@ -8,14 +59,78 @@ useHead({ title: 'Screen time' })
     <div class="head">
       <div>
         <h1><i class="dot" style="background: var(--c-screen)" aria-hidden="true" />Screen time</h1>
-        <p>App and website time on the Mac and iPhone, and doom-scrolling</p>
+        <p>Apps on the Mac and iPhone, websites in Chrome, and the TV · {{ comparedPhrase(dates.days) }}</p>
+      </div>
+      <div class="tools">
+        <div class="seg" role="group" aria-label="Device">
+          <button v-for="d in DEVICES" :key="d.id" type="button" :class="{ on: device === d.id }" :aria-pressed="device === d.id" @click="go({ device: d.id })">{{ d.label }}</button>
+          <button type="button" disabled title="Arrives with the Android phone app (stage 2)">Android <span class="tag stage2">Stage 2</span></button>
+        </div>
+        <div class="seg" role="group" aria-label="Range">
+          <button v-for="r in PAGE_RANGES" :key="r.id" type="button" :class="{ on: range === r.id }" :aria-pressed="range === r.id" @click="go({ range: r.id })">{{ r.label }}</button>
+        </div>
       </div>
     </div>
-    <EmptyState title="This page arrives in the next update" text="The data is already being recorded. Today and the Timeline show it in the meantime." />
+
+    <p v-if="summary.failed.value" class="card-err" role="alert">Couldn't load screen time for this range. Try refreshing the page.</p>
+    <section v-else class="tiles" aria-label="Summary">
+      <template v-if="s">
+        <StatTile v-for="t in tiles" :key="t.label" :label="t.label" :color="t.color" :value="t.value" :delta="t.delta" :note="t.note" />
+      </template>
+      <template v-else>
+        <div v-for="i in 6" :key="i" class="tile"><div class="lbl">…</div><div class="val">…</div></div>
+      </template>
+    </section>
+
+    <div class="grid">
+      <Card class="s6" title="Doom-scrolling" color="var(--c-doom)" more="Edit the list of apps and sites" to="/settings#doom" sub="Each app counts on every device: the iPhone app and the website in Chrome on the Mac add up.">
+        <LoadState :ready="!!doom.value.value" :failed="doom.failed.value" what="doom-scrolling">
+          <ScreenDoomByApp :rows="doom.value.value ?? []" />
+        </LoadState>
+      </Card>
+      <Card class="s6" title="Doom-scrolling per day" :more="s ? `line = your ${fmtMinutes(s.limitMin)} limit` : undefined">
+        <LoadState :ready="!!s" :failed="false" what="doom-scrolling per day">
+          <ScreenDoomPerDay v-if="s" :days="s.doomPerDay" :limit-min="s.limitMin" />
+        </LoadState>
+      </Card>
+
+      <Card class="s4" title="By device" :more="phrase">
+        <LoadState :ready="!!s" :failed="false" what="devices">
+          <div class="rows">
+            <BarRow
+              v-for="d in s?.devices ?? []" :key="d.key" :name="d.label" :value="fmtMinutes(d.minutes)" :pct="(d.minutes / deviceMax) * 100"
+              :sub="d.key === 'iphone' ? iphoneNote : d.key === 'web' ? 'inside Mac time' : d.key === 'tv' ? 'Jellyfin on the TV' : perDay(d.minutes)"
+              :color="d.key === 'web' ? 'var(--c-web)' : 'var(--c-screen)'"
+            />
+            <EmptyState title="Android" text="With the phone app." stage2 />
+          </div>
+          <p class="note">iPhone time reaches the Mac in batches, so the last day or two may still grow.</p>
+        </LoadState>
+      </Card>
+      <Card class="s8" title="When you use screens" sub="Average minutes per hour · red = mostly doom-scrolling">
+        <LoadState :ready="!!heat.value.value" :failed="heat.failed.value" what="the week">
+          <ScreenWeekHeat :cells="heat.value.value ?? []" />
+        </LoadState>
+      </Card>
+
+      <Card class="s7" title="Apps" :more="phrase">
+        <LoadState :ready="!!apps.value.value" :failed="apps.failed.value" what="apps">
+          <ScreenAppsTable :rows="apps.value.value ?? []" />
+        </LoadState>
+      </Card>
+      <Card class="s5" title="Websites" more="Chrome on the Mac · domain only">
+        <LoadState :ready="!!sites.value.value" :failed="sites.failed.value" what="websites">
+          <ScreenSitesTable :rows="sites.value.value ?? []" />
+        </LoadState>
+      </Card>
+    </div>
   </div>
 </template>
 
 <style scoped>
 h1 { display: flex; align-items: center; gap: 10px; }
 .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.rows { display: flex; flex-direction: column; gap: 10px; }
+.note { margin: 0; color: var(--muted); font-size: 12px; }
+.seg button:disabled { opacity: 0.6; cursor: default; gap: 6px; }
 </style>
