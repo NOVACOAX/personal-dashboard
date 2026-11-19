@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCachedImage, ImageFetchError, imageErrorStatus, pruneImageCache } from '../../server/images/cache'
 import { imageFetcher } from '../../server/images/sources'
 import { putSnapshot } from '../../server/snapshots/store'
+import { upsertEvents } from '../../server/events/store'
 import { setSourceConfig } from '../../server/lib/sourceConfig'
 import { createTestDb } from '../helpers/db'
 
@@ -141,6 +142,25 @@ describe('imageFetcher', () => {
     await putSnapshot(db, { source: 'spotify', kind: 'artist:none', takenOn: '2026-11-01', data: { image: null } })
     for (const id of ['evil', 'http', 'none', 'missing']) {
       await expect(imageFetcher(db, 'spotify-artist', id)).rejects.toMatchObject({ status: 404 })
+    }
+  })
+
+  it('spotify-album finds the art on a play of that album; spotify-playlist reads the playlists snapshot', async () => {
+    const db = await createTestDb()
+    await upsertEvents(db, [{
+      source: 'spotify', kind: 'play', startAt: new Date('2026-11-10T09:00:00Z'), endAt: new Date('2026-11-10T09:03:00Z'), externalId: 'p1',
+      data: { uri: 'spotify:track:t', albumId: 'AL1', albumImage: 'https://i.scdn.co/image/album1' },
+    }])
+    await putSnapshot(db, { source: 'spotify', kind: 'playlists', takenOn: '2026-11-01', data: [
+      { id: 'PL1', image: 'https://mosaic.scdn.co/640/abc' }, { id: 'PL2', image: 'https://evil.example/x' },
+    ] })
+    const seen: string[] = []
+    const fetchFn = (async (u: string) => { seen.push(u); return new Response('x') }) as unknown as typeof fetch
+    await (await imageFetcher(db, 'spotify-album', 'AL1', fetchFn))()
+    await (await imageFetcher(db, 'spotify-playlist', 'PL1', fetchFn))()
+    expect(seen).toEqual(['https://i.scdn.co/image/album1', 'https://mosaic.scdn.co/640/abc'])
+    for (const [kind, id] of [['spotify-album', 'nope'], ['spotify-playlist', 'PL2'], ['spotify-playlist', 'nope']] as const) {
+      await expect(imageFetcher(db, kind, id)).rejects.toMatchObject({ status: 404 })
     }
   })
 

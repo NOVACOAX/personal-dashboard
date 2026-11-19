@@ -16,6 +16,8 @@ function itemData(item: JellyfinItem | undefined) {
     genres: item.Genres ?? [],
     year: item.ProductionYear ?? null,
     runtimeSec: item.RunTimeTicks ? Math.round(item.RunTimeTicks / TICKS_PER_SEC) : null,
+    // Songs: who and from which album, for the Music page.
+    ...(item.Type === 'Audio' ? { artists: item.Artists ?? [], album: item.Album ?? null } : {}),
   }
 }
 

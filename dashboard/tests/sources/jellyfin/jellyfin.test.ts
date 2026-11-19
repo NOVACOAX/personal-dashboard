@@ -89,3 +89,11 @@ test('played-flag backfill only covers time before reporting started', async () 
   expect((await runJob(db, jellyfinPlayedBackfill, { fetch })).stats).toMatchObject({ saved: 1 })
   expect((await runJob(db, jellyfinPlayedBackfill, { fetch })).stats).toEqual({ skipped: 'already-done' })
 })
+
+test('audio plays keep their artists and album', () => {
+  const song = { Id: 'au1', Name: 'Extravaganza', Type: 'Audio', Artists: ['Sauti Sol'], Album: 'Midnight Train', Genres: ['Afropop'], RunTimeTicks: 2_240_000_000 }
+  const [ev] = playedToEvents([{ ...song, UserData: { LastPlayedDate: '2026-11-01T10:00:00Z' } }], new Date('2026-12-01Z'))
+  expect(ev.data).toMatchObject({ itemType: 'Audio', artists: ['Sauti Sol'], album: 'Midnight Train' })
+  const [film] = playedToEvents([{ Id: 'f1', Name: 'Film', Type: 'Movie', UserData: { LastPlayedDate: '2026-11-01T10:00:00Z' } }], new Date('2026-12-01Z'))
+  expect(film.data).not.toHaveProperty('artists')
+})

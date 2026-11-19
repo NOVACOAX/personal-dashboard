@@ -1,11 +1,13 @@
+import { sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
+import { queryRows } from '../lib/sql'
 import { getSourceConfig } from '../lib/sourceConfig'
 import { latestSnapshot } from '../snapshots/store'
 import { type ImmichConfig, immichClient } from '../sources/immich/client'
 import type { JellyfinConfig } from '../sources/jellyfin/client'
 import { ImageFetchError } from './cache'
 
-export const IMAGE_KINDS = ['spotify-artist', 'jellyfin', 'immich-person'] as const
+export const IMAGE_KINDS = ['spotify-artist', 'spotify-album', 'spotify-playlist', 'jellyfin', 'immich-person'] as const
 export type ImageKind = typeof IMAGE_KINDS[number]
 
 export const isImageKind = (v: string): v is ImageKind => (IMAGE_KINDS as readonly string[]).includes(v)
@@ -31,6 +33,22 @@ export async function imageFetcher(db: Db, kind: ImageKind, id: string, fetchFn:
       const snap = await latestSnapshot<{ image?: string | null }>(db, 'spotify', `artist:${id}`)
       const url = spotifyImageUrl(snap?.data.image)
       if (!url) throw new ImageFetchError(404, 'No image for this artist')
+      return () => fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+    }
+    case 'spotify-album': {
+      const [row] = await queryRows<{ image: string | null }>(db, sql`
+        select data->>'albumImage' as image from event
+        where source = 'spotify' and kind = 'play' and data->>'albumId' = ${id} and data->>'albumImage' is not null
+        limit 1`)
+      const url = spotifyImageUrl(row?.image)
+      if (!url) throw new ImageFetchError(404, 'No art for this album')
+      return () => fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+    }
+    case 'spotify-playlist': {
+      const snap = await latestSnapshot<{ id?: string; image?: string | null }[]>(db, 'spotify', 'playlists')
+      const p = Array.isArray(snap?.data) ? snap.data.find(x => x?.id === id) : undefined
+      const url = spotifyImageUrl(p?.image)
+      if (!url) throw new ImageFetchError(404, 'No image for this playlist')
       return () => fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
     }
     case 'jellyfin': {

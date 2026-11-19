@@ -12,6 +12,8 @@ export type JellyfinItem = {
   Genres?: string[]
   ProductionYear?: number
   RunTimeTicks?: number
+  Artists?: string[]
+  Album?: string
   UserData?: { Played?: boolean; PlayCount?: number; LastPlayedDate?: string }
 }
 
