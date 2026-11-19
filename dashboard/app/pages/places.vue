@@ -294,7 +294,7 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
 .sub-h { border-top: 1px solid var(--line); padding-top: 10px; }
 @media (max-width: 859.98px) {
   .tools, .seg { width: 100%; }
-  .seg { overflow-x: auto; }
+  .seg { flex-wrap: wrap; }
   .seg button { flex: 1 0 auto; justify-content: center; min-height: 44px; }
   /* phone: the map runs edge to edge inside its card */
   .map-card { padding-left: 0; padding-right: 0; }
