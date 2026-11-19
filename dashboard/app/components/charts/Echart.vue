@@ -2,14 +2,14 @@
 import { use } from 'echarts/core'
 import { SVGRenderer } from 'echarts/renderers'
 import { BarChart, CustomChart, GaugeChart, HeatmapChart, LineChart, PieChart } from 'echarts/charts'
-import { CalendarComponent, DataZoomInsideComponent, GridComponent, LegendComponent, TooltipComponent, VisualMapComponent } from 'echarts/components'
+import { CalendarComponent, DataZoomInsideComponent, GridComponent, LegendComponent, MarkLineComponent, TooltipComponent, VisualMapComponent } from 'echarts/components'
 import type { ECElementEvent, EChartsOption } from 'echarts'
 import VChart from 'vue-echarts'
 
 // Only the parts the dashboard uses, drawn as SVG (crisp, themeable, no canvas).
 use([
   SVGRenderer, LineChart, BarChart, PieChart, GaugeChart, HeatmapChart, CustomChart,
-  GridComponent, TooltipComponent, LegendComponent, CalendarComponent, VisualMapComponent, DataZoomInsideComponent,
+  GridComponent, TooltipComponent, LegendComponent, CalendarComponent, VisualMapComponent, DataZoomInsideComponent, MarkLineComponent,
 ])
 
 const props = withDefaults(defineProps<{ option: EChartsOption; height?: number }>(), { height: 280 })

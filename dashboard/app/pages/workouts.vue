@@ -49,7 +49,8 @@ const weightOption = computed<EChartsOption>(() => {
       const at = list[0]!.value[0]
       return [`<b>${fmtShortDate(localDateOf(at))}</b>`, ...list.map(p => `${p.seriesName} ${p.value[1]} kg`)].join('<br>')
     } },
-    xAxis: { type: 'time', ...axis(), splitLine: { show: false } },
+    // The whole window, even with a single weigh-in, so the axis reads in days rather than hours.
+    xAxis: { type: 'time', min: `${weightFrom.value}T00:00:00+03:00`, max: `${shiftDate(dates.value.to, 1)}T00:00:00+03:00`, ...axis(), splitLine: { show: false } },
     yAxis: { type: 'value', scale: true, ...axis(), axisLabel: { ...axis().axisLabel, formatter: (v: number) => `${v} kg` } },
     series: [
       { name: 'Weigh-in', type: 'line', showSymbol: true, symbolSize: 7, lineStyle: { opacity: 0 }, itemStyle: { color: css('--c-workout') }, data: pts },
