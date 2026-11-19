@@ -7,6 +7,7 @@ import { RangeQuery, previousRange, rangeWindow } from '../places/range'
 import { getSetting } from '../settings/store'
 import { latestSnapshot } from '../snapshots/store'
 import { datesBetween } from './coding/range'
+import { artistGenres } from '../sources/musicbrainz/genres'
 import type {
   Play as MusicPlay, MusicSource, MusicSummary, PlaylistCard, SpotifyTerm, SpotifyTopRow, TopKind, TopRow,
 } from '../../shared/types/music'
@@ -30,7 +31,7 @@ function firstArtist(it: Item): { id: string; name: string } | null {
 
 /**
  * Genres and top artists for a day's Spotify plays. Each play's minutes are split evenly across the
- * genres of its first artist (latest `artist:<id>` snapshot); artists without a snapshot add no genres.
+ * genres of its first artist (latest `artist:<id>` snapshot, else MusicBrainz); artists with neither add no genres.
  */
 export async function musicDetails(db: Db, plays: Item[]): Promise<Music> {
   const minutes = new Map<string, { name: string; min: number }>()
@@ -47,9 +48,12 @@ export async function musicDetails(db: Db, plays: Item[]): Promise<Music> {
     [...minutes.keys()].map(async id => [id, (await latestSnapshot<ArtistSnapshot>(db, 'spotify', `artist:${id}`))?.data ?? null] as const),
   ))
 
+  // Spotify no longer fills artist genres; MusicBrainz's (by artist name) stand in.
+  const mb = await artistGenres(db, [...minutes.values()].map(m => m.name.trim().toLowerCase()))
   const genreMinutes = new Map<string, number>()
   for (const { id, min } of byPlay) {
-    const genres = snapshots.get(id)?.genres ?? []
+    const own = snapshots.get(id)?.genres ?? []
+    const genres = own.length ? own : mb.get((minutes.get(id)?.name ?? '').trim().toLowerCase()) ?? []
     for (const g of genres) genreMinutes.set(g, (genreMinutes.get(g) ?? 0) + min / genres.length)
   }
 
@@ -150,11 +154,22 @@ async function artistSnapshots(db: Db, ids: string[]): Promise<Map<string, Artis
   return new Map(rows.map(r => [r.kind.slice('artist:'.length), r.data]))
 }
 
-/** Genre minutes: a Spotify play's minutes split across its first artist's genres; Jellyfin uses the item's own. */
-function genreMinutes(plays: P[], artists: Map<string, ArtistSnapshot>): Map<string, number> {
+/**
+ * A play's genres: the Jellyfin item's own, else the Spotify artist snapshot's (Spotify stopped filling these),
+ * else MusicBrainz's for its first artist.
+ */
+function genresOf(p: P, artists: Map<string, ArtistSnapshot>, mb: Map<string, string[]>): string[] {
+  if (p.genres?.length) return p.genres
+  const spotify = p.artistIds[0] ? artists.get(p.artistIds[0])?.genres ?? [] : []
+  if (spotify.length) return spotify
+  return p.artists[0] ? mb.get(lower(p.artists[0])) ?? [] : []
+}
+
+/** Genre minutes: each play's minutes split evenly across its genres. */
+function genreMinutes(plays: P[], artists: Map<string, ArtistSnapshot>, mb: Map<string, string[]>): Map<string, number> {
   const out = new Map<string, number>()
   for (const p of plays) {
-    const genres = p.genres ?? (p.artistIds[0] ? artists.get(p.artistIds[0])?.genres ?? [] : [])
+    const genres = genresOf(p, artists, mb)
     for (const g of genres) out.set(lower(g), (out.get(lower(g)) ?? 0) + p.minutes / genres.length)
   }
   return out
@@ -208,11 +223,14 @@ export async function buildMusicSummary(db: Db, from: string, to: string, source
   const [cur, before, first] = await Promise.all([
     loadPlays(db, from, to, sources), loadPlays(db, prev.from, prev.to, sources), firstPlays(db, sources),
   ])
-  const artists = await artistSnapshots(db, [...cur, ...before].map(p => p.artistIds[0]).filter((x): x is string => Boolean(x)))
+  const [artists, mb] = await Promise.all([
+    artistSnapshots(db, [...cur, ...before].map(p => p.artistIds[0]).filter((x): x is string => Boolean(x))),
+    artistGenres(db, [...cur, ...before].map(p => lower(p.artists[0] ?? ''))),
+  ])
   const a = periodFigures(cur, first, rangeWindow({ from, to }))
   const b = periodFigures(before, first, rangeWindow(prev))
-  const gCur = genreMinutes(cur, artists)
-  const gPrev = genreMinutes(before, artists)
+  const gCur = genreMinutes(cur, artists, mb)
+  const gPrev = genreMinutes(before, artists, mb)
 
   const zero = (): Record<MusicSource, number> => ({ spotify: 0, jellyfin: 0, youtube: 0 })
   const days = new Map<string, Record<MusicSource, number>>()
@@ -320,6 +338,7 @@ export async function buildTop(db: Db, kind: TopKind, from: string, to: string, 
   const top = aggregate(kind, cur).slice(0, TOP_N)
   const prevRank = new Map(aggregate(kind, before).map((a, i) => [keyOf(kind, a), i + 1]))
   const snaps = kind === 'artists' ? await artistSnapshots(db, top.map(t => t.artistId).filter((x): x is string => Boolean(x))) : new Map()
+  const mb = kind === 'artists' ? await artistGenres(db, top.map(t => lower(t.name))) : new Map<string, string[]>()
   // Artists in Spotify's own top lists have an image there even before their own snapshot exists.
   const listed = kind === 'artists' ? new Set((await queryRows<{ id: string }>(db, sql`
     select distinct a->>'id' as id from snapshot s, jsonb_array_elements(case when jsonb_typeof(s.data) = 'array' then s.data else '[]'::jsonb end) a
@@ -330,7 +349,7 @@ export async function buildTop(db: Db, kind: TopKind, from: string, to: string, 
     return {
       rank: i + 1,
       name: a.name,
-      sub: kind === 'artists' ? [snap?.genres?.[0], src].filter(Boolean).join(' · ') : `${a.artist || 'Unknown artist'} · ${src}`,
+      sub: kind === 'artists' ? [snap?.genres?.[0] ?? mb.get(lower(a.name))?.[0], src].filter(Boolean).join(' · ') : `${a.artist || 'Unknown artist'} · ${src}`,
       value: kind === 'tracks' ? a.value : round1x(a.value),
       previousRank: prevRank.get(keyOf(kind, a)) ?? null,
       image: kind === 'artists' ? (snap?.image || (a.artistId && listed.has(a.artistId)) ? `/api/images/spotify-artist/${a.artistId}` : null) : a.image,

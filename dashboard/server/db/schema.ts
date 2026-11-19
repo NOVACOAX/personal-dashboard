@@ -138,3 +138,13 @@ export const bookHighlight = pgTable('book_highlight', {
   note: text('note'),
   createdAt: tsz('created_at').notNull().defaultNow(),
 }, t => [index('book_highlight_book_id').on(t.bookId)])
+
+/** Genres per artist from MusicBrainz (Spotify stopped sharing them). `key` is the lower-cased artist name. */
+export const artistGenre = pgTable('artist_genre', {
+  key: text('key').primaryKey(),
+  name: text('name').notNull(),
+  spotifyId: text('spotify_id'),
+  mbid: text('mbid'),
+  genres: text('genres').array().notNull().default(sql`'{}'::text[]`),
+  checkedAt: tsz('checked_at').notNull(),
+})

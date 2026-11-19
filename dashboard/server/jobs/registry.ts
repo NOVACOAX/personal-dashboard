@@ -12,6 +12,7 @@ import { spotifyLive, spotifyRecent, spotifySnapshot } from '../sources/spotify/
 import { wakatimeExtras } from '../sources/wakatime/extras'
 import { wakatimeBackfill, wakatimeRecent } from '../sources/wakatime/jobs'
 import { youtubeLengths } from '../sources/youtube/lengths'
+import { musicbrainzGenres } from '../sources/musicbrainz/genres'
 import { imageCachePrune } from './imageCachePrune'
 import { jobRunPrune } from './prune'
 import type { JobDef } from './runner'
@@ -28,6 +29,7 @@ export const jobs: JobDef[] = [
   placesHome,
   screentimeAppNames,
   youtubeLengths,
+  musicbrainzGenres,
   jobRunPrune,
   imageCachePrune,
 ]

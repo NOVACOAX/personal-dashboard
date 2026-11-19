@@ -24,7 +24,7 @@ const option = computed<EChartsOption>(() => ({
 </script>
 
 <template>
-  <p v-if="!rows.length" class="card-wait">No genres in this range. Only Jellyfin songs carry genres: Spotify no longer shares them with apps like this one.</p>
+  <p v-if="!rows.length" class="card-wait">No genres in this range yet. They come from MusicBrainz (looked up a few dozen artists an hour, most played first) and from Jellyfin songs.</p>
   <div v-else class="pie-wrap">
     <div class="pie"><Echart :option="option" :height="200" /></div>
     <ul class="gl" aria-label="Genres">

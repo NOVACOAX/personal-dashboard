@@ -73,7 +73,7 @@ const tiles = computed(() => {
     { label: 'Songs played', value: t.plays.value.toLocaleString('en'), delta: delta(t.plays.value, t.plays.previous, 'neutral'), note: `${t.distinctTracks.value.toLocaleString('en')} different` },
     { label: 'Artists', value: t.artists.value.toLocaleString('en'), delta: countDelta(t.artists.value, t.artists.previous, 'neutral'), note: `${t.newArtists.value} new to you` },
     { label: 'Skipped', value: `${Math.round(t.skippedPct.value)}%`, delta: pointsDelta(t.skippedPct.value, t.skippedPct.previous, 'less'), note: 'stopped within 30 s' },
-    { label: 'Top genre', value: t.topGenre.value ?? '–', delta: t.topGenre.value && t.topGenre.value === t.topGenre.previous ? { text: 'same', cls: 'flat' as const } : undefined, note: t.topGenre.value ? `${topShare}% of genre time` : 'Spotify shares no genres' },
+    { label: 'Top genre', value: t.topGenre.value ?? '–', delta: t.topGenre.value && t.topGenre.value === t.topGenre.previous ? { text: 'same', cls: 'flat' as const } : undefined, note: t.topGenre.value ? `${topShare}% of genre time` : 'genres arrive from MusicBrainz each hour' },
     {
       label: 'Liked songs', value: t.likedSongs.value === null ? '–' : t.likedSongs.value.toLocaleString('en'),
       delta: t.likedSongs.value !== null && t.likedSongs.previous !== null ? countDelta(t.likedSongs.value, t.likedSongs.previous, 'neutral') : undefined,
@@ -176,7 +176,7 @@ const showsYoutube = computed(() => sources.value.includes('youtube') && (s.valu
           </LoadState>
         </Card>
 
-        <Card class="s7" title="Genres" sub="Share of time · from Jellyfin songs, since Spotify no longer shares artists' genres">
+        <Card class="s7" title="Genres" sub="Share of time · genres from MusicBrainz and Jellyfin (Spotify no longer shares them)">
           <LoadState :ready="!!s" :failed="false" what="genres">
             <MusicGenrePie v-if="s" :genres="s.genres" />
           </LoadState>
