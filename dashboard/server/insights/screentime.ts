@@ -1,0 +1,187 @@
+import { sql } from 'drizzle-orm'
+import type { Db } from '../db/client'
+import type { EventRow } from '../events/store'
+import { localDate, tzOffsetMinutes } from '../lib/dates'
+import { queryRows } from '../lib/sql'
+import { previousRange, rangeWindow } from '../places/range'
+import { getSetting } from '../settings/store'
+import { datesBetween } from './coding/range'
+import { type DoomEntry, doomLabel, getDoomSettings } from './doom'
+import { onTv } from './lanes'
+import type { AppRow, DeviceKey, DoomRow, HeatCell, ScreenDevice, ScreenSummary, SiteRow } from '../../shared/types/screentime'
+
+type Row = { source: string; kind: string; start_at: Date | string; end_at: Date | string | null; data: Record<string, unknown> }
+/** One stretch of screen use: which device, the app or site, and whether it is on the doom list. */
+type U = { start: Date; end: Date; min: number; device: DeviceKey; id: string; doom: string | null }
+
+const asDate = (v: Date | string) => (v instanceof Date ? v : new Date(v))
+const round1 = (n: number) => Math.round(n * 10) / 10
+const YOUTUBE_APPS = new Set(['com.google.ios.youtube', 'com.google.ios.youtubemusic'])
+const isYoutubeSite = (d: string) => d === 'youtube.com' || d.endsWith('.youtube.com')
+
+async function loadUse(db: Db, from: Date, to: Date, list: DoomEntry[]): Promise<U[]> {
+  const rows = await queryRows<Row>(db, sql`
+    select source, kind, start_at, end_at, data from event
+    where start_at >= ${from.toISOString()} and start_at < ${to.toISOString()}
+      and ((source = 'screentime' and kind = 'app') or (source = 'web' and kind = 'visit') or (source = 'jellyfin' and kind = 'watch'))
+    order by start_at`)
+  const out: U[] = []
+  for (const r of rows) {
+    const e = { source: r.source, kind: r.kind, data: r.data } as unknown as EventRow
+    const start = asDate(r.start_at)
+    const end = r.end_at ? asDate(r.end_at) : start
+    let device: DeviceKey | null = null
+    let id = ''
+    if (r.source === 'screentime') {
+      device = r.data.platform === 'macos' ? 'mac' : r.data.platform === 'ios' ? 'iphone' : null
+      id = String(r.data.bundleId ?? '')
+    } else if (r.source === 'web') {
+      device = 'web'
+      id = String(r.data.domain ?? '').toLowerCase().replace(/^www\./, '')
+    } else if (onTv(e)) {
+      device = 'tv'
+      id = 'jellyfin'
+    }
+    if (!device || !id) continue
+    out.push({ start, end, min: Math.max(0, end.getTime() - start.getTime()) / 60_000, device, id, doom: device === 'tv' ? null : doomLabel(e, list) })
+  }
+  return out
+}
+
+/** Screen time for a device filter: websites are inside Mac time, so they never add to the total. */
+const counts = (u: U, device: ScreenDevice) => u.device !== 'web' && (device === 'all' || u.device === device)
+/** Doom time: phone apps and Mac websites (as on Today), narrowed by the device filter. */
+const doomApp = (u: U, device: ScreenDevice) => !!u.doom && u.device === 'iphone' && (device === 'all' || device === 'iphone')
+const doomWeb = (u: U, device: ScreenDevice) => !!u.doom && u.device === 'web' && (device === 'all' || device === 'mac')
+const sum = (us: U[], f: (u: U) => boolean) => round1(us.filter(f).reduce((a, u) => a + u.min, 0))
+
+function figures(us: U[], device: ScreenDevice) {
+  const appMin = sum(us, u => doomApp(u, device))
+  const webMin = sum(us, u => doomWeb(u, device))
+  return {
+    total: sum(us, u => counts(u, device)),
+    mac: sum(us, u => u.device === 'mac'),
+    iphone: sum(us, u => u.device === 'iphone'),
+    doom: { minutes: round1(appMin + webMin), appMin, webMin },
+    youtube: sum(us, u => (u.device === 'iphone' && YOUTUBE_APPS.has(u.id)) || (u.device === 'web' && isYoutubeSite(u.id))),
+    web: sum(us, u => u.device === 'web'),
+  }
+}
+
+async function windows(db: Db, from: string, to: string) {
+  const prev = previousRange({ from, to })
+  const { list, limitMin } = await getDoomSettings(db)
+  const w = rangeWindow({ from, to })
+  const pw = rangeWindow(prev)
+  const [cur, before] = await Promise.all([loadUse(db, w.from, w.to, list), loadUse(db, pw.from, pw.to, list)])
+  return { cur, before, list, limitMin }
+}
+
+const DEVICE_LABELS: Record<DeviceKey, string> = { mac: 'Mac', iphone: 'iPhone', web: 'Chrome on Mac', tv: 'TV' }
+
+export async function buildScreenSummary(db: Db, from: string, to: string, device: ScreenDevice): Promise<ScreenSummary> {
+  const { cur, before, limitMin } = await windows(db, from, to)
+  const a = figures(cur, device)
+  const b = figures(before, device)
+  const perDay = new Map<string, { appMin: number; webMin: number }>()
+  for (const u of cur) {
+    const d = localDate(u.start)
+    const row = perDay.get(d) ?? { appMin: 0, webMin: 0 }
+    if (doomApp(u, device)) row.appMin += u.min
+    if (doomWeb(u, device)) row.webMin += u.min
+    perDay.set(d, row)
+  }
+  const [latest] = await queryRows<{ at: Date | string | null }>(db, sql`
+    select max(start_at) as at from event where source = 'screentime' and kind = 'app' and data->>'platform' = 'ios'`)
+  const c = <T>(value: T, previous: T) => ({ value, previous })
+  return {
+    tiles: { total: c(a.total, b.total), mac: c(a.mac, b.mac), iphone: c(a.iphone, b.iphone), doom: c(a.doom, b.doom), youtube: c(a.youtube, b.youtube), web: c(a.web, b.web) },
+    iphoneSyncedTo: latest?.at ? localDate(asDate(latest.at)) : null,
+    doomPerDay: datesBetween(from, to).map(date => ({ date, appMin: round1(perDay.get(date)?.appMin ?? 0), webMin: round1(perDay.get(date)?.webMin ?? 0) })),
+    limitMin,
+    devices: (['mac', 'iphone', 'web', 'tv'] as DeviceKey[]).map(k => ({
+      key: k, label: DEVICE_LABELS[k], minutes: sum(cur, u => u.device === k), previous: sum(before, u => u.device === k),
+    })),
+  }
+}
+
+/** Doom-scrolling by label across devices: the phone app and the Mac website add up. */
+export async function buildDoom(db: Db, from: string, to: string): Promise<DoomRow[]> {
+  const { cur, before, list } = await windows(db, from, to)
+  return list.map((entry) => {
+    // As on Today and in the summary: the phone app plus the website on the Mac.
+    const mine = (us: U[]) => us.filter(u => u.doom === entry.label && (u.device === 'iphone' || u.device === 'web'))
+    const appMin = sum(mine(cur), u => u.device === 'iphone')
+    const webMin = sum(mine(cur), u => u.device === 'web')
+    const sub = [entry.bundleIds.length ? 'iPhone app' : null, entry.domains[0] ?? null].filter(Boolean).join(' + ')
+    return {
+      label: entry.label, appMin, webMin, previous: sum(mine(before), () => true), sub,
+      icon: entry.bundleIds[0] ? `/api/images/app-icon/${entry.bundleIds[0]}` : entry.domains[0] ? `/api/images/favicon/${entry.domains[0]}` : null,
+    }
+  }).filter(r => r.appMin + r.webMin > 0 || r.previous > 0).sort((x, y) => y.appMin + y.webMin - (x.appMin + x.webMin) || y.previous - x.previous)
+}
+
+const TOP = 40
+
+/** Apps by time (Mac and iPhone, plus Jellyfin on the TV), with the period before. */
+export async function buildApps(db: Db, from: string, to: string, device: ScreenDevice): Promise<AppRow[]> {
+  const { cur, before } = await windows(db, from, to)
+  const names = (await getSetting<Record<string, string | null>>(db, 'screentime.appNames')) ?? {}
+  const key = (u: U) => `${u.device}\u0000${u.id}`
+  const keep = (u: U) => u.device !== 'web' && (device === 'all' || u.device === device)
+  const prev = new Map<string, number>()
+  for (const u of before.filter(keep)) prev.set(key(u), (prev.get(key(u)) ?? 0) + u.min)
+  const rows = new Map<string, AppRow>()
+  for (const u of cur.filter(keep)) {
+    const r = rows.get(key(u)) ?? {
+      bundleId: u.id, name: u.device === 'tv' ? 'Jellyfin' : names[u.id] || u.id, device: u.device === 'mac' ? 'Mac' as const : u.device === 'iphone' ? 'iPhone' as const : 'TV' as const,
+      minutes: 0, previous: round1(prev.get(key(u)) ?? 0), icon: u.device === 'tv' ? null : `/api/images/app-icon/${u.id}`,
+    }
+    r.minutes += u.min
+    rows.set(key(u), r)
+  }
+  return [...rows.values()].map(r => ({ ...r, minutes: round1(r.minutes) })).sort((a, b) => b.minutes - a.minutes).slice(0, TOP)
+}
+
+/** Websites by time, with the favicon and whether the site is on the doom list. */
+export async function buildSites(db: Db, from: string, to: string): Promise<SiteRow[]> {
+  const { cur, before } = await windows(db, from, to)
+  const prev = new Map<string, number>()
+  for (const u of before.filter(u => u.device === 'web')) prev.set(u.id, (prev.get(u.id) ?? 0) + u.min)
+  const rows = new Map<string, SiteRow>()
+  for (const u of cur.filter(u => u.device === 'web')) {
+    const r = rows.get(u.id) ?? { domain: u.id, minutes: 0, previous: round1(prev.get(u.id) ?? 0), doom: !!u.doom, icon: `/api/images/favicon/${u.id}` }
+    r.minutes += u.min
+    rows.set(u.id, r)
+  }
+  return [...rows.values()].map(r => ({ ...r, minutes: round1(r.minutes) })).sort((a, b) => b.minutes - a.minutes).slice(0, TOP)
+}
+
+/** Average minutes per weekday (Monday = 0) and local hour over the range; doom time alongside. */
+export async function buildHeat(db: Db, from: string, to: string): Promise<HeatCell[]> {
+  const { cur } = await windows(db, from, to)
+  const cells = Array.from({ length: 7 * 24 }, (_, i) => ({ weekday: Math.floor(i / 24), hour: i % 24, minutes: 0, doomMinutes: 0 }))
+  const weekdays = Array<number>(7).fill(0)
+  for (const d of datesBetween(from, to)) weekdays[(new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7]!++
+  for (const u of cur) {
+    const screen = counts(u, 'all')
+    const doom = doomApp(u, 'all') || doomWeb(u, 'all')
+    if (!screen && !doom) continue
+    // Spread the session over the local hours it covers.
+    let t = u.start.getTime()
+    const end = u.end.getTime()
+    while (t < end) {
+      const local = new Date(t + tzOffsetMinutes(new Date(t)) * 60_000)
+      const nextHour = t + (60 - local.getUTCMinutes()) * 60_000 - local.getUTCSeconds() * 1000 - local.getUTCMilliseconds()
+      const stop = Math.min(end, nextHour)
+      const cell = cells[((local.getUTCDay() + 6) % 7) * 24 + local.getUTCHours()]!
+      const min = (stop - t) / 60_000
+      if (screen) cell.minutes += min
+      if (doom) cell.doomMinutes += min
+      t = stop
+    }
+  }
+  return cells.map(c => ({ ...c, minutes: round1(c.minutes / (weekdays[c.weekday] || 1)), doomMinutes: round1(c.doomMinutes / (weekdays[c.weekday] || 1)) }))
+}
+
+export const isScreenDevice = (v: unknown): v is ScreenDevice => v === 'all' || v === 'mac' || v === 'iphone' || v === 'tv'

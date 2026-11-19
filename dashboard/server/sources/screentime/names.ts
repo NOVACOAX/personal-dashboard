@@ -20,10 +20,15 @@ export function makeScreentimeAppNames({ maxPerRun = 15, sleep = (ms: number) =>
     async run({ db, fetch, now }) {
       const names = (await getSetting<Record<string, string | null>>(db, 'screentime.appNames')) ?? {}
       const triedAt = (await getSetting<Record<string, string>>(db, 'screentime.lookupTriedAt')) ?? {}
-      const ids = (await queryRows<{ id: string }>(db, sql`
-        select distinct data->>'bundleId' as id from event where source = 'screentime' and data->>'bundleId' is not null`)).map(r => r.id)
+      const art512 = (await getSetting<Record<string, string>>(db, 'screentime.appArt')) ?? {}
+      const rows = await queryRows<{ id: string; ios: boolean }>(db, sql`
+        select data->>'bundleId' as id, bool_or(data->>'platform' = 'ios') as ios
+        from event where source = 'screentime' and data->>'bundleId' is not null group by 1`)
+      const iphone = new Set(rows.filter(r => r.ios).map(r => r.id))
+      const ids = rows.map(r => r.id)
       const due = ids.filter((id) => {
-        if (typeof names[id] === 'string') return false
+        // Named already: only an iPhone app still missing its App Store artwork is asked about again.
+        if (typeof names[id] === 'string' && (art512[id] || !iphone.has(id))) return false
         const tried = triedAt[id] ? Date.parse(triedAt[id]) : 0
         return now().getTime() - tried >= WEEK
       }).slice(0, maxPerRun)
@@ -33,11 +38,14 @@ export function makeScreentimeAppNames({ maxPerRun = 15, sleep = (ms: number) =>
       for (const [i, id] of due.entries()) {
         if (i > 0) await sleep(PACE_MS)
         try {
-          const res = await jsonFetch<{ resultCount: number; results: { trackName?: string }[] }>(
+          const res = await jsonFetch<{ resultCount: number; results: { trackName?: string; artworkUrl512?: string }[] }>(
             `https://itunes.apple.com/lookup?bundleId=${encodeURIComponent(id)}`, { timeoutMs: 15_000 }, fetch)
           const name = res.results[0]?.trackName ?? null
           if (name) {
             names[id] = name
+            const art = res.results[0]?.artworkUrl512
+            if (art) art512[id] = art
+            else triedAt[id] = now().toISOString() // named but no artwork: don't ask every hour
             found++
           } else {
             triedAt[id] = now().toISOString() // not in the App Store: ask again in a week
@@ -49,6 +57,7 @@ export function makeScreentimeAppNames({ maxPerRun = 15, sleep = (ms: number) =>
       if (due.length) {
         await setSetting(db, 'screentime.appNames', names)
         await setSetting(db, 'screentime.lookupTriedAt', triedAt)
+        await setSetting(db, 'screentime.appArt', art512)
       }
       return { looked: due.length, found, failed }
     },

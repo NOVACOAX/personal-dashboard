@@ -31,7 +31,7 @@ test('sessions map to app events with device and duration', () => {
 
 test('same session re-sent is stored once', async () => {
   const db = await createTestDb()
-  expect(await ingestScreentime(db, payload())).toEqual({ ok: true, stored: 2, skipped: 0 })
+  expect(await ingestScreentime(db, payload())).toEqual({ ok: true, stored: 2, skipped: 0, icons: 0 })
   await ingestScreentime(db, payload())
   expect(await listEvents(db, day)).toHaveLength(2)
   expect(await getSetting(db, 'screentime.lastIngestAt')).toBeTruthy()
@@ -53,7 +53,7 @@ test('app-name job looks up only unnamed ids, and caches not-found for a week', 
   const db = await createTestDb()
   await ingestScreentime(db, payload())
   const fetch = fakeFetch({
-    'bundleId=com.burbn.instagram': { resultCount: 1, results: [{ trackName: 'Instagram' }] },
+    'bundleId=com.burbn.instagram': { resultCount: 1, results: [{ trackName: 'Instagram', artworkUrl512: 'https://is1-ssl.mzstatic.com/i.jpg' }] },
   })
   const job = makeScreentimeAppNames()
   const now = () => new Date('2026-11-18T10:00:00Z')
@@ -75,4 +75,17 @@ test('app-name job caps lookups per run', async () => {
   await ingestScreentime(db, payload({ devices: [{ ...payload().devices[1], sessions }], names: {} }))
   const fetch = fakeFetch({ 'itunes.apple.com': { resultCount: 0, results: [] } })
   expect((await runJob(db, makeScreentimeAppNames({ maxPerRun: 2, sleep: async () => {} }), { fetch })).stats).toEqual({ looked: 2, found: 0, failed: 0 })
+})
+
+test('app-name job keeps App Store artwork, and fetches it once for iPhone apps named before it was kept', async () => {
+  const db = await createTestDb()
+  await setSetting(db, 'screentime.appNames', { 'com.burbn.instagram': 'Instagram' })
+  await ingestScreentime(db, payload())
+  const fetch = fakeFetch({ 'bundleId=com.burbn.instagram': { resultCount: 1, results: [{ trackName: 'Instagram', artworkUrl512: 'https://is1-ssl.mzstatic.com/x/512x512bb.jpg' }] } })
+  const job = makeScreentimeAppNames()
+  const now = () => new Date('2026-11-18T10:00:00Z')
+  // The Mac app (named by the helper) is never sent to the App Store.
+  expect((await runJob(db, job, { fetch, now })).stats).toEqual({ looked: 1, found: 1, failed: 0 })
+  expect(await getSetting(db, 'screentime.appArt')).toEqual({ 'com.burbn.instagram': 'https://is1-ssl.mzstatic.com/x/512x512bb.jpg' })
+  expect((await runJob(db, job, { fetch, now })).stats).toEqual({ looked: 0, found: 0, failed: 0 })
 })

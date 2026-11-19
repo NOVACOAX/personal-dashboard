@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { Db } from '../../db/client'
 import { type NewEvent, upsertEvents } from '../../events/store'
 import { getSetting, setSetting } from '../../settings/store'
+import { iconCacheDir, saveAppIcons } from '../../images/icons'
 
 /** What mac-helper/screentime-helper sends (Sources/ScreenTimeCore/Report.swift `Payload`). */
 const Session = z.object({ bundleId: z.string().min(1).max(300), start: z.number(), end: z.number() })
@@ -19,6 +20,8 @@ export const ScreentimePayload = z.object({
   sentAt: z.number(),
   devices: z.array(Device).max(20),
   names: z.record(z.string(), z.string().max(200)).default({}),
+  /** Mac app icons (bundle id → base64 PNG), each sent once; checked one by one in saveAppIcons. */
+  icons: z.record(z.string(), z.string().max(400_000)).default({}),
 })
 export type ScreentimePayload = z.infer<typeof ScreentimePayload>
 
@@ -39,8 +42,9 @@ export function screentimeToEvents(p: ScreentimePayload): NewEvent[] {
 }
 
 /** Store a helper upload. Throws (→ 400) on a malformed payload. */
-export async function ingestScreentime(db: Db, body: unknown): Promise<{ ok: true; stored: number; skipped: number }> {
+export async function ingestScreentime(db: Db, body: unknown, opts: { iconDir?: string } = {}): Promise<{ ok: true; stored: number; skipped: number; icons: number }> {
   const p = ScreentimePayload.parse(body)
+  const icons = Object.keys(p.icons).length ? await saveAppIcons(p.icons, opts.iconDir ?? iconCacheDir()) : { saved: 0 }
   const events = screentimeToEvents(p)
   await upsertEvents(db, events)
   if (Object.keys(p.names).length) {
@@ -50,5 +54,5 @@ export async function ingestScreentime(db: Db, body: unknown): Promise<{ ok: tru
   await setSetting(db, 'screentime.lastIngestAt', new Date().toISOString())
   await setSetting(db, 'screentime.devices', p.devices.map(d => ({ id: d.id, name: d.name, platform: d.platform, osBuild: d.osBuild ?? null })))
   const total = p.devices.reduce((n, d) => n + d.sessions.length, 0)
-  return { ok: true, stored: events.length, skipped: total - events.length }
+  return { ok: true, stored: events.length, skipped: total - events.length, icons: icons.saved }
 }

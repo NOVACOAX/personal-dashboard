@@ -92,7 +92,7 @@ test('#18a screen time: a bad session is skipped, not the whole upload', async (
   const db = await createTestDb()
   const res = await ingestScreentime(db, { helperVersion: '1', sentAt: 0, names: {}, devices: [{ id: 'M', name: 'Mac', platform: 'macos', osBuild: null, source: 'k',
     sessions: [{ bundleId: '', start: 1, end: 2 }, { bundleId: 'ok', start: 1_000_000, end: 1_000_060 }] }] })
-  expect(res).toEqual({ ok: true, stored: 1, skipped: 1 })
+  expect(res).toEqual({ ok: true, stored: 1, skipped: 1, icons: 0 })
 })
 
 test('#18b one failed App Store lookup does not lose the others; progress is saved; lookups are paced', async () => {
