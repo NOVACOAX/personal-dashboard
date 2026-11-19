@@ -1,0 +1,93 @@
+import { createTestDb } from '../helpers/db'
+import { fakeFetch } from '../helpers/fetch'
+import { type NewEvent, upsertEvents } from '../../server/events/store'
+import { setSourceConfig } from '../../server/lib/sourceConfig'
+import { buildContinue, buildFilms, buildHistory, buildWatchingSummary } from '../../server/insights/watching'
+
+let n = 0
+/** A Playback Reporting watch starting at `at` (UTC). */
+function watch(at: string, min: number, o: { type?: string; name?: string; series?: string | null; seriesId?: string; season?: number; episode?: number; runtimeMin?: number; genres?: string[]; itemId?: string } = {}): NewEvent {
+  const start = new Date(at)
+  return {
+    source: 'jellyfin', kind: 'watch', startAt: start, endAt: new Date(start.getTime() + min * 60_000), externalId: `pr:${n++}`,
+    data: {
+      itemId: o.itemId ?? `it${n}`, name: o.name ?? 'Thing', itemType: o.type ?? 'Episode', series: o.series ?? null, seriesId: o.seriesId ?? null,
+      season: o.season ?? null, episode: o.episode ?? null, genres: o.genres ?? ['Drama'], runtimeSec: (o.runtimeMin ?? min) * 60,
+      durationSec: min * 60, client: 'Jellyfin Web', device: 'Chrome',
+    },
+  }
+}
+function played(at: string, runtimeMin: number, name: string): NewEvent {
+  const start = new Date(at)
+  return {
+    source: 'jellyfin', kind: 'watch', startAt: start, endAt: new Date(start.getTime() + runtimeMin * 60_000), externalId: `played:${name}`,
+    data: { itemId: `p-${name}`, name, itemType: 'Movie', genres: ['Comedy'], runtimeSec: runtimeMin * 60, origin: 'played-flag', playCount: 1 },
+  }
+}
+
+test('audio is excluded from watching', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [watch('2026-11-10T18:00:00Z', 40), watch('2026-11-10T19:00:00Z', 4, { type: 'Audio' })])
+  const s = await buildWatchingSummary(db, '2026-11-01', '2026-11-30')
+  expect(s.tiles.minutes.value).toBe(40)
+  expect(s.tiles.episodes.value).toBe(1)
+  const h = await buildHistory(db, '2026-11-01', '2026-11-30', 1)
+  expect(h.total).toBe(1)
+})
+
+test('films group by month with stopped-partway marked', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [
+    watch('2026-01-14T17:00:00Z', 106, { type: 'Movie', name: 'Past Lives', itemId: 'f1' }),
+    watch('2026-11-15T17:00:00Z', 72, { type: 'Movie', name: 'The Holdovers', runtimeMin: 133, itemId: 'f2' }),
+    watch('2026-11-14T17:00:00Z', 166, { type: 'Movie', name: 'Dune: Part Two', itemId: 'f3' }),
+    watch('2025-12-20T17:00:00Z', 100, { type: 'Movie', name: 'Last year' }),
+    watch('2026-11-14T20:00:00Z', 50, { series: 'Severance' }),
+  ])
+  const months = await buildFilms(db, 2026)
+  expect(months).toHaveLength(12)
+  expect(months[0]).toMatchObject({ month: 1, minutes: 106, films: [{ itemId: 'f1', title: 'Past Lives', date: '2026-01-14', runtimeMin: 106, stoppedAtMin: null }] })
+  expect(months[10]!.films.map(f => f.title)).toEqual(['Dune: Part Two', 'The Holdovers'])
+  expect(months[10]!.films[1]).toMatchObject({ stoppedAtMin: 72, runtimeMin: 133 })
+  expect(months[10]!.minutes).toBe(238)
+  expect(months[5]).toEqual({ month: 6, films: [], minutes: 0 })
+})
+
+test('marked-as-watched rows have no time and say so', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [played('2026-08-12T09:00:00Z', 110, 'Arcane film'), watch('2026-08-13T18:00:00Z', 45, { series: 'Arcane', name: 'Ep', season: 1, episode: 2, itemId: 'e2' })])
+  const h = await buildHistory(db, '2026-08-01', '2026-08-31', 1)
+  expect(h.rows).toHaveLength(2)
+  expect(h.rows[0]).toMatchObject({ title: 'Arcane', episodeTitle: 'Ep', season: 1, episode: 2, watchedMin: 45, recordedBy: 'Playback Reporting', image: '/api/images/jellyfin/e2' })
+  expect(h.rows[0]!.at).toBe('2026-08-13T18:00:00.000Z')
+  expect(h.rows[1]).toMatchObject({ at: null, date: '2026-08-12', title: 'Arcane film', episodeTitle: null, watchedMin: null, runtimeMin: 110, recordedBy: 'Marked as watched' })
+})
+
+test('usual start is the median start time', async () => {
+  const db = await createTestDb()
+  // Nairobi is UTC+3: 18:00Z, 18:10Z and 21:00Z start at 21:00, 21:10 and 00:00.
+  await upsertEvents(db, [watch('2026-11-10T18:00:00Z', 30), watch('2026-11-11T18:10:00Z', 30), watch('2026-11-12T21:00:00Z', 30), watch('2026-10-12T15:00:00Z', 30)])
+  const s = await buildWatchingSummary(db, '2026-11-01', '2026-11-30')
+  expect(s.tiles.usualStart).toEqual({ value: '21:10', previous: '18:00' })
+  expect(s.perHour[21]).toBe(60)
+})
+
+test('continue watching lists unfinished items and asks Jellyfin for the next episode of a finished one', async () => {
+  const db = await createTestDb()
+  await setSourceConfig(db, 'jellyfin', { baseUrl: 'http://jf', apiKey: 'k', userId: 'u1' })
+  await upsertEvents(db, [
+    watch('2026-11-10T18:00:00Z', 20, { series: 'Severance', seriesId: 'S1', name: 'Trojan', season: 2, episode: 5, runtimeMin: 45, itemId: 'sev5' }),
+    watch('2026-11-11T18:00:00Z', 44, { series: 'Slow Horses', seriesId: 'S2', name: 'Last', season: 4, episode: 1, runtimeMin: 45, itemId: 'sh1' }),
+    watch('2026-11-12T18:00:00Z', 72, { type: 'Movie', name: 'The Holdovers', runtimeMin: 133, itemId: 'f2' }),
+  ])
+  const fetch = fakeFetch({ 'SeriesId=S2': { Items: [{ Id: 'sh2', Name: 'Next', SeriesName: 'Slow Horses', ParentIndexNumber: 4, IndexNumber: 2 }] } })
+  const list = await buildContinue(db, new Date('2026-11-13T00:00:00Z'), fetch)
+  expect(list.map(c => [c.title, c.sub, c.nextUp])).toEqual([
+    ['The Holdovers', 'Film · stopped at 1 h 12 m', false],
+    ['Slow Horses', 'S4 · E2 · next up', true],
+    ['Severance', 'S2 · E5 · 25 of 45 m left', false],
+  ])
+  expect(list[1]).toMatchObject({ itemId: 'sh2', progress: 0, image: '/api/images/jellyfin-series/S2' })
+  expect(list[0]!.image).toBe('/api/images/jellyfin/f2')
+  expect(fetch.calls[0]!.url).toContain('/Shows/NextUp?')
+})

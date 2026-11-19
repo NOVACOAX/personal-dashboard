@@ -11,6 +11,8 @@ function itemData(item: JellyfinItem | undefined) {
     name: item.Name,
     itemType: item.Type,
     series: item.SeriesName ?? null,
+    seriesId: item.SeriesId ?? null,
+    seriesPrimaryImage: item.SeriesPrimaryImageTag ?? null,
     season: item.ParentIndexNumber ?? null,
     episode: item.IndexNumber ?? null,
     genres: item.Genres ?? [],

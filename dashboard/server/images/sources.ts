@@ -7,7 +7,7 @@ import { type ImmichConfig, immichClient } from '../sources/immich/client'
 import type { JellyfinConfig } from '../sources/jellyfin/client'
 import { ImageFetchError } from './cache'
 
-export const IMAGE_KINDS = ['spotify-artist', 'spotify-album', 'spotify-playlist', 'jellyfin', 'immich-person'] as const
+export const IMAGE_KINDS = ['spotify-artist', 'spotify-album', 'spotify-playlist', 'jellyfin', 'jellyfin-series', 'immich-person'] as const
 export type ImageKind = typeof IMAGE_KINDS[number]
 
 export const isImageKind = (v: string): v is ImageKind => (IMAGE_KINDS as readonly string[]).includes(v)
@@ -56,6 +56,22 @@ export async function imageFetcher(db: Db, kind: ImageKind, id: string, fetchFn:
       if (!cfg) throw new ImageFetchError(404, 'Jellyfin is not connected')
       const url = `${cfg.baseUrl.replace(/\/$/, '')}/Items/${encodeURIComponent(id)}/Images/Primary?maxWidth=512`
       return () => fetchFn(url, { headers: { Authorization: `MediaBrowser Token="${cfg.apiKey}"` }, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    }
+    case 'jellyfin-series': {
+      const cfg = await getSourceConfig<JellyfinConfig>(db, 'jellyfin')
+      if (!cfg) throw new ImageFetchError(404, 'Jellyfin is not connected')
+      const base = cfg.baseUrl.replace(/\/$/, '')
+      const headers = { Authorization: `MediaBrowser Token="${cfg.apiKey}"` }
+      const primary = (itemId: string) => fetchFn(`${base}/Items/${encodeURIComponent(itemId)}/Images/Primary?maxWidth=512`, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) })
+      // A series without its own poster falls back to the newest watched episode's image.
+      const [ep] = await queryRows<{ item_id: string }>(db, sql`
+        select data->>'itemId' as item_id from event
+        where source = 'jellyfin' and kind = 'watch' and data->>'seriesId' = ${id} and data->>'itemId' is not null
+        order by start_at desc limit 1`)
+      return async () => {
+        const res = await primary(id)
+        return res.ok || !ep ? res : primary(ep.item_id)
+      }
     }
     case 'immich-person': {
       const cfg = await getSourceConfig<ImmichConfig>(db, 'immich')

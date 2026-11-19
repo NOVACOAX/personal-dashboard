@@ -164,6 +164,17 @@ describe('imageFetcher', () => {
     }
   })
 
+  it('jellyfin-series asks for the series poster and falls back to an episode of it', async () => {
+    const db = await createTestDb()
+    await setSourceConfig(db, 'jellyfin', { baseUrl: 'http://jf', apiKey: 'KEY', userId: 'u' })
+    await upsertEvents(db, [{ source: 'jellyfin', kind: 'watch', startAt: new Date('2026-11-10T18:00:00Z'), externalId: 'pr:1', data: { itemId: 'ep9', seriesId: 'S1' } }])
+    const seen: string[] = []
+    const fetchFn = (async (u: string) => { seen.push(u); return new Response('x', { status: u.includes('/Items/S1/') ? 404 : 200 }) }) as unknown as typeof fetch
+    const res = await (await imageFetcher(db, 'jellyfin-series', 'S1', fetchFn))()
+    expect(res.status).toBe(200)
+    expect(seen).toEqual(['http://jf/Items/S1/Images/Primary?maxWidth=512', 'http://jf/Items/ep9/Images/Primary?maxWidth=512'])
+  })
+
   it('jellyfin sends the API key and asks for 512 px', async () => {
     const db = await createTestDb()
     await setSourceConfig(db, 'jellyfin', { baseUrl: 'http://jf:8096/', apiKey: 'KEY', userId: 'u' })

@@ -14,6 +14,8 @@ export type JellyfinItem = {
   RunTimeTicks?: number
   Artists?: string[]
   Album?: string
+  SeriesId?: string
+  SeriesPrimaryImageTag?: string
   UserData?: { Played?: boolean; PlayCount?: number; LastPlayedDate?: string }
 }
 
@@ -53,6 +55,11 @@ export function jellyfinClient(cfg: Pick<JellyfinConfig, 'baseUrl' | 'apiKey'> &
         out.push(...page.Items)
         if (page.Items.length < 500 || out.length >= page.TotalRecordCount) return out
       }
+    },
+    /** The next unwatched episode of a series for `userId`, or null. */
+    async nextUp(userId: string, seriesId: string): Promise<JellyfinItem | null> {
+      const q = new URLSearchParams({ UserId: userId, SeriesId: seriesId, Limit: '1', Fields: ITEM_FIELDS })
+      return (await get<{ Items?: JellyfinItem[] }>(`/Shows/NextUp?${q}`)).Items?.[0] ?? null
     },
     installPlugin: (name: string) => post<unknown>(`/Packages/Installed/${encodeURIComponent(name)}`),
     restart: () => post<unknown>('/System/Restart'),
