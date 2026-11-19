@@ -154,7 +154,8 @@ export async function buildBookDetail(db: Db, id: number): Promise<BookDetail | 
     sessions: [...sessions].reverse().map(s => ({ at: s.start.toISOString(), end: s.end?.toISOString() ?? null, minutes: round1(s.min), pages: s.pages, medium: s.medium })),
     stats: {
       minutes: round1(minutes), sessions: sessions.length, pages,
-      pagesPerHour: minutes > 0 && pages > 0 ? round1(pages / (minutes / 60)) : null,
+      // A pace from a few minutes of reading means little, so it waits for a quarter of an hour.
+      pagesPerHour: minutes >= 15 && pages > 0 ? round1(pages / (minutes / 60)) : null,
       startedAt: sessions[0]?.start.toISOString() ?? null,
       lastReadAt: sessions.at(-1)?.end?.toISOString() ?? sessions.at(-1)?.start.toISOString() ?? null,
       highlights: highlights.length,

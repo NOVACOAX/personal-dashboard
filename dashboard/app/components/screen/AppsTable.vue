@@ -12,7 +12,7 @@ defineProps<{ rows: AppRow[] }>()
       <thead><tr><th>App</th><th>Device</th><th class="r">Time</th><th class="r">vs before</th></tr></thead>
       <tbody>
         <tr v-for="a in rows" :key="`${a.device}-${a.bundleId}`">
-          <td><span class="app"><ScreenAppIcon :src="a.icon" :name="a.name" /><span class="nm">{{ a.name }}</span></span></td>
+          <td><span class="app-cell"><ScreenAppIcon :src="a.icon" :name="a.name" /><span class="nm">{{ a.name }}</span></span></td>
           <td class="muted">{{ a.device }}</td>
           <td class="r">{{ fmtMinutes(a.minutes) }}</td>
           <td class="r"><DeltaChip v-bind="a.previous ? delta(a.minutes, a.previous, 'less') : { text: 'new', cls: 'flat' as const }" /></td>
@@ -26,7 +26,7 @@ defineProps<{ rows: AppRow[] }>()
 .tbl th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
 .r { text-align: right !important; white-space: nowrap; }
-.app { display: flex; gap: 10px; align-items: center; min-width: 160px; }
+.app-cell { display: flex; gap: 10px; align-items: center; min-width: 160px; }
 .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
 .muted { color: var(--muted); }
 </style>

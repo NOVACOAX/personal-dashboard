@@ -61,7 +61,12 @@ async function fill() {
 
 const startPage = ref<number | null>(null)
 async function startTimer() {
-  if (await start(id.value, startPage.value ?? undefined)) message.value = 'Timer started'
+  message.value = ''
+  if (await start(id.value, startPage.value ?? undefined)) startPage.value = null
+}
+async function onStopped() {
+  message.value = 'Session saved'
+  await refresh()
 }
 
 const s = computed(() => data.value?.stats)
@@ -103,7 +108,7 @@ const sessionOption = computed<EChartsOption>(() => {
     <p v-if="error && !data" class="card-err" role="alert">{{ error.statusCode === 404 ? 'There is no such book.' : "Couldn't load this book. Try refreshing the page." }}</p>
     <p v-else-if="!book" class="card-wait">Loading…</p>
     <template v-else>
-      <ReadingTimerBanner @stopped="refresh" />
+      <ReadingTimerBanner @stopped="onStopped" />
       <p v-if="message || timerError" class="notice" role="status">{{ timerError || message }}</p>
 
       <section class="card top" :aria-label="book.title">
