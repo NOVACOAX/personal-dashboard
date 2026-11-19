@@ -1,21 +1,191 @@
 <script setup lang="ts">
-// Placeholder until this page is built (stage 1d plans 2 and 3), so the nav never leads to a 404.
+import type { EChartsOption } from 'echarts'
+import type { WeightSeries, WorkoutsSummary } from '~~/shared/types/workouts'
+
+// Workouts and weight (spec §8.7): from openGym on the server.
 useHead({ title: 'Workouts' })
+const route = useRoute()
+const router = useRouter()
+const { axis, css } = useChartTheme()
+
+const range = computed(() => pageRangeOf(route.query.range))
+const dates = computed(() => pageRangeDates(range.value))
+const phrase = computed(() => PAGE_RANGES.find(r => r.id === range.value)!.phrase)
+function setRange(r: string) { void router.push({ path: '/workouts', query: r === '30d' ? {} : { range: r } }) }
+
+const opts = { server: false, lazy: true } as const
+const q = computed(() => ({ from: dates.value.from, to: dates.value.to }))
+const { data: raw, error } = useAsyncData(() => `workouts-${range.value}`, () => $fetch<WorkoutsSummary>('/api/workouts/summary', { query: q.value }).then(v => ({ v, r: range.value })), opts)
+const s = computed(() => (raw.value?.r === range.value ? raw.value.v : null))
+// The weight chart always shows at least 90 days, so a few weigh-ins still make a line.
+const weightFrom = computed(() => (dates.value.days < 90 ? shiftDate(dates.value.to, -89) : dates.value.from))
+const { data: weight, error: weightError } = useAsyncData(() => `weight-${weightFrom.value}`, () => $fetch<WeightSeries>('/api/weight', { query: { from: weightFrom.value, to: dates.value.to } }), opts)
+
+const tonnes = (kg: number) => (kg >= 10_000 ? `${Math.round(kg / 100) / 10} t` : `${kg.toLocaleString('en')} kg`)
+const tiles = computed(() => {
+  const x = s.value
+  if (!x) return []
+  const t = x.tiles
+  const perWeek = t.workouts.value / Math.max(1, dates.value.days / 7)
+  const w = t.weight.value
+  return [
+    { label: 'Workouts', value: String(t.workouts.value), delta: countDelta(t.workouts.value, t.workouts.previous, 'more'), note: dates.value.days >= 7 ? `${Math.round(perWeek * 10) / 10} a week` : '' },
+    { label: 'Time training', value: fmtMinutes(t.minutes.value), delta: delta(t.minutes.value, t.minutes.previous, 'more'), note: t.workouts.value ? `${fmtMinutes(t.minutes.value / t.workouts.value)} a session` : '' },
+    { label: 'Volume', value: tonnes(t.volumeKg.value), delta: delta(t.volumeKg.value, t.volumeKg.previous, 'more'), note: 'weight × reps, done sets' },
+    { label: 'Personal records', value: String(t.prs.value), delta: countDelta(t.prs.value, t.prs.previous, 'more'), note: phrase.value },
+    { label: 'Weight', value: w ? `${w.latest} kg` : '–', note: w?.change !== null && w?.change !== undefined ? `${w.change > 0 ? '+' : w.change < 0 ? '−' : '±'}${Math.abs(w.change)} kg since the last weigh-in before` : w ? 'latest weigh-in' : 'no weigh-ins yet' },
+    { label: 'Steps', value: '—', note: 'Comes with the phone app' },
+  ]
+})
+
+const weightOption = computed<EChartsOption>(() => {
+  const w = weight.value
+  const pts = (w?.points ?? []).map(p => [p.at, p.weight])
+  const avg = (w?.avg7 ?? []).map(a => [`${a.date}T12:00:00+03:00`, a.weight])
+  return {
+    grid: { left: 44, right: 12, top: 14, bottom: 26 },
+    tooltip: { trigger: 'axis', formatter: (ps: unknown) => {
+      const list = ps as { seriesName: string; value: [string, number] }[]
+      const at = list[0]!.value[0]
+      return [`<b>${fmtShortDate(localDateOf(at))}</b>`, ...list.map(p => `${p.seriesName} ${p.value[1]} kg`)].join('<br>')
+    } },
+    xAxis: { type: 'time', ...axis(), splitLine: { show: false } },
+    yAxis: { type: 'value', scale: true, ...axis(), axisLabel: { ...axis().axisLabel, formatter: (v: number) => `${v} kg` } },
+    series: [
+      { name: 'Weigh-in', type: 'line', showSymbol: true, symbolSize: 7, lineStyle: { opacity: 0 }, itemStyle: { color: css('--c-workout') }, data: pts },
+      { name: '7-day average', type: 'line', showSymbol: false, smooth: false, lineStyle: { width: 2, color: css('--text') }, itemStyle: { color: css('--text') }, data: avg },
+    ],
+  }
+})
+
+// Thirteen weeks, Monday at the top, one column per week.
+const heatCols = computed(() => {
+  const days = s.value?.trainingDays ?? []
+  if (!days.length) return []
+  const firstWeekday = (new Date(`${days[0]!.date}T00:00:00Z`).getUTCDay() + 6) % 7
+  const cells: ({ date: string; volume: number } | null)[] = [...Array(firstWeekday).fill(null), ...days]
+  const cols: (typeof cells)[] = []
+  for (let i = 0; i < cells.length; i += 7) cols.push(cells.slice(i, i + 7))
+  return cols
+})
+const heatMax = computed(() => Math.max(1, ...(s.value?.trainingDays ?? []).map(d => d.volume)))
+const heatBg = (v: number) => (v ? `color-mix(in srgb, var(--c-workout) ${Math.round(35 + (v / heatMax.value) * 65)}%, var(--panel2))` : 'var(--panel2)')
+const muscleMax = computed(() => Math.max(1, ...(s.value?.muscles ?? []).map(m => m.sets)))
+const today = todayLocal()
+const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(iso)}` : fmtShortDate(localDateOf(iso)))
 </script>
 
 <template>
   <div class="wrap">
     <div class="head">
       <div>
-        <h1><i class="dot" style="background: var(--c-workout)" aria-hidden="true" />Workouts</h1>
-        <p>Workouts and weigh-ins from openGym</p>
+        <h1><i class="dot" style="background: var(--c-workout)" aria-hidden="true" />Workouts and weight</h1>
+        <p>From openGym on your server · {{ comparedPhrase(dates.days) }}</p>
+      </div>
+      <div class="seg" role="group" aria-label="Range">
+        <button v-for="r in PAGE_RANGES" :key="r.id" type="button" :class="{ on: range === r.id }" :aria-pressed="range === r.id" @click="setRange(r.id)">{{ r.label }}</button>
       </div>
     </div>
-    <EmptyState title="This page arrives in the next update" text="The data is already being recorded. Today and the Timeline show it in the meantime." />
+
+    <p v-if="error && !s" class="card-err" role="alert">Couldn't load workouts for this range. Try refreshing the page.</p>
+    <section v-else class="tiles" aria-label="Summary">
+      <template v-if="s">
+        <StatTile v-for="t in tiles" :key="t.label" :label="t.label" :value="t.value" :delta="t.delta" :note="t.note" />
+      </template>
+      <template v-else>
+        <div v-for="i in 6" :key="i" class="tile"><div class="lbl">…</div><div class="val">…</div></div>
+      </template>
+    </section>
+
+    <div class="grid">
+      <Card class="s8" title="Weight" color="var(--c-workout)" sub="Each dot is a weigh-in · line is the 7-day average">
+        <LoadState :ready="!!weight" :failed="!!weightError && !weight" what="weight">
+          <EmptyState v-if="weight && !weight.points.length" title="No weigh-ins in this range" text="Weigh-ins logged in openGym appear here." />
+          <Echart v-else :option="weightOption" :height="230" />
+        </LoadState>
+      </Card>
+      <Card class="s4" title="Training days" more="last 13 weeks">
+        <LoadState :ready="!!s" :failed="false" what="training days">
+          <div class="heat" role="img" :aria-label="`${(s?.trainingDays ?? []).filter(d => d.volume).length} training days in the last 13 weeks`">
+            <div v-for="(col, i) in heatCols" :key="i" class="col">
+              <span v-for="(c, j) in col" :key="j" class="cell" :style="{ background: c ? heatBg(c.volume) : 'transparent' }" :title="c ? `${fmtShortDate(c.date)}${c.volume ? ` · ${c.volume.toLocaleString('en')} kg` : ''}` : ''" />
+            </div>
+          </div>
+          <p class="note">Mon at the top · darker = more volume</p>
+        </LoadState>
+      </Card>
+
+      <template v-if="s && !s.anyWorkouts">
+        <Card class="s12" title="Workouts">
+          <EmptyState title="No workouts in openGym yet" text="No workouts in openGym yet; they appear after your next session." />
+        </Card>
+      </template>
+      <template v-else>
+        <Card class="s7" title="Recent workouts" :more="phrase">
+          <LoadState :ready="!!s" :failed="false" what="workouts">
+            <p v-if="s && !s.recent.length" class="card-wait">No workouts in this range.</p>
+            <ul v-else class="recent">
+              <li v-for="w in s?.recent ?? []" :key="w.at">
+                <span class="d">{{ when(w.at) }}</span>
+                <span class="nm"><b>{{ w.name ?? 'Workout' }}</b><small>{{ w.exercises.join(', ') }}{{ w.setsPlanned ? ` · ${w.setsDone} of ${w.setsPlanned} sets` : '' }}</small></span>
+                <span class="nums">
+                  <span v-if="w.minutes !== null">{{ fmtMinutes(w.minutes) }}</span>
+                  <span v-if="w.volume">{{ w.volume.toLocaleString('en') }} kg</span>
+                  <span v-if="w.prs" class="pr">{{ w.prs }} {{ w.prs === 1 ? 'PR' : 'PRs' }}</span>
+                </span>
+              </li>
+            </ul>
+          </LoadState>
+        </Card>
+        <Card class="s5" title="Sets per muscle group" :more="phrase">
+          <LoadState :ready="!!s" :failed="false" what="muscle groups">
+            <p v-if="s && !s.muscles.length" class="card-wait">No sets in this range.</p>
+            <div v-else class="rows">
+              <BarRow v-for="m in s?.muscles ?? []" :key="m.category" :name="m.category" :value="`${m.sets} sets`" :pct="(m.sets / muscleMax) * 100" color="var(--c-workout)" />
+            </div>
+          </LoadState>
+        </Card>
+        <Card class="s12" title="Best sets" sub="Heaviest done set per exercise, against the period before">
+          <LoadState :ready="!!s" :failed="false" what="best sets">
+            <p v-if="s && !s.best.length" class="card-wait">No done sets in this range.</p>
+            <div v-else class="scroll">
+              <table class="tbl">
+                <thead><tr><th>Exercise</th><th>Best</th><th>Period before</th></tr></thead>
+                <tbody><tr v-for="b in s?.best ?? []" :key="b.exercise"><td>{{ b.exercise }}</td><td>{{ b.best }}</td><td class="muted">{{ b.then ?? '–' }}</td></tr></tbody>
+              </table>
+            </div>
+          </LoadState>
+        </Card>
+      </template>
+
+      <Card class="s12" title="Health from the phones">
+        <div class="two">
+          <EmptyState title="Steps and distance" text="Counted once even when both phones are in your pocket." stage2 />
+          <EmptyState title="Heart rate, resting HR, HRV" text="From Apple Health and Health Connect." stage2 />
+        </div>
+      </Card>
+    </div>
   </div>
 </template>
 
 <style scoped>
 h1 { display: flex; align-items: center; gap: 10px; }
 .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.heat { display: flex; gap: 3px; overflow-x: auto; }
+.col { display: flex; flex-direction: column; gap: 3px; }
+.cell { width: 14px; height: 14px; border-radius: 3px; display: block; }
+.note { margin: 0; color: var(--muted); font-size: 12px; }
+.recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.recent li { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); align-items: center; }
+.recent .d { color: var(--muted); font-size: 12px; }
+.recent .nm { display: flex; flex-direction: column; min-width: 0; }
+.recent .nm small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nums { display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; color: var(--soft); }
+.pr { color: var(--c-workout); }
+.rows { display: flex; flex-direction: column; gap: 10px; }
+.tbl th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.muted { color: var(--muted); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 859.98px) { .two { grid-template-columns: 1fr; } }
 </style>
