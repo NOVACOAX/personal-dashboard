@@ -33,7 +33,12 @@ export async function imageFetcher(db: Db, kind: ImageKind, id: string, fetchFn:
   switch (kind) {
     case 'spotify-artist': {
       const snap = await latestSnapshot<{ image?: string | null }>(db, 'spotify', `artist:${id}`)
-      const url = spotifyImageUrl(snap?.data.image)
+      // An artist from Spotify's top lists may have no artist snapshot of its own yet; the list entry has the image.
+      const [top] = snap?.data.image ? [] : await queryRows<{ image: string | null }>(db, sql`
+        select a->>'image' as image from snapshot s, jsonb_array_elements(case when jsonb_typeof(s.data) = 'array' then s.data else '[]'::jsonb end) a
+        where s.source = 'spotify' and s.kind like 'top-artists:%' and a->>'id' = ${id} and a->>'image' is not null
+        order by s.taken_on desc limit 1`)
+      const url = spotifyImageUrl(snap?.data.image ?? top?.image)
       if (!url) throw new ImageFetchError(404, 'No image for this artist')
       return () => fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
     }

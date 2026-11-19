@@ -320,6 +320,10 @@ export async function buildTop(db: Db, kind: TopKind, from: string, to: string, 
   const top = aggregate(kind, cur).slice(0, TOP_N)
   const prevRank = new Map(aggregate(kind, before).map((a, i) => [keyOf(kind, a), i + 1]))
   const snaps = kind === 'artists' ? await artistSnapshots(db, top.map(t => t.artistId).filter((x): x is string => Boolean(x))) : new Map()
+  // Artists in Spotify's own top lists have an image there even before their own snapshot exists.
+  const listed = kind === 'artists' ? new Set((await queryRows<{ id: string }>(db, sql`
+    select distinct a->>'id' as id from snapshot s, jsonb_array_elements(case when jsonb_typeof(s.data) = 'array' then s.data else '[]'::jsonb end) a
+    where s.source = 'spotify' and s.kind like 'top-artists:%' and a->>'image' is not null`)).map(r => r.id)) : new Set<string>()
   return top.map((a, i) => {
     const src = [...a.sources].map(s => SOURCE_LABEL[s]).join(', ')
     const snap = a.artistId ? snaps.get(a.artistId) : undefined
@@ -329,7 +333,7 @@ export async function buildTop(db: Db, kind: TopKind, from: string, to: string, 
       sub: kind === 'artists' ? [snap?.genres?.[0], src].filter(Boolean).join(' · ') : `${a.artist || 'Unknown artist'} · ${src}`,
       value: kind === 'tracks' ? a.value : round1x(a.value),
       previousRank: prevRank.get(keyOf(kind, a)) ?? null,
-      image: kind === 'artists' ? (snap?.image ? `/api/images/spotify-artist/${a.artistId}` : null) : a.image,
+      image: kind === 'artists' ? (snap?.image || (a.artistId && listed.has(a.artistId)) ? `/api/images/spotify-artist/${a.artistId}` : null) : a.image,
     }
   })
 }

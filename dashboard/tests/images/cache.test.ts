@@ -135,6 +135,14 @@ describe('imageFetcher', () => {
     expect(seen).toEqual(['https://i.scdn.co/image/xyz'])
   })
 
+  it('spotify-artist falls back to the artist\'s entry in a saved top list', async () => {
+    const db = await createTestDb()
+    await putSnapshot(db, { source: 'spotify', kind: 'top-artists:short_term', takenOn: '2026-11-01', data: [{ id: 'top1', name: 'Mumford & Sons', image: 'https://i.scdn.co/image/top1' }] })
+    const seen: string[] = []
+    await (await imageFetcher(db, 'spotify-artist', 'top1', (async (u: string) => { seen.push(u); return new Response('x') }) as unknown as typeof fetch))()
+    expect(seen).toEqual(['https://i.scdn.co/image/top1'])
+  })
+
   it('spotify-artist refuses other hosts, missing snapshots and null images with 404', async () => {
     const db = await createTestDb()
     await putSnapshot(db, { source: 'spotify', kind: 'artist:evil', takenOn: '2026-11-01', data: { image: 'https://evil.example/scdn.co' } })

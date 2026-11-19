@@ -140,3 +140,11 @@ test('youtube plays without a length count as plays with zero minutes', async ()
   const top = await buildTop(db, 'artists', FROM, TO, ['youtube'])
   expect(top[0]).toMatchObject({ name: 'Bien', sub: 'YouTube Music' })
 })
+
+test('a top artist without its own snapshot uses its image from a Spotify top list', async () => {
+  const db = await createTestDb()
+  await putSnapshot(db, { source: 'spotify', kind: 'top-artists:short_term', takenOn: '2026-11-20', data: [{ id: 'Mumford', name: 'Mumford & Sons', image: 'https://i.scdn.co/image/m' }] })
+  await seed(db, [spotify('2026-11-10T09:00:00Z', 60_000, { artist: 'Mumford' }), spotify('2026-11-10T09:05:00Z', 30_000, { artist: 'Nobody' })])
+  const top = await buildTop(db, 'artists', FROM, TO, ALL)
+  expect(top.map(t => [t.name, t.image])).toEqual([['Mumford', '/api/images/spotify-artist/Mumford'], ['Nobody', null]])
+})
