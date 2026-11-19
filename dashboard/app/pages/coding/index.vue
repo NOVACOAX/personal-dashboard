@@ -1,0 +1,182 @@
+<script setup lang="ts">
+import type { EChartsOption } from 'echarts'
+import type { CodingDay, CodingOverview, CodingRangeKey } from '~~/shared/types/coding'
+
+// Coding overview (spec §8.3): everything on WakaTime's dashboard, from the history kept on the server.
+// The range lives in the address (?range=today|7d|30d|year|all, default 7 days).
+useHead({ title: 'Coding' })
+const route = useRoute()
+const router = useRouter()
+const { axis, css } = useChartTheme()
+const { rank } = useSlotColors()
+
+const range = computed(() => codingRangeOf(route.query.range))
+const phrase = computed(() => CODING_RANGES.find(r => r.id === range.value)!.phrase)
+const today = todayLocal()
+const opts = { server: false, lazy: true } as const
+
+const { data: ovRaw, error: ovError } = useAsyncData(
+  () => `coding-ov-${range.value}`,
+  () => $fetch<CodingOverview>('/api/coding/overview', { query: { range: range.value } }).then(o => ({ ...o, range: range.value })),
+  opts,
+)
+// A result for another range is never shown under this one while the new one loads.
+const ov = computed(() => (ovRaw.value?.range === range.value ? ovRaw.value : null))
+const ovFailed = computed(() => !!ovError.value && !ov.value)
+const { data: day, error: dayError } = useFetch<CodingDay>('/api/coding/day', { query: { date: today }, ...opts })
+
+function setRange(r: CodingRangeKey) { void router.push({ path: '/coding', query: r === '7d' ? {} : { range: r } }) }
+
+const headDelta = computed(() => (ov.value && range.value !== 'all' ? delta(ov.value.totalSec, ov.value.prevTotalSec, 'more') : undefined))
+const minis = computed(() => {
+  const o = ov.value
+  if (!o) return []
+  return [
+    { label: 'Today', val: fmtSec(o.todaySec), note: fmtShortDate(today).split(' ')[0] },
+    { label: 'Daily average', val: fmtSec(o.dailyAvgSec), note: `over ${o.projectsByDay.length} ${o.projectsByDay.length === 1 ? 'day' : 'days'}` },
+    { label: 'Most active', val: o.mostActive ? fmtSec(o.mostActive.seconds) : '–', note: o.mostActive ? fmtShortDate(o.mostActive.date) : 'no coding yet' },
+  ]
+})
+
+const catMax = computed(() => Math.max(1, ...(ov.value?.categories ?? []).map(c => c.seconds)))
+const modelItems = computed(() => (ov.value?.models ?? []).map(m => ({ name: m.name, seconds: m.cost })))
+const donuts = computed(() => {
+  const o = ov.value
+  if (!o) return []
+  return [
+    { title: 'AI models', note: 'by cost', items: modelItems.value, unit: 'usd' as const },
+    { title: 'Editors', items: o.editors },
+    { title: 'Languages', items: o.languages, pie: true, slots: o.colors.languages },
+    { title: 'Operating systems', items: o.os },
+    { title: 'Machines', items: o.machines },
+  ]
+})
+
+// The 7-day daily average, as WakaTime's gauge uses, whatever range is picked.
+const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const weekdayOption = computed<EChartsOption>(() => ({
+  grid: { left: 40, right: 12, top: 12, bottom: 28 },
+  tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (ps: unknown) => {
+    const p = (ps as { name: string; value: number }[])[0]!
+    return `${p.name}<br><b>${fmtMinutes(p.value * 60)}</b> on average`
+  } },
+  xAxis: { type: 'category', data: WEEK, ...axis(), splitLine: { show: false } },
+  yAxis: { type: 'value', ...axis(), axisLabel: { ...axis().axisLabel, formatter: (v: number) => `${v} h` } },
+  series: [{ type: 'bar', barMaxWidth: 28, itemStyle: { color: css('--c-coding'), borderRadius: [3, 3, 0, 0] }, data: (ov.value?.weekdays ?? []).map(s => s / 3600) }],
+}))
+</script>
+
+<template>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1><i class="dot" style="background: var(--c-coding)" aria-hidden="true" />Coding</h1>
+        <p>From WakaTime · history kept on your server since 28 January 2026</p>
+      </div>
+      <div class="tools">
+        <nav class="seg" aria-label="Coding pages">
+          <NuxtLink to="/coding" class="on" aria-current="page">Overview</NuxtLink>
+          <NuxtLink to="/coding/insights">Insights</NuxtLink>
+        </nav>
+        <div class="seg" role="group" aria-label="Range">
+          <button v-for="r in CODING_RANGES" :key="r.id" type="button" :class="{ on: range === r.id }" :aria-pressed="range === r.id" @click="setRange(r.id)">{{ r.label }}</button>
+        </div>
+      </div>
+    </div>
+
+    <p v-if="ovFailed" class="card-err" role="alert">Couldn't load coding for this range. Try refreshing the page.</p>
+    <template v-else>
+      <section class="card headline" aria-label="Activity overview">
+        <div class="total">
+          <span class="big">{{ ov ? fmtSec(ov.totalSec) : '…' }}</span>
+          <span class="muted">{{ phrase }}</span>
+          <DeltaChip v-if="headDelta" :text="headDelta.text" :cls="headDelta.cls" />
+          <span v-if="headDelta" class="muted small">against the {{ ov!.projectsByDay.length }} days before</span>
+        </div>
+        <div class="minis">
+          <div v-for="m in minis" :key="m.label" class="mini"><span class="lbl">{{ m.label }}</span><span class="val">{{ m.val }}</span><span class="nt">{{ m.note }}</span></div>
+        </div>
+      </section>
+
+      <LoadState :ready="!!ov" :failed="false" what="coding">
+        <div v-if="ov" class="grid">
+          <CodingAiCard class="s12" :ai="ov.ai" />
+
+          <Card class="s8" title="Projects" color="var(--c-coding)" sub="Hours per day, stacked">
+            <EmptyState v-if="!ov.totalSec" title="No coding in this range" text="Time appears here once WakaTime records some." />
+            <CodingProjectsArea v-else :days="ov.projectsByDay" :colors="ov.colors.projects" />
+          </Card>
+          <Card class="s4" title="Categories" :more="phrase">
+            <p v-if="!ov.categories.length" class="card-wait">No categories in this range.</p>
+            <div v-else class="rows">
+              <BarRow v-for="(c, i) in ov.categories.slice(0, 8)" :key="c.name" :name="c.name" :value="fmtSec(c.seconds)" :pct="(c.seconds / catMax) * 100" :color="rank(i)" />
+            </div>
+          </Card>
+
+          <Card class="s6" :title="day ? `${fmtSec(day.totalSec)} today, by project` : 'Today, by project'" more="00:00 – 24:00">
+            <LoadState :ready="!!day" :failed="!!dayError && !day" what="today's coding">
+              <p v-if="day && !day.projects.length" class="card-wait">No coding yet today.</p>
+              <CodingTimelineRows v-else-if="day" :rows="day.projects" />
+            </LoadState>
+          </Card>
+          <Card class="s6" :title="day ? `${fmtSec(day.totalSec)} today, by language` : 'Today, by language'" more="00:00 – 24:00">
+            <LoadState :ready="!!day" :failed="!!dayError && !day" what="today's coding">
+              <p v-if="day && day.languages === null" class="card-wait">Arrives after the next sync.</p>
+              <p v-else-if="day && !day.languages!.length" class="card-wait">No coding yet today.</p>
+              <CodingTimelineRows v-else-if="day" :rows="day.languages!" />
+            </LoadState>
+          </Card>
+
+          <Card v-for="d in donuts" :key="d.title" class="s4 donut-card" :title="d.title" :more="d.note ?? phrase">
+            <CodingDonut :items="d.items" :pie="d.pie" :slots="d.slots" :unit="d.unit" />
+          </Card>
+
+          <Card class="s4" title="Today against your average">
+            <LoadState :ready="!!day" :failed="!!dayError && !day" what="today's coding">
+              <CodingTodayGauge v-if="day" :today-sec="day.totalSec" :avg-sec="day.avg7Sec" :most-active="ov.mostActive" />
+            </LoadState>
+          </Card>
+
+          <Card class="s6" title="AI against you, by day" sub="Lines added and removed">
+            <CodingAiByDay :days="ov.aiByDay" />
+          </Card>
+          <Card class="s6" title="Weekdays" sub="Average per weekday">
+            <Echart :option="weekdayOption" :height="220" />
+          </Card>
+
+          <section class="s12 projects" aria-label="Projects">
+            <div class="card-h"><h2>Projects</h2><span class="more">{{ ov.projects.length }} {{ ov.projects.length === 1 ? 'project' : 'projects' }} {{ phrase }} · open one for files and branches</span></div>
+            <p v-if="!ov.projects.length" class="card-wait">No projects in this range.</p>
+            <div v-else class="pgrid">
+              <CodingProjectCard v-for="p in ov.projects" :key="p.name" :project="p" :slot="ov.colors.projects[p.name] ?? null" :range="range" />
+            </div>
+          </section>
+        </div>
+      </LoadState>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+h1 { display: flex; align-items: center; gap: 10px; }
+.dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.headline { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.total { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.big { font-size: 34px; font-weight: 600; letter-spacing: -0.02em; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.minis { display: flex; gap: 10px; flex-wrap: wrap; }
+.mini { display: flex; flex-direction: column; gap: 1px; background: var(--panel2); border-radius: 8px; padding: 8px 12px; min-width: 130px; }
+.mini .lbl { color: var(--muted); font-size: 11.5px; }
+.mini .val { font-size: 17px; font-weight: 600; }
+.mini .nt { color: var(--muted); font-size: 11.5px; }
+.rows { display: flex; flex-direction: column; gap: 10px; }
+.projects { display: flex; flex-direction: column; gap: 10px; }
+.projects .card-h h2 { font-size: 15px; }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+@media (max-width: 859.98px) {
+  .mini { flex: 1; min-width: 0; }
+  .big { font-size: 28px; }
+}
+</style>
