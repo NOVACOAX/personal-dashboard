@@ -57,12 +57,13 @@ func main(tmp: URL) async -> Int32 {
         diagnose(tmp: tmp)
         return 0
     }
-    let runner = Runner(collect: { try collect(tmp: tmp) }, statePath: statePath, names: macNames)
+    let runner = Runner(collect: { try collect(tmp: tmp) }, statePath: statePath, names: macNames, icon: { appIconPNG(bundleId: $0) })
     do {
         if args.contains("--dry-run") {
             let p = try runner.payload()
             for d in p.devices { print("\(d.name) (\(d.platform)): \(d.sessions.count) sessions") }
             print("\(p.names.count) Mac app names")
+            print("\(p.icons.count) app icons (at most 20 per upload)")
             return 0
         }
         let config = try Config.load()
