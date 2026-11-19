@@ -34,7 +34,7 @@ const perDayOption = computed<EChartsOption>(() => ({
   } },
   xAxis: { type: 'category', boundaryGap: false, data: (p.value?.perDay ?? []).map(d => fmtShortDate(d.date)), ...axis(), splitLine: { show: false } },
   yAxis: { type: 'value', ...axis(), axisLabel: { ...axis().axisLabel, formatter: (v: number) => `${v} h` } },
-  series: [{ type: 'line', smooth: 0.3, symbol: 'none', data: (p.value?.perDay ?? []).map(d => d.seconds / 3600), lineStyle: { color: color.value, width: 2 }, areaStyle: { color: color.value, opacity: 0.3 } }],
+  series: [{ type: 'line', smooth: 0.3, smoothMonotone: 'x', symbol: 'none', data: (p.value?.perDay ?? []).map(d => d.seconds / 3600), lineStyle: { color: color.value, width: 2 }, areaStyle: { color: color.value, opacity: 0.3 } }],
 }))
 const catMax = computed(() => Math.max(1, ...(p.value?.categories ?? []).map(c => c.seconds)))
 const fileMax = computed(() => Math.max(1, ...(p.value?.files ?? []).map(f => f.seconds)))

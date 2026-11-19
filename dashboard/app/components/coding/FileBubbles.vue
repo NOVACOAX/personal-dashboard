@@ -22,6 +22,8 @@ const circles = computed(() => packFiles(props.files, width.value, h.value))
 const option = computed<EChartsOption>(() => ({
   tooltip: {
     trigger: 'item',
+    confine: true,
+    extraCssText: 'max-width:360px;white-space:normal;box-shadow:0 8px 24px rgb(0 0 0 / 25%);border-radius:8px;',
     formatter: (p: unknown) => {
       const c = circles.value[(p as { dataIndex: number }).dataIndex]
       return c ? `<span style="word-break:break-all">${c.path}</span><br><b>${fmtSec(c.seconds)}</b>` : ''

@@ -18,6 +18,7 @@ export function useChartTheme() {
     return {
       textStyle: { fontFamily: css('--font'), color: css('--muted') },
       tooltip: {
+        confine: true, // a tooltip never runs past the chart, so it can't widen the page on a phone
         backgroundColor: css('--panel'),
         borderColor: css('--line'),
         textStyle: { color: css('--text'), fontFamily: css('--font'), fontSize: 12 },

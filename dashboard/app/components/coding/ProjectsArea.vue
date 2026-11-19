@@ -39,7 +39,7 @@ const option = computed<EChartsOption>(() => ({
   xAxis: { type: 'category', boundaryGap: false, data: props.days.map(d => fmtShortDate(d.date)), ...axis(), splitLine: { show: false } },
   yAxis: { type: 'value', ...axis(), axisLabel: { ...axis().axisLabel, formatter: (v: number) => `${v} h` } },
   series: series.value.map(s => ({
-    name: s.name, type: 'line', stack: 'p', smooth: 0.3, symbol: 'none', data: s.values,
+    name: s.name, type: 'line', stack: 'p', smooth: 0.3, smoothMonotone: 'x', symbol: 'none', data: s.values,
     lineStyle: { width: 1, color: s.color }, itemStyle: { color: s.color }, areaStyle: { color: s.color, opacity: 0.8 },
   })),
 }))

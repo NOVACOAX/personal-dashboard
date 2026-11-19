@@ -12,8 +12,13 @@ const props = defineProps<{
 }>()
 const { css } = useChartTheme()
 const NEVER = -1
-const data = computed(() => props.days.map(d => [d.date, d.saved ? (props.value(d) ?? 0) : NEVER] as [string, number]))
-const max = computed(() => Math.max(1e-9, ...data.value.map(d => d[1])))
+const saved = computed(() => props.days.filter(d => d.saved).map(d => [d.date, props.value(d) ?? 0] as [string, number]))
+const never = computed(() => props.days.filter(d => !d.saved).map(d => [d.date, NEVER] as [string, number]))
+// The top of the scale is the 95th percentile, so a few very long days don't wash out the rest.
+const max = computed(() => {
+  const vals = saved.value.map(d => d[1]).filter(v => v > 0).sort((a, b) => a - b)
+  return vals.length ? Math.max(1e-9, vals[Math.min(vals.length - 1, Math.floor(vals.length * 0.95))]!) : 1
+})
 const option = computed<EChartsOption>(() => {
   const days = props.days
   const hue = css(props.hue)
@@ -25,9 +30,8 @@ const option = computed<EChartsOption>(() => {
       },
     },
     visualMap: {
-      show: false, min: 0, max: max.value, dimension: 1,
-      inRange: { color: [hue, hue], opacity: [0.14, 1] },
-      outOfRange: { color: css('--panel2'), opacity: 1 },
+      show: false, seriesIndex: 0, min: 0, max: max.value, dimension: 1,
+      inRange: { color: [hue, hue], opacity: [0.18, 1] },
     },
     calendar: {
       range: days.length ? [days[0]!.date, days[days.length - 1]!.date] : undefined,
@@ -38,11 +42,25 @@ const option = computed<EChartsOption>(() => {
       dayLabel: { color: css('--muted'), firstDay: 1, nameMap: ['S', 'M', 'T', 'W', 'T', 'F', 'S'], fontSize: 10 },
       monthLabel: { color: css('--muted'), fontSize: 10 },
     },
-    series: [{ type: 'heatmap', coordinateSystem: 'calendar', data: data.value, emphasis: { itemStyle: { borderColor: css('--text'), borderWidth: 1 } } }],
+    series: [
+      { type: 'heatmap', coordinateSystem: 'calendar', data: saved.value, emphasis: { itemStyle: { borderColor: css('--text'), borderWidth: 1 } } },
+      // Never saved: flat grey, outside the colour scale, still with a tooltip.
+      { type: 'heatmap', coordinateSystem: 'calendar', data: never.value, itemStyle: { color: css('--line') }, emphasis: { itemStyle: { borderColor: css('--text'), borderWidth: 1 } } },
+    ],
   }
 })
 </script>
 
 <template>
-  <Echart :option="option" :height="140" />
+  <!-- On a phone a long range scrolls sideways instead of shrinking the cells to dots. -->
+  <div class="heat" :class="{ long: days.length > 120 }" tabindex="0" role="group" aria-label="Calendar heatmap, scrolls sideways on small screens">
+    <div class="inner"><Echart :option="option" :height="140" /></div>
+  </div>
 </template>
+
+<style scoped>
+.heat { overflow-x: auto; }
+@media (max-width: 859.98px) {
+  .heat.long .inner { min-width: 680px; }
+}
+</style>

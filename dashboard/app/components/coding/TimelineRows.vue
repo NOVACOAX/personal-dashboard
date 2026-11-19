@@ -36,6 +36,6 @@ const pos = (s: [number, number]) => ({ left: `${(s[0] / 1440) * 100}%`, width: 
 .more { margin-top: 0; }
 @media (max-width: 859.98px) {
   .tl-row { grid-template-columns: 1fr; gap: 3px; }
-  .tl-row.head span:first-child { display: none; }
+  .tl-row.head > span:first-child { display: none; }
 }
 </style>
