@@ -122,3 +122,19 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(c.token, "pd_abc")
     }
 }
+
+final class DeviceNamingTests: XCTestCase {
+    func testStaleDevicesAreLeftOutAndSameNamesGetAShortId() {
+        let day = 86_400.0
+        let now = 100 * day
+        let live = DeviceSessions(id: "10CEE6DB-E903", name: "iPhone", platform: "ios", osBuild: nil, source: "biome:App.InFocus",
+                                  sessions: [Session(bundleId: "a", start: now - day, end: now - day + 60)])
+        let stale = DeviceSessions(id: "C4682DD7-0000", name: "iPhone", platform: "ios", osBuild: nil, source: "biome:App.InFocus",
+                                   sessions: [Session(bundleId: "a", start: now - 40 * day, end: now - 40 * day + 60)])
+        let twin = DeviceSessions(id: "AB12CD34-0000", name: "iPhone", platform: "ios", osBuild: nil, source: "biome:App.InFocus",
+                                  sessions: [Session(bundleId: "b", start: now - 2 * day, end: now - 2 * day + 60)])
+        let mac = DeviceSessions(id: "M", name: "Mac", platform: "macos", osBuild: nil, source: "knowledgeC:/app/usage", sessions: [])
+        XCTAssertEqual(Report.tidyDevices([mac, live, stale], now: now).map(\.name), ["Mac", "iPhone"])
+        XCTAssertEqual(Report.tidyDevices([mac, live, stale, twin], now: now).map(\.name), ["Mac", "iPhone (10CE)", "iPhone (AB12)"])
+    }
+}

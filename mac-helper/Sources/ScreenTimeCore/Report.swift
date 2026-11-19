@@ -17,6 +17,23 @@ public struct Payload: Codable {
 let syncedWindow: Double = 14 * 86_400
 
 public enum Report {
+    static let staleAfter: Double = 30 * 86_400
+
+    /// Devices worth sending: a synced device (not this Mac) with no session in 30 days is an old phone
+    /// that still lingers in Biome, so it's left out; devices that would share a name get a short id.
+    public static func tidyDevices(_ devices: [DeviceSessions], now: Double) -> [DeviceSessions] {
+        let kept = devices.filter { d in
+            !d.source.hasPrefix("biome:") || (d.sessions.map(\.end).max() ?? 0) >= now - staleAfter
+        }
+        let counts = Dictionary(kept.map { ($0.name, 1) }, uniquingKeysWith: +)
+        return kept.map { d in
+            guard counts[d.name, default: 0] > 1 else { return d }
+            var named = DeviceSessions(id: d.id, name: "\(d.name) (\(d.id.prefix(4)))", platform: d.platform, osBuild: d.osBuild, source: d.source, sessions: [])
+            named.sessions = d.sessions
+            return named
+        }
+    }
+
     /// Sessions that ended at or after `since` (nil = everything the stores still hold).
     /// Synced devices get at least a 14-day window, so a stalled iPhone sync isn't lost.
     public static func build(devices: [DeviceSessions], since: Double?, names: [String: String], now: Double) -> Payload {

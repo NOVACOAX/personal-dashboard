@@ -22,7 +22,7 @@ var segbStats = SEGB.Stats()
 func collect(tmp: URL) throws -> [DeviceSessions] {
     let mac = Knowledge.thisMac(sessions: try Knowledge.localSessions(path: paths.knowledgeDB, tmp: tmp))
     let remote = try Biome.devices(paths: paths, tmp: tmp, stats: &segbStats)
-    return [mac] + remote
+    return Report.tidyDevices([mac] + remote, now: Date().timeIntervalSince1970)
 }
 
 func macNames(_ devices: [DeviceSessions]) -> [String: String] {
