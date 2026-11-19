@@ -1,4 +1,5 @@
 import type { Sample } from './live'
+import { contextOf, pickAlbumImage } from './plays'
 
 const BASE = 'https://api.spotify.com/v1'
 
@@ -18,13 +19,14 @@ export class SpotifyApiError extends Error {
 
 export type RecentItem = {
   played_at: string
+  context?: { type: string; uri: string } | null
   track: {
     uri: string
     type?: string
     name: string
     duration_ms: number
     artists: { uri: string; name: string; id?: string }[]
-    album?: { name: string } | null
+    album?: { id?: string; name: string; images?: { url: string; width?: number | null }[] } | null
   }
 }
 
@@ -75,6 +77,12 @@ export function spotifyClient(token: string, fetchFn: typeof fetch) {
         album: isEpisode ? item.show?.name ?? null : item.album?.name ?? null,
         durationMs: Number(item.duration_ms ?? 0),
         deviceType: res.device?.type ?? null,
+        art: {
+          albumId: isEpisode ? null : item.album?.id ?? null,
+          albumImage: pickAlbumImage(isEpisode ? item.images ?? item.show?.images : item.album?.images),
+          artistIds: isEpisode ? [] : (item.artists ?? []).map((a: { id?: string }) => a.id).filter((id: unknown): id is string => typeof id === 'string'),
+          context: contextOf(res.context),
+        },
       }
     },
     async recentlyPlayed(after?: number): Promise<RecentItem[]> {

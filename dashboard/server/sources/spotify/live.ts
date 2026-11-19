@@ -1,4 +1,4 @@
-import type { Play } from './plays'
+import type { Play, PlayArt } from './plays'
 
 export type Sample = {
   isPlaying: boolean
@@ -10,6 +10,7 @@ export type Sample = {
   album: string | null
   durationMs: number
   deviceType: string | null
+  art?: PlayArt
 }
 
 export type LiveState = {
@@ -39,6 +40,7 @@ function close(state: LiveState, playedMs: number, endAt: number): Play {
     endAt: new Date(endAt),
     msPlayed: playedMs,
     extra: state.meta.deviceType ? { deviceType: state.meta.deviceType } : undefined,
+    art: state.meta.art,
   }
 }
 

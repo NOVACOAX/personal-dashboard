@@ -1,0 +1,65 @@
+import { sql } from 'drizzle-orm'
+import { defineJob } from '../../jobs/runner'
+import { queryRows } from '../../lib/sql'
+import { connectedClient } from './jobs'
+import { pickAlbumImage } from './plays'
+
+const BATCH = 50
+const MAX_CALLS = 10
+
+type Track = { id?: string; album?: { id?: string; images?: { url: string; width?: number | null }[] } | null; artists?: { id?: string }[] } | null
+
+/**
+ * Export plays carry no art. Each run looks up to 10 × 50 tracks whose plays still lack `albumImage`
+ * (`GET /tracks?ids=`) and writes album id, art and artist ids onto every play of that track.
+ * A track Spotify no longer knows, or one without art, is marked `artworkMissing` so it isn't asked for again.
+ */
+export const spotifyArtwork = defineJob({
+  name: 'spotify-artwork',
+  cron: '40 * * * *',
+  async run({ db, fetch, now }) {
+    const client = await connectedClient(db, fetch, now)
+    if (!client) return { skipped: 'not-connected' }
+    const rows = await queryRows<{ uri: string }>(db, sql`
+      select distinct data->>'uri' as uri from event
+      where source = 'spotify' and kind = 'play'
+        and data->>'uri' like 'spotify:track:%'
+        and data->>'albumImage' is null
+        and coalesce((data->>'artworkMissing')::boolean, false) = false
+      order by 1
+      limit ${BATCH * MAX_CALLS}`)
+    const ids = rows.map(r => r.uri.slice('spotify:track:'.length))
+
+    let calls = 0
+    let updated = 0
+    for (let i = 0; i < ids.length && calls < MAX_CALLS; i += BATCH) {
+      const batch = ids.slice(i, i + BATCH)
+      const res = await client.get(`/tracks?ids=${batch.join(',')}`)
+      calls++
+      const found = new Map<string, Track>()
+      for (const t of (res?.tracks ?? []) as Track[]) if (t?.id) found.set(t.id, t)
+      for (const id of batch) {
+        const t = found.get(id)
+        const image = pickAlbumImage(t?.album?.images)
+        const uri = `spotify:track:${id}`
+        if (!t || !image) {
+          await db.execute(sql`update event set data = data || '{"artworkMissing": true}'::jsonb, updated_at = now()
+            where source = 'spotify' and kind = 'play' and data->>'uri' = ${uri}`)
+          continue
+        }
+        const artistIds = (t.artists ?? []).map(a => a.id).filter((x): x is string => typeof x === 'string')
+        const patch = JSON.stringify({ albumId: t.album?.id ?? null, albumImage: image })
+        const done = await queryRows<{ id: number }>(db, sql`
+          update event set
+            data = data || ${patch}::jsonb || case
+              when jsonb_typeof(data->'artistIds') = 'array' and jsonb_array_length(data->'artistIds') > 0 then '{}'::jsonb
+              else jsonb_build_object('artistIds', ${JSON.stringify(artistIds)}::jsonb) end,
+            updated_at = now()
+          where source = 'spotify' and kind = 'play' and data->>'uri' = ${uri} and data->>'albumImage' is null
+          returning id`)
+        updated += done.length
+      }
+    }
+    return { updated, calls }
+  },
+})

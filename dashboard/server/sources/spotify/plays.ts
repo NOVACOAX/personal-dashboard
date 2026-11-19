@@ -12,6 +12,25 @@ export type Play = {
   msPlayed: number
   msPlayedEstimated?: boolean
   extra?: Record<string, unknown>
+  /** Album art and ids: set by live and recently-played; the export leaves them null for `spotify-artwork` to fill. */
+  art?: PlayArt
+}
+
+export type PlayContext = { type: string; uri: string }
+export type PlayArt = { albumId: string | null; albumImage: string | null; artistIds: string[]; context: PlayContext | null }
+
+type SpotifyImage = { url: string; width?: number | null; height?: number | null }
+
+/** The smallest image at least 64 px wide (Spotify lists them largest first); the last one when sizes are missing. */
+export function pickAlbumImage(images: SpotifyImage[] | null | undefined): string | null {
+  if (!images?.length) return null
+  const sized = images.filter(i => typeof i.width === 'number' && i.width >= 64).sort((a, b) => a.width! - b.width!)
+  return (sized[0] ?? images[images.length - 1]).url ?? null
+}
+
+export function contextOf(raw: unknown): PlayContext | null {
+  const c = raw as { type?: unknown; uri?: unknown } | null | undefined
+  return c && typeof c.type === 'string' && typeof c.uri === 'string' ? { type: c.type, uri: c.uri } : null
 }
 
 const RANK: Record<Play['origin'], number> = { history: 3, recent: 2, live: 1 }
@@ -29,7 +48,10 @@ export function playToEvent(p: Play): NewEvent {
     externalId: externalIdOf(p),
     data: {
       origin: p.origin, uri: p.uri, type: p.type, name: p.name, artists: p.artists, album: p.album,
-      msPlayed: p.msPlayed, msPlayedEstimated: p.msPlayedEstimated ?? false, ...p.extra,
+      msPlayed: p.msPlayed, msPlayedEstimated: p.msPlayedEstimated ?? false,
+      albumId: p.art?.albumId ?? null, albumImage: p.art?.albumImage ?? null,
+      artistIds: p.art?.artistIds ?? [], context: p.art?.context ?? null,
+      ...p.extra,
     },
   }
 }

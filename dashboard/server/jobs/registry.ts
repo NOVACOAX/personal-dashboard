@@ -6,6 +6,7 @@ import { kavitaBackfill, kavitaReading } from '../sources/kavita/jobs'
 import { opengymSync } from '../sources/opengym/jobs'
 import { owntracksStays } from '../sources/owntracks/jobs'
 import { screentimeAppNames } from '../sources/screentime/names'
+import { spotifyArtwork } from '../sources/spotify/artwork'
 import { spotifyLive, spotifyRecent, spotifySnapshot } from '../sources/spotify/jobs'
 import { wakatimeExtras } from '../sources/wakatime/extras'
 import { wakatimeBackfill, wakatimeRecent } from '../sources/wakatime/jobs'
@@ -15,7 +16,7 @@ import type { JobDef } from './runner'
 
 export const jobs: JobDef[] = [
   wakatimeRecent, wakatimeBackfill, wakatimeExtras,
-  spotifyLive, spotifyRecent, spotifySnapshot,
+  spotifyLive, spotifyRecent, spotifySnapshot, spotifyArtwork,
   jellyfinPlays, jellyfinPlayedBackfill,
   immichPhotos, immichPeople, immichResync, immichPrune,
   kavitaReading, kavitaBackfill,
