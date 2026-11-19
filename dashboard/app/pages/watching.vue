@@ -1,6 +1,93 @@
 <script setup lang="ts">
-// Placeholder until this page is built (stage 1d plans 2 and 3), so the nav never leads to a 404.
+import type { EChartsOption } from 'echarts'
+type SourceLinks = { jellyfin: string | null; immich: string | null; kavita: string | null }
+import type { ContinueItem, FilmMonth, HistoryRow, WatchingSummary } from '~~/shared/types/watching'
+
+// Watching (spec §8.5): Jellyfin films and series, only the user's own account. Range lives in the address.
 useHead({ title: 'Watching' })
+const route = useRoute()
+const router = useRouter()
+const { axis, css } = useChartTheme()
+const { rank } = useSlotColors()
+
+const range = computed(() => pageRangeOf(route.query.range))
+const dates = computed(() => pageRangeDates(range.value))
+const phrase = computed(() => PAGE_RANGES.find(r => r.id === range.value)!.phrase)
+const year = Number(todayLocal().slice(0, 4))
+function setRange(r: string) { void router.push({ path: '/watching', query: r === '30d' ? {} : { range: r } }) }
+
+const opts = { server: false, lazy: true } as const
+const q = computed(() => ({ from: dates.value.from, to: dates.value.to }))
+const { data: sumRaw, error: sumError } = useAsyncData(() => `watch-sum-${range.value}`,
+  () => $fetch<WatchingSummary>('/api/watching/summary', { query: q.value }).then(v => ({ v, r: range.value })), opts)
+const s = computed(() => (sumRaw.value?.r === range.value ? sumRaw.value.v : null))
+const { data: cont, error: contError } = useFetch<ContinueItem[]>('/api/watching/continue', opts)
+const { data: films, error: filmsError } = useFetch<FilmMonth[]>('/api/watching/films', { query: { year }, ...opts })
+const { data: links } = useFetch<SourceLinks>('/api/sources/links', opts)
+
+const page = ref(1)
+watch(range, () => { page.value = 1 })
+const { data: histRaw, error: histError } = useAsyncData(() => `watch-hist-${range.value}-${page.value}`,
+  () => $fetch<{ rows: HistoryRow[]; total: number }>('/api/watching/history', { query: { ...q.value, page: page.value } }).then(v => ({ v, k: `${range.value}-${page.value}` })), opts)
+const hist = computed(() => (histRaw.value?.k === `${range.value}-${page.value}` ? histRaw.value.v : null))
+const pages = computed(() => Math.max(1, Math.ceil((hist.value?.total ?? 0) / 25)))
+
+const minutesBetween = (a: string | null, b: string | null) => {
+  if (!a || !b) return null
+  const m = (t: string) => { const [h, mm] = t.split(':').map(Number); const v = h! * 60 + mm!; return v < 300 ? v + 1440 : v }
+  return m(a) - m(b)
+}
+const tiles = computed(() => {
+  const x = s.value
+  if (!x) return []
+  const t = x.tiles
+  const startDiff = minutesBetween(t.usualStart.value, t.usualStart.previous)
+  const genreShare = x.genres.length ? Math.round((x.genres[0]!.minutes / x.genres.reduce((a, g) => a + g.minutes, 0)) * 100) : null
+  return [
+    { label: 'Watch time', value: fmtMinutes(t.minutes.value), delta: delta(t.minutes.value, t.minutes.previous, 'less'), note: `vs ${fmtMinutes(t.minutes.previous)}` },
+    { label: 'Episodes', value: String(t.episodes.value), delta: countDelta(t.episodes.value, t.episodes.previous, 'neutral'), note: x.series.length ? `across ${x.series.length} ${x.series.length === 1 ? 'series' : 'series'}` : 'no series' },
+    { label: 'Films', value: String(t.films.value), delta: countDelta(t.films.value, t.films.previous, 'neutral'), note: x.latestFilm ? `${x.latestFilm} latest` : 'none in this range' },
+    { label: 'In progress', value: String(t.inProgress.value), delta: countDelta(t.inProgress.value, t.inProgress.previous, 'neutral'), note: 'unfinished at the end of the range' },
+    { label: 'Top genre', value: t.topGenre.value ?? '–', delta: t.topGenre.value && t.topGenre.previous && t.topGenre.value !== t.topGenre.previous ? { text: `was ${t.topGenre.previous}`, cls: 'flat' as const } : undefined, note: genreShare !== null ? `${genreShare}% of time` : '' },
+    {
+      label: 'Usual start', value: t.usualStart.value ?? '–',
+      delta: startDiff === null ? undefined : startDiff === 0 ? { text: 'same', cls: 'flat' as const } : { text: `${fmtMinutes(Math.abs(startDiff))} ${startDiff > 0 ? 'later' : 'earlier'}`, cls: startDiff > 0 ? 'down' as const : 'up' as const },
+      note: 'median start time',
+    },
+  ]
+})
+
+const weekOption = computed<EChartsOption>(() => {
+  const weeks = s.value?.perWeek ?? []
+  return {
+    grid: { left: 40, right: 12, top: 14, bottom: 28 },
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (ps: unknown) => {
+      const list = ps as { dataIndex: number }[]
+      const w = weeks[list[0]!.dataIndex]!
+      return `Week of ${fmtDayMonth(w.weekStart)} · <b>${fmtMinutes(w.seriesMin + w.filmMin)}</b><br>Series ${fmtMinutes(w.seriesMin)}<br>Films ${fmtMinutes(w.filmMin)}`
+    } },
+    xAxis: { type: 'category', data: weeks.map(w => fmtDayMonth(w.weekStart).replace(/ (\w{3})\w*$/, ' $1')), ...axis(), splitLine: { show: false } },
+    yAxis: { type: 'value', ...axis(), axisLabel: { ...axis().axisLabel, formatter: (v: number) => `${Math.round(v / 6) / 10} h` } },
+    series: [
+      { name: 'Series', type: 'bar', stack: 'w', barMaxWidth: 26, itemStyle: { color: css('--c-watch') }, data: weeks.map(w => w.seriesMin) },
+      { name: 'Films', type: 'bar', stack: 'w', barMaxWidth: 26, itemStyle: { color: rank(1) }, data: weeks.map(w => w.filmMin) },
+    ],
+  }
+})
+const hourOption = computed<EChartsOption>(() => ({
+  grid: { left: 36, right: 8, top: 10, bottom: 24 },
+  tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (ps: unknown) => {
+    const p = (ps as { dataIndex: number; value: number }[])[0]!
+    return `${String(p.dataIndex).padStart(2, '0')}:00<br><b>${fmtMinutes(p.value)}</b> started then`
+  } },
+  xAxis: { type: 'category', data: Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0')), ...axis(), splitLine: { show: false }, axisLabel: { ...axis().axisLabel, interval: 5 } },
+  yAxis: { type: 'value', ...axis(), axisLabel: { ...axis().axisLabel, formatter: (v: number) => `${v} m` } },
+  series: [{ type: 'bar', barMaxWidth: 12, itemStyle: { color: css('--c-watch'), borderRadius: [2, 2, 0, 0] }, data: s.value?.perHour ?? [] }],
+}))
+const genreItems = computed(() => (s.value?.genres ?? []).map(g => ({ name: g.name, seconds: g.minutes * 60 })))
+const seriesMax = computed(() => Math.max(1, ...(s.value?.series ?? []).map(x => x.episodes)))
+const filmCount = computed(() => (films.value ?? []).reduce((a, m) => a + m.films.length, 0))
+const filmMinutes = computed(() => (films.value ?? []).reduce((a, m) => a + m.minutes, 0))
 </script>
 
 <template>
@@ -8,14 +95,84 @@ useHead({ title: 'Watching' })
     <div class="head">
       <div>
         <h1><i class="dot" style="background: var(--c-watch)" aria-hidden="true" />Watching</h1>
-        <p>Films and episodes from Jellyfin</p>
+        <p>From Jellyfin · only your own account · {{ comparedPhrase(dates.days) }}</p>
+      </div>
+      <div class="seg" role="group" aria-label="Range">
+        <button v-for="r in PAGE_RANGES" :key="r.id" type="button" :class="{ on: range === r.id }" :aria-pressed="range === r.id" @click="setRange(r.id)">{{ r.label }}</button>
       </div>
     </div>
-    <EmptyState title="This page arrives in the next update" text="The data is already being recorded. Today and the Timeline show it in the meantime." />
+
+    <p v-if="sumError && !s" class="card-err" role="alert">Couldn't load watching for this range. Try refreshing the page.</p>
+    <section v-else class="tiles" aria-label="Summary">
+      <template v-if="s">
+        <StatTile v-for="t in tiles" :key="t.label" :label="t.label" :value="t.value" :delta="t.delta" :note="t.note" />
+      </template>
+      <template v-else>
+        <div v-for="i in 6" :key="i" class="tile"><div class="lbl">…</div><div class="val">…</div></div>
+      </template>
+    </section>
+
+    <div class="grid">
+      <Card class="s12" title="Continue watching" color="var(--c-watch)" sub="Click to open it in Jellyfin, where you left off">
+        <LoadState :ready="!!cont" :failed="!!contError && !cont" what="continue watching">
+          <WatchingContinuePosters :items="cont ?? []" :jellyfin="links?.jellyfin ?? null" />
+        </LoadState>
+      </Card>
+
+      <Card class="s8" title="Watch time per week" sub="Hours · series and films">
+        <LoadState :ready="!!s" :failed="false" what="watch time">
+          <EmptyState v-if="s && !s.tiles.minutes.value" title="Nothing watched in this range" text="Plays from your Jellyfin account appear here." />
+          <template v-else>
+            <Echart :option="weekOption" :height="230" />
+            <div class="legend"><span><i :style="{ background: 'var(--c-watch)' }" />Series</span><span><i :style="{ background: rank(1) }" />Films</span></div>
+          </template>
+        </LoadState>
+      </Card>
+      <Card class="s4" title="Genres by time" :more="phrase">
+        <LoadState :ready="!!s" :failed="false" what="genres">
+          <CodingDonut :items="genreItems" :height="170" />
+        </LoadState>
+      </Card>
+
+      <Card class="s12" title="Films this year" :sub="films ? `${filmCount} ${filmCount === 1 ? 'film' : 'films'} · ${fmtMinutes(filmMinutes)} · grouped by the month you watched them · click one to open it in Jellyfin` : undefined">
+        <LoadState :ready="!!films" :failed="!!filmsError && !films" what="films">
+          <WatchingFilmsByMonth :months="films ?? []" :year="year" :jellyfin="links?.jellyfin ?? null" />
+        </LoadState>
+      </Card>
+
+      <Card class="s6" title="Series episodes watched" :more="phrase">
+        <LoadState :ready="!!s" :failed="false" what="series">
+          <p v-if="s && !s.series.length" class="card-wait">No series in this range.</p>
+          <div v-else class="rows">
+            <BarRow v-for="x in s?.series ?? []" :key="x.name" :name="x.name" :value="`${x.episodes}`" :pct="(x.episodes / seriesMax) * 100" color="var(--c-watch)" />
+          </div>
+        </LoadState>
+      </Card>
+      <Card class="s6" title="When you watch" sub="Minutes by the hour a session started">
+        <Echart v-if="s" :option="hourOption" :height="180" />
+      </Card>
+
+      <Card class="s12" title="History" :sub="hist ? `${hist.total} ${hist.total === 1 ? 'play' : 'plays'} ${phrase} · newest first` : undefined">
+        <LoadState :ready="!!hist" :failed="!!histError && !hist" what="history">
+          <WatchingHistoryTable :rows="hist?.rows ?? []" :jellyfin="links?.jellyfin ?? null" />
+          <div v-if="pages > 1" class="pager">
+            <button type="button" class="btn" :disabled="page <= 1" @click="page--">Newer</button>
+            <span class="muted">Page {{ page }} of {{ pages }}</span>
+            <button type="button" class="btn" :disabled="page >= pages" @click="page++">Older</button>
+          </div>
+          <p class="note">Episodes show the episode's own still; films show the poster. "Marked as watched" rows come from Jellyfin's played flag before Playback Reporting was installed: they have a date but no time of day, so they stay off the timeline.</p>
+        </LoadState>
+      </Card>
+    </div>
   </div>
 </template>
 
 <style scoped>
 h1 { display: flex; align-items: center; gap: 10px; }
 .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.rows { display: flex; flex-direction: column; gap: 10px; }
+.legend { margin-top: 4px; }
+.pager { display: flex; gap: 10px; align-items: center; justify-content: flex-end; }
+.muted { color: var(--muted); font-size: 12px; }
+.note { color: var(--muted); font-size: 12px; margin: 0; }
 </style>
