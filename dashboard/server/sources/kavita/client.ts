@@ -22,6 +22,11 @@ export type ReadingHistoryItem = {
 
 const PAGE_SIZE = 100
 
+/** Kavita 0.9.0.2 `SeriesDto` (from `POST /api/Series/all-v2`), the fields used here. */
+export type KavitaSeriesDto = { id: number; name: string; pages: number; pagesRead: number; libraryId: number; format: number; latestReadDate?: string }
+/** Kavita 0.9.0.2 `SeriesMetadataDto`, the fields used here. */
+export type KavitaSeriesMetadata = { summary?: string | null; genres?: { title?: string }[]; writers?: { name?: string }[]; releaseYear?: number }
+
 /** Logs in with the user's API key (plugin auth) and re-logs in once when the JWT expires. */
 export function kavitaClient(cfg: KavitaConfig, fetchFn: typeof fetch) {
   const base = cfg.baseUrl.replace(/\/$/, '')
@@ -45,8 +50,33 @@ export function kavitaClient(cfg: KavitaConfig, fetchFn: typeof fetch) {
     }
   }
 
+  async function post<T>(path: string, body: unknown): Promise<T> {
+    if (!token) await login()
+    const init = () => ({ method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    try {
+      return await jsonFetch<T>(`${base}${path}`, init(), fetchFn)
+    } catch (err) {
+      if (!(err instanceof HttpError && err.status === 401)) throw err
+      await login()
+      return jsonFetch<T>(`${base}${path}`, init(), fetchFn)
+    }
+  }
+
+  // Paths checked against the running Kavita 0.9.0.2 on 2026-11-19 (its swagger page is off in production).
   return {
     login,
+    /** Every series in every library the key's user can see. */
+    async allSeries(): Promise<KavitaSeriesDto[]> {
+      const out: KavitaSeriesDto[] = []
+      for (let page = 1; ; page++) {
+        const items = await post<KavitaSeriesDto[]>(`/api/Series/all-v2?PageNumber=${page}&PageSize=${PAGE_SIZE}`, { statements: [], combination: 1, limitTo: 0 })
+        out.push(...items)
+        if (items.length < PAGE_SIZE) return out
+      }
+    },
+    seriesMetadata: (seriesId: number) => get<KavitaSeriesMetadata>(`/api/Series/metadata?seriesId=${seriesId}`),
+    /** The cover image (no login needed; the API key goes in the query). */
+    seriesCover: (seriesId: number) => fetchFn(`${base}/api/image/series-cover?${new URLSearchParams({ seriesId: String(seriesId), apiKey: cfg.apiKey })}`, { signal: AbortSignal.timeout(15_000) }),
     readingHistory: ({ start, end, page }: { start: string; end: string; page: number }) => {
       const q = new URLSearchParams({ StartDate: start, EndDate: end, TimeZoneId: HOME_TZ, PageNumber: String(page), PageSize: String(PAGE_SIZE) })
       return get<ReadingHistoryItem[]>(`/api/Stats/reading-history?${q}`)

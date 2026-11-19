@@ -94,3 +94,47 @@ export const youtubeVideo = pgTable('youtube_video', {
   checkedAt: tsz('checked_at').notNull(),
   missing: boolean('missing').notNull().default(false),
 })
+
+/** Every book: the Kavita library (synced nightly) and physical books the user adds. `edited` names fields the user changed. */
+export const book = pgTable('book', {
+  id: serial('id').primaryKey(),
+  /** 'kavita' | 'physical' */
+  source: text('source').notNull(),
+  kavitaSeriesId: integer('kavita_series_id').unique(),
+  kavitaLibraryId: integer('kavita_library_id'),
+  openLibraryKey: text('open_library_key'),
+  title: text('title').notNull(),
+  authors: text('authors').array().notNull().default(sql`'{}'::text[]`),
+  year: integer('year'),
+  pages: integer('pages'),
+  genres: text('genres').array().notNull().default(sql`'{}'::text[]`),
+  description: text('description'),
+  /** `kavita:<seriesId>` | `openlibrary:<cover id>` | null */
+  coverRef: text('cover_ref'),
+  /** 'not-started' | 'reading' | 'finished' | 'want' | 'stopped' */
+  status: text('status').notNull().default('not-started'),
+  rating: smallint('rating'),
+  progressPage: integer('progress_page'),
+  edited: jsonb('edited').$type<Record<string, true>>().notNull().default({}),
+  createdAt: tsz('created_at').notNull().defaultNow(),
+  updatedAt: tsz('updated_at').notNull().defaultNow(),
+})
+
+export const bookNote = pgTable('book_note', {
+  id: serial('id').primaryKey(),
+  bookId: integer('book_id').notNull().references(() => book.id, { onDelete: 'cascade' }),
+  text: text('text').notNull(),
+  createdAt: tsz('created_at').notNull().defaultNow(),
+}, t => [index('book_note_book_id').on(t.bookId)])
+
+export const bookHighlight = pgTable('book_highlight', {
+  id: serial('id').primaryKey(),
+  bookId: integer('book_id').notNull().references(() => book.id, { onDelete: 'cascade' }),
+  quote: text('quote').notNull(),
+  page: integer('page'),
+  chapter: text('chapter'),
+  /** 'amber' | 'green' | 'pink' | 'blue' */
+  color: text('color'),
+  note: text('note'),
+  createdAt: tsz('created_at').notNull().defaultNow(),
+}, t => [index('book_highlight_book_id').on(t.bookId)])
