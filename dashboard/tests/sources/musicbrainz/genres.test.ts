@@ -61,13 +61,33 @@ test('artists MusicBrainz does not know are asked about again only after 30 days
   expect((await runJob(db, job, { fetch, now: at('2026-12-13T00:00:00Z') })).stats).toEqual({ looked: 1, found: 0, withGenres: 0 })
 })
 
-test('a MusicBrainz slow-down (503) ends the run early without failing it', async () => {
+test('a MusicBrainz slow-down (503) that lasts ends the run early without failing it', async () => {
   const db = await createTestDb()
   await upsertEvents(db, [jellyfin('2026-11-10T10:00:00Z', 'A'), jellyfin('2026-11-10T11:00:00Z', 'B')])
-  const fetch = (async () => new Response('slow down', { status: 503 })) as typeof globalThis.fetch
-  const res = await runJob(db, makeMusicbrainzGenres({ sleep: async () => {} }), { fetch, now: () => new Date('2026-11-12T00:00:00Z') })
+  let calls = 0
+  const fetch = (async () => { calls++; return new Response('slow down', { status: 503 }) }) as typeof globalThis.fetch
+  const waits: number[] = []
+  const res = await runJob(db, makeMusicbrainzGenres({ sleep: async (ms) => { waits.push(ms) } }), { fetch, now: () => new Date('2026-11-12T00:00:00Z') })
   expect(res).toMatchObject({ ok: true, stats: { looked: 0, found: 0, withGenres: 0, rateLimited: true } })
+  expect(calls).toBe(5)
+  expect(waits).toEqual([2_000, 4_000, 8_000, 16_000])
   expect(await artistGenres(db, ['a', 'b'])).toEqual(new Map())
+})
+
+test('a passing "busy" reply is waited out, honouring Retry-After', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [jellyfin('2026-11-10T10:00:00Z', 'Sauti Sol')])
+  let busy = 2
+  const fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input)
+    if (busy-- > 0) return new Response('busy', { status: 503, headers: busy === 1 ? { 'Retry-After': '5' } : {} })
+    if (url.includes('artist/?query=')) return new Response(JSON.stringify({ artists: [{ id: 'mb-sauti', name: 'Sauti Sol', score: 100 }] }))
+    return new Response(JSON.stringify({ genres: [{ name: 'afropop', count: 1 }] }))
+  }) as typeof globalThis.fetch
+  const waits: number[] = []
+  const res = await runJob(db, makeMusicbrainzGenres({ sleep: async (ms) => { waits.push(ms) } }), { fetch, now: () => new Date('2026-11-12T00:00:00Z') })
+  expect(res.stats).toEqual({ looked: 1, found: 1, withGenres: 1 })
+  expect(waits.slice(0, 2)).toEqual([5_000, 4_000])
 })
 
 test('a dropped connection is retried before giving up on an artist', async () => {

@@ -13,6 +13,10 @@ const TIMEOUT_MS = 15_000
 const RETRY_MISSING_MS = 30 * 86_400_000
 const REFRESH_MS = 180 * 86_400_000
 const TOP_GENRES = 3
+// MusicBrainz answers "busy" (503) to a good share of requests even at one a second, so a busy reply is
+// waited out a few times (2, 4, 8, 16 s, or its Retry-After) before the run stops for this hour.
+const BUSY_WAITS_MS = [2_000, 4_000, 8_000, 16_000]
+const MAX_RETRY_AFTER_MS = 30_000
 
 class SlowDown extends Error {}
 
@@ -28,8 +32,16 @@ async function fetchRetry(url: string, fetchFn: typeof fetch): Promise<Response>
   }
 }
 
-async function get<T>(path: string, fetchFn: typeof fetch): Promise<T | null> {
-  const res = await fetchRetry(`${API}${path}`, fetchFn)
+type Sleep = (ms: number) => Promise<void>
+
+async function get<T>(path: string, fetchFn: typeof fetch, sleep: Sleep): Promise<T | null> {
+  let res = await fetchRetry(`${API}${path}`, fetchFn)
+  for (const wait of BUSY_WAITS_MS) {
+    if (res.status !== 503 && res.status !== 429) break
+    const after = Number(res.headers.get('retry-after')) * 1000
+    await sleep(after > 0 ? Math.min(after, MAX_RETRY_AFTER_MS) : wait)
+    res = await fetchRetry(`${API}${path}`, fetchFn)
+  }
   if (res.status === 503 || res.status === 429) throw new SlowDown()
   if (res.status === 404) return null
   if (!res.ok) throw new Error(`MusicBrainz: HTTP ${res.status}`)
@@ -72,16 +84,16 @@ async function candidates(db: Db, now: Date, limit: number): Promise<Candidate[]
 type Genre = { name?: string; count?: number }
 
 /** The artist's MusicBrainz id: through its Spotify page when known, else an exact name match. */
-async function findArtist(c: Candidate, fetchFn: typeof fetch, sleep: (ms: number) => Promise<void>): Promise<string | null> {
+async function findArtist(c: Candidate, fetchFn: typeof fetch, sleep: Sleep): Promise<string | null> {
   if (c.spotify_id) {
     const q = new URLSearchParams({ resource: `https://open.spotify.com/artist/${c.spotify_id}`, inc: 'artist-rels', fmt: 'json' })
-    const r = await get<{ relations?: { artist?: { id?: string } }[] }>(`/url?${q}`, fetchFn)
+    const r = await get<{ relations?: { artist?: { id?: string } }[] }>(`/url?${q}`, fetchFn, sleep)
     const id = r?.relations?.find(x => x.artist?.id)?.artist?.id
     if (id) return id
     await sleep(PACE_MS)
   }
   const q = new URLSearchParams({ query: `artist:"${c.name.replace(/"/g, '')}"`, fmt: 'json', limit: '5' })
-  const r = await get<{ artists?: { id: string; name: string; score?: number }[] }>(`/artist/?${q}`, fetchFn)
+  const r = await get<{ artists?: { id: string; name: string; score?: number }[] }>(`/artist/?${q}`, fetchFn, sleep)
   return r?.artists?.find(a => norm(a.name) === c.key && (a.score ?? 0) >= 90)?.id ?? null
 }
 
@@ -101,7 +113,7 @@ export function makeMusicbrainzGenres({ perRun = 40, sleep = (ms: number) => new
           let genres: string[] = []
           if (mbid) {
             await sleep(PACE_MS)
-            const a = await get<{ genres?: Genre[] }>(`/artist/${mbid}?inc=genres&fmt=json`, fetch)
+            const a = await get<{ genres?: Genre[] }>(`/artist/${mbid}?inc=genres&fmt=json`, fetch, sleep)
             genres = (a?.genres ?? []).filter(g => g.name)
               .map((g, idx) => ({ name: g.name!, count: g.count ?? 0, idx }))
               .sort((x, y) => y.count - x.count || x.idx - y.idx)
