@@ -121,3 +121,22 @@ export function countryLabel(raw: string): string {
     return raw
   }
 }
+
+/**
+ * A range picked by hand: one day (`to` null) or two days in either order, ending by today and spanning at
+ * most 400 days (the end is kept, the start moves). Null when a date isn't a real one.
+ */
+export function customRange(a: string, b: string | null, today: string): { from: string; to: string } | null {
+  if (!isDateString(a) || (b !== null && !isDateString(b))) return null
+  let from = b !== null && b < a ? b : a
+  let to = b === null ? a : b < a ? a : b
+  if (to > today) to = today
+  if (from > to) from = to
+  return { from: clampFrom(from, to), to }
+}
+
+/** The day before or after, or null past today. */
+export function stepDay(date: string, by: -1 | 1, today: string): string | null {
+  const next = shiftDate(date, by)
+  return next > today ? null : next
+}

@@ -2,6 +2,7 @@
 import type { StayView } from '~~/shared/types/insights'
 import type { TrailPoint } from '~/utils/mapTrail'
 import type { ListedPhoto, PlacesPreset } from '~/utils/placesPage'
+import { customRange, stepDay } from '~/utils/placesPage'
 
 // Places (spec §8.8), which is also the enlarged map: every map's Enlarge button lands here with ?from&to.
 // The range lives in the address. The trail and photos are fetched in 31-day pieces (their endpoints' limit).
@@ -73,6 +74,33 @@ const photos = computed(() => (same(photosRaw.value) ? photosRaw.value!.list : n
 const summaryFailed = computed(() => !!summaryError.value && !summary.value)
 
 function setPreset(p: PlacesPreset) { void router.push({ path: '/places', query: { range: p } }) }
+function showDays(from: string, to: string) { void router.push({ path: '/places', query: { from, to } }) }
+
+// ---- custom range: one day or from–to, and arrows to step a single day ----
+const picking = ref(false)
+const pickMode = ref<'day' | 'range'>('day')
+const pickFrom = ref('')
+const pickTo = ref('')
+const pickError = ref('')
+watch(picking, (open) => {
+  if (!open) return
+  pickMode.value = range.value.from === range.value.to ? 'day' : 'range'
+  pickFrom.value = range.value.from
+  pickTo.value = range.value.to
+  pickError.value = ''
+})
+function applyCustom() {
+  const r = customRange(pickFrom.value, pickMode.value === 'day' ? null : pickTo.value, today.value)
+  if (!r) {
+    pickError.value = 'Pick a date.'
+    return
+  }
+  picking.value = false
+  showDays(r.from, r.to)
+}
+const oneDay = computed(() => range.value.from === range.value.to)
+const prevDay = computed(() => (oneDay.value ? stepDay(range.value.from, -1, today.value) : null))
+const nextDay = computed(() => (oneDay.value ? stepDay(range.value.from, 1, today.value) : null))
 
 // ---- titles ----
 const periodName = computed(() => {
@@ -171,9 +199,26 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
       <div class="tools">
         <div class="seg" role="group" aria-label="Range">
           <button v-for="p in PLACES_PRESETS" :key="p.id" type="button" :class="{ on: range.preset === p.id }" :aria-pressed="range.preset === p.id" @click="setPreset(p.id)">{{ p.label }}</button>
+          <button type="button" :class="{ on: range.preset === null }" :aria-expanded="picking" aria-controls="range-picker" @click="picking = !picking">{{ range.preset === null ? periodName : 'Pick dates' }}</button>
+        </div>
+        <div v-if="oneDay" class="steps" role="group" aria-label="Step a day">
+          <button type="button" class="btn icon" :disabled="!prevDay" aria-label="Day before" @click="prevDay && showDays(prevDay, prevDay)">←</button>
+          <button type="button" class="btn icon" :disabled="!nextDay" aria-label="Day after" @click="nextDay && showDays(nextDay, nextDay)">→</button>
         </div>
       </div>
     </div>
+    <form v-if="picking" id="range-picker" class="picker card" @submit.prevent="applyCustom">
+      <div class="seg small" role="group" aria-label="Pick">
+        <button type="button" :class="{ on: pickMode === 'day' }" :aria-pressed="pickMode === 'day'" @click="pickMode = 'day'">One day</button>
+        <button type="button" :class="{ on: pickMode === 'range' }" :aria-pressed="pickMode === 'range'" @click="pickMode = 'range'">From – to</button>
+      </div>
+      <label>{{ pickMode === 'day' ? 'Day' : 'From' }} <input v-model="pickFrom" type="date" :max="today" required></label>
+      <label v-if="pickMode === 'range'">To <input v-model="pickTo" type="date" :max="today" required></label>
+      <button type="submit" class="btn primary">Show</button>
+      <button type="button" class="btn" @click="picking = false">Cancel</button>
+      <p v-if="pickError" class="card-err" role="alert">{{ pickError }}</p>
+      <p class="hint">Up to 400 days. The trail starts when the phones started sending; earlier days show places from photos.</p>
+    </form>
     <p v-if="range.preset === null" class="range-note">Showing {{ periodName }}</p>
     <p v-if="trailNotice" class="notice">{{ trailNotice }}</p>
 
@@ -231,6 +276,12 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
 
 <style scoped>
 .range-note, .notice { margin: -8px 0 0; color: var(--muted); font-size: 12.5px; }
+.steps { display: flex; gap: 4px; }
+.picker { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.picker label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.picker .small button { min-height: 32px; padding: 3px 10px; font-size: 12.5px; }
+.picker .primary { background: var(--c-place); border-color: var(--c-place); color: #111; }
+.picker .hint { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 12px; }
 .notice { color: var(--soft); }
 .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
