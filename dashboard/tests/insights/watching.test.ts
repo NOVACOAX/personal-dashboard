@@ -91,3 +91,16 @@ test('continue watching lists unfinished items and asks Jellyfin for the next ep
   expect(list[0]!.image).toBe('/api/images/jellyfin/f2')
   expect(fetch.calls[0]!.url).toContain('/Shows/NextUp?')
 })
+
+test('a film watched in several sittings in a month is one entry with the sittings added up', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [
+    watch('2026-11-19T09:00:00Z', 2, { type: 'Movie', name: 'Now You See Me 2', runtimeMin: 129, itemId: 'nys' }),
+    watch('2026-11-19T10:00:00Z', 11, { type: 'Movie', name: 'Now You See Me 2', runtimeMin: 129, itemId: 'nys' }),
+    watch('2026-11-19T11:00:00Z', 12, { type: 'Movie', name: 'Now You See Me 2', runtimeMin: 129, itemId: 'nys' }),
+    watch('2026-11-20T18:00:00Z', 120, { type: 'Movie', name: 'Now You See Me 2', runtimeMin: 129, itemId: 'nys' }),
+  ])
+  const nov = (await buildFilms(db, 2026))[10]!
+  expect(nov.films).toEqual([{ itemId: 'nys', title: 'Now You See Me 2', date: '2026-11-20', runtimeMin: 129, stoppedAtMin: null }])
+  expect(nov.minutes).toBe(145)
+})

@@ -69,7 +69,7 @@ const splitPct = (a: number, b: number) => (a + b ? Math.round((a / (a + b)) * 1
     <div class="head">
       <div>
         <h1><i class="dot" style="background: var(--c-read)" aria-hidden="true" />Reading</h1>
-        <p>Every book you own or want: Kavita on screen, physical books on the shelf</p>
+        <p>Every book you own or want: Kavita on screen, physical books on the shelf · {{ comparedPhrase(dates.days) }}</p>
       </div>
       <div class="tools">
         <div class="seg" role="group" aria-label="Range">
@@ -92,7 +92,7 @@ const splitPct = (a: number, b: number) => (a + b ? Math.round((a / (a + b)) * 1
     </section>
 
     <div class="grid">
-      <Card class="s12" title="Reading by date" color="var(--c-read)" :sub="comparedPhrase(dates.days).replace('compared with', 'tiles compared with')">
+      <Card class="s12" title="Reading by date" color="var(--c-read)" :sub="`Kavita on screen and physical books, ${phrase}`">
         <LoadState :ready="!!s" :failed="false" what="reading">
           <EmptyState
             v-if="s && !s.kavitaHasSessions && !s.tiles.sessions.value" title="No reading sessions yet"

@@ -50,3 +50,18 @@ test('fill from Open Library only fills empty fields', async () => {
   const manual = await createPhysicalBook(db, { title: 'Nothing found' })
   await expect(fillFromOpenLibrary(db, manual.id, fakeFetch({ 'search.json': { docs: [] } }))).resolves.toMatchObject({ description: null })
 })
+
+test('a dropped connection is retried, an HTTP error is not', async () => {
+  let n = 0
+  const flaky = (async () => {
+    n++
+    if (n < 3) throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } })
+    return new Response(JSON.stringify({ description: 'Third time' }), { status: 200 })
+  }) as unknown as typeof fetch
+  expect(await workDescription('/works/OL9W', flaky)).toBe('Third time')
+  expect(n).toBe(3)
+  let m = 0
+  const notFound = (async () => { m++; return new Response('{}', { status: 404 }) }) as unknown as typeof fetch
+  await expect(workDescription('/works/OL9W', notFound)).rejects.toThrow('HTTP 404')
+  expect(m).toBe(1)
+})

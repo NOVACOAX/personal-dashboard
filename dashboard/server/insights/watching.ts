@@ -250,14 +250,25 @@ export async function buildHistory(db: Db, from: string, to: string, page: numbe
 export async function buildFilms(db: Db, year: number): Promise<FilmMonth[]> {
   const ws = await loadWatches(db, startOfLocalDay(`${year}-01-01`), startOfLocalDay(`${year + 1}-01-01`))
   const months: FilmMonth[] = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, films: [], minutes: 0 }))
+  // One entry per film per month: sittings add up, and the film counts as stopped only if they come to less than 90%.
+  const byFilm = new Map<string, { month: number; itemId: string; title: string; date: string; rt: number | null; min: number; played: boolean }>()
   for (const x of ws) {
     if (!x.film) continue
     const date = localDate(x.start)
-    const m = months[Number(date.slice(5, 7)) - 1]!
-    const rt = num(x.d.runtimeSec)
-    const stopped = !x.played && rt && x.min * 60 < rt * FINISHED
-    m.films.push({ itemId: str(x.d.itemId) ?? '', title: str(x.d.name) ?? 'Unknown', date, runtimeMin: rt === null ? null : Math.round(rt / 60), stoppedAtMin: stopped ? Math.round(x.min) : null })
-    m.minutes += x.min
+    const month = Number(date.slice(5, 7))
+    const itemId = str(x.d.itemId) ?? ''
+    const key = `${month}:${itemId || str(x.d.name)}`
+    const f = byFilm.get(key) ?? { month, itemId, title: str(x.d.name) ?? 'Unknown', date, rt: num(x.d.runtimeSec), min: 0, played: false }
+    f.min += x.min
+    f.date = date
+    f.played ||= x.played
+    byFilm.set(key, f)
+    months[month - 1]!.minutes += x.min
   }
+  for (const f of byFilm.values()) {
+    const stopped = !f.played && f.rt && f.min * 60 < f.rt * FINISHED
+    months[f.month - 1]!.films.push({ itemId: f.itemId, title: f.title, date: f.date, runtimeMin: f.rt === null ? null : Math.round(f.rt / 60), stoppedAtMin: stopped ? Math.round(f.min) : null })
+  }
+  for (const m of months) m.films.sort((a, b) => a.date.localeCompare(b.date))
   return months.map(m => ({ ...m, minutes: Math.round(m.minutes) }))
 }

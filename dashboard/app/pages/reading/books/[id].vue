@@ -141,7 +141,7 @@ const sessionOption = computed<EChartsOption>(() => {
             <button type="button" class="btn" :disabled="filling" @click="fill">{{ filling ? 'Asking Open Library…' : 'Fill from Open Library' }}</button>
           </div>
 
-          <form v-if="editing" class="edit" @submit.prevent="saveEdit">
+          <form v-if="editing" class="edit-form" @submit.prevent="saveEdit">
             <label>Title <input v-model="form.title" required maxlength="300"></label>
             <label>Authors <input v-model="form.authors" placeholder="Comma between names"></label>
             <div class="two">
@@ -200,8 +200,8 @@ h1 { margin: 0; font-size: 26px; font-weight: 600; }
 .acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .primary { background: var(--c-read); color: #fff; border-color: var(--c-read); }
 .sp { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); }
-.edit { display: flex; flex-direction: column; gap: 8px; background: var(--panel2); border-radius: 8px; padding: 12px; max-width: 640px; }
-.edit label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.edit-form { display: flex; flex-direction: column; gap: 8px; background: var(--panel2); border-radius: 8px; padding: 12px; max-width: 640px; }
+.edit-form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .row { display: flex; gap: 8px; }
 .muted { color: var(--muted); }

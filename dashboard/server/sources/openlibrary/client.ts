@@ -11,10 +11,22 @@ export class OpenLibraryError extends Error {
   }
 }
 
+const TRIES = 3
+
+/** The connection from the server to Open Library sometimes drops mid-handshake (seen 2026-11-19), so a dropped
+ * connection is tried again, up to three times. An HTTP error answer is final. */
 async function getJson<T>(url: string, fetchFn: typeof fetch): Promise<T> {
-  const res = await fetchFn(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) })
-  if (!res.ok) throw new OpenLibraryError(res.status)
-  return res.json() as Promise<T>
+  for (let attempt = 1; ; attempt++) {
+    let res: Response
+    try {
+      res = await fetchFn(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    } catch (err) {
+      if (attempt >= TRIES) throw err
+      continue
+    }
+    if (!res.ok) throw new OpenLibraryError(res.status)
+    return res.json() as Promise<T>
+  }
 }
 
 type Doc = { key?: string; title?: string; author_name?: string[]; first_publish_year?: number; number_of_pages_median?: number; cover_i?: number; subject?: string[] }

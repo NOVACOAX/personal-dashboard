@@ -15,22 +15,23 @@ const option = computed<EChartsOption>(() => {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
       formatter: (ps: unknown) => {
-        const list = ps as { dataIndex: number; seriesName: string; value: number; color: string }[]
+        const list = ps as { dataIndex: number }[]
         const d = props.days[list[0]!.dataIndex]!
         const total = props.sources.reduce((s, k) => s + d.bySource[k], 0)
-        const rows = list.filter(p => p.seriesName !== 'previous')
-          .map(p => `<span style="color:${p.color}">●</span> ${p.seriesName} ${fmtMinutes(p.value)}`)
+        const rows = props.sources.filter(k => d.bySource[k] > 0)
+          .map(k => `<span style="color:${slot(MUSIC_SLOTS[k])}">●</span> ${MUSIC_LABELS[k]} ${fmtMinutes(d.bySource[k])}`)
         return [`${fmtShortDate(d.date)} · <b>${fmtMinutes(total)}</b>`, ...rows, `Same day, period before ${fmtMinutes(d.previous)}`].join('<br>')
       },
     },
     xAxis: { type: 'category', data: labels, ...axis(), splitLine: { show: false } },
-    yAxis: { type: 'value', ...axis(), axisLabel: { ...axis().axisLabel, formatter: (v: number) => (v >= 60 ? `${Math.round(v / 6) / 10} h` : `${v} m`) } },
+    // Hours on the axis, so its ticks are round numbers.
+    yAxis: { type: 'value', ...axis(), axisLabel: { ...axis().axisLabel, formatter: (v: number) => `${v} h` } },
     series: [
       ...props.sources.map(s => ({
         name: MUSIC_LABELS[s], type: 'bar' as const, stack: 'listen', barMaxWidth: 22,
-        itemStyle: { color: slot(MUSIC_SLOTS[s]) }, data: props.days.map(d => d.bySource[s]),
+        itemStyle: { color: slot(MUSIC_SLOTS[s]) }, data: props.days.map(d => d.bySource[s] / 60),
       })),
-      { name: 'previous', type: 'line' as const, symbol: 'none', lineStyle: { type: 'dashed' as const, width: 1.5, color: css('--muted') }, data: props.days.map(d => d.previous) },
+      { name: 'previous', type: 'line' as const, symbol: 'none', lineStyle: { type: 'dashed' as const, width: 1.5, color: css('--muted') }, data: props.days.map(d => d.previous / 60) },
     ],
   }
 })

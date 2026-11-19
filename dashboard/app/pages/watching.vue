@@ -67,10 +67,10 @@ const weekOption = computed<EChartsOption>(() => {
       return `Week of ${fmtDayMonth(w.weekStart)} · <b>${fmtMinutes(w.seriesMin + w.filmMin)}</b><br>Series ${fmtMinutes(w.seriesMin)}<br>Films ${fmtMinutes(w.filmMin)}`
     } },
     xAxis: { type: 'category', data: weeks.map(w => fmtDayMonth(w.weekStart).replace(/ (\w{3})\w*$/, ' $1')), ...axis(), splitLine: { show: false } },
-    yAxis: { type: 'value', ...axis(), axisLabel: { ...axis().axisLabel, formatter: (v: number) => `${Math.round(v / 6) / 10} h` } },
+    yAxis: { type: 'value', ...axis(), axisLabel: { ...axis().axisLabel, formatter: (v: number) => `${v} h` } },
     series: [
-      { name: 'Series', type: 'bar', stack: 'w', barMaxWidth: 26, itemStyle: { color: css('--c-watch') }, data: weeks.map(w => w.seriesMin) },
-      { name: 'Films', type: 'bar', stack: 'w', barMaxWidth: 26, itemStyle: { color: rank(1) }, data: weeks.map(w => w.filmMin) },
+      { name: 'Series', type: 'bar', stack: 'w', barMaxWidth: 26, itemStyle: { color: css('--c-watch') }, data: weeks.map(w => w.seriesMin / 60) },
+      { name: 'Films', type: 'bar', stack: 'w', barMaxWidth: 26, itemStyle: { color: rank(1) }, data: weeks.map(w => w.filmMin / 60) },
     ],
   }
 })
