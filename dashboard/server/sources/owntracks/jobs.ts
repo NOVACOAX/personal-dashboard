@@ -3,19 +3,21 @@ import { listEvents, replaceWindow } from '../../events/store'
 import { defineJob } from '../../jobs/runner'
 import { defaultPlaces, type loadPlaces } from './places'
 import { computeStays } from './stays'
-import { type TrailPoint, mergeTrail } from './trail'
+import { type TrailPoint, cleanTrail, mergeTrail } from './trail'
 
 const DAY = 86_400_000
 
-export async function trailBetween(db: Db, from: Date, to: Date): Promise<TrailPoint[]> {
+/** The merged trail in [from, to): cleaned of GPS wobble for drawing and distances (`raw` for stay detection). */
+export async function trailBetween(db: Db, from: Date, to: Date, opts: { raw?: boolean } = {}): Promise<TrailPoint[]> {
   const rows = await listEvents(db, { from, to, sources: ['owntracks'] })
-  return mergeTrail(rows.filter(r => r.kind === 'location').map(r => ({
+  const merged = mergeTrail(rows.filter(r => r.kind === 'location').map(r => ({
     device: r.device ?? 'unknown',
     at: r.startAt,
     lat: Number(r.data.lat),
     lon: Number(r.data.lon),
     acc: r.data.acc === null || r.data.acc === undefined ? null : Number(r.data.acc),
   })))
+  return opts.raw ? merged : cleanTrail(merged)
 }
 
 /**
@@ -34,7 +36,7 @@ export function makeOwntracksStays(opts: { places?: ReturnType<typeof loadPlaces
       const atEdge = (await listEvents(db, { from: edge, to: new Date(edge.getTime() + 1), sources: ['owntracks'] }))
         .filter(e => e.kind === 'stay' && e.startAt < edge)
       const from = new Date(Math.min(edge.getTime(), ...atEdge.map(e => e.startAt.getTime())))
-      const trail = await trailBetween(db, from, to)
+      const trail = await trailBetween(db, from, to, { raw: true })
       const places = opts.places ?? defaultPlaces()
       const stays = computeStays(trail).map((s) => {
         const place = places.nearest(s.lat, s.lon)

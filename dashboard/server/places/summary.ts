@@ -31,9 +31,9 @@ export function mergeRanges(ranges: [number, number][]): [number, number][] {
 }
 
 /** The trail in [from, to), oldest first, fetched in 31-day chunks so a long range never holds the whole trail at once. */
-export async function* trailPoints(db: Db, from: Date, to: Date): AsyncGenerator<TrailPoint> {
+export async function* trailPoints(db: Db, from: Date, to: Date, opts: { raw?: boolean } = {}): AsyncGenerator<TrailPoint> {
   for (let t = from.getTime(); t < to.getTime(); t += CHUNK_MS) {
-    yield* await trailBetween(db, new Date(t), new Date(Math.min(t + CHUNK_MS, to.getTime())))
+    yield* await trailBetween(db, new Date(t), new Date(Math.min(t + CHUNK_MS, to.getTime())), opts)
   }
 }
 
@@ -61,15 +61,20 @@ export async function placesSummary(db: Db, from: Date, to: Date, now = new Date
   const homeRanges = mergeRanges(stays.filter(s => s.view.isHome).map(s => [Date.parse(s.view.start), Date.parse(s.view.end)]))
   const atHome = (t: number) => homeRanges.some(([s, e]) => t >= s && t <= e)
 
+  // Distance from the cleaned trail (GPS wobble while still is not travel); the time span from every fix.
   let distanceM = 0
   let longestM = 0
-  let first: number | null = null
-  let last: { at: number; lat: number; lon: number } | null = null
+  let prev: { lat: number; lon: number } | null = null
   for await (const p of trailPoints(db, from, to)) {
-    if (last) distanceM += haversineM(last.lat, last.lon, p.lat, p.lon)
+    if (prev) distanceM += haversineM(prev.lat, prev.lon, p.lat, p.lon)
     if (home) longestM = Math.max(longestM, haversineM(home.lat, home.lon, p.lat, p.lon))
+    prev = p
+  }
+  let first: number | null = null
+  let last: { at: number } | null = null
+  for await (const p of trailPoints(db, from, to, { raw: true })) {
     first ??= p.at.getTime()
-    last = { at: p.at.getTime(), lat: p.lat, lon: p.lon }
+    last = { at: p.at.getTime() }
   }
 
   let awayMinutes = 0

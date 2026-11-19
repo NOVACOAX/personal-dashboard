@@ -194,7 +194,7 @@ export async function buildRange(db: Db, from: string, to: string, now = new Dat
   // Away from home: the span between the day's first and last trail point, minus home stays.
   const homeRanges = mergeRanges(stays.filter(s => s.view.isHome).map((s): Ms => [Date.parse(s.view.start), Date.parse(s.view.end)]))
   const trail = new Map<number, Ms>()
-  for await (const p of trailPoints(db, win.from, win.to)) {
+  for await (const p of trailPoints(db, win.from, win.to, { raw: true })) {
     const t = p.at.getTime()
     if (t < win.from.getTime() || t >= win.to.getTime()) continue
     const i = windowAt(days, t)
