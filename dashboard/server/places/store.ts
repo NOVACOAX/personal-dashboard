@@ -1,6 +1,6 @@
-import { eq, ne } from 'drizzle-orm'
+import { and, desc, eq, lte, ne } from 'drizzle-orm'
 import type { Db } from '../db/client'
-import { place } from '../db/schema'
+import { event, place } from '../db/schema'
 import { type EventRow, listEvents } from '../events/store'
 import { haversineM } from '../sources/owntracks/stays'
 import type { StayView } from '../../shared/types/insights'
@@ -9,6 +9,10 @@ export type Place = typeof place.$inferSelect
 
 const MIN = 60_000
 const RUNNING_WITHIN_MS = 15 * MIN
+// The same rules as computeStays: a stay holds while the phone is seen within its radius, and a phone
+// silent for longer than this is treated as off.
+const STAY_RADIUS_M = 150
+const QUIET_PHONE_MS = 12 * 60 * MIN
 
 /** A stay as the timeline shows it (clipped to the window), with the event it came from. */
 export type StayRow = { view: StayView; event: EventRow }
@@ -55,14 +59,38 @@ export async function updatePlace(db: Db, id: number, patch: { name?: string; is
   })
 }
 
-/** Stays overlapping [from, to), clipped to it. A stay still running (no end, or a point moments ago) ends at `now`. */
+/** The newest OwnTracks point at or before `now`, from any phone. */
+async function lastPoint(db: Db, now: Date): Promise<{ at: Date; lat: number; lon: number } | null> {
+  const [row] = await db.select({ at: event.startAt, data: event.data }).from(event)
+    .where(and(eq(event.source, 'owntracks'), eq(event.kind, 'location'), lte(event.startAt, now)))
+    .orderBy(desc(event.startAt)).limit(1)
+  return row ? { at: row.at, lat: Number(row.data.lat), lon: Number(row.data.lon) } : null
+}
+
+/**
+ * Stays overlapping [from, to), clipped to it. A stay still running ends at `now`: one with no end, one
+ * whose end is moments ago, or one where the phone was last seen (after its start, within 12 hours) still
+ * inside it. The stays job only runs hourly, so the saved end alone lags behind.
+ */
 export async function listStayRows(db: Db, from: Date, to: Date, now = new Date()): Promise<StayRow[]> {
-  const [events, places] = await Promise.all([listEvents(db, { from, to, sources: ['owntracks'] }), listPlaces(db)])
-  return events.filter(e => e.kind === 'stay').map((e) => {
+  // Running only means something while `now` is inside the window.
+  const nowInside = now >= from && now < to
+  const [events, places, last] = await Promise.all([
+    listEvents(db, { from, to, sources: ['owntracks'] }),
+    listPlaces(db),
+    nowInside ? lastPoint(db, now) : Promise.resolve(null),
+  ])
+  const stays = events.filter(e => e.kind === 'stay')
+  const newest = stays.reduce<EventRow | null>((a, e) => (a === null || e.startAt > a.startAt ? e : a), null)
+  // Only the newest stay can still be going: an earlier visit to the same place has ended.
+  const stillThere = (e: EventRow, lat: number, lon: number) => last !== null && e === newest
+    && last.at >= e.startAt
+    && now.getTime() - last.at.getTime() <= QUIET_PHONE_MS
+    && haversineM(lat, lon, last.lat, last.lon) <= STAY_RADIUS_M
+  return stays.map((e) => {
     const lat = Number(e.data.lat)
     const lon = Number(e.data.lon)
-    // Running only means something while `now` is inside the window.
-    const running = now >= from && now < to && (e.endAt === null || now.getTime() - e.endAt.getTime() <= RUNNING_WITHIN_MS)
+    const running = nowInside && (e.endAt === null || now.getTime() - e.endAt.getTime() <= RUNNING_WITHIN_MS || stillThere(e, lat, lon))
     const start = new Date(Math.max(e.startAt.getTime(), from.getTime()))
     const end = running ? now : new Date(Math.min((e.endAt ?? to).getTime(), to.getTime()))
     const match = placeAt(places, lat, lon)

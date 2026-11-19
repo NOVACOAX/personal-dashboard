@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RangeDay, RangeStripKey } from '~~/shared/types/insights'
 
-// One row per day (TimelineRange mockup): five thin strips across the 24 hours, a stacked bar of the day's
+// One row per day (TimelineRange mockup): six thin strips across the 24 hours, a stacked bar of the day's
 // minutes and a one-line summary. A row opens that day. Every colour has its name in the legend.
 const props = defineProps<{ days: RangeDay[]; today: string }>()
 
@@ -10,9 +10,10 @@ const STRIPS: { key: RangeStripKey; label: string; color: string }[] = [
   { key: 'music', label: 'Music', color: 'var(--c-music)' },
   { key: 'watching', label: 'Watching', color: 'var(--c-watch)' },
   { key: 'doom', label: 'Doom-scrolling', color: 'var(--c-doom)' },
+  { key: 'home', label: 'At home', color: 'color-mix(in srgb, var(--c-place) 45%, transparent)' },
   { key: 'away', label: 'Away from home', color: 'var(--c-place)' },
 ]
-const STACK = STRIPS.filter(s => s.key !== 'away') as (typeof STRIPS[number] & { key: 'coding' | 'music' | 'watching' | 'doom' })[]
+const STACK = STRIPS.filter(s => s.key !== 'away' && s.key !== 'home') as (typeof STRIPS[number] & { key: 'coding' | 'music' | 'watching' | 'doom' })[]
 
 const stackMinutes = (d: RangeDay) => STACK.map(s => d.minutes[s.key] ?? 0)
 // Bars share one scale, so a long day looks long next to a short one.
@@ -63,7 +64,7 @@ const dayDate = (d: RangeDay) => fmtShortDate(d.date).split(' ').slice(1).join('
 .hrs { display: flex; justify-content: space-between; }
 .day { display: flex; flex-direction: column; }
 .day small { color: var(--muted); font-size: 11.5px; }
-.track { position: relative; height: 44px; background: var(--panel2); border-radius: 5px; overflow: hidden; }
+.track { position: relative; height: 52px; background: var(--panel2); border-radius: 5px; overflow: hidden; }
 .sub { position: absolute; left: 0; right: 0; height: 6px; }
 .blk { position: absolute; top: 0; bottom: 0; border-radius: 2px; min-width: 2px; }
 .tot { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--soft); min-width: 0; }

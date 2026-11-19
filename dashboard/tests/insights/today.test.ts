@@ -79,6 +79,25 @@ test('doom minutes add the iPhone app and the Chrome site', async () => {
   expect(tile(v, 'doom')).toMatchObject({ minutes: 37, note: 'iPhone 20 m · Mac web 17 m' })
 })
 
+const tvPlay = (id: string, date: string, s: string, e: string, client: string): NewEvent =>
+  ({ source: 'jellyfin', kind: 'watch', startAt: at(date, s), endAt: at(date, e), externalId: id, data: { name: 'Ep', series: 'Show', itemType: 'Episode', client, device: 'Living room' } })
+
+test('Jellyfin on the TV counts as screen time and as watching; Jellyfin in a Mac browser is already Mac time', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [
+    app('s', D, '09:00', '09:30', 'macos', 'com.apple.Safari'),
+    tvPlay('tv1', D, '20:00', '20:45', 'Jellyfin Android TV'),
+    tvPlay('web1', D, '10:00', '10:20', 'Jellyfin Web'),
+    tvPlay('tvOld', '2026-11-10', '20:00', '21:00', 'Jellyfin Android TV'),
+  ])
+  const v = await buildToday(db, D, at(D, '23:00'))
+  expect(tile(v, 'screen')).toMatchObject({ minutes: 75, note: 'Mac 30 m · iPhone 0 m · TV 45 m' })
+  expect(tile(v, 'watching').minutes).toBe(65)
+  expect(v.screen.apps).toContainEqual({ name: 'Jellyfin', device: 'TV', minutes: 45, doom: false })
+  // One hour on the TV in the 30 days before: 2 minutes a day.
+  expect(tile(v, 'screen').avg30).toBe(2)
+})
+
 test('screen tile is Mac plus iPhone and lists the top apps with devices', async () => {
   const db = await createTestDb()
   await setSetting(db, 'screentime.appNames', { 'com.apple.Safari': 'Safari' })

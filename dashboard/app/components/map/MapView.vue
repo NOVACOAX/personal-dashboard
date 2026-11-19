@@ -7,6 +7,7 @@ import { Maximize2, Minus, Plus } from 'lucide-vue-next'
 import type { PhotoCluster, StayView } from '~~/shared/types/insights'
 import { buildStyle, type MapView } from '~/utils/mapStyle'
 import { TRAIL_PERIODS, trailFeatures, type TrailPoint } from '~/utils/mapTrail'
+import { groupPins } from '~/utils/pinGroups'
 
 // Self-hosted map: tiles, fonts and sprites come from /maps/ (see server/routes/maps). Satellite is the one
 // opt-in exception and says so first. maplibre-gl needs `window`, so it is loaded after mount, in <ClientOnly>.
@@ -113,13 +114,18 @@ function setData() {
   ;(m.getSource('stays') as GeoJSONSource | undefined)?.setData(staysData())
 }
 
-function pinElement(c: PhotoCluster): HTMLElement {
+// Pins closer than this on screen merge into one, so zooming out gathers them up instead of piling them.
+const PIN_MERGE_PX = 46
+
+function pinElement(lead: PhotoCluster, count: number, members: PhotoCluster[]): HTMLElement {
   const btn = document.createElement('button')
   btn.type = 'button'
   btn.className = 'pin'
-  const count = c.photoIds.length
-  btn.setAttribute('aria-label', `${count} ${count === 1 ? 'photo' : 'photos'}${c.place ? ` near ${c.place}` : ''}`)
-  const first = c.photoIds[0]
+  const photos = `${count} ${count === 1 ? 'photo' : 'photos'}`
+  btn.setAttribute('aria-label', members.length > 1
+    ? `${photos} from ${members.length} places, zoom in to separate them`
+    : `${photos}${lead.place ? ` near ${lead.place}` : ''}`)
+  const first = lead.photoIds[0]
   if (first) {
     const img = document.createElement('img')
     img.src = `/api/photos/${encodeURIComponent(first)}/thumbnail`
@@ -132,19 +138,39 @@ function pinElement(c: PhotoCluster): HTMLElement {
   n.className = 'n'
   n.textContent = String(count)
   btn.append(n)
-  btn.addEventListener('click', () => { if (first) emit('select', { kind: 'cluster', id: first }) })
+  btn.addEventListener('click', () => {
+    const lons = members.map(c => c.lon)
+    const lats = members.map(c => c.lat)
+    const spread = Math.max(Math.max(...lons) - Math.min(...lons), Math.max(...lats) - Math.min(...lats))
+    // A merged pin opens up when clicked; one that cannot open further (same spot) opens its photos.
+    if (members.length > 1 && spread > 1e-5) {
+      map?.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 80, maxZoom: 17 })
+      return
+    }
+    if (first) emit('select', { kind: 'cluster', id: first })
+  })
   return btn
 }
 
+let MarkerCtor: typeof MlMarker | undefined
 async function drawMarkers() {
   const m = map
   if (!m) return
-  const { Marker } = await import('maplibre-gl')
-  if (disposed || m !== map) return
+  if (!MarkerCtor) {
+    MarkerCtor = (await import('maplibre-gl')).Marker
+    if (disposed || m !== map) return
+  }
   for (const x of markers) x.marker.remove()
-  markers = props.clusters.map((c) => {
-    const node = pinElement(c)
-    return { el: node, marker: new Marker({ element: node, anchor: 'center' }).setLngLat([c.lon, c.lat]).addTo(m) }
+  const cs = props.clusters
+  const groups = groupPins(cs.map((c) => {
+    const pt = m.project([c.lon, c.lat])
+    return { x: pt.x, y: pt.y, count: c.photoIds.length }
+  }), PIN_MERGE_PX)
+  markers = groups.map((g) => {
+    const lead = cs[g.lead]!
+    const node = pinElement(lead, g.count, g.members.map(i => cs[i]!))
+    const at: [number, number] = g.members.length === 1 ? [lead.lon, lead.lat] : m.unproject([g.x, g.y]).toArray() as [number, number]
+    return { el: node, marker: new MarkerCtor!({ element: node, anchor: 'center' }).setLngLat(at).addTo(m) }
   })
   applyVisibility()
 }
@@ -206,6 +232,7 @@ async function init(container: HTMLElement) {
   m.on('mouseleave', 'stays-dot', () => { m.getCanvas().style.cursor = '' })
   fit()
   void drawMarkers()
+  m.on('zoomend', () => { void drawMarkers() }) // grouping depends on zoom only; panning keeps it
 
   resizeObserver = new ResizeObserver(() => m.resize())
   resizeObserver.observe(container)
@@ -326,8 +353,10 @@ const showLegend = computed(() => props.colorTrailByTime && show.trail && props.
 .notice-box button { border: 1px solid var(--line2); }
 .notice-box button.primary { border-color: var(--accent); }
 
-/* photo pins are created by maplibre outside this component's template, so reach them with :deep */
-.mapview :deep(.pin) { position: relative; width: 40px; height: 40px; padding: 0; border: 2px solid #ffffff; border-radius: 8px; background: var(--c-photo); box-shadow: 0 1px 6px rgb(0 0 0 / 40%); cursor: pointer; overflow: visible; }
+/* photo pins are created by maplibre outside this component's template, so reach them with :deep.
+   No `position` here: maplibre's own `position: absolute` must win, or each pin is pushed along by the
+   ones before it and seems to slide across the map while zooming. */
+.mapview :deep(.pin) { width: 40px; height: 40px; padding: 0; border: 2px solid #ffffff; border-radius: 8px; background: var(--c-photo); box-shadow: 0 1px 6px rgb(0 0 0 / 40%); cursor: pointer; overflow: visible; }
 .mapview :deep(.pin img) { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
 .mapview :deep(.pin .n) { position: absolute; right: -8px; top: -8px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--c-photo); color: #ffffff; font-size: 11px; font-weight: 600; line-height: 20px; text-align: center; border: 2px solid #ffffff; box-sizing: content-box; }
 .mapview :deep(.maplibregl-ctrl-attrib) { font-size: 11px; }

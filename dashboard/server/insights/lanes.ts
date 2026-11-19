@@ -40,3 +40,14 @@ export function laneOf(e: EventRow): LaneKey | null {
     default: return null
   }
 }
+
+/**
+ * Played on the TV: a Jellyfin play from a TV client (e.g. "Jellyfin Android TV"). It counts as watching (or
+ * music) and also as screen time, since nothing else measures the TV. Jellyfin in a Mac browser is already
+ * counted as Mac time, so it is not a TV play.
+ */
+export function onTv(e: EventRow): boolean {
+  if (e.source !== 'jellyfin' || e.kind !== 'watch') return false
+  const d = e.data as Record<string, unknown>
+  return /\btv\b/i.test(`${typeof d.client === 'string' ? d.client : ''} ${typeof d.device === 'string' ? d.device : ''}`)
+}

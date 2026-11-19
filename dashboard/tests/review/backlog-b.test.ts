@@ -31,7 +31,8 @@ test('#6 old successful job runs are pruned; failures are kept longer', async ()
   ])
   const res = await runJob(db, jobRunPrune, { now: () => at('11-18') })
   expect(res.stats).toEqual({ removed: 2 })
-  expect((await db.select().from(jobRun)).map(r => r.startedAt.toISOString().slice(5, 10)).sort()).toEqual(['09-01', '11-15', '11-18'])
+  // Only the seeded rows: the prune job's own run is logged at the real clock time.
+  expect((await db.select().from(jobRun)).filter(r => r.job === 'a').map(r => r.startedAt.toISOString().slice(5, 10)).sort()).toEqual(['09-01', '11-15'])
 })
 
 test('#7 every API route needs a login or token, except health, login and the auth module', () => {

@@ -8,7 +8,7 @@ import { getSetting } from '../settings/store'
 import type { DayView, LaneKey, Tile, TodayView } from '../../shared/types/insights'
 import { type Item, buildDay, clip } from './day'
 import { type DoomEntry, doomLabel, getDoomSettings } from './doom'
-import { laneOf } from './lanes'
+import { laneOf, onTv } from './lanes'
 import { musicDetails } from './music'
 import { continueWatching } from './watching'
 import { dayWindow } from './window'
@@ -29,8 +29,8 @@ function fmtMin(min: number): string {
   return h > 0 ? `${h} h ${total % 60} m` : `${total} m`
 }
 
-type Minutes = { coding: number; music: number; watching: number; mac: number; iphone: number; doomApp: number; doomWeb: number }
-const zero = (): Minutes => ({ coding: 0, music: 0, watching: 0, mac: 0, iphone: 0, doomApp: 0, doomWeb: 0 })
+type Minutes = { coding: number; music: number; watching: number; mac: number; iphone: number; tv: number; doomApp: number; doomWeb: number }
+const zero = (): Minutes => ({ coding: 0, music: 0, watching: 0, mac: 0, iphone: 0, tv: 0, doomApp: 0, doomWeb: 0 })
 
 /**
  * Mean daily minutes over the `AVG_DAYS` local days before `date`, days without data counting as 0.
@@ -40,22 +40,23 @@ const zero = (): Minutes => ({ coding: 0, music: 0, watching: 0, mac: 0, iphone:
 async function averages(db: Db, date: string, doomList: DoomEntry[]): Promise<Minutes> {
   const from = startOfLocalDay(addDays(date, -AVG_DAYS)).toISOString()
   const to = startOfLocalDay(date).toISOString()
-  const rows = await queryRows<{ source: string; kind: string; platform: string | null; item_type: string | null; bundle_id: string | null; domain: string | null; minutes: number }>(db, sql`
+  const rows = await queryRows<{ source: string; kind: string; platform: string | null; item_type: string | null; bundle_id: string | null; domain: string | null; client: string | null; device: string | null; minutes: number }>(db, sql`
     select source, kind, data->>'platform' as platform, data->>'itemType' as item_type,
-           data->>'bundleId' as bundle_id, data->>'domain' as domain,
+           data->>'bundleId' as bundle_id, data->>'domain' as domain, data->>'client' as client, data->>'device' as device,
            (coalesce(sum(extract(epoch from (coalesce(end_at, start_at) - start_at))), 0) / 60)::float8 as minutes
     from event
     where start_at >= ${from}::timestamptz and start_at < ${to}::timestamptz
       and ((source = 'wakatime' and kind = 'coding') or (source = 'spotify' and kind = 'play') or (source = 'jellyfin' and kind = 'watch')
         or (source = 'screentime' and kind = 'app') or (source = 'web' and kind = 'visit'))
-    group by 1, 2, 3, 4, 5, 6`)
+    group by 1, 2, 3, 4, 5, 6, 7, 8`)
   const total = zero()
   for (const r of rows) {
     const min = Number(r.minutes)
     // A stand-in for the stored event, enough for laneOf and doomLabel.
-    const e = { source: r.source, kind: r.kind, data: { platform: r.platform, itemType: r.item_type, bundleId: r.bundle_id, domain: r.domain } } as unknown as EventRow
+    const e = { source: r.source, kind: r.kind, data: { platform: r.platform, itemType: r.item_type, bundleId: r.bundle_id, domain: r.domain, client: r.client, device: r.device } } as unknown as EventRow
     const lane = laneOf(e)
     if (lane === 'coding' || lane === 'music' || lane === 'watching' || lane === 'mac' || lane === 'iphone') total[lane] += min
+    if (onTv(e)) total.tv += min
     if (lane === 'iphone' && doomLabel(e, doomList)) total.doomApp += min
     if (lane === 'web' && doomLabel(e, doomList)) total.doomWeb += min
   }
@@ -99,6 +100,12 @@ function screenDetails(items: Item[], appNames: Record<string, string | null>, d
     const doom = doomLabel(it.e, doomList) !== null
     if (lane === 'iphone' && doom) appMinutes += it.min
     if (lane === 'web' && doom) webMinutes += it.min
+    if (onTv(it.e)) {
+      const row = rows.get('TV\u0000jellyfin') ?? { name: 'Jellyfin', device: 'TV' as const, minutes: 0, doom: false }
+      row.minutes += it.min
+      rows.set('TV\u0000jellyfin', row)
+      continue
+    }
     if (lane !== 'mac' && lane !== 'iphone' && lane !== 'web') continue
     const device = lane === 'mac' ? 'Mac' : lane === 'iphone' ? 'iPhone' : 'Chrome on Mac'
     const id = str(lane === 'web' ? d.domain : d.bundleId) ?? 'unknown'
@@ -174,11 +181,15 @@ export async function buildToday(db: Db, date: string, now = new Date()): Promis
 
   const mac = laneMinutes(day, 'mac')
   const iphone = laneMinutes(day, 'iphone')
+  const tv = items.filter(it => onTv(it.e)).reduce((n, it) => n + it.min, 0)
   const doomMinutes = round1(screen.doom.appMinutes + screen.doom.webMinutes)
   const tiles: Tile[] = [
     { key: 'coding', minutes: laneMinutes(day, 'coding'), avg30: avg.coding, better: 'more', note: coding.projects.length ? plural(coding.projects.length, 'project') : '' },
     { key: 'music', minutes: laneMinutes(day, 'music'), avg30: avg.music, better: 'neutral', note: music.songs ? plural(music.songs, 'song') : '' },
-    { key: 'screen', minutes: round1(mac + iphone), avg30: round1(avg.mac + avg.iphone), better: 'less', note: mac + iphone ? `Mac ${fmtMin(mac)} · iPhone ${fmtMin(iphone)}` : '' },
+    {
+      key: 'screen', minutes: round1(mac + iphone + tv), avg30: round1(avg.mac + avg.iphone + avg.tv), better: 'less',
+      note: mac + iphone + tv ? `Mac ${fmtMin(mac)} · iPhone ${fmtMin(iphone)}${tv ? ` · TV ${fmtMin(tv)}` : ''}` : '',
+    },
     { key: 'doom', minutes: doomMinutes, avg30: round1(avg.doomApp + avg.doomWeb), better: 'less', note: `iPhone ${fmtMin(screen.doom.appMinutes)} · Mac web ${fmtMin(screen.doom.webMinutes)}` },
     { key: 'watching', minutes: laneMinutes(day, 'watching'), avg30: avg.watching, better: 'less', note: titles.size ? plural(titles.size, 'title') : '' },
     { key: 'steps', minutes: null, avg30: null, better: 'more', note: 'Comes with the phone app' },

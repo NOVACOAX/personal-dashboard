@@ -13,7 +13,7 @@ export type TodayView = {
   date: string
   tiles: Tile[]
   coding: { projects: { name: string; minutes: number }[]; aiLines: number; humanLines: number; aiCost: number }
-  screen: { apps: { name: string; device: 'Mac' | 'iPhone' | 'Chrome on Mac'; minutes: number; doom: boolean }[]; doom: { appMinutes: number; webMinutes: number; limitMin: number } }
+  screen: { apps: { name: string; device: 'Mac' | 'iPhone' | 'Chrome on Mac' | 'TV'; minutes: number; doom: boolean }[]; doom: { appMinutes: number; webMinutes: number; limitMin: number } }
   music: { songs: number; genres: { name: string; minutes: number }[]; artists: { id: string; name: string; image: string | null }[] }
   calendar: { start: string; end: string | null; title: string; location: string | null; done: boolean }[]
   body: { lastWeighIn: { at: string; weight: number; unit: string; change: number | null } | null; lastWorkout: { at: string; name: string | null; minutes: number | null; volume: number } | null }
@@ -22,7 +22,7 @@ export type TodayView = {
 
 /** Minutes per lane with a duration, plus doom-scrolling. Keys with no time are left out. */
 export type RangeMinutes = Partial<Record<LaneKey | 'doom', number>>
-export type RangeStripKey = 'coding' | 'music' | 'watching' | 'doom' | 'away'
+export type RangeStripKey = 'coding' | 'music' | 'watching' | 'doom' | 'home' | 'away'
 export type RangeDay = {
   date: string
   minutes: RangeMinutes

@@ -140,6 +140,41 @@ test('a stay still running is shown up to now', async () => {
   expect(v.feed.filter(f => f.lane === 'place').map(f => f.title)).toEqual(['Arrived at Nairobi'])
 })
 
+const point = (id: string, t: Date, lat = -1.28, lon = 36.82): NewEvent => ({
+  source: 'owntracks', kind: 'location', startAt: t, endAt: null, device: 'android', externalId: id, data: { lat, lon, acc: 10 },
+})
+
+test('a stay whose phone was last seen still there runs to now, even when the stays job ran an hour ago', async () => {
+  const db = await createTestDb()
+  const now = at(D, '12:40')
+  // The hourly job saved the stay ending at 12:06; the phone has since reported from the same spot.
+  await upsertEvents(db, [stay('s1', at(D, '08:00'), at(D, '12:06')), point('p1', at(D, '12:06')), point('p2', at(D, '12:20'))])
+  const v = await buildDay(db, D, now)
+  expect(v.stays[0]).toMatchObject({ running: true, end: now.toISOString() })
+})
+
+test('a quiet phone at the same place keeps the stay running for up to 12 hours', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [stay('s1', at(D, '08:00'), at(D, '09:00')), point('p1', at(D, '09:00'))])
+  expect((await buildDay(db, D, at(D, '20:00'))).stays[0]).toMatchObject({ running: true })
+  expect((await buildDay(db, D, at(D, '21:30'))).stays[0]).toMatchObject({ running: false, end: at(D, '09:00').toISOString() })
+})
+
+test('an earlier visit to the same place is not running', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [
+    stay('s1', at(D, '08:00'), at(D, '09:00')), stay('s2', at(D, '09:30'), at(D, '10:00'), { lat: -1.30, lon: 36.80 }),
+    stay('s3', at(D, '10:30'), at(D, '12:06')), point('p1', at(D, '12:20')),
+  ])
+  expect((await buildDay(db, D, at(D, '12:40'))).stays.map(s => s.running)).toEqual([false, false, true])
+})
+
+test('a stay is not running once the phone was last seen somewhere else', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [stay('s1', at(D, '08:00'), at(D, '12:06')), point('p1', at(D, '12:06')), point('p2', at(D, '12:20'), -1.30, 36.80)])
+  expect((await buildDay(db, D, at(D, '12:40'))).stays[0]).toMatchObject({ running: false })
+})
+
 test('a finished stay gives arrival and departure feed items, sorted with blocks', async () => {
   const db = await createTestDb()
   await upsertEvents(db, [stay('s1', at(D, '08:00'), at(D, '10:00')), play('a', '09:00', '09:03')])

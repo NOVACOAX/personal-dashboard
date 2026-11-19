@@ -17,7 +17,7 @@ const MIN = 60_000
 const DAY_MIN = 24 * 60
 const STRIP_STEP = 10
 const MAX_PHOTO_IDS = 8
-const STRIP_KEYS: RangeStripKey[] = ['coding', 'music', 'watching', 'doom', 'away']
+const STRIP_KEYS: RangeStripKey[] = ['coding', 'music', 'watching', 'doom', 'home', 'away']
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
 
@@ -206,7 +206,8 @@ export async function buildRange(db: Db, from: string, to: string, now = new Dat
     const r = ranges[i]
     const dayFrom = day.from.getTime()
     const awayRanges = trail.has(i) ? subtract(trail.get(i)!, homeRanges) : []
-    const byStrip: Record<RangeStripKey, Ms[]> = { coding: r.coding, music: r.music, watching: r.watching, doom: r.doom, away: awayRanges }
+    const home = homeRanges.filter(([s, e]) => e > dayFrom && s < day.to.getTime())
+    const byStrip: Record<RangeStripKey, Ms[]> = { coding: r.coding, music: r.music, watching: r.watching, doom: r.doom, home, away: awayRanges }
     const strips: RangeDay['strips'] = {}
     for (const key of STRIP_KEYS) {
       const merged = strip(byStrip[key], dayFrom)

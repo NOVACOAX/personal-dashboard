@@ -112,6 +112,8 @@ test('away strip is the trail span of the day minus home stays', async () => {
   // Trail 07:00 to 17:30, home until 08:00 and from 17:00: away 08:00 to 17:00.
   expect(v.days[2].strips.away).toEqual([[480, 1020]])
   expect(v.days[3].strips.away).toBeUndefined()
+  // Time at home is drawn too, so a day spent at home is not an empty row.
+  expect(v.days[2].strips.home).toEqual([[0, 480], [1020, 1440]])
 })
 
 test('a photo day: favourite wins, otherwise the middle one; the town names a day with no stays', async () => {
