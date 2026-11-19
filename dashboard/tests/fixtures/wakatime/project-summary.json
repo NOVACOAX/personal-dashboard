@@ -1,0 +1,562 @@
+{
+ "data": [
+  {
+   "grand_total": {
+    "hours": 4,
+    "minutes": 0,
+    "total_seconds": 14407.489,
+    "digital": "4:00",
+    "decimal": "4.00",
+    "text": "4 hrs",
+    "ai_additions": 11320,
+    "ai_deletions": 96,
+    "human_additions": 0,
+    "human_deletions": 0,
+    "ai_model_line_changes": {
+     "Opus": 11416
+    },
+    "ai_input_tokens": 2361011,
+    "ai_cached_input_tokens": 223535005,
+    "ai_output_tokens": 746157,
+    "ai_prompt_length_sum": 162045,
+    "ai_prompt_events_total": 45,
+    "ai_sessions": 5,
+    "ai_model_costs": {
+     "Opus": 67.299996,
+     "Sonnet": 1.21326
+    },
+    "ai_model_breakdown": [
+     {
+      "name": "Opus",
+      "lines": 11416,
+      "cost": 67.299996,
+      "input_tokens": 2214382,
+      "output_tokens": 719391,
+      "cached_input_tokens": 220273295
+     },
+     {
+      "name": "Sonnet",
+      "lines": 0,
+      "cost": 1.21326,
+      "input_tokens": 146629,
+      "output_tokens": 26766,
+      "cached_input_tokens": 3261710
+     }
+    ],
+    "ai_model_total_cost": 68.513256,
+    "ai_prompt_length_avg": 3601,
+    "ai_prompt_events_avg_per_session": 9,
+    "ai_prompt_events_median_per_session": 7,
+    "ai_prompt_length_avg_per_session": 2473,
+    "ai_prompt_length_median_per_session": 1648
+   },
+   "range": {
+    "start": "2026-11-17T21:00:00Z",
+    "end": "2026-11-18T20:59:59Z",
+    "date": "2026-11-18",
+    "text": "Wed Nov 18th 2026",
+    "timezone": "Africa/Nairobi"
+   },
+   "branches": [
+    {
+     "name": "main",
+     "total_seconds": 4076.714,
+     "digital": "1:07:56",
+     "decimal": "1.12",
+     "text": "1 hr 7 mins",
+     "hours": 1,
+     "minutes": 7,
+     "seconds": 56,
+     "percent": 28.3
+    },
+    {
+     "name": "stage1b-collectors",
+     "total_seconds": 3018.002,
+     "digital": "0:50:18",
+     "decimal": "0.83",
+     "text": "50 mins",
+     "hours": 0,
+     "minutes": 50,
+     "seconds": 18,
+     "percent": 20.95
+    },
+    {
+     "name": "stage1c-screentime",
+     "total_seconds": 2394.916,
+     "digital": "0:39:54",
+     "decimal": "0.65",
+     "text": "39 mins",
+     "hours": 0,
+     "minutes": 39,
+     "seconds": 54,
+     "percent": 16.62
+    }
+   ],
+   "entities": [
+    {
+     "name": "/Users/me/Developer/personal-dashboard/docs/superpowers/specs/2026-11-18-dashboard-ui-design.md",
+     "total_seconds": 1440.183,
+     "ai_additions": 432,
+     "ai_deletions": 1,
+     "human_additions": 0,
+     "human_deletions": 0,
+     "ai_model_line_changes": {
+      "Opus": 433
+     },
+     "ai_input_tokens": 50945,
+     "ai_cached_input_tokens": 12744825,
+     "ai_output_tokens": 35619,
+     "ai_prompt_length_sum": 10606,
+     "ai_prompt_events_total": 4,
+     "type": "file",
+     "project_root_count": 5,
+     "ai_model_costs": {
+      "Opus": 3.465124
+     },
+     "ai_model_breakdown": [
+      {
+       "name": "Opus",
+       "lines": 433,
+       "cost": 3.465124,
+       "input_tokens": 50945,
+       "output_tokens": 35619,
+       "cached_input_tokens": 12744825
+      }
+     ],
+     "ai_model_total_cost": 3.465124,
+     "ai_prompt_length_avg": 2652,
+     "ai_prompt_length_avg_per_session": 2652,
+     "ai_prompt_length_median_per_session": 2652,
+     "ai_prompt_events_avg_per_session": 4,
+     "ai_prompt_events_median_per_session": 4,
+     "ai_sessions": 1,
+     "digital": "0:24:00",
+     "decimal": "0.40",
+     "text": "24 mins",
+     "hours": 0,
+     "minutes": 24,
+     "seconds": 0,
+     "percent": 10.0
+    },
+    {
+     "name": "/Users/me/.claude/projects/-Users-me-Developer-personal-dashboard/memory/personal-dashboard-project.md",
+     "total_seconds": 946.838,
+     "ai_additions": 10,
+     "ai_deletions": 0,
+     "human_additions": 0,
+     "human_deletions": 0,
+     "ai_model_line_changes": {
+      "Opus": 10
+     },
+     "ai_input_tokens": 15679,
+     "ai_cached_input_tokens": 9473510,
+     "ai_output_tokens": 16716,
+     "ai_prompt_length_sum": 150,
+     "ai_prompt_events_total": 2,
+     "type": "file",
+     "project_root_count": null,
+     "ai_model_costs": {
+      "Opus": 2.291738
+     },
+     "ai_model_breakdown": [
+      {
+       "name": "Opus",
+       "lines": 10,
+       "cost": 2.291738,
+       "input_tokens": 15679,
+       "output_tokens": 16716,
+       "cached_input_tokens": 9473510
+      }
+     ],
+     "ai_model_total_cost": 2.291738,
+     "ai_prompt_length_avg": 75,
+     "ai_prompt_length_avg_per_session": 75,
+     "ai_prompt_length_median_per_session": 75,
+     "ai_prompt_events_avg_per_session": 2,
+     "ai_prompt_events_median_per_session": 2,
+     "ai_sessions": 1,
+     "digital": "0:15:46",
+     "decimal": "0.25",
+     "text": "15 mins",
+     "hours": 0,
+     "minutes": 15,
+     "seconds": 46,
+     "percent": 6.57
+    },
+    {
+     "name": "/Users/me/Library/Application Support/Claude/local-agent-mode-sessions/7dcd693b-0715-4ec3-b2e5-8388a97954ee/eec25eeb-22c9-41dd-95f9-6b2f35f5b4d0/rpm/plugin_01JETPTMWTgidsotmEhVkQTG/skills/subagent-driven-development/implementer-prompt.md",
+     "total_seconds": 896.744,
+     "ai_additions": 0,
+     "ai_deletions": 0,
+     "human_additions": 0,
+     "human_deletions": 0,
+     "ai_model_line_changes": {},
+     "ai_input_tokens": 96794,
+     "ai_cached_input_tokens": 4205866,
+     "ai_output_tokens": 32335,
+     "ai_prompt_length_sum": 3179,
+     "ai_prompt_events_total": 1,
+     "type": "file",
+     "project_root_count": null,
+     "ai_model_costs": {
+      "Opus": 0.396675,
+      "Sonnet": 1.059967
+     },
+     "ai_model_breakdown": [
+      {
+       "name": "Sonnet",
+       "lines": 0,
+       "cost": 1.059967,
+       "input_tokens": 77729,
+       "output_tokens": 26295,
+       "cached_input_tokens": 3207794
+      },
+      {
+       "name": "Opus",
+       "lines": 0,
+       "cost": 0.396675,
+       "input_tokens": 19065,
+       "output_tokens": 6040,
+       "cached_input_tokens": 998072
+      }
+     ],
+     "ai_model_total_cost": 1.456642,
+     "ai_prompt_length_avg": 3179,
+     "ai_prompt_length_avg_per_session": 3179,
+     "ai_prompt_length_median_per_session": 3179,
+     "ai_prompt_events_avg_per_session": 1,
+     "ai_prompt_events_median_per_session": 1,
+     "ai_sessions": 1,
+     "digital": "0:14:56",
+     "decimal": "0.23",
+     "text": "14 mins",
+     "hours": 0,
+     "minutes": 14,
+     "seconds": 56,
+     "percent": 6.22
+    },
+    {
+     "name": "/private/tmp/claude-501/-Users-me-Developer-personal-dashboard/2e3005ee-540c-4b34-8c61-8cd9d86cf931/scratchpad/canvas/project/canvas.json",
+     "total_seconds": 828.225,
+     "ai_additions": 36,
+     "ai_deletions": 0,
+     "human_additions": 0,
+     "human_deletions": 0,
+     "ai_model_line_changes": {
+      "Opus": 36
+     },
+     "ai_input_tokens": 105296,
+     "ai_cached_input_tokens": 14840098,
+     "ai_output_tokens": 28321,
+     "ai_prompt_length_sum": 74103,
+     "ai_prompt_events_total": 10,
+     "type": "file",
+     "project_root_count": null,
+     "ai_model_costs": {
+      "Opus": 3.955624
+     },
+     "ai_model_breakdown": [
+      {
+       "name": "Opus",
+       "lines": 36,
+       "cost": 3.955624,
+       "input_tokens": 105296,
+       "output_tokens": 28321,
+       "cached_input_tokens": 14840098
+      }
+     ],
+     "ai_model_total_cost": 3.955624,
+     "ai_prompt_length_avg": 7410,
+     "ai_prompt_length_avg_per_session": 3105,
+     "ai_prompt_length_median_per_session": 45,
+     "ai_prompt_events_avg_per_session": 3,
+     "ai_prompt_events_median_per_session": 1,
+     "ai_sessions": 3,
+     "digital": "0:13:48",
+     "decimal": "0.22",
+     "text": "13 mins",
+     "hours": 0,
+     "minutes": 13,
+     "seconds": 48,
+     "percent": 5.75
+    }
+   ],
+   "languages": [
+    {
+     "name": "Markdown",
+     "total_seconds": 5242.1,
+     "digital": "1:27:22",
+     "decimal": "1.45",
+     "text": "1 hr 27 mins",
+     "hours": 1,
+     "minutes": 27,
+     "seconds": 22,
+     "percent": 36.38
+    },
+    {
+     "name": "TypeScript",
+     "total_seconds": 3592.411,
+     "digital": "0:59:52",
+     "decimal": "0.98",
+     "text": "59 mins",
+     "hours": 0,
+     "minutes": 59,
+     "seconds": 52,
+     "percent": 24.93
+    },
+    {
+     "name": "HTML",
+     "total_seconds": 1749.444,
+     "digital": "0:29:09",
+     "decimal": "0.48",
+     "text": "29 mins",
+     "hours": 0,
+     "minutes": 29,
+     "seconds": 9,
+     "percent": 12.14
+    },
+    {
+     "name": "Other",
+     "total_seconds": 847.473,
+     "digital": "0:14:07",
+     "decimal": "0.23",
+     "text": "14 mins",
+     "hours": 0,
+     "minutes": 14,
+     "seconds": 7,
+     "percent": 5.88
+    },
+    {
+     "name": "JSON",
+     "total_seconds": 828.562,
+     "digital": "0:13:48",
+     "decimal": "0.22",
+     "text": "13 mins",
+     "hours": 0,
+     "minutes": 13,
+     "seconds": 48,
+     "percent": 5.75
+    },
+    {
+     "name": "Vue",
+     "total_seconds": 808.206,
+     "digital": "0:13:28",
+     "decimal": "0.22",
+     "text": "13 mins",
+     "hours": 0,
+     "minutes": 13,
+     "seconds": 28,
+     "percent": 5.61
+    },
+    {
+     "name": "Swift",
+     "total_seconds": 534.272,
+     "digital": "0:08:54",
+     "decimal": "0.13",
+     "text": "8 mins",
+     "hours": 0,
+     "minutes": 8,
+     "seconds": 54,
+     "percent": 3.71
+    },
+    {
+     "name": "CSS",
+     "total_seconds": 253.935,
+     "digital": "0:04:13",
+     "decimal": "0.07",
+     "text": "4 mins",
+     "hours": 0,
+     "minutes": 4,
+     "seconds": 13,
+     "percent": 1.76
+    },
+    {
+     "name": "Bash",
+     "total_seconds": 221.179,
+     "digital": "0:03:41",
+     "decimal": "0.05",
+     "text": "3 mins",
+     "hours": 0,
+     "minutes": 3,
+     "seconds": 41,
+     "percent": 1.54
+    },
+    {
+     "name": "JavaScript",
+     "total_seconds": 146.862,
+     "digital": "0:02:26",
+     "decimal": "0.03",
+     "text": "2 mins",
+     "hours": 0,
+     "minutes": 2,
+     "seconds": 26,
+     "percent": 1.02
+    },
+    {
+     "name": "YAML",
+     "total_seconds": 99.83,
+     "digital": "0:01:39",
+     "decimal": "0.02",
+     "text": "1 min",
+     "hours": 0,
+     "minutes": 1,
+     "seconds": 39,
+     "percent": 0.69
+    },
+    {
+     "name": "Docker",
+     "total_seconds": 83.215,
+     "digital": "0:01:23",
+     "decimal": "0.02",
+     "text": "1 min",
+     "hours": 0,
+     "minutes": 1,
+     "seconds": 23,
+     "percent": 0.58
+    }
+   ],
+   "dependencies": [
+    {
+     "name": "client",
+     "total_seconds": 2038.619,
+     "digital": "0:33:58",
+     "decimal": "0.55",
+     "text": "33 mins",
+     "hours": 0,
+     "minutes": 33,
+     "seconds": 58,
+     "percent": 10.93
+    },
+    {
+     "name": "./support.js",
+     "total_seconds": 1725.618,
+     "digital": "0:28:45",
+     "decimal": "0.47",
+     "text": "28 mins",
+     "hours": 0,
+     "minutes": 28,
+     "seconds": 45,
+     "percent": 9.25
+    }
+   ],
+   "machines": [
+    {
+     "name": "My-MacBook-Pro.local",
+     "total_seconds": 14407.489,
+     "machine_name_id": "d85b3ec0-e13b-43dc-bb09-2c561abb9d24",
+     "digital": "4:00:07",
+     "decimal": "4.00",
+     "text": "4 hrs",
+     "hours": 4,
+     "minutes": 0,
+     "seconds": 7,
+     "percent": 100.0
+    }
+   ],
+   "editors": [
+    {
+     "name": "Claude Code",
+     "total_seconds": 14407.489,
+     "ai_additions": 11320,
+     "ai_deletions": 96,
+     "human_additions": 0,
+     "human_deletions": 0,
+     "ai_model_line_changes": {
+      "Opus": 11416
+     },
+     "ai_input_tokens": 2361011,
+     "ai_cached_input_tokens": 223535005,
+     "ai_output_tokens": 746157,
+     "ai_prompt_length_sum": 162045,
+     "ai_prompt_events_total": 45,
+     "ai_model_costs": {
+      "Opus": 67.299996,
+      "Sonnet": 1.21326
+     },
+     "ai_model_breakdown": [
+      {
+       "name": "Opus",
+       "lines": 11416,
+       "cost": 67.299996,
+       "input_tokens": 2214382,
+       "output_tokens": 719391,
+       "cached_input_tokens": 220273295
+      },
+      {
+       "name": "Sonnet",
+       "lines": 0,
+       "cost": 1.21326,
+       "input_tokens": 146629,
+       "output_tokens": 26766,
+       "cached_input_tokens": 3261710
+      }
+     ],
+     "ai_model_total_cost": 68.513256,
+     "ai_prompt_length_avg": 3601,
+     "ai_prompt_length_avg_per_session": 2473,
+     "ai_prompt_length_median_per_session": 1648,
+     "ai_prompt_events_avg_per_session": 9,
+     "ai_prompt_events_median_per_session": 7,
+     "ai_sessions": 5,
+     "digital": "4:00:07",
+     "decimal": "4.00",
+     "text": "4 hrs",
+     "hours": 4,
+     "minutes": 0,
+     "seconds": 7,
+     "percent": 100.0
+    }
+   ],
+   "operating_systems": [
+    {
+     "name": "Mac",
+     "total_seconds": 14407.489,
+     "digital": "4:00:07",
+     "decimal": "4.00",
+     "text": "4 hrs",
+     "hours": 4,
+     "minutes": 0,
+     "seconds": 7,
+     "percent": 100.0
+    }
+   ],
+   "categories": [
+    {
+     "name": "AI Coding",
+     "total_seconds": 14407.489,
+     "digital": "4:00:07",
+     "decimal": "4.00",
+     "text": "4 hrs",
+     "hours": 4,
+     "minutes": 0,
+     "seconds": 7,
+     "percent": 100.0
+    }
+   ]
+  }
+ ],
+ "start": "2026-11-17T21:00:00Z",
+ "end": "2026-11-18T20:59:59Z",
+ "branches": [],
+ "available_branches": [
+  "main",
+  "stage1a-core",
+  "stage1b-collectors"
+ ],
+ "color": null,
+ "cumulative_total": {
+  "seconds": 14407.489,
+  "text": "4 hrs",
+  "digital": "4:00",
+  "decimal": "4.00"
+ },
+ "daily_average": {
+  "holidays": 0,
+  "days_minus_holidays": 1,
+  "days_including_holidays": 1,
+  "seconds": 13560,
+  "seconds_including_other_language": 14407,
+  "text": "3 hrs 46 mins",
+  "text_including_other_language": "4 hrs"
+ }
+}

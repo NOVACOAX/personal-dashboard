@@ -36,5 +36,11 @@ export function wakatimeClient(token: string, fetchFn: typeof fetch) {
       get<{ data: DaySummary[] }>(`/users/current/summaries?start=${start}&end=${end}`),
     durations: (date: string) =>
       get<{ data: Duration[]; timezone?: string }>(`/users/current/durations?date=${date}`),
+    /** The day's durations split by language as well as project. */
+    durationsByLanguage: (date: string) =>
+      get<{ data: (Duration & { language: string })[]; timezone?: string }>(`/users/current/durations?date=${date}&slice_by=language`),
+    /** One project's daily summaries; each day holds `entities` (files) and `branches`. */
+    projectSummaries: (project: string, start: string, end: string) =>
+      get<{ data: DaySummary[] }>(`/users/current/summaries?project=${encodeURIComponent(project)}&start=${start}&end=${end}`),
   }
 }

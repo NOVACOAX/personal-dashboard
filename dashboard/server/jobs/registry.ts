@@ -7,13 +7,14 @@ import { opengymSync } from '../sources/opengym/jobs'
 import { owntracksStays } from '../sources/owntracks/jobs'
 import { screentimeAppNames } from '../sources/screentime/names'
 import { spotifyLive, spotifyRecent, spotifySnapshot } from '../sources/spotify/jobs'
+import { wakatimeExtras } from '../sources/wakatime/extras'
 import { wakatimeBackfill, wakatimeRecent } from '../sources/wakatime/jobs'
 import { imageCachePrune } from './imageCachePrune'
 import { jobRunPrune } from './prune'
 import type { JobDef } from './runner'
 
 export const jobs: JobDef[] = [
-  wakatimeRecent, wakatimeBackfill,
+  wakatimeRecent, wakatimeBackfill, wakatimeExtras,
   spotifyLive, spotifyRecent, spotifySnapshot,
   jellyfinPlays, jellyfinPlayedBackfill,
   immichPhotos, immichPeople, immichResync, immichPrune,

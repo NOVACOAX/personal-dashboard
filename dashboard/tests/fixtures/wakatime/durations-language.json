@@ -1,0 +1,197 @@
+{
+ "data": [
+  {
+   "time": 1794949973.324,
+   "project": "personal-dashboard",
+   "language": "Other",
+   "ai_input_tokens": 25539,
+   "ai_cached_input_tokens": 3785340,
+   "ai_output_tokens": 14872,
+   "duration": 446.292,
+   "ai_model_breakdown": [
+    {
+     "name": "Opus",
+     "lines": 0,
+     "cost": 1.156663,
+     "input_tokens": 25539,
+     "output_tokens": 14872,
+     "cached_input_tokens": 3785340
+    }
+   ],
+   "ai_additions": 0,
+   "ai_model_line_changes": {},
+   "ai_deletions": 0,
+   "human_additions": 0,
+   "human_deletions": 0,
+   "ai_model_costs": {
+    "Opus": 1.156663
+   },
+   "ai_sessions": 1,
+   "ai_prompt_length_sum": 8275,
+   "ai_prompt_events_total": 1,
+   "_is_ai_coding": true,
+   "_is_manual_coding": false,
+   "ai_coding_seconds": 446.292,
+   "manual_coding_seconds": 0.0,
+   "ai_prompt_length_avg": 8275,
+   "ai_prompt_events_avg_per_session": 1,
+   "ai_prompt_events_median_per_session": 1,
+   "ai_prompt_length_avg_per_session": 8275,
+   "ai_prompt_length_median_per_session": 8275
+  },
+  {
+   "time": 1794950419.616,
+   "project": "MAgPIE Studio",
+   "language": "INI",
+   "ai_input_tokens": 0,
+   "ai_cached_input_tokens": 0,
+   "ai_output_tokens": 0,
+   "duration": 0.0,
+   "ai_model_breakdown": [],
+   "ai_additions": 0,
+   "ai_model_line_changes": {},
+   "ai_deletions": 0,
+   "human_additions": 0,
+   "human_deletions": 0,
+   "ai_model_costs": {},
+   "ai_sessions": 0,
+   "ai_prompt_length_sum": 0,
+   "ai_prompt_events_total": 0,
+   "_is_ai_coding": false,
+   "_is_manual_coding": true,
+   "ai_coding_seconds": 0.0,
+   "manual_coding_seconds": 0.0,
+   "ai_prompt_length_avg": 0,
+   "ai_prompt_events_avg_per_session": 0,
+   "ai_prompt_events_median_per_session": 0,
+   "ai_prompt_length_avg_per_session": 0,
+   "ai_prompt_length_median_per_session": 0
+  },
+  {
+   "time": 1794953959.956,
+   "project": "personal-dashboard",
+   "language": "TypeScript",
+   "ai_input_tokens": 18486,
+   "ai_cached_input_tokens": 4765993,
+   "ai_output_tokens": 15137,
+   "duration": 308.595,
+   "ai_model_breakdown": [
+    {
+     "name": "Opus",
+     "lines": 67,
+     "cost": 1.329883,
+     "input_tokens": 18486,
+     "output_tokens": 15137,
+     "cached_input_tokens": 4765993
+    }
+   ],
+   "ai_additions": 67,
+   "ai_model_line_changes": {
+    "Opus": 67
+   },
+   "ai_deletions": 0,
+   "human_additions": 0,
+   "human_deletions": 0,
+   "ai_model_costs": {
+    "Opus": 1.329883
+   },
+   "ai_sessions": 1,
+   "ai_prompt_length_sum": 287,
+   "ai_prompt_events_total": 1,
+   "_is_ai_coding": true,
+   "_is_manual_coding": false,
+   "ai_coding_seconds": 308.595,
+   "manual_coding_seconds": 0.0,
+   "ai_prompt_length_avg": 287,
+   "ai_prompt_events_avg_per_session": 1,
+   "ai_prompt_events_median_per_session": 1,
+   "ai_prompt_length_avg_per_session": 287,
+   "ai_prompt_length_median_per_session": 287
+  },
+  {
+   "time": 1794954268.551,
+   "project": "personal-dashboard",
+   "language": "Vue",
+   "ai_input_tokens": 4571,
+   "ai_cached_input_tokens": 760366,
+   "ai_output_tokens": 1241,
+   "duration": 39.234,
+   "ai_model_breakdown": [
+    {
+     "name": "Opus",
+     "lines": 15,
+     "cost": 0.195178,
+     "input_tokens": 4571,
+     "output_tokens": 1241,
+     "cached_input_tokens": 760366
+    }
+   ],
+   "ai_additions": 15,
+   "ai_model_line_changes": {
+    "Opus": 15
+   },
+   "ai_deletions": 0,
+   "human_additions": 0,
+   "human_deletions": 0,
+   "ai_model_costs": {
+    "Opus": 0.195178
+   },
+   "ai_sessions": 1,
+   "ai_prompt_length_sum": 0,
+   "ai_prompt_events_total": 0,
+   "_is_ai_coding": true,
+   "_is_manual_coding": false,
+   "ai_coding_seconds": 39.234,
+   "manual_coding_seconds": 0.0,
+   "ai_prompt_length_avg": 0,
+   "ai_prompt_events_avg_per_session": 0,
+   "ai_prompt_events_median_per_session": 0,
+   "ai_prompt_length_avg_per_session": 0,
+   "ai_prompt_length_median_per_session": 0
+  },
+  {
+   "time": 1794954307.785,
+   "project": "personal-dashboard",
+   "language": "Bash",
+   "ai_input_tokens": 194,
+   "ai_cached_input_tokens": 383320,
+   "ai_output_tokens": 1347,
+   "duration": 89.43,
+   "ai_model_breakdown": [
+    {
+     "name": "Opus",
+     "lines": 3,
+     "cost": 0.10438,
+     "input_tokens": 194,
+     "output_tokens": 1347,
+     "cached_input_tokens": 383320
+    }
+   ],
+   "ai_additions": 3,
+   "ai_model_line_changes": {
+    "Opus": 3
+   },
+   "ai_deletions": 0,
+   "human_additions": 0,
+   "human_deletions": 0,
+   "ai_model_costs": {
+    "Opus": 0.10438
+   },
+   "ai_sessions": 1,
+   "ai_prompt_length_sum": 0,
+   "ai_prompt_events_total": 0,
+   "_is_ai_coding": true,
+   "_is_manual_coding": false,
+   "ai_coding_seconds": 89.43,
+   "manual_coding_seconds": 0.0,
+   "ai_prompt_length_avg": 0,
+   "ai_prompt_events_avg_per_session": 0,
+   "ai_prompt_events_median_per_session": 0,
+   "ai_prompt_length_avg_per_session": 0,
+   "ai_prompt_length_median_per_session": 0
+  }
+ ],
+ "start": "2026-11-17T21:00:00Z",
+ "end": "2026-11-18T20:59:59Z",
+ "timezone": "Africa/Nairobi"
+}
