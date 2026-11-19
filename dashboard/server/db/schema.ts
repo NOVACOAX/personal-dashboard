@@ -84,3 +84,13 @@ export const place = pgTable('place', {
   createdAt: tsz('created_at').notNull().defaultNow(),
   updatedAt: tsz('updated_at').notNull().defaultNow(),
 })
+
+/** YouTube videos looked up for their length (YouTube Music plays). `missing`: deleted or private when last asked. */
+export const youtubeVideo = pgTable('youtube_video', {
+  id: text('id').primaryKey(),
+  title: text('title'),
+  channel: text('channel'),
+  durationSec: integer('duration_sec'),
+  checkedAt: tsz('checked_at').notNull(),
+  missing: boolean('missing').notNull().default(false),
+})

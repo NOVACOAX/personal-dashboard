@@ -10,6 +10,7 @@ import { spotifyArtwork } from '../sources/spotify/artwork'
 import { spotifyLive, spotifyRecent, spotifySnapshot } from '../sources/spotify/jobs'
 import { wakatimeExtras } from '../sources/wakatime/extras'
 import { wakatimeBackfill, wakatimeRecent } from '../sources/wakatime/jobs'
+import { youtubeLengths } from '../sources/youtube/lengths'
 import { imageCachePrune } from './imageCachePrune'
 import { jobRunPrune } from './prune'
 import type { JobDef } from './runner'
@@ -25,6 +26,7 @@ export const jobs: JobDef[] = [
   owntracksStays,
   placesHome,
   screentimeAppNames,
+  youtubeLengths,
   jobRunPrune,
   imageCachePrune,
 ]

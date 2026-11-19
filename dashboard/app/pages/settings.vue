@@ -11,6 +11,7 @@ type Status = {
   kavita: Pull
   opengym: Pull & { files: string[] }
   screentime: { lastIngestAt: string | null; devices: { id: string; name: string; platform: string }[] }
+  youtube: { keySet: boolean; import: { state: string; finishedAt?: string } }
 }
 type ImportResult = { files: { filename: string; status: string; plays?: { saved: number; replaced: number }; skippedRows?: number }[] }
 
@@ -165,6 +166,8 @@ const origin = useRequestURL().origin
         </table>
       </div>
     </section>
+
+    <SettingsYoutubeSettings v-if="status" :key-set="status.youtube.keySet" @message="message = $event" @changed="refreshAll" />
 
     <template v-if="status">
       <SettingsPullSource

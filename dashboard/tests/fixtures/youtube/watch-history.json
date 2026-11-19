@@ -1,0 +1,45 @@
+[
+  {
+    "header": "YouTube Music",
+    "title": "Watched Bad Energy",
+    "titleUrl": "https://music.youtube.com/watch?v=bad11111111",
+    "subtitles": [{ "name": "Bien - Topic", "url": "https://www.youtube.com/channel/UCbien" }],
+    "time": "2026-11-10T09:52:01.123Z",
+    "products": ["YouTube"],
+    "activityControls": ["YouTube watch history"]
+  },
+  {
+    "header": "YouTube Music",
+    "title": "Watched Extravaganza",
+    "titleUrl": "https://music.youtube.com/watch?v=extra222222",
+    "subtitles": [{ "name": "Sauti Sol", "url": "https://www.youtube.com/channel/UCsauti" }],
+    "time": "2026-11-10T09:40:00Z",
+    "products": ["YouTube"],
+    "activityControls": ["YouTube watch history"]
+  },
+  {
+    "header": "YouTube Music",
+    "title": "Watched Bad Energy",
+    "titleUrl": "https://music.youtube.com/watch?v=bad11111111",
+    "subtitles": [{ "name": "Bien - Topic", "url": "https://www.youtube.com/channel/UCbien" }],
+    "time": "2026-11-09T20:15:30Z",
+    "products": ["YouTube"],
+    "activityControls": ["YouTube watch history"]
+  },
+  {
+    "header": "YouTube",
+    "title": "Watched How to fix a bike chain",
+    "titleUrl": "https://www.youtube.com/watch?v=bike3333333",
+    "subtitles": [{ "name": "Bike Channel", "url": "https://www.youtube.com/channel/UCbike" }],
+    "time": "2026-11-08T12:00:00Z",
+    "products": ["YouTube"],
+    "activityControls": ["YouTube watch history"]
+  },
+  {
+    "header": "YouTube Music",
+    "title": "Watched a video that has been removed",
+    "time": "2026-11-07T12:00:00Z",
+    "products": ["YouTube"],
+    "activityControls": ["YouTube watch history"]
+  }
+]

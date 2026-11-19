@@ -15,6 +15,13 @@
       "when": 1795037533101,
       "tag": "0001_flimsy_aaron_stack",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795100863290,
+      "tag": "0002_fuzzy_bloodstrike",
+      "breakpoints": true
     }
   ]
 }

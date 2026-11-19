@@ -28,7 +28,8 @@ export function laneOf(e: EventRow): LaneKey | null {
     case 'calendar/calendar':
     case 'google/calendar': return 'calendar'
     case 'wakatime/coding': return 'coding'
-    case 'spotify/play': return 'music'
+    case 'spotify/play':
+    case 'youtube/play': return 'music'
     case 'jellyfin/watch': return data.itemType === 'Audio' ? 'music' : 'watching'
     case 'kavita/reading': return 'reading'
     case 'opengym/workout': return 'workout'

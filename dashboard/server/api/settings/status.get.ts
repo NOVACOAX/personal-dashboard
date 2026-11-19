@@ -26,6 +26,10 @@ export default defineEventHandler(async () => {
     immich: await pull('immich'),
     kavita: await pull('kavita'),
     opengym: { ...(await pull('opengym')), files: await listStateFiles() },
+    youtube: {
+      keySet: Boolean(await getSetting(db, 'youtube.apiKey')),
+      import: (await getSetting<{ state: string; finishedAt?: string }>(db, 'youtube.import')) ?? { state: 'none' },
+    },
     screentime: {
       lastIngestAt: await getSetting<string>(db, 'screentime.lastIngestAt'),
       devices: (await getSetting<{ id: string; name: string; platform: string }[]>(db, 'screentime.devices')) ?? [],
