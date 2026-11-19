@@ -69,3 +69,17 @@ test('a MusicBrainz slow-down (503) ends the run early without failing it', asyn
   expect(res).toMatchObject({ ok: true, stats: { looked: 0, found: 0, withGenres: 0, rateLimited: true } })
   expect(await artistGenres(db, ['a', 'b'])).toEqual(new Map())
 })
+
+test('a dropped connection is retried before giving up on an artist', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [jellyfin('2026-11-10T10:00:00Z', 'Sauti Sol')])
+  let tries = 0
+  const fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input)
+    if (url.includes('artist/?query=') && tries++ < 2) throw new TypeError('fetch failed') // socket reset
+    if (url.includes('artist/?query=')) return new Response(JSON.stringify({ artists: [{ id: 'mb-sauti', name: 'Sauti Sol', score: 100 }] }))
+    return new Response(JSON.stringify({ genres: [{ name: 'afropop', count: 1 }] }))
+  }) as typeof globalThis.fetch
+  const res = await runJob(db, makeMusicbrainzGenres({ sleep: async () => {} }), { fetch, now: () => new Date('2026-11-12T00:00:00Z') })
+  expect(res.stats).toEqual({ looked: 1, found: 1, withGenres: 1 })
+})

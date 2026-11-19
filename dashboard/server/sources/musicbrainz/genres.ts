@@ -16,8 +16,20 @@ const TOP_GENRES = 3
 
 class SlowDown extends Error {}
 
+/** The server's outbound connections drop now and then (seen with Open Library), so a failed connection is tried 3 times. */
+async function fetchRetry(url: string, fetchFn: typeof fetch): Promise<Response> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetchFn(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    } catch (err) {
+      if (attempt >= 3) throw err
+      await new Promise(r => setTimeout(r, 500 * attempt))
+    }
+  }
+}
+
 async function get<T>(path: string, fetchFn: typeof fetch): Promise<T | null> {
-  const res = await fetchFn(`${API}${path}`, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) })
+  const res = await fetchRetry(`${API}${path}`, fetchFn)
   if (res.status === 503 || res.status === 429) throw new SlowDown()
   if (res.status === 404) return null
   if (!res.ok) throw new Error(`MusicBrainz: HTTP ${res.status}`)
