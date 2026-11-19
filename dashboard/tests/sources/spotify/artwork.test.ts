@@ -68,3 +68,28 @@ test('artwork job fills missing art in batches of fifty', async () => {
   const again = await runJob(db, spotifyArtwork, { fetch: counting, now: () => new Date(T0 + 200 * 300 * S) })
   expect(again.stats).toMatchObject({ updated: 0, calls: 0 })
 })
+
+test('when Spotify refuses the batch lookup, art comes one track at a time and the refusal is remembered', async () => {
+  const db = await createTestDb()
+  await connectSpotify(db)
+  await upsertEvents(db, Array.from({ length: 3 }, (_, i) => playToEvent({
+    origin: 'history', uri: `spotify:track:T${i}`, type: 'track', name: `Song ${i}`, artists: [{ name: 'X' }],
+    album: 'Album', endAt: new Date(T0 + i * 300 * S), msPlayed: 200 * S,
+  })))
+  const calls: string[] = []
+  const fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input)
+    calls.push(url)
+    if (url.includes('/tracks?ids=')) return new Response('{"error":{"status":403}}', { status: 403 })
+    const id = url.split('/tracks/')[1]!
+    return new Response(JSON.stringify({ id, album: { id: `AL-${id}`, images }, artists: [{ id: `AR-${id}` }] }), { status: 200 })
+  }) as typeof globalThis.fetch
+  const res = await runJob(db, spotifyArtwork, { fetch, now: () => new Date(T0 + 200 * 300 * S) })
+  expect(res).toMatchObject({ ok: true, stats: { updated: 3, calls: 4 } })
+  expect(calls.filter(c => c.includes('/tracks/'))).toHaveLength(3)
+  // Next run goes straight to single lookups.
+  await upsertEvents(db, [playToEvent({ origin: 'history', uri: 'spotify:track:T9', type: 'track', name: 'S', artists: [{ name: 'X' }], album: 'A', endAt: new Date(T0 + 9_000 * S), msPlayed: 1000 })])
+  calls.length = 0
+  await runJob(db, spotifyArtwork, { fetch, now: () => new Date(T0 + 200 * 300 * S) })
+  expect(calls).toEqual(['https://api.spotify.com/v1/tracks/T9'])
+})
