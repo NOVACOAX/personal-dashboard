@@ -71,6 +71,7 @@ const deviceMax = computed(() => Math.max(1, ...(s.value?.devices ?? []).map(d =
         </div>
       </div>
     </div>
+    <SourceWarning :sources="{ 'screentime-app-names': 'App names' }" />
 
     <p v-if="summary.failed.value" class="card-err" role="alert">Couldn't load screen time for this range. Try refreshing the page.</p>
     <section v-else class="tiles" aria-label="Summary">

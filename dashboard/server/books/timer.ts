@@ -1,4 +1,5 @@
 import type { Db } from '../db/client'
+import { setting } from '../db/schema'
 import { upsertEvents } from '../events/store'
 import { getSetting, setSetting } from '../settings/store'
 import { getBook, updateBook } from './store'
@@ -29,7 +30,12 @@ export async function startTimer(db: Db, p: { bookId: number; startPage?: number
   const b = await getBook(db, p.bookId)
   if (!b) throw new ReadingError(404, 'No such book')
   const t: Timer = { bookId: b.id, startedAt: now.toISOString(), startPage: p.startPage ?? b.progressPage ?? 0 }
-  await setSetting(db, KEY, t)
+  // Claim the one timer slot in a single statement, so two starts at the same moment can't both win.
+  const claimed = await db.insert(setting).values({ key: KEY, value: t }).onConflictDoNothing({ target: setting.key }).returning({ key: setting.key })
+  if (!claimed.length) {
+    const other = await getTimer(db)
+    throw new ReadingError(409, `A reading timer is already running for ${other?.title ?? 'another book'}`)
+  }
   return { ...t, title: b.title }
 }
 

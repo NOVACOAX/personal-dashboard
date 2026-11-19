@@ -65,3 +65,13 @@ test('reading by date sums Kavita and physical sessions per day with their books
   expect(s.authors[0]).toEqual({ name: 'Frank Herbert', minutes: 55 })
   expect(s.genres).toEqual([{ name: 'Fantasy', books: 1 }, { name: 'Sci-Fi', books: 1 }])
 })
+
+test('two timers started at the same moment: only one runs', async () => {
+  const db = await createTestDb()
+  const a = await createPhysicalBook(db, { title: 'Piranesi', pages: 250 })
+  const b = await createPhysicalBook(db, { title: 'Dune', pages: 600 })
+  const now = new Date('2026-11-19T17:00:00Z')
+  const results = await Promise.allSettled([startTimer(db, { bookId: a.id }, now), startTimer(db, { bookId: b.id }, now)])
+  expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1)
+  expect(results.filter(r => r.status === 'rejected').map(r => (r as PromiseRejectedResult).reason.status)).toEqual([409])
+})

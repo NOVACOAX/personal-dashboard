@@ -2,6 +2,7 @@ import { mkdir, rename, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import type { Db } from '../db/client'
+import { safeFetch, sameSite } from '../lib/safeFetch'
 import { getSetting, setSetting } from '../settings/store'
 
 /**
@@ -68,9 +69,10 @@ function pngFromIco(buf: Buffer): Buffer | null {
   return best
 }
 
+/** Redirects stay on the site the URL is on (`github.com` → `www.github.com`, never somewhere else). */
 async function fetchBytes(url: string, fetchFn: typeof fetch, max = MAX_FETCH_BYTES): Promise<Buffer | null> {
   try {
-    const res = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { 'User-Agent': 'PersonalDashboard/1.0' }, redirect: 'follow' })
+    const res = await safeFetch(url, sameSite(new URL(url).hostname), fetchFn, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { 'User-Agent': 'PersonalDashboard/1.0' } })
     if (!res.ok) return null
     const buf = Buffer.from(await res.arrayBuffer())
     return buf.length > max ? null : buf

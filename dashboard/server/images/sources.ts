@@ -8,6 +8,7 @@ import { type KavitaConfig, kavitaClient } from '../sources/kavita/client'
 import { COVER_HEADERS, coverUrl } from '../sources/openlibrary/client'
 import type { JellyfinConfig } from '../sources/jellyfin/client'
 import { ImageFetchError } from './cache'
+import { hostIn, safeFetch } from '../lib/safeFetch'
 
 export const IMAGE_KINDS = ['spotify-artist', 'spotify-album', 'spotify-playlist', 'jellyfin', 'jellyfin-series', 'kavita-series', 'openlibrary', 'immich-person'] as const
 export type ImageKind = typeof IMAGE_KINDS[number]
@@ -40,7 +41,7 @@ export async function imageFetcher(db: Db, kind: ImageKind, id: string, fetchFn:
         order by s.taken_on desc limit 1`)
       const url = spotifyImageUrl(snap?.data.image ?? top?.image)
       if (!url) throw new ImageFetchError(404, 'No image for this artist')
-      return () => fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+      return () => safeFetch(url, hostIn(SPOTIFY_HOSTS), fetchFn, { signal: AbortSignal.timeout(TIMEOUT_MS) })
     }
     case 'spotify-album': {
       const [row] = await queryRows<{ image: string | null }>(db, sql`
@@ -49,14 +50,14 @@ export async function imageFetcher(db: Db, kind: ImageKind, id: string, fetchFn:
         limit 1`)
       const url = spotifyImageUrl(row?.image)
       if (!url) throw new ImageFetchError(404, 'No art for this album')
-      return () => fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+      return () => safeFetch(url, hostIn(SPOTIFY_HOSTS), fetchFn, { signal: AbortSignal.timeout(TIMEOUT_MS) })
     }
     case 'spotify-playlist': {
       const snap = await latestSnapshot<{ id?: string; image?: string | null }[]>(db, 'spotify', 'playlists')
       const p = Array.isArray(snap?.data) ? snap.data.find(x => x?.id === id) : undefined
       const url = spotifyImageUrl(p?.image)
       if (!url) throw new ImageFetchError(404, 'No image for this playlist')
-      return () => fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+      return () => safeFetch(url, hostIn(SPOTIFY_HOSTS), fetchFn, { signal: AbortSignal.timeout(TIMEOUT_MS) })
     }
     case 'jellyfin': {
       const cfg = await getSourceConfig<JellyfinConfig>(db, 'jellyfin')
@@ -89,7 +90,7 @@ export async function imageFetcher(db: Db, kind: ImageKind, id: string, fetchFn:
     case 'openlibrary': {
       if (!/^\d{1,12}$/.test(id)) throw new ImageFetchError(404, 'Not an Open Library cover id')
       // default=false: a missing cover is a 404, not Open Library's blank placeholder.
-      return () => fetchFn(`${coverUrl(id)}?default=false`, { headers: COVER_HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) })
+      return () => safeFetch(`${coverUrl(id)}?default=false`, hostIn(['openlibrary.org', 'archive.org']), fetchFn, { headers: COVER_HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) })
     }
     case 'immich-person': {
       const cfg = await getSourceConfig<ImmichConfig>(db, 'immich')

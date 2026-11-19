@@ -42,3 +42,11 @@ export function sourceSyncNote(jobs: SourceJob[], jobName: string, now: number):
   const at = job.lastOk?.finishedAt ? Date.parse(job.lastOk.finishedAt) : NaN
   return Number.isNaN(at) ? 'Sync failing · it has never synced' : `Sync failing · last good sync ${ago(now - at)}`
 }
+
+/** For a whole page: one line per failing source it reads (job name → what to call it), in the order given. */
+export function pageSyncNotes(jobs: SourceJob[], sources: Record<string, string>, now: number): string[] {
+  return Object.entries(sources).flatMap(([job, label]) => {
+    const note = sourceSyncNote(jobs, job, now)
+    return note ? [`${label} ${note.charAt(0).toLowerCase()}${note.slice(1)}`] : []
+  })
+}

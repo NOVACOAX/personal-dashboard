@@ -207,6 +207,7 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
         </div>
       </div>
     </div>
+    <SourceWarning :sources="{ 'owntracks-stays': 'Places' }" />
     <form v-if="picking" id="range-picker" class="picker card" @submit.prevent="applyCustom">
       <div class="seg small" role="group" aria-label="Pick">
         <button type="button" :class="{ on: pickMode === 'day' }" :aria-pressed="pickMode === 'day'" @click="pickMode = 'day'">One day</button>

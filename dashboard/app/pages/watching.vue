@@ -101,6 +101,7 @@ const filmMinutes = computed(() => (films.value ?? []).reduce((a, m) => a + m.mi
         <button v-for="r in PAGE_RANGES" :key="r.id" type="button" :class="{ on: range === r.id }" :aria-pressed="range === r.id" @click="setRange(r.id)">{{ r.label }}</button>
       </div>
     </div>
+    <SourceWarning :sources="{ 'jellyfin-plays': 'Jellyfin' }" />
 
     <p v-if="sumError && !s" class="card-err" role="alert">Couldn't load watching for this range. Try refreshing the page.</p>
     <section v-else class="tiles" aria-label="Summary">

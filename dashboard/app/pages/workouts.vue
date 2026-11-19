@@ -87,6 +87,7 @@ const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(is
         <button v-for="r in PAGE_RANGES" :key="r.id" type="button" :class="{ on: range === r.id }" :aria-pressed="range === r.id" @click="setRange(r.id)">{{ r.label }}</button>
       </div>
     </div>
+    <SourceWarning :sources="{ 'opengym-sync': 'openGym' }" />
 
     <p v-if="error && !s" class="card-err" role="alert">Couldn't load workouts for this range. Try refreshing the page.</p>
     <section v-else class="tiles" aria-label="Summary">

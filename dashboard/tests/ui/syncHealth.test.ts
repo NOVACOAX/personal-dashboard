@@ -1,4 +1,4 @@
-import { sourceSyncNote, syncHealth } from '../../app/utils/syncHealth'
+import { sourceSyncNote, syncHealth, pageSyncNotes } from '../../app/utils/syncHealth'
 
 const NOW = Date.parse('2026-11-18T12:00:00Z')
 const ok = (minsAgo: number) => ({ lastRun: { ok: true, finishedAt: new Date(NOW - minsAgo * 60_000).toISOString() } })
@@ -51,4 +51,18 @@ describe('sourceSyncNote', () => {
   test('a job that never succeeded says so', () => {
     expect(sourceSyncNote([job('wakatime-recent', false, null)], 'wakatime-recent', NOW)).toBe('Sync failing · it has never synced')
   })
+})
+
+test('a page names each failing source it reads, with its last good sync', () => {
+  const now = Date.parse('2026-11-19T12:00:00Z')
+  const jobs = [
+    { name: 'jellyfin-plays', lastRun: { ok: false }, lastOk: { finishedAt: '2026-11-19T09:00:00Z' } },
+    { name: 'spotify-recent', lastRun: { ok: true }, lastOk: { finishedAt: '2026-11-19T11:30:00Z' } },
+    { name: 'youtube-lengths', lastRun: { ok: false }, lastOk: null },
+  ]
+  expect(pageSyncNotes(jobs, { 'spotify-recent': 'Spotify', 'jellyfin-plays': 'Jellyfin', 'youtube-lengths': 'YouTube song lengths' }, now)).toEqual([
+    'Jellyfin sync failing · last good sync 3 h ago',
+    'YouTube song lengths sync failing · it has never synced',
+  ])
+  expect(pageSyncNotes(jobs, { 'spotify-recent': 'Spotify' }, now)).toEqual([])
 })

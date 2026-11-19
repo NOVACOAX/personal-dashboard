@@ -126,6 +126,7 @@ const showsYoutube = computed(() => sources.value.includes('youtube') && (s.valu
         </div>
       </div>
     </div>
+    <SourceWarning :sources="{ 'spotify-recent': 'Spotify', 'jellyfin-plays': 'Jellyfin', 'youtube-lengths': 'YouTube song lengths', 'musicbrainz-genres': 'MusicBrainz genres' }" />
 
     <div v-for="c in callouts" :key="c" class="callout" role="note">
       <span>{{ c }}</span>
