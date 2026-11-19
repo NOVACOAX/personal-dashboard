@@ -118,3 +118,21 @@ test('previous period total compares with the equal span before', async () => {
   const o = await buildCodingOverview(db, r.from, r.to, r.prevFrom, r.prevTo, '2026-11-19')
   expect(o.prevTotalSec).toBe(600)
 })
+
+test('opening one project never takes a colour from a busier project that is not on the page', async () => {
+  const { codingColors } = await import('../../../server/insights/coding/overview')
+  const { getSetting } = await import('../../../server/settings/store')
+  const db = await createTestDb()
+  // Eight busy projects hold the slots; a ninth has a few minutes.
+  const busy = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+  await upsertEvents(db, [
+    ...busy.map((p, i) => dur('2026-11-18', `0${i}:00`, `0${i}:50`, p)),
+    dur('2026-11-18', '10:00', '10:05', 'tiny'),
+  ])
+  await codingColors(db, '2026-11-19', busy, [])
+  const before = await getSetting<Record<string, number>>(db, 'ui.colors.projects')
+  // The project page asks only for its own project.
+  const out = await codingColors(db, '2026-11-19', ['tiny'], [])
+  expect(out.projects.tiny).toBeNull()
+  expect(await getSetting(db, 'ui.colors.projects')).toEqual(before)
+})
