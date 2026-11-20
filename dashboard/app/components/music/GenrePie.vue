@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { EChartsOption } from 'echarts'
 import type { MusicSummary } from '~~/shared/types/music'
+import { DONUT_RADIUS } from '~/utils/charts'
 
 // Genres as a pie with a legend: share of genre time and the change in points against the period before.
 const props = defineProps<{ genres: MusicSummary['genres'] }>()
@@ -19,7 +20,7 @@ const option = computed<EChartsOption>(() => ({
       return `${g.name} · <b>${g.share}%</b><br>Time ${fmtMinutes(g.minutes)}<br>Period before ${g.previousShare}%`
     },
   },
-  series: [{ type: 'pie', radius: ['40%', '78%'], label: { show: false }, data: rows.value.map(r => ({ name: r.name, value: r.minutes, itemStyle: { color: r.color } })) }],
+  series: [{ type: 'pie', radius: [...DONUT_RADIUS], label: { show: false }, data: rows.value.map(r => ({ name: r.name, value: r.minutes, itemStyle: { color: r.color } })) }],
 }))
 </script>
 

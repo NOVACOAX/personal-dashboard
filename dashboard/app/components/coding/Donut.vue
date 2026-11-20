@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { EChartsOption } from 'echarts'
 import type { Named } from '~~/shared/types/coding'
+import { DONUT_RADIUS, PIE_RADIUS } from '~/utils/charts'
 
 // A donut (or pie) of named values: the top seven get palette colours by rank, the rest fold into "Other".
 // `slots` gives entities with saved colours (languages) their own colour instead of a rank colour.
@@ -25,7 +26,7 @@ const option = computed<EChartsOption>(() => ({
   },
   series: [{
     type: 'pie',
-    radius: props.pie ? ['0%', '78%'] : ['52%', '78%'],
+    radius: [...(props.pie ? PIE_RADIUS : DONUT_RADIUS)],
     center: ['50%', '50%'],
     label: { show: false },
     data: rows.value.map(r => ({ name: r.name, value: r.value, itemStyle: { color: r.color } })),
