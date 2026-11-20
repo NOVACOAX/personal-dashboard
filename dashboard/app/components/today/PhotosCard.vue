@@ -32,7 +32,7 @@ const more = computed(() => (props.day ? `${ids.value.length} ${ids.value.length
       <EmptyState v-if="!ids.length" title="No photos on this day" text="Photos appear once Immich has synced them." />
       <template v-else>
         <div class="photos">
-          <div v-for="(id, i) in shown" :key="id" class="ph"><MediaPhotoTile :ids="ids" :index="i" /></div>
+          <div v-for="(id, i) in shown" :key="id" class="ph"><MediaPhotoTile :ids="ids" :index="i" :videos="day?.photos.videos" /></div>
         </div>
         <p v-if="ids.length > shown.length" class="m-0 text-[13px] text-muted-foreground rest">+{{ ids.length - shown.length }} more</p>
         <template v-if="faces.length">

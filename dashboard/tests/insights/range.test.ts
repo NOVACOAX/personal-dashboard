@@ -168,3 +168,14 @@ test('calendar events are plans, not recorded time: an all-day event does not ma
   expect(day.minutes.calendar).toBe(1440)
   expect(day.recordedMinutes).toBe(30)
 })
+
+test('the range says which of its picked photos are videos, and how long each is', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [
+    photo('a1', at('2026-11-18', '09:00')),
+    { source: 'immich', kind: 'video', startAt: at('2026-11-18', '10:00'), externalId: 'v1', data: { assetId: 'v1', durationSec: 75 } },
+  ])
+  const v = await buildRange(db, W1, W7, at(W7, '12:00'))
+  expect(v.photoIds.sort()).toEqual(['a1', 'v1'])
+  expect(v.videos).toEqual({ v1: 75 })
+})

@@ -9,7 +9,7 @@ import type { LaneKey, RangeDay, RangeMinutes, RangeStripKey, RangeView } from '
 import { clip } from './day'
 import { type DoomEntry, doomLabel, getDoomSettings } from './doom'
 import { PIN_LANES, laneOf } from './lanes'
-import { type ListedPhoto, photoOf } from './photos'
+import { type ListedPhoto, photoOf, videoLengths } from './photos'
 import { YmdDay } from './window'
 
 export const MAX_RANGE_DAYS = 42
@@ -237,6 +237,7 @@ export async function buildRange(db: Db, from: string, to: string, now = new Dat
 
   const people = new Map<string, number>()
   for (const { p } of photos) for (const id of new Set(p.personIds)) people.set(id, (people.get(id) ?? 0) + 1)
+  const picked = pickPhotoIds(photos)
 
   return {
     from,
@@ -256,6 +257,7 @@ export async function buildRange(db: Db, from: string, to: string, now = new Dat
       }
     }).sort((a, b) => b.minutes - a.minutes),
     people: [...people.entries()].map(([id, count]) => ({ id, count })).sort((a, b) => b.count - a.count || a.id.localeCompare(b.id)),
-    photoIds: pickPhotoIds(photos),
+    photoIds: picked,
+    videos: videoLengths(photos.filter(x => picked.includes(x.p.id)).map(x => x.p)),
   }
 }

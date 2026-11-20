@@ -6,7 +6,7 @@ export type Lane = { key: LaneKey; label: string; minutes: number; count: number
 export type StayView = { id: number; start: string; end: string; minutes: number; lat: number; lon: number; name: string; placeId: number | null; isHome: boolean; running: boolean }
 export type FeedItem = { at: string; lane: LaneKey | 'place'; title: string; sub: string; minutes: number | null; photoIds?: string[]; personIds?: string[]; refs: EventRef[] }
 export type PhotoCluster = { lat: number; lon: number; start: string; end: string; photoIds: string[]; people: { id: string; count: number }[]; stayId: number | null; place: string | null }
-export type DayView = { date: string; lanes: Lane[]; stays: StayView[]; feed: FeedItem[]; photos: { clusters: PhotoCluster[]; unplaced: string[] } }
+export type DayView = { date: string; lanes: Lane[]; stays: StayView[]; feed: FeedItem[]; photos: { clusters: PhotoCluster[]; unplaced: string[]; videos: Record<string, number> } }
 
 export type Tile = { key: 'coding' | 'music' | 'screen' | 'doom' | 'watching' | 'steps'; minutes: number | null; avg30: number | null; better: 'more' | 'less' | 'neutral'; note: string }
 export type TodayView = {
@@ -42,4 +42,6 @@ export type RangeView = {
   places: { name: string; minutes: number; days: number; lat: number; lon: number; isHome: boolean }[]
   people: { id: string; count: number }[]
   photoIds: string[]
+  /** Which of photoIds are videos → length in seconds (0 when unknown). */
+  videos: Record<string, number>
 }

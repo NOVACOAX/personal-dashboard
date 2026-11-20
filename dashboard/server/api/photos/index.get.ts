@@ -11,5 +11,5 @@ const Query = z.object({ from: YmdDay, to: YmdDay })
 /** Photos and videos taken over a range of days (both included), for maps and grids. */
 export default defineEventHandler(async (event) => {
   const { from, to } = rangeWindow(await getValidatedQuery(event, Query.parse))
-  return (await listPhotos(getDb(), from, to)).map(p => ({ id: p.id, at: p.at.toISOString(), lat: p.lat, lon: p.lon, personIds: p.personIds, isVideo: p.isVideo }))
+  return (await listPhotos(getDb(), from, to)).map(p => ({ id: p.id, at: p.at.toISOString(), lat: p.lat, lon: p.lon, personIds: p.personIds, isVideo: p.isVideo, durationSec: p.durationSec }))
 })

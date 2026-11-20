@@ -146,10 +146,12 @@ const tiles = computed(() => {
 })
 
 // ---- map ----
-// One dot per saved place and per unnamed spot, not one per stay, so a busy year is still readable.
+// One day: a dot per visit, coloured by the time of day (as on Today and Timeline). Longer: one dot per saved
+// place and per unnamed spot, not one per stay, so a busy year is still readable.
 const unnamed = computed(() => groupUnnamedStays(stays.value ?? []))
 const mapStays = computed<StayView[]>(() => {
   const list = stays.value ?? []
+  if (range.value.from === range.value.to) return list
   const seen = new Set<number>()
   const named = list.filter(s => s.placeId !== null && !seen.has(s.placeId) && seen.add(s.placeId))
   return [
@@ -158,6 +160,7 @@ const mapStays = computed<StayView[]>(() => {
   ]
 })
 const clusters = computed(() => groupPhotosByArea(photos.value ?? []))
+const mapVideos = computed(() => Object.fromEntries((photos.value ?? []).filter(p => p.isVideo).map(p => [p.id, p.durationSec ?? 0])))
 const viewportH = ref(800)
 onMounted(() => {
   const read = () => { viewportH.value = window.innerHeight }
@@ -224,7 +227,7 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
     <div class="grid">
       <Card class="s8 map-card" title="Map" color="var(--c-place)" :more="periodName">
         <p v-if="mapFailed" class="map-note m-0 text-[13px] text-destructive" role="alert">Couldn't load the trail. Try refreshing the page.</p>
-        <MapView v-else :trail="trail" :stays="mapStays" :clusters="clusters" :color-trail-by-time="range.from === range.to" :height="mapHeight" />
+        <MapView v-else :trail="trail" :stays="mapStays" :clusters="clusters" :color-trail-by-time="range.from === range.to" :videos="mapVideos" :height="mapHeight" />
         <p v-if="photosError" class="map-note m-0 text-[13px] text-destructive" role="alert">Couldn't load photo pins.</p>
         <p class="map-note m-0 text-[13px] text-muted-foreground">Satellite is the one view that can't come from your server: it loads imagery from Esri, which then sees the area you're looking at. It stays off until you pick it.</p>
       </Card>

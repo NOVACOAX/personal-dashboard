@@ -71,7 +71,7 @@ export function clusterPhotos(photos: PhotoPoint[], stays: StayView[]): { cluste
 const asString = (v: unknown): string | null => (typeof v === 'string' && v ? v : null)
 const asNumber = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
-export type ListedPhoto = PhotoPoint & { isVideo: boolean }
+export type ListedPhoto = PhotoPoint & { isVideo: boolean; durationSec: number | null }
 
 export function photoOf(e: EventRow): ListedPhoto {
   const d = e.data as Record<string, unknown>
@@ -86,7 +86,13 @@ export function photoOf(e: EventRow): ListedPhoto {
     lon: located ? lon : null,
     personIds: Array.isArray(d.personIds) ? d.personIds.filter((p): p is string => typeof p === 'string') : [],
     isVideo: e.kind === 'video',
+    durationSec: e.kind === 'video' ? asNumber(d.durationSec) ?? 0 : null,
   }
+}
+
+/** Which of these are videos, and their length in seconds (0 when Immich didn't say), for the play badges. */
+export function videoLengths(list: ListedPhoto[]): Record<string, number> {
+  return Object.fromEntries(list.filter(p => p.isVideo).map(p => [p.id, p.durationSec ?? 0]))
 }
 
 /** Immich photos and videos taken in [from, to), oldest first. */

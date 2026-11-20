@@ -116,7 +116,7 @@ const enlarge = computed(() => `/places?from=${date.value}&to=${date.value}`)
       <Card class="s7" title="Where you went" color="var(--c-place)" :more="mapMore" to="/places" :warn="warn('owntracks-stays')">
         <p v-if="mapFailed" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load the places for this day. Try refreshing the page.</p>
         <template v-else>
-          <MapView :trail="trail" :stays="day?.stays ?? []" :clusters="day?.photos.clusters ?? []" :height="mapHeight" :enlarge-to="enlarge" />
+          <MapView :trail="trail" :stays="day?.stays ?? []" :clusters="day?.photos.clusters ?? []" color-trail-by-time :videos="day?.photos.videos" :height="mapHeight" :enlarge-to="enlarge" />
           <p v-if="dayFailed" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load named stays and photo pins.</p>
         </template>
       </Card>

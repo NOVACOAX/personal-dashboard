@@ -28,7 +28,7 @@ test('buildDay returns empty lanes for a day with no events', async () => {
   for (const l of v.lanes) expect(l).toMatchObject({ minutes: 0, count: 0, blocks: [], pins: [] })
   expect(v.feed).toEqual([])
   expect(v.stays).toEqual([])
-  expect(v.photos).toEqual({ clusters: [], unplaced: [] })
+  expect(v.photos).toEqual({ clusters: [], unplaced: [], videos: {} })
 })
 
 test('blocks are clipped to the local day', async () => {
@@ -198,4 +198,15 @@ test('a stay across midnight has an arrival only on its first day and a departur
   expect(titles(day)).toEqual(['Left Nairobi'])
   expect(day.feed[0].at).toBe(at(D, '07:00').toISOString())
   expect(day.stays[0]).toMatchObject({ start: '2026-11-17T21:00:00.000Z', minutes: 420 })
+})
+
+test('the day says which of its photos are videos, and how long each is', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [
+    { source: 'immich', kind: 'photo', startAt: at(D, '10:00'), externalId: 'p1', data: { assetId: 'p1', personIds: [] } },
+    { source: 'immich', kind: 'video', startAt: at(D, '10:05'), endAt: at(D, '10:06'), externalId: 'v1', data: { assetId: 'v1', personIds: [], durationSec: 42.4 } },
+    { source: 'immich', kind: 'video', startAt: at(D, '11:00'), externalId: 'v2', data: { assetId: 'v2', personIds: [] } },
+  ])
+  const v = await buildDay(db, D, at(D, '23:00'))
+  expect(v.photos.videos).toEqual({ v1: 42.4, v2: 0 })
 })

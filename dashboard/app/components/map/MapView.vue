@@ -6,7 +6,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { Maximize2, Minus, Plus } from 'lucide-vue-next'
 import type { PhotoCluster, StayView } from '~~/shared/types/insights'
 import { buildStyle, type MapView } from '~/utils/mapStyle'
-import { TRAIL_PERIODS, trailFeatures, type TrailPoint } from '~/utils/mapTrail'
+import { stayFeatures, TRAIL_PERIODS, trailFeatures, type TrailPoint } from '~/utils/mapTrail'
 import { groupPins } from '~/utils/pinGroups'
 
 // Self-hosted map: tiles, fonts and sprites come from /maps/ (see server/routes/maps). Satellite is the one
@@ -15,7 +15,10 @@ const props = withDefaults(defineProps<{
   trail?: TrailPoint[]
   stays?: StayView[]
   clusters?: PhotoCluster[]
+  /** One day: the trail and the place dots take the colour of the time of day (morning…evening). */
   colorTrailByTime?: boolean
+  /** Which photo ids are videos → length in seconds, so a pin that opens the viewer badges them. */
+  videos?: Record<string, number>
   showTrail?: boolean
   height: number
   /** A route showing the same date range on a larger map. No link when unset. */
@@ -72,10 +75,7 @@ const onDarkBase = () => view.value === 'dark' || view.value === 'satellite'
 
 // ---- data ----
 const trailData = (): GeoJSONSourceSpecification['data'] => ({ type: 'FeatureCollection', features: trailFeatures(props.trail, props.colorTrailByTime) })
-const staysData = (): GeoJSONSourceSpecification['data'] => ({
-  type: 'FeatureCollection',
-  features: props.stays.map(s => ({ type: 'Feature', properties: { id: s.id, name: s.name }, geometry: { type: 'Point', coordinates: [s.lon, s.lat] } })),
-})
+const staysData = (): GeoJSONSourceSpecification['data'] => ({ type: 'FeatureCollection', features: stayFeatures(props.stays, props.colorTrailByTime) })
 
 function addOverlays() {
   const m = map
@@ -86,7 +86,7 @@ function addOverlays() {
   m.addLayer({ id: 'trail-casing', type: 'line', source: 'trail', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#000000', 'line-opacity': 0.35, 'line-width': 5.5 } })
   m.addLayer({ id: 'trail', type: 'line', source: 'trail', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['coalesce', ['get', 'color'], place], 'line-width': 3 } })
   m.addSource('stays', { type: 'geojson', data: staysData() })
-  m.addLayer({ id: 'stays-dot', type: 'circle', source: 'stays', paint: { 'circle-radius': 7, 'circle-color': place, 'circle-stroke-width': 2.5, 'circle-stroke-color': light ? '#0d0f15' : '#ffffff' } })
+  m.addLayer({ id: 'stays-dot', type: 'circle', source: 'stays', paint: { 'circle-radius': 7, 'circle-color': ['coalesce', ['get', 'color'], place], 'circle-stroke-width': 2.5, 'circle-stroke-color': light ? '#0d0f15' : '#ffffff' } })
   m.addLayer({
     id: 'stays-label', type: 'symbol', source: 'stays',
     layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Medium'], 'text-size': 12, 'text-anchor': 'top', 'text-offset': [0, 0.9], 'text-optional': true },
@@ -150,7 +150,7 @@ function pinElement(lead: PhotoCluster, count: number, members: PhotoCluster[]):
     }
     if (!first) return
     emit('select', { kind: 'cluster', id: first })
-    openViewer(members.flatMap(c => c.photoIds))
+    openViewer(members.flatMap(c => c.photoIds), 0, { videos: props.videos })
   })
   return btn
 }
@@ -204,7 +204,7 @@ function onThemeChange() {
   if (!m?.getLayer('trail')) return
   const place = placeColor()
   m.setPaintProperty('trail', 'line-color', ['coalesce', ['get', 'color'], place])
-  m.setPaintProperty('stays-dot', 'circle-color', place)
+  m.setPaintProperty('stays-dot', 'circle-color', ['coalesce', ['get', 'color'], place])
 }
 
 async function init(container: HTMLElement) {
@@ -272,7 +272,7 @@ onBeforeUnmount(() => {
 
 const zoomIn = () => map?.zoomIn()
 const zoomOut = () => map?.zoomOut()
-const showLegend = computed(() => props.colorTrailByTime && show.trail && props.trail.length > 1)
+const showLegend = computed(() => props.colorTrailByTime && ((show.trail && props.trail.length > 1) || (show.stays && props.stays.length > 0)))
 </script>
 
 <template>
@@ -303,7 +303,7 @@ const showLegend = computed(() => props.colorTrailByTime && show.trail && props.
         </details>
       </div>
 
-      <ul v-if="showLegend" class="ctl mv-legend" aria-label="Trail colour by time of day">
+      <ul v-if="showLegend" class="ctl mv-legend" aria-label="Trail and places coloured by time of day">
         <li v-for="p in TRAIL_PERIODS" :key="p.label"><i :style="{ background: p.color }" aria-hidden="true" />{{ p.label }}</li>
       </ul>
 

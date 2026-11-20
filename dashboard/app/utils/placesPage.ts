@@ -49,7 +49,7 @@ export function chunkDays(from: string, to: string, n: number): { from: string; 
   return out
 }
 
-export type ListedPhoto = { id: string; at: string; lat: number | null; lon: number | null; personIds: string[]; isVideo: boolean }
+export type ListedPhoto = { id: string; at: string; lat: number | null; lon: number | null; personIds: string[]; isVideo: boolean; durationSec?: number | null }
 
 /** About 220 m: photos in the same cell share a pin. */
 const CELL_DEG = 0.002

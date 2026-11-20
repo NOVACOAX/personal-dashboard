@@ -42,3 +42,18 @@ export function trailFeatures(points: TrailPoint[], byTime: boolean): TrailFeatu
   }
   return out
 }
+
+export type StayFeature = {
+  type: 'Feature'
+  properties: { id: number; name: string; color?: string }
+  geometry: { type: 'Point'; coordinates: [number, number] }
+}
+
+/** GeoJSON points for places. By time (one day): each visit coloured by when it began, matching the trail. */
+export function stayFeatures(stays: { id: number; name: string; start: string; lat: number; lon: number }[], byTime: boolean): StayFeature[] {
+  return stays.map(s => ({
+    type: 'Feature',
+    properties: { id: s.id, name: s.name, ...(byTime ? { color: trailColor(s.start) } : {}) },
+    geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
+  }))
+}

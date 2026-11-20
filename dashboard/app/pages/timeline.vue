@@ -260,7 +260,7 @@ const rangeEnlarge = computed(() => `/places?from=${view.value.from}&to=${view.v
           <Card title="Map" color="var(--c-place)" :more="mapMore">
             <p v-if="mapFailed" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load the trail for this day. Try refreshing the page.</p>
             <MapView
-              v-else :trail="trail" :stays="day?.stays ?? []" :clusters="day?.photos.clusters ?? []" color-trail-by-time
+              v-else :trail="trail" :stays="day?.stays ?? []" :clusters="day?.photos.clusters ?? []" color-trail-by-time :videos="day?.photos.videos"
               :height="dayMapHeight" :enlarge-to="`/places?from=${view.date}&to=${view.date}`" @select="onMap"
             />
           </Card>
@@ -316,7 +316,7 @@ const rangeEnlarge = computed(() => `/places?from=${view.value.from}&to=${view.v
               <EmptyState v-if="range && !range.photoIds.length" title="No photos this week" text="Photos appear once Immich has synced them." />
               <template v-else-if="range">
                 <div class="photos">
-                  <div v-for="(id, i) in range.photoIds.slice(0, PHOTOS_SHOWN)" :key="id" class="ph"><MediaPhotoTile :ids="range.photoIds" :index="i" /></div>
+                  <div v-for="(id, i) in range.photoIds.slice(0, PHOTOS_SHOWN)" :key="id" class="ph"><MediaPhotoTile :ids="range.photoIds" :index="i" :videos="range.videos" /></div>
                 </div>
                 <p v-if="range.photoIds.length > PHOTOS_SHOWN" class="m-0 text-[13px] text-muted-foreground rest">+{{ range.photoIds.length - PHOTOS_SHOWN }} more</p>
                 <div v-if="rangeFaces.length" class="faces"><FaceChip v-for="f in rangeFaces" :key="f.id" :src="`/api/people/${encodeURIComponent(f.id)}/thumbnail`" :name="f.name" :count="f.count" /></div>

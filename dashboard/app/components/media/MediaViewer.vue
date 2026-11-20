@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PhotoInfo } from '~~/shared/types/photos'
-import { ChevronLeft, ChevronRight, ExternalLink, Info, LoaderCircle, X } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, ExternalLink, Info, LoaderCircle, Play, X } from 'lucide-vue-next'
 import { fmtBytes, fmtDuration, forgetFailures, stepIndex } from '~/utils/viewer'
 
 // The full-page photo/video viewer, mounted once in the layout and opened through useMediaViewer().
@@ -31,7 +31,8 @@ watch(current, async (id) => {
 const loaded = computed(() => (current.value ? infos.get(current.value) ?? null : null))
 const info = computed(() => (loaded.value && !('error' in loaded.value) ? loaded.value : null))
 const infoError = computed(() => (loaded.value && 'error' in loaded.value ? loaded.value.error : null))
-const isVideo = computed(() => !!current.value && (!!state.value?.videoIds.has(current.value) || !!info.value?.isVideo))
+const isVideo = computed(() => !!current.value && (state.value?.videos[current.value] !== undefined || !!info.value?.isVideo))
+const videoLength = (id: string) => state.value?.videos[id]
 
 // ---- the picture or video itself ----
 const mediaState = ref<'loading' | 'ready' | 'failed'>('loading')
@@ -146,9 +147,10 @@ const title = computed(() => (many.value ? `${index.value + 1} of ${ids.value.le
       <nav v-if="many" ref="strip" class="mv-strip flex gap-1.5 overflow-x-auto border-t bg-background px-3 py-2" aria-label="Photos in this set">
         <button
           v-for="(id, i) in ids" :key="id" type="button" data-slot="media-strip-item" class="mv-thumb"
-          :aria-current="i === index" :aria-label="`Photo ${i + 1} of ${ids.length}`" @click="show(i)"
+          :aria-current="i === index" :aria-label="`${videoLength(id) !== undefined ? 'Video' : 'Photo'} ${i + 1} of ${ids.length}`" @click="show(i)"
         >
           <ImgTile :src="thumb(id)" />
+          <span v-if="videoLength(id) !== undefined" class="video-badge" aria-hidden="true"><Play :size="10" fill="currentColor" />{{ videoLength(id) ? fmtDuration(videoLength(id)!) : '' }}</span>
         </button>
       </nav>
     </UiDialogContent>
@@ -160,7 +162,8 @@ const title = computed(() => (many.value ? `${index.value + 1} of ${ids.value.le
 .media-viewer { background: var(--bg); }
 .mv-bar { min-height: 56px; }
 .mv-stage { background: #0b0c10; }
-.mv-media { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+/* fills the stage (a percentage max-height inside an auto-sized grid row collapsed the picture) */
+.mv-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
 .mv-spin { color: rgb(255 255 255 / 70%); }
 .mv-failed { margin: 0; padding: 0 72px; max-width: 520px; text-align: center; color: rgb(255 255 255 / 85%); font-size: 14px; }
 .mv-arrow { position: absolute; top: 50%; transform: translateY(-50%); border-radius: 999px; opacity: .9; }
@@ -169,7 +172,7 @@ const title = computed(() => (many.value ? `${index.value + 1} of ${ids.value.le
 .mv-kv dt { color: var(--text-muted); }
 .mv-kv dd { margin: 0; overflow-wrap: anywhere; }
 .mv-strip { flex: none; scrollbar-width: thin; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
-.mv-thumb { flex: none; width: 64px; height: 64px; padding: 0; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer; opacity: .7; }
+.mv-thumb { position: relative; flex: none; width: 64px; height: 64px; padding: 0; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer; opacity: .7; }
 .mv-thumb:hover { opacity: 1; }
 .mv-thumb[aria-current='true'] { border-color: var(--brand); opacity: 1; }
 /* phones: the details slide over the bottom of the picture; 44px targets */

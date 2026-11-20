@@ -73,7 +73,7 @@ const immichLink = computed(() => {
         <template v-if="selection.item.sub"><dt>Detail</dt><dd>{{ selection.item.sub }}</dd></template>
       </dl>
       <div v-if="selection.item.photoIds?.length" class="photos">
-        <div v-for="(id, i) in selection.item.photoIds.slice(0, SHOWN)" :key="id" class="ph"><MediaPhotoTile :ids="selection.item.photoIds" :index="i" /></div>
+        <div v-for="(id, i) in selection.item.photoIds.slice(0, SHOWN)" :key="id" class="ph"><MediaPhotoTile :ids="selection.item.photoIds" :index="i" :videos="day.photos.videos" /></div>
       </div>
       <p v-if="(selection.item.photoIds?.length ?? 0) > SHOWN" class="rest">+{{ selection.item.photoIds!.length - SHOWN }} more</p>
       <div v-if="feedFaces.length" class="faces"><FaceChip v-for="f in feedFaces" :key="f.id" :src="personThumb(f.id)" :name="f.name" /></div>
@@ -91,7 +91,7 @@ const immichLink = computed(() => {
 
     <template v-else>
       <div class="photos">
-        <div v-for="(id, i) in selection.cluster.photoIds.slice(0, SHOWN)" :key="id" class="ph"><MediaPhotoTile :ids="selection.cluster.photoIds" :index="i" /></div>
+        <div v-for="(id, i) in selection.cluster.photoIds.slice(0, SHOWN)" :key="id" class="ph"><MediaPhotoTile :ids="selection.cluster.photoIds" :index="i" :videos="day.photos.videos" /></div>
       </div>
       <p v-if="selection.cluster.photoIds.length > SHOWN" class="rest">+{{ selection.cluster.photoIds.length - SHOWN }} more</p>
       <div v-if="clusterFaces.length" class="faces"><FaceChip v-for="f in clusterFaces" :key="f.id" :src="personThumb(f.id)" :name="f.name" :count="f.count" /></div>

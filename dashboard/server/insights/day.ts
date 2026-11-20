@@ -5,7 +5,7 @@ import { getSetting } from '../settings/store'
 import type { Block, DayView, FeedItem, Lane, LaneKey, Pin, EventRef, StayView } from '../../shared/types/insights'
 import { type DoomEntry, doomLabel, getDoomSettings } from './doom'
 import { LANE_LABELS, LANE_ORDER, PIN_LANES, laneOf } from './lanes'
-import { clusterPhotos, photoOf } from './photos'
+import { clusterPhotos, photoOf, videoLengths } from './photos'
 import { dayWindow } from './window'
 
 const MIN = 60_000
@@ -211,10 +211,8 @@ export async function buildDay(db: Db, date: string, now = new Date()): Promise<
     return lane
   })
 
-  const photos = clusterPhotos(
-    events.filter(e => e.source === 'immich' && (e.kind === 'photo' || e.kind === 'video') && e.startAt >= from && e.startAt < to).map(photoOf),
-    stays.map(s => s.view),
-  )
+  const listed = events.filter(e => e.source === 'immich' && (e.kind === 'photo' || e.kind === 'video') && e.startAt >= from && e.startAt < to).map(photoOf)
+  const photos = { ...clusterPhotos(listed, stays.map(s => s.view)), videos: videoLengths(listed) }
 
   for (const { view, event } of stays) feed.push(...stayFeed(view, event, from, to))
   feed.sort((a, b) => a.at.localeCompare(b.at))
