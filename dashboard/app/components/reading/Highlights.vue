@@ -9,17 +9,14 @@ const COLORS: { id: HighlightColor; css: string; label: string }[] = [
   { id: 'pink', css: 'var(--c-photo)', label: 'Pink' }, { id: 'blue', css: 'var(--c-water)', label: 'Blue' },
 ]
 const colorOf = (c: HighlightColor | null) => COLORS.find(x => x.id === c)?.css ?? 'var(--c-read)'
-const errorOf = (e: unknown) => (e as { data?: { statusMessage?: string } }).data?.statusMessage ?? String(e)
 
 type Draft = { quote: string; page: number | null; chapter: string; color: HighlightColor; note: string }
 const blank = (): Draft => ({ quote: '', page: null, chapter: '', color: 'amber', note: '' })
 const editing = ref<number | 'new' | null>(null)
 const draft = reactive<Draft>(blank())
-const error = ref('')
 function edit(h: BookHighlight | null) {
   Object.assign(draft, h ? { quote: h.quote, page: h.page, chapter: h.chapter ?? '', color: h.color ?? 'amber', note: h.note ?? '' } : blank())
   editing.value = h ? h.id : 'new'
-  error.value = ''
 }
 async function save() {
   const body = { quote: draft.quote.trim(), page: draft.page || null, chapter: draft.chapter.trim() || null, color: draft.color, note: draft.note.trim() || null }
@@ -28,15 +25,16 @@ async function save() {
     else await $fetch(`/api/books/${props.bookId}/highlights/${editing.value}`, { method: 'PATCH', body })
     editing.value = null
     emit('changed')
-  } catch (e) { error.value = errorOf(e) }
+  } catch (e) { notify('error', errorText(e)) }
 }
 const confirming = ref<number | null>(null)
 async function remove(h: BookHighlight) {
   confirming.value = null
   try {
     await $fetch(`/api/books/${props.bookId}/highlights/${h.id}`, { method: 'DELETE' })
+    notify('ok', 'Highlight deleted')
     emit('changed')
-  } catch (e) { error.value = errorOf(e) }
+  } catch (e) { notify('error', errorText(e)) }
 }
 const meta = (h: BookHighlight) => [h.page !== null ? `Page ${h.page}` : null, h.chapter ? `chapter ${h.chapter}` : null, fmtDayMonth(localDateOf(h.createdAt))].filter(Boolean).join(' · ')
 </script>
@@ -61,7 +59,6 @@ const meta = (h: BookHighlight) => [h.page !== null ? `Page ${h.page}` : null, h
       </div>
     </form>
     <button v-else type="button" class="btn add" @click="edit(null)">Add a highlight</button>
-    <p v-if="error" class="err" role="alert">{{ error }}</p>
     <p v-if="!highlights.length && editing === null" class="card-wait">No highlights yet. Type one in with its page number; your reader app will add them later too.</p>
     <article v-for="h in highlights" :key="h.id" class="quote" :style="{ borderColor: colorOf(h.color) }">
       <blockquote>{{ h.quote }}</blockquote>
@@ -100,5 +97,4 @@ small { color: var(--text-muted); font-size: 12px; }
 .link:hover { color: var(--text); }
 .link.bad { color: var(--bad); }
 .acts { font-size: 12px; color: var(--text-muted); }
-.err { color: var(--bad); margin: 0; font-size: 12.5px; }
 </style>

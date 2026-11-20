@@ -12,18 +12,15 @@ const { data: links } = useFetch<{ kavita: string | null }>('/api/sources/links'
 const book = computed(() => data.value?.book ?? null)
 useHead(() => ({ title: book.value ? `${book.value.title} · Reading` : 'Reading' }))
 const { axis, css } = useChartTheme()
-const { timer, start, refresh: refreshTimer, error: timerError } = useReadingTimer()
+const { timer, start, refresh: refreshTimer } = useReadingTimer()
 onMounted(refreshTimer)
 
-const errorOf = (e: unknown) => (e as { data?: { statusMessage?: string } }).data?.statusMessage ?? String(e)
-const message = ref('')
 async function patch(body: Record<string, unknown>, done?: string) {
-  message.value = ''
   try {
     await $fetch<Book>(`/api/books/${id.value}`, { method: 'PATCH', body })
-    if (done) message.value = done
+    if (done) notify('ok', done)
     await refresh()
-  } catch (e) { message.value = errorOf(e) }
+  } catch (e) { notify('error', errorText(e)) }
 }
 
 const STATUSES: { id: BookStatus; label: string }[] = [
@@ -61,11 +58,10 @@ async function fill() {
 
 const startPage = ref<number | null>(null)
 async function startTimer() {
-  message.value = ''
   if (await start(id.value, startPage.value ?? undefined)) startPage.value = null
 }
 async function onStopped() {
-  message.value = 'Session saved'
+  notify('ok', 'Session saved')
   await refresh()
 }
 
@@ -109,7 +105,6 @@ const sessionOption = computed<EChartsOption>(() => {
     <p v-else-if="!book" class="card-wait">Loading…</p>
     <template v-else>
       <ReadingTimerBanner @stopped="onStopped" />
-      <p v-if="message || timerError" class="notice" role="status">{{ timerError || message }}</p>
 
       <section class="card top" :aria-label="book.title">
         <span class="cover"><ImgTile :src="book.cover ?? null" :letter="book.title" /></span>
@@ -192,7 +187,6 @@ const sessionOption = computed<EChartsOption>(() => {
 
 <style scoped>
 .back { color: var(--text-muted); text-decoration: none; font-size: 13px; width: fit-content; }
-.notice { margin: 0; }
 .top { flex-direction: row; gap: 20px; align-items: flex-start; }
 .cover { width: 160px; aspect-ratio: 2 / 3; flex: none; display: block; }
 .cover :deep(.imgtile) { border-radius: 8px; }

@@ -10,7 +10,6 @@ const emit = defineEmits<{ changed: [] }>()
 const SHOWN = 12
 const saved = computed(() => props.named.filter(p => p.placeId !== null))
 const busy = ref<number | null>(null)
-const error = ref('')
 
 const visits = (n: number) => `${n} ${n === 1 ? 'visit' : 'visits'}`
 const last = (iso: string) => {
@@ -20,12 +19,12 @@ const last = (iso: string) => {
 
 async function makeHome(id: number) {
   busy.value = id
-  error.value = ''
   try {
     await $fetch(`/api/places/${id}`, { method: 'PATCH', body: { isHome: true } })
+    notify('ok', 'Home set')
     emit('changed')
   } catch {
-    error.value = 'Couldn\'t set home. Try again.'
+    notify('error', 'Couldn\'t set home. Try again.')
   } finally {
     busy.value = null
   }
@@ -60,7 +59,6 @@ async function makeHome(id: number) {
       </li>
     </ul>
     <p v-if="unnamed.length > SHOWN" class="card-sub more">{{ unnamed.length - SHOWN }} more unnamed places; name the ones above first.</p>
-    <p v-if="error" class="card-err" role="alert">{{ error }}</p>
   </div>
 </template>
 

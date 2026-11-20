@@ -1,8 +1,6 @@
 <script setup lang="ts">
 type Entry = { label: string; bundleIds: string; domains: string }
 type Saved = { list: { label: string; bundleIds: string[]; domains: string[] }[]; limitMin: number }
-const emit = defineEmits<{ message: [text: string] }>()
-const errorOf = (e: unknown) => (e as { data?: { statusMessage?: string } }).data?.statusMessage ?? String(e)
 
 const { data: saved, refresh } = await useFetch<Saved>('/api/settings/doom-list')
 const limitMin = ref(saved.value?.limitMin ?? 60)
@@ -18,8 +16,8 @@ async function save() {
     const body = { limitMin: Number(limitMin.value), list: entries.value.map(e => ({ label: e.label.trim(), bundleIds: split(e.bundleIds), domains: split(e.domains) })) }
     await $fetch('/api/settings/doom-list', { method: 'PUT', body })
     await refresh()
-    emit('message', 'Doom-scrolling list saved')
-  } catch (e) { emit('message', errorOf(e)) }
+    notify('ok', 'Doom-scrolling list saved')
+  } catch (e) { notify('error', errorText(e)) }
 }
 </script>
 

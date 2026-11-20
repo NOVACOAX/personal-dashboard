@@ -19,27 +19,24 @@ const { data: status, refresh: refreshStatus } = await useFetch<Status>('/api/se
 const { data: jobs, refresh: refreshJobs } = await useFetch<Job[]>('/api/jobs', { default: () => [] })
 const { data: tokens, refresh: refreshTokens } = await useFetch<Token[]>('/api/tokens', { default: () => [] })
 
-const message = ref('')
-const fail = (e: unknown) => { message.value = (e as { data?: { statusMessage?: string } }).data?.statusMessage ?? String(e) }
+const fail = (e: unknown) => notify('error', errorText(e))
 
 const wakaKey = ref('')
 async function saveWaka() {
-  message.value = ''
   try {
     await $fetch('/api/sources/wakatime', { method: 'PUT', body: { apiKey: wakaKey.value } })
     wakaKey.value = ''
-    message.value = 'WakaTime token saved'
+    notify('ok', 'WakaTime token saved')
     await refreshStatus()
   } catch (e) { fail(e) }
 }
 
 const spotify = reactive({ clientId: '', clientSecret: '' })
 async function saveSpotify() {
-  message.value = ''
   try {
     await $fetch('/api/sources/spotify/config', { method: 'PUT', body: spotify })
     spotify.clientSecret = ''
-    message.value = 'Spotify app saved'
+    notify('ok', 'Spotify app saved')
     await refreshStatus()
   } catch (e) { fail(e) }
 }
@@ -50,23 +47,22 @@ const importResult = ref<ImportResult | null>(null)
 async function upload() {
   if (!files.value?.length) return
   uploading.value = true
-  message.value = ''
   try {
     const form = new FormData()
     for (const f of files.value) form.append('files', f, f.name)
     await $fetch('/api/imports/spotify', { method: 'POST', body: form })
-    message.value = 'Upload received; importing in the background…'
+    notify('ok', 'Upload received; importing in the background…')
     // The import keeps running on the server even if this page is closed.
     for (;;) {
       await new Promise(r => setTimeout(r, 2000))
       const s = await $fetch<{ state: string; result?: ImportResult; error?: string }>('/api/imports/spotify/status')
       if (s.state === 'done') {
         importResult.value = s.result ?? null
-        message.value = 'Spotify import finished'
+        notify('ok', 'Spotify import finished')
         break
       }
       if (s.state === 'failed') {
-        message.value = `Spotify import failed: ${s.error}`
+        notify('error', `Spotify import failed: ${s.error}`)
         break
       }
     }
@@ -90,15 +86,14 @@ async function revoke(id: number) {
 
 const pw = reactive({ current: '', next: '', confirm: '' })
 async function savePassword() {
-  message.value = ''
   if (pw.next !== pw.confirm) {
-    message.value = 'The two new passwords do not match'
+    notify('error', 'The two new passwords do not match')
     return
   }
   try {
     await $fetch('/api/auth/password', { method: 'POST', body: { current: pw.current, next: pw.next } })
     Object.assign(pw, { current: '', next: '', confirm: '' })
-    message.value = 'Password changed'
+    notify('ok', 'Password changed')
   } catch (e) { fail(e) }
 }
 
@@ -118,7 +113,6 @@ const origin = useRequestURL().origin
 
 <template>
   <main>
-    <p v-if="message" class="notice" role="status">{{ message }}</p>
 
     <section>
       <h2>WakaTime</h2>
@@ -167,25 +161,25 @@ const origin = useRequestURL().origin
       </div>
     </section>
 
-    <SettingsYoutubeSettings v-if="status" :key-set="status.youtube.keySet" @message="message = $event" @changed="refreshAll" />
+    <SettingsYoutubeSettings v-if="status" :key-set="status.youtube.keySet" @changed="refreshAll" />
 
     <template v-if="status">
       <SettingsPullSource
         source="jellyfin" title="Jellyfin" default-url="http://192.168.1.10:8097"
         :configured="status.jellyfin.configured" :base-url="status.jellyfin.baseUrl"
-        @message="message = $event" @changed="refreshAll"
+        @changed="refreshAll"
       >
         <template #help>Create a key in Jellyfin → Dashboard → API Keys.</template>
         <SettingsJellyfinExtras
           v-if="status.jellyfin.configured" :base-url="status.jellyfin.baseUrl" :user-id="status.jellyfin.userId"
-          :reporting-since="status.jellyfin.reportingSince" @message="message = $event" @changed="refreshAll"
+          :reporting-since="status.jellyfin.reportingSince" @changed="refreshAll"
         />
       </SettingsPullSource>
 
       <SettingsPullSource
         source="immich" title="Immich" default-url="http://192.168.1.10:2283"
         :configured="status.immich.configured" :base-url="status.immich.baseUrl"
-        @message="message = $event" @changed="refreshAll"
+        @changed="refreshAll"
       >
         <template #help>Create a key in Immich → Account settings → API keys (read access to assets and people). Photos stay in Immich; only their time, place and people are recorded.</template>
       </SettingsPullSource>
@@ -193,18 +187,18 @@ const origin = useRequestURL().origin
       <SettingsPullSource
         source="kavita" title="Kavita" default-url="http://192.168.1.10:5150"
         :configured="status.kavita.configured" :base-url="status.kavita.baseUrl"
-        @message="message = $event" @changed="refreshAll"
+        @changed="refreshAll"
       >
         <template #help>Your key is in Kavita → User settings → API key. Records reading sessions: time, pages and book.</template>
       </SettingsPullSource>
 
-      <SettingsOpengymSettings :files="status.opengym.files" :file="status.opengym.file" @message="message = $event" @changed="refreshAll" />
-      <SettingsGoogleSettings :status="status.google.status" :client-id="status.google.clientId" :origin="origin" @message="message = $event" @changed="refreshAll" />
+      <SettingsOpengymSettings :files="status.opengym.files" :file="status.opengym.file" @changed="refreshAll" />
+      <SettingsGoogleSettings :status="status.google.status" :client-id="status.google.clientId" :origin="origin" @changed="refreshAll" />
       <SettingsOwntracksSettings />
       <SettingsScreentimeSettings :last-ingest-at="status.screentime.lastIngestAt" :devices="status.screentime.devices" />
     </template>
 
-    <SettingsDoomSettings @message="message = $event" />
+    <SettingsDoomSettings />
 
     <section>
       <h2>Device tokens</h2>

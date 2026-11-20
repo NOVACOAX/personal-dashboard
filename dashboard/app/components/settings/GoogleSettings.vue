@@ -1,16 +1,15 @@
 <script setup lang="ts">
 defineProps<{ status: string; clientId: string | null; origin: string }>()
-const emit = defineEmits<{ message: [text: string]; changed: [] }>()
+const emit = defineEmits<{ changed: [] }>()
 const form = reactive({ clientId: '', clientSecret: '' })
-const errorOf = (e: unknown) => (e as { data?: { statusMessage?: string } }).data?.statusMessage ?? String(e)
 
 async function save() {
   try {
     await $fetch('/api/sources/google/config', { method: 'PUT', body: form })
     form.clientSecret = ''
-    emit('message', 'Google app saved; now run the command below on the Mac')
+    notify('ok', 'Google app saved; now run the command below on the Mac')
     emit('changed')
-  } catch (e) { emit('message', errorOf(e)) }
+  } catch (e) { notify('error', errorText(e)) }
 }
 </script>
 

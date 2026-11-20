@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The running reading timer: book, start time and page, a live clock, and "Stop and log pages" asking for the end page inline.
 const emit = defineEmits<{ stopped: [] }>()
-const { timer, error, stop } = useReadingTimer()
+const { timer, stop } = useReadingTimer()
 const now = ref(Date.now())
 let tick: ReturnType<typeof setInterval> | undefined
 onMounted(() => { tick = setInterval(() => { now.value = Date.now() }, 1000) })
@@ -40,7 +40,6 @@ async function save() {
       <button type="button" class="btn" @click="asking = false">Cancel</button>
     </form>
     <button v-else type="button" class="btn primary" @click="asking = true">Stop and log pages</button>
-    <p v-if="error" class="err" role="alert">{{ error }}</p>
   </section>
 </template>
 
@@ -53,5 +52,4 @@ async function save() {
 .ask { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ask label { display: flex; gap: 6px; align-items: center; font-size: 13px; }
 .primary { background: var(--c-read); color: #fff; border-color: var(--c-read); }
-.err { flex-basis: 100%; margin: 0; color: var(--bad); font-size: 12.5px; }
 </style>

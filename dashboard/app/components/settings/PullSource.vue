@@ -9,28 +9,27 @@ const props = defineProps<{
   /** Extra fields saved alongside the URL and key (Jellyfin's user). */
   extra?: Record<string, string>
 }>()
-const emit = defineEmits<{ message: [text: string]; changed: [] }>()
+const emit = defineEmits<{ changed: [] }>()
 
 const form = reactive({ baseUrl: props.baseUrl ?? props.defaultUrl, apiKey: '' })
 const busy = ref(false)
-const errorOf = (e: unknown) => (e as { data?: { statusMessage?: string } }).data?.statusMessage ?? String(e)
 
 async function save() {
   busy.value = true
   try {
     await $fetch(`/api/sources/${props.source}`, { method: 'PUT', body: { ...form, ...props.extra } })
     form.apiKey = ''
-    emit('message', `${props.title} connected`)
+    notify('ok', `${props.title} connected`)
     emit('changed')
-  } catch (e) { emit('message', errorOf(e)) } finally { busy.value = false }
+  } catch (e) { notify('error', errorText(e)) } finally { busy.value = false }
 }
 
 async function disconnect() {
   try {
     await $fetch(`/api/sources/${props.source}`, { method: 'PUT', body: { remove: true } })
-    emit('message', `${props.title} disconnected`)
+    notify('ok', `${props.title} disconnected`)
     emit('changed')
-  } catch (e) { emit('message', errorOf(e)) }
+  } catch (e) { notify('error', errorText(e)) }
 }
 </script>
 

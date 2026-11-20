@@ -22,9 +22,10 @@ async function save() {
   error.value = ''
   try {
     await $fetch('/api/places', { method: 'POST', body: { name: n, lat: props.lat, lon: props.lon } })
+    notify('ok', `Saved “${n}”`)
     emit('saved', n)
   } catch {
-    error.value = 'Couldn\'t save the name. Try again.'
+    notify('error', 'Couldn\'t save the name. Try again.')
   } finally {
     saving.value = false
   }

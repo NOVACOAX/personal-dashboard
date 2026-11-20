@@ -1,8 +1,7 @@
 <script setup lang="ts">
 type Result = { plays: number; skipped: number; files: number }
 const props = defineProps<{ keySet: boolean }>()
-const emit = defineEmits<{ message: [text: string]; changed: [] }>()
-const errorOf = (e: unknown) => (e as { data?: { statusMessage?: string } }).data?.statusMessage ?? String(e)
+const emit = defineEmits<{ changed: [] }>()
 
 const apiKey = ref('')
 const saving = ref(false)
@@ -11,9 +10,9 @@ async function saveKey(value: string | null) {
   try {
     await $fetch('/api/sources/youtube', { method: 'PUT', body: { apiKey: value } })
     apiKey.value = ''
-    emit('message', value ? 'YouTube key saved; song lengths are looked up each hour' : 'YouTube key removed')
+    notify('ok', value ? 'YouTube key saved; song lengths are looked up each hour' : 'YouTube key removed')
     emit('changed')
-  } catch (e) { emit('message', errorOf(e)) } finally { saving.value = false }
+  } catch (e) { notify('error', errorText(e)) } finally { saving.value = false }
 }
 
 const files = ref<FileList | null>(null)
@@ -27,22 +26,22 @@ async function upload() {
     const form = new FormData()
     for (const f of files.value) form.append('files', f, f.name)
     await $fetch('/api/imports/youtube', { method: 'POST', body: form })
-    emit('message', 'Upload received; importing in the background…')
+    notify('ok', 'Upload received; importing in the background…')
     for (;;) {
       await new Promise(r => setTimeout(r, 2000))
       const s = await $fetch<{ state: string; result?: Result; error?: string }>('/api/imports/youtube/status')
       if (s.state === 'done') {
         result.value = s.result ?? null
-        emit('message', 'YouTube Music import finished')
+        notify('ok', 'YouTube Music import finished')
         emit('changed')
         break
       }
       if (s.state === 'failed') {
-        emit('message', `YouTube Music import failed: ${s.error}`)
+        notify('error', `YouTube Music import failed: ${s.error}`)
         break
       }
     }
-  } catch (e) { emit('message', errorOf(e)) } finally { uploading.value = false }
+  } catch (e) { notify('error', errorText(e)) } finally { uploading.value = false }
 }
 </script>
 

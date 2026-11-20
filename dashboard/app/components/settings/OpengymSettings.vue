@@ -1,15 +1,14 @@
 <script setup lang="ts">
 const props = defineProps<{ files: string[]; file: string | null }>()
-const emit = defineEmits<{ message: [text: string]; changed: [] }>()
+const emit = defineEmits<{ changed: [] }>()
 const chosen = ref(props.file ?? props.files[0] ?? '')
-const errorOf = (e: unknown) => (e as { data?: { statusMessage?: string } }).data?.statusMessage ?? String(e)
 
 async function save() {
   try {
     await $fetch('/api/sources/opengym', { method: 'PUT', body: { file: chosen.value } })
-    emit('message', 'openGym profile saved')
+    notify('ok', 'openGym profile saved')
     emit('changed')
-  } catch (e) { emit('message', errorOf(e)) }
+  } catch (e) { notify('error', errorText(e)) }
 }
 </script>
 

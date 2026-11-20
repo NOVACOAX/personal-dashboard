@@ -221,7 +221,7 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
       <p class="hint">Up to 400 days. The trail starts when the phones started sending; earlier days show places from photos.</p>
     </form>
     <p v-if="range.preset === null" class="range-note">Showing {{ periodName }}</p>
-    <p v-if="trailNotice" class="notice">{{ trailNotice }}</p>
+    <p v-if="trailNotice" class="trail-note">{{ trailNotice }}</p>
 
     <p v-if="summaryFailed" class="card-err" role="alert">Couldn't load the numbers for this range. Try refreshing the page.</p>
     <section v-else class="tiles" aria-label="Totals">
@@ -276,14 +276,14 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
 </template>
 
 <style scoped>
-.range-note, .notice { margin: -8px 0 0; color: var(--text-muted); font-size: 12.5px; }
+.range-note, .trail-note { margin: -8px 0 0; color: var(--text-muted); font-size: 12.5px; }
 .steps { display: flex; gap: 4px; }
 .picker { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .picker label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-muted); }
 .picker .small button { min-height: 32px; padding: 3px 10px; font-size: 12.5px; }
 .picker .primary { background: var(--c-place); border-color: var(--c-place); color: #111; }
 .picker .hint { flex-basis: 100%; margin: 0; color: var(--text-muted); font-size: 12px; }
-.notice { color: var(--soft); }
+.trail-note { color: var(--soft); }
 .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .hrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: baseline; font-size: 12.5px; }
