@@ -31,6 +31,7 @@ const title = computed(() => {
     <template v-if="loggedIn">
       <ShellTabBar :more-open="moreOpen" @more="moreOpen = !moreOpen" />
       <ShellMoreSheet v-if="moreOpen" @close="moreOpen = false" />
+      <MediaViewer />
     </template>
   </div>
 </template>

@@ -19,6 +19,24 @@ export type ImmichAsset = {
   people?: { id: string; name: string }[]
 }
 
+/** GET /api/assets/:id: the asset with its full EXIF (the parts the viewer reads; Immich sends more). */
+export type ImmichAssetDetail = Omit<ImmichAsset, 'exifInfo'> & {
+  originalFileName?: string
+  exifInfo?: (NonNullable<ImmichAsset['exifInfo']> & {
+    make?: string | null
+    model?: string | null
+    lensModel?: string | null
+    fNumber?: number | null
+    /** "1/120" from Immich; seconds also accepted. */
+    exposureTime?: string | number | null
+    iso?: number | null
+    focalLength?: number | null
+    exifImageWidth?: number | null
+    exifImageHeight?: number | null
+    fileSizeInByte?: number | null
+  }) | null
+}
+
 export type ImmichPerson = { id: string; name: string; birthDate: string | null; isHidden: boolean }
 
 export function immichClient(cfg: ImmichConfig, fetchFn: typeof fetch) {
@@ -32,7 +50,7 @@ export function immichClient(cfg: ImmichConfig, fetchFn: typeof fetch) {
       }, fetchFn)
       return res.assets
     },
-    asset: (id: string) => jsonFetch<ImmichAsset>(`${base}/api/assets/${encodeURIComponent(id)}`, { headers }, fetchFn),
+    asset: (id: string) => jsonFetch<ImmichAssetDetail>(`${base}/api/assets/${encodeURIComponent(id)}`, { headers }, fetchFn),
     /** Just the ids of every asset, a page at a time (for spotting deletions). */
     async idsPage(page: number): Promise<{ ids: string[]; nextPage: string | null }> {
       const res = await jsonFetch<{ assets: { items: { id: string }[]; nextPage: string | null } }>(`${base}/api/search/metadata`, {
@@ -51,6 +69,15 @@ export function immichClient(cfg: ImmichConfig, fetchFn: typeof fetch) {
     },
     thumbnail: (id: string, size: 'thumbnail' | 'preview') =>
       fetchFn(`${base}/api/assets/${encodeURIComponent(id)}/thumbnail?size=${size}`, { headers: { 'x-api-key': cfg.apiKey }, signal: AbortSignal.timeout(15_000) }),
+    /**
+     * The video, transcoded for playback; `range` is passed through so the browser can seek. No overall timeout:
+     * the body streams for as long as the video plays (the caller limits only the wait for the answer).
+     */
+    video: (id: string, range?: string, signal?: AbortSignal) =>
+      fetchFn(`${base}/api/assets/${encodeURIComponent(id)}/video/playback`, {
+        headers: { 'x-api-key': cfg.apiKey, ...(range ? { Range: range } : {}) },
+        signal,
+      }),
     personThumbnail: (id: string) =>
       fetchFn(`${base}/api/people/${encodeURIComponent(id)}/thumbnail`, { headers: { 'x-api-key': cfg.apiKey }, signal: AbortSignal.timeout(15_000) }),
   }

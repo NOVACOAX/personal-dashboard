@@ -22,6 +22,7 @@ const props = withDefaults(defineProps<{
   enlargeTo?: string
 }>(), { trail: () => [], stays: () => [], clusters: () => [], colorTrailByTime: false, showTrail: true })
 const emit = defineEmits<{ select: [ref: { kind: 'stay' | 'cluster'; id: number | string }] }>()
+const { open: openViewer } = useMediaViewer()
 
 const NAIROBI: [number, number] = [36.82, -1.29]
 const VIEWS: { id: MapView; label: string }[] = [
@@ -147,7 +148,9 @@ function pinElement(lead: PhotoCluster, count: number, members: PhotoCluster[]):
       map?.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 80, maxZoom: 17 })
       return
     }
-    if (first) emit('select', { kind: 'cluster', id: first })
+    if (!first) return
+    emit('select', { kind: 'cluster', id: first })
+    openViewer(members.flatMap(c => c.photoIds))
   })
   return btn
 }

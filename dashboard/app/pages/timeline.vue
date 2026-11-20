@@ -319,7 +319,7 @@ const rangeEnlarge = computed(() => `/places?from=${view.value.from}&to=${view.v
               <EmptyState v-if="range && !range.photoIds.length" title="No photos this week" text="Photos appear once Immich has synced them." />
               <template v-else-if="range">
                 <div class="photos">
-                  <div v-for="id in range.photoIds.slice(0, PHOTOS_SHOWN)" :key="id" class="ph"><ImgTile :src="`/api/photos/${encodeURIComponent(id)}/thumbnail`" /></div>
+                  <div v-for="(id, i) in range.photoIds.slice(0, PHOTOS_SHOWN)" :key="id" class="ph"><MediaPhotoTile :ids="range.photoIds" :index="i" /></div>
                 </div>
                 <p v-if="range.photoIds.length > PHOTOS_SHOWN" class="card-sub rest">+{{ range.photoIds.length - PHOTOS_SHOWN }} more</p>
                 <div v-if="rangeFaces.length" class="faces"><FaceChip v-for="f in rangeFaces" :key="f.id" :src="`/api/people/${encodeURIComponent(f.id)}/thumbnail`" :name="f.name" :count="f.count" /></div>
