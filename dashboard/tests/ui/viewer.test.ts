@@ -50,3 +50,10 @@ describe('info panel text', () => {
     expect(fmtDuration(3725)).toBe('1:02:05')
   })
 })
+
+test('reopening the viewer forgets failed info lookups (Immich may be back) but keeps the ones that worked', async () => {
+  const { forgetFailures } = await import('../../app/utils/viewer')
+  const m = new Map<string, { id: string } | { error: string }>([['a', { id: 'a' }], ['b', { error: 'Immich is not connected' }]])
+  forgetFailures(m)
+  expect([...m.keys()]).toEqual(['a'])
+})

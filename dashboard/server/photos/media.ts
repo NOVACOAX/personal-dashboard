@@ -1,3 +1,5 @@
+import { Readable, type Writable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import type { PhotoInfo } from '../../shared/types/photos'
 import { HttpError } from '../lib/http'
 import { type ImmichConfig, immichClient } from '../sources/immich/client'
@@ -37,7 +39,8 @@ export async function loadPhotoInfo(cfg: ImmichConfig | null, id: string, fetchF
   }
 }
 
-export type VideoAnswer = { status: number; headers: Record<string, string>; body: ReadableStream<Uint8Array> }
+/** `abort` cancels the request to Immich (the browser went away). */
+export type VideoAnswer = { status: number; headers: Record<string, string>; body: ReadableStream<Uint8Array>; abort: () => void }
 
 const PASSED = ['Content-Type', 'Content-Length', 'Content-Range', 'Accept-Ranges'] as const
 
@@ -63,5 +66,23 @@ export async function videoResponse(cfg: ImmichConfig | null, id: string, range:
     const v = res.headers.get(h)
     if (v) headers[h] = v
   }
-  return { status: res.status, headers, body: res.body }
+  return { status: res.status, headers, body: res.body, abort: () => controller.abort(new Error('the browser closed the video')) }
+}
+
+/**
+ * Sends the video on to the browser, reading from Immich only as fast as the browser takes it (a paused <video>
+ * stops reading, so Immich stops sending), and aborting the request to Immich when the browser hangs up (seeking,
+ * closing the viewer), so nothing keeps streaming into a closed connection.
+ */
+export async function pipeVideo(v: VideoAnswer, res: Writable): Promise<void> {
+  const src = Readable.fromWeb(v.body as import('node:stream/web').ReadableStream<Uint8Array>, { highWaterMark: 4 })
+  const stop = () => { v.abort(); src.destroy() }
+  res.once('close', stop)
+  try {
+    await pipeline(src, res)
+  } catch {
+    stop() // the browser went away mid-video, or Immich broke off: both ends are closed
+  } finally {
+    res.off('close', stop)
+  }
 }

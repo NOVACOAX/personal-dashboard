@@ -32,3 +32,8 @@ export function fmtDuration(sec: number): string {
   const ss = String(s % 60).padStart(2, '0')
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
 }
+
+/** Drops the failed lookups from the viewer's info cache, so the next open asks Immich again. */
+export function forgetFailures(cache: Map<string, object>): void {
+  for (const [id, v] of cache) if ('error' in v) cache.delete(id)
+}

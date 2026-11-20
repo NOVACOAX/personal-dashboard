@@ -68,3 +68,59 @@ describe('loadPhotoInfo', () => {
     await expect(loadPhotoInfo(cfg, ID, down)).rejects.toMatchObject({ statusCode: 502 })
   })
 })
+
+describe('pipeVideo (the stream from Immich to the browser)', () => {
+  /** An Immich that hands out up to 1000 chunks of 64 KB, one per pull, and remembers the request's signal. */
+  function endlessImmich() {
+    const seen = { pulls: 0, signal: null as AbortSignal | null }
+    const fn = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      seen.signal = init?.signal ?? null
+      const body = new ReadableStream<Uint8Array>({
+        pull(c) { seen.pulls++; if (seen.pulls > 1000) c.close(); else c.enqueue(new Uint8Array(65_536)) },
+      }, { highWaterMark: 1 })
+      return new Response(body, { status: 206, headers: { 'content-type': 'video/mp4', 'content-range': 'bytes 0-65535999/65536000' } })
+    }) as typeof fetch
+    return { fn, seen }
+  }
+  const tick = (ms = 30) => new Promise(r => setTimeout(r, ms))
+
+  test('a browser that stops reading holds back the read from Immich (backpressure)', async () => {
+    const { Writable } = await import('node:stream')
+    const { pipeVideo } = await import('../../server/photos/media')
+    const { fn, seen } = endlessImmich()
+    const v = await videoResponse(cfg, ID, 'bytes=0-', fn)
+    // A browser whose buffer is full: accepts writes but never acknowledges them.
+    const stuck = new Writable({ highWaterMark: 65_536, write(_chunk, _enc, _cb) { /* never calls back */ } })
+    void pipeVideo(v, stuck)
+    await tick(200)
+    expect(seen.pulls).toBeLessThan(40)
+    stuck.destroy()
+  })
+
+  test('the browser hanging up aborts the request to Immich', async () => {
+    const { Writable } = await import('node:stream')
+    const { pipeVideo } = await import('../../server/photos/media')
+    const { fn, seen } = endlessImmich()
+    const v = await videoResponse(cfg, ID, 'bytes=0-', fn)
+    const browser = new Writable({ write(_chunk, _enc, cb) { setTimeout(cb, 1) } })
+    const done = pipeVideo(v, browser)
+    await tick()
+    browser.destroy() // closed the viewer / seeked elsewhere
+    await done
+    expect(seen.signal?.aborted).toBe(true)
+    const pullsAtClose = seen.pulls
+    await tick(100)
+    expect(seen.pulls).toBe(pullsAtClose)
+  })
+
+  test('a whole video reaches the browser', async () => {
+    const { Writable } = await import('node:stream')
+    const { pipeVideo } = await import('../../server/photos/media')
+    const { fn } = videoFetch()
+    const v = await videoResponse(cfg, ID, undefined, fn)
+    let bytes = 0
+    const browser = new Writable({ write(chunk, _enc, cb) { bytes += chunk.length; cb() } })
+    await pipeVideo(v, browser)
+    expect(bytes).toBe(5000)
+  })
+})

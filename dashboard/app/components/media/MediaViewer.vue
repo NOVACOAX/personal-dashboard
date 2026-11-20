@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PhotoInfo } from '~~/shared/types/photos'
 import { ChevronLeft, ChevronRight, ExternalLink, Info, LoaderCircle, X } from 'lucide-vue-next'
-import { fmtBytes, fmtDuration, stepIndex } from '~/utils/viewer'
+import { fmtBytes, fmtDuration, forgetFailures, stepIndex } from '~/utils/viewer'
 
 // The full-page photo/video viewer, mounted once in the layout and opened through useMediaViewer().
 // Centre: the photo (Immich's preview size) or the video (streamed through /api/photos/:id/video, so it seeks).
@@ -9,6 +9,9 @@ import { fmtBytes, fmtDuration, stepIndex } from '~/utils/viewer'
 // Bottom: the rest of the set as a film strip. ← → step, Esc closes.
 const { state, show, close } = useMediaViewer()
 const narrow = useNarrow()
+const route = useRoute()
+// Back (Android's gesture, the browser button) changes the page under the dialog: close with it.
+watch(() => route.fullPath, () => { if (state.value) close() })
 
 const isOpen = computed(() => !!state.value)
 const ids = computed(() => state.value?.ids ?? [])
@@ -19,6 +22,8 @@ const many = computed(() => ids.value.length > 1)
 // ---- info, fetched once per asset ----
 type Loaded = PhotoInfo | { error: string }
 const infos = reactive(new Map<string, Loaded>())
+// A failed lookup is asked again next time the viewer opens (Immich may be back by then).
+watch(() => !!state.value, (open) => { if (open) forgetFailures(infos) })
 watch(current, async (id) => {
   if (!id || infos.has(id)) return
   try { infos.set(id, await $fetch<PhotoInfo>(`/api/photos/${encodeURIComponent(id)}/info`)) } catch (e) { infos.set(id, { error: errorText(e) }) }
@@ -105,11 +110,11 @@ const title = computed(() => (many.value ? `${index.value + 1} of ${ids.value.le
           <template v-if="current">
             <video
               v-if="isVideo" v-show="mediaState !== 'failed'" :key="`v-${current}`" class="mv-media" :src="video(current)" :poster="preview(current)" controls playsinline preload="metadata"
-              @loadeddata="mediaState = 'ready'" @error="mediaState = 'failed'"
+              @loadedmetadata="mediaState = 'ready'" @error="mediaState = 'failed'"
             />
             <img v-else v-show="mediaState !== 'failed'" :key="`i-${current}`" class="mv-media" :src="preview(current)" :alt="info?.fileName || 'Photo'" @load="mediaState = 'ready'" @error="mediaState = 'failed'">
           </template>
-          <LoaderCircle v-if="mediaState === 'loading'" class="mv-spin absolute size-8 animate-spin" aria-hidden="true" />
+          <LoaderCircle v-if="mediaState === 'loading'" class="mv-spin pointer-events-none absolute size-8 animate-spin" aria-hidden="true" />
           <p v-if="mediaState === 'failed'" class="mv-failed absolute" role="alert">
             Couldn't load this {{ isVideo ? 'video' : 'photo' }}{{ infoError ? `: ${infoError}` : '' }}.
           </p>
