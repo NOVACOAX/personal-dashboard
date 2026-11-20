@@ -7,7 +7,6 @@ Known issues to fix later. Each fix comes with a test that fails first.
 | # | Issue | Where | Effect today | Fix idea |
 |---|---|---|---|---|
 | 16 | The dashboard's read-only mount of openGym's data folder also exposes openGym's own `secret` and `db.json` to the dashboard container. **Won't fix for now:** mounting only the state file would break, because openGym saves by replacing the file, and a single-file mount keeps pointing at the old copy. The mount is read-only, on the same server and owner. | `deploy/casaos/personal-dashboard.yml` | None in practice. | Revisit if openGym gains a state-only export, or use a small sidecar that copies just `state-*.json`. |
-| 19 | The current iPhone and the stale second device (`C4682DD7…`) are both called "iPhone" if both are iOS. *(Stage 1c review.)* | `mac-helper/Sources/ScreenTimeCore/Biome.swift` | Two devices with the same name in the data. | Name devices from `DevicePeer.name`/model, or hide devices that haven't synced for 30 days. |
 | 20 | The helper sends its token over plain HTTP on the LAN. The Tailscale HTTPS address is only the fallback. *(1c review)* | `mac-helper` `helper.env` | Someone on the home Wi-Fi could read the token in transit. | Make the Tailscale HTTPS address the primary one (the Mac is always on Tailscale). |
 | 21 | iPhone app names use the US App Store, so region-only apps stay unnamed. *(1c review)* | `server/sources/screentime/names.ts` | Some apps show bundle ids. | Retry not-found ids with `country=ke`; a Settings field to name apps by hand. |
 
@@ -32,3 +31,9 @@ Known issues to fix later. Each fix comes with a test that fails first.
 | 15 | Calendar events older than 2 days never re-checked; unticked calendars kept their events. | Weekly `calendar-recheck` (90 days) drops calendars no longer ticked |
 | 17 | openGym couldn't be disconnected. | `disabled` flag |
 | 18 | One bad website visit or screen-time session rejected the whole upload; one failed App Store lookup aborted the run. | Bad items skipped and counted; lookups caught per app, paced 3 s, 15 per run |
+
+## Done (2026-11-19)
+
+| # | Was | Fixed in |
+|---|---|---|
+| 19 | The current iPhone and a stale second device were both called "iPhone". | `4c187a0`: devices silent for 30 days are left out; same-named devices get a short id |

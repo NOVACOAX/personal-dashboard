@@ -100,4 +100,8 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* Tailwind v4's preflight leaves buttons with the default cursor */
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
 }

@@ -17,7 +17,7 @@ async function submit() {
 </script>
 
 <template>
-  <main class="login">
+  <main class="legacy login">
     <div class="brand">
       <AppLogo :size="72" />
       <h1>Personal Dashboard</h1>

@@ -144,7 +144,8 @@ describe('legacy element styles and shadcn parts', () => {
     const base = css('base.css').replace(/\/\*[\s\S]*?\*\//g, '')
     // split selector lists on top-level commas only (not the ones inside :where(…))
     const split = (list: string) => list.split(/,(?![^(]*\))/).map(x => x.trim())
-    const selectors = [...base.matchAll(/(^|\n)\s*([^{}@\n][^{}]*)\{/g)].flatMap(m => split(m[2]!))
+    // since Task 9 they also sit under :where(.legacy); look at what follows that
+    const selectors = [...base.matchAll(/(^|\n)\s*([^{}@\n][^{}]*)\{/g)].flatMap(m => split(m[2]!)).map(x => x.replace(/^:where\(\.legacy\)\s+/, ''))
     const bare = selectors.filter(s => ELEMENTS.some(e => new RegExp(`^${e}(?![-\\w])`).test(s)))
     expect(bare.length).toBeGreaterThan(5)
     for (const s of bare) expect(s, s).toMatch(/^\w+:where\(:not\(\[data-slot\]\)\)/)

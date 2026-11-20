@@ -140,13 +140,13 @@ const weekdayOption = computed<EChartsOption>(() => ({
             <Echart :option="weekdayOption" :height="220" />
           </Card>
 
-          <section class="s12 projects" aria-label="Projects">
+          <UiCard role="region" aria-label="Projects" class="s12 projects gap-3.5 rounded-[10px] p-(--pad) shadow-none">
             <div class="flex items-center justify-between gap-2"><h2 class="m-0 text-[15px] font-semibold">Projects</h2><span class="text-[13px] text-muted-foreground">{{ ov.projects.length }} {{ ov.projects.length === 1 ? 'project' : 'projects' }} {{ phrase }} · open one for files and branches</span></div>
             <p v-if="!ov.projects.length" class="m-0 text-[13px] text-muted-foreground">No projects in this range.</p>
             <div v-else class="pgrid">
               <CodingProjectCard v-for="p in ov.projects" :key="p.name" :project="p" :slot="ov.colors.projects[p.name] ?? null" :range="range" />
             </div>
-          </section>
+          </UiCard>
         </div>
       </LoadState>
     </template>

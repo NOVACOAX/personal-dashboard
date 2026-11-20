@@ -38,7 +38,7 @@ function toggle(s: string) {
 </script>
 
 <template>
-  <main>
+  <main class="legacy">
     <section>
       <div class="row">
         <UiInput v-model="day" type="date" />

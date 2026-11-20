@@ -7,21 +7,22 @@
   a { color: inherit; }
   :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
-  /* ---- legacy global classes used by settings.vue, login.vue and events.vue ---- */
-  section:where(:not([data-slot])) { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: var(--shadow); }
-  h1:where(:not([data-slot])), h2:where(:not([data-slot])) { margin: 0 0 12px; font-weight: 600; }
-  h2:where(:not([data-slot])) { font-size: 16px; }
-  input:where(:not([data-slot])), select:where(:not([data-slot])), button:where(:not([data-slot])) { font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
-  button:where(:not([data-slot])) { min-height: 36px; cursor: pointer; background: var(--brand); border-color: var(--brand); color: var(--brand-text); }
-  button:where(:not([data-slot])):disabled { opacity: .6; cursor: default; }
-  button:where(:not([data-slot])).link { background: none; border: none; color: var(--text-muted); padding: 0; min-height: 0; }
-  button:where(:not([data-slot])).ghost { background: none; border-color: var(--line); color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; }
-  button:where(:not([data-slot])).ghost:hover { color: var(--text); }
+  /* ---- the pre-1d pages (settings, events) and login: their root carries .legacy, and these element styles reach
+     nothing else (zero added specificity, so the pages' own classes still win) ---- */
+  :where(.legacy) section:where(:not([data-slot])) { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  :where(.legacy) h1:where(:not([data-slot])), :where(.legacy) h2:where(:not([data-slot])) { margin: 0 0 12px; font-weight: 600; }
+  :where(.legacy) h2:where(:not([data-slot])) { font-size: 16px; }
+  :where(.legacy) input:where(:not([data-slot])), :where(.legacy) select:where(:not([data-slot])), :where(.legacy) button:where(:not([data-slot])) { font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+  :where(.legacy) button:where(:not([data-slot])) { min-height: 36px; cursor: pointer; background: var(--brand); border-color: var(--brand); color: var(--brand-text); }
+  :where(.legacy) button:where(:not([data-slot])):disabled { opacity: .6; cursor: default; }
+  :where(.legacy) button:where(:not([data-slot])).link { background: none; border: none; color: var(--text-muted); padding: 0; min-height: 0; }
+  :where(.legacy) button:where(:not([data-slot])).ghost { background: none; border-color: var(--line); color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; }
+  :where(.legacy) button:where(:not([data-slot])).ghost:hover { color: var(--text); }
   .theme-text { text-transform: capitalize; }
-  label:where(:not([data-slot])) { display: inline-flex; gap: 6px; align-items: center; margin-right: 12px; }
-  table:where(:not([data-slot])) { width: 100%; border-collapse: collapse; }
-  th:where(:not([data-slot])), td:where(:not([data-slot])) { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th:where(:not([data-slot])) { color: var(--text-muted); font-weight: 500; }
+  :where(.legacy) label:where(:not([data-slot])) { display: inline-flex; gap: 6px; align-items: center; margin-right: 12px; }
+  :where(.legacy) table:where(:not([data-slot])) { width: 100%; border-collapse: collapse; }
+  :where(.legacy) th:where(:not([data-slot])), :where(.legacy) td:where(:not([data-slot])) { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  :where(.legacy) th:where(:not([data-slot])) { color: var(--text-muted); font-weight: 500; }
   .muted { color: var(--text-muted); }
   .error, .bad { color: var(--bad); }
   .good { color: var(--good); }
@@ -32,12 +33,12 @@
   .login .brand { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 24px; }
   .login form { display: flex; flex-direction: column; gap: 12px; }
   .login label { flex-direction: column; align-items: stretch; margin: 0; }
-  /* Tailwind's preflight zeroes the browser's defaults; the pre-1d pages (settings, events: a <main> root) and
-     login were laid out with them, so give those back there only. Zero specificity, so any class still wins. */
-  :where(.main > main, .login) :where(p, ul, ol, dl, dd, blockquote, figure, h3, h4) { margin: revert; padding: revert; list-style: revert; font-size: revert; font-weight: revert; }
-  :where(.main > main, .login) :where(a) { text-decoration: revert; }
-  :where(.main > main, .login) :where(h1) { font-size: 2em; }
-  :where(input[type="checkbox"], input[type="radio"]) { margin: 3px 3px 3px 4px; }
+  /* Tailwind's preflight zeroes the browser's defaults; the .legacy pages were laid out with them, so give those back
+     there only. Zero specificity, so any class still wins. */
+  :where(.legacy) :where(p, ul, ol, dl, dd, blockquote, figure, h3, h4) { margin: revert; padding: revert; list-style: revert; font-size: revert; font-weight: revert; }
+  :where(.legacy) :where(a) { text-decoration: revert; }
+  :where(.legacy) :where(h1) { font-size: 2em; }
+  :where(.legacy) :where(input[type="checkbox"], input[type="radio"]) { margin: 3px 3px 3px 4px; }
 
   /* ---- shell ---- */
   .app { display: flex; min-height: 100vh; }
@@ -81,8 +82,6 @@
   /* ---- grid and cards ---- */
   .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap); }
   .s2 { grid-column: span 2; } .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s9 { grid-column: span 9; } .s12 { grid-column: span 12; }
-  /* the tile row is a <section>: undo the legacy section margin; it has no panel of its own */
-  section:where(:not([data-slot])).tiles { background: none; border: 0; padding: 0; box-shadow: none; }
 
   /* ---- stat tiles and comparison chips ---- */
   .tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--gap); }
@@ -108,7 +107,8 @@
     .main { padding: 14px 14px calc(76px + env(safe-area-inset-bottom)); }
     .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9 { grid-column: span 12; }
     .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .side-toggle, button:where(:not([data-slot])), select:where(:not([data-slot])), input:where(:not([data-slot])):not([type=checkbox]):not([type=radio]) { min-height: 44px; }
+    .side-toggle { min-height: 44px; }
+    :where(.legacy) button:where(:not([data-slot])), :where(.legacy) select:where(:not([data-slot])), :where(.legacy) input:where(:not([data-slot])):not([type=checkbox]):not([type=radio]) { min-height: 44px; }
     .side-toggle { width: 44px; height: 44px; }
     .foot-btns button { min-height: 44px; }
     .phone-top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--bg); border-bottom: 1px solid var(--line); }

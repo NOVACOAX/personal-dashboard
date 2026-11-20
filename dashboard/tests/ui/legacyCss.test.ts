@@ -45,3 +45,28 @@ describe('Task 8: buttons, toggles, tabs, tables, the sheet and selects are shad
   })
   test.each(['btn', 'seg', 'sheet', 'sheet-back'])('base.css no longer defines .%s', (name) => { expect(defines(name)).toBe(false) })
 })
+
+describe('Task 9: the old element styles only reach Settings and login', () => {
+  const ELEMENTS = ['section', 'h1', 'h2', 'input', 'select', 'button', 'label', 'table', 'th', 'td']
+  const raw = readFileSync(join(app, 'assets/css/base.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  // every selector in a rule list, split on top-level commas
+  const selectors = [...raw.matchAll(/(^|[\n{}])\s*([^{}@\n][^{}]*)\{/g)].flatMap(m => m[2]!.split(/,(?![^(]*\))/).map(x => x.trim()))
+  // A rule that starts with a bare element (`button`, `h1:where(…)`, `:where(input[…])`) reaches every such element,
+  // shadcn parts included; class-scoped ones (`.head h1`, `.tabbar button`) only reach the dashboard's own markup.
+  const touches = (sel: string) => ELEMENTS.some(e => new RegExp(`^(:where\\()?${e}(?![-\\w])`).test(sel))
+
+  test('every rule that starts with one of those elements is scoped under .legacy', () => {
+    const offenders = selectors.filter(touches).filter(s => !/^\.legacy(?![-\w])/.test(s) && !/^:where\(\.legacy\)/.test(s))
+    expect(offenders).toEqual([])
+  })
+  test('they all sit inside @layer legacy', () => {
+    expect(raw.trim().startsWith('@layer legacy {')).toBe(true)
+  })
+  test('Settings, login and Events (the pre-1d pages) put .legacy on their root', () => {
+    for (const f of ['pages/settings.vue', 'pages/login.vue', 'pages/events.vue']) {
+      const tpl = readFileSync(join(app, f), 'utf8').split('<style')[0]!
+      const root = tpl.slice(tpl.indexOf('<template>') + '<template>'.length).match(/<(\w[\w-]*)([^>]*)>/)!
+      expect(root[2], f).toMatch(/class="[^"]*\blegacy\b/)
+    }
+  })
+})

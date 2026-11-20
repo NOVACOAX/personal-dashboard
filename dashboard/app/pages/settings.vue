@@ -112,7 +112,7 @@ const origin = useRequestURL().origin
 </script>
 
 <template>
-  <main>
+  <main class="legacy">
 
     <section>
       <h2>WakaTime</h2>
