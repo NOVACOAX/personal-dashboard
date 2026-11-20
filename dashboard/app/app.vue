@@ -6,9 +6,11 @@ const narrow = useNarrow()
 </script>
 
 <template>
-  <NuxtLayout>
-    <NuxtPage />
-  </NuxtLayout>
+  <UiTooltipProvider :delay-duration="300">
+    <NuxtLayout>
+      <NuxtPage />
+    </NuxtLayout>
+  </UiTooltipProvider>
   <ClientOnly>
     <UiToaster :position="narrow ? 'top-center' : 'bottom-right'" rich-colors close-button :theme="choice" />
   </ClientOnly>

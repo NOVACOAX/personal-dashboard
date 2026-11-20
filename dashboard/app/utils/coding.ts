@@ -8,6 +8,9 @@ export const CODING_RANGES: { id: CodingRangeKey; label: string; phrase: string 
   { id: 'all', label: 'All', phrase: 'since 28 January 2026' },
 ]
 
+/** Coding's two pages, as tabs. */
+export const CODING_PAGES = [{ id: 'overview', label: 'Overview', to: '/coding' }, { id: 'insights', label: 'Insights', to: '/coding/insights' }]
+
 export const codingRangeOf = (v: unknown): CodingRangeKey => (CODING_RANGES.some(r => r.id === v) ? v as CodingRangeKey : '7d')
 
 /** Seconds as '4 h 12 m' / '48 m'. */

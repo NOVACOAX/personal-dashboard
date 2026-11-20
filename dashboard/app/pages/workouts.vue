@@ -83,9 +83,7 @@ const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(is
         <h1><i class="dot" style="background: var(--c-workout)" aria-hidden="true" />Workouts and weight</h1>
         <p>From openGym on your server · {{ comparedPhrase(dates.days) }}</p>
       </div>
-      <div class="seg" role="group" aria-label="Range">
-        <button v-for="r in PAGE_RANGES" :key="r.id" type="button" :class="{ on: range === r.id }" :aria-pressed="range === r.id" @click="setRange(r.id)">{{ r.label }}</button>
-      </div>
+      <Segmented :model-value="range" :options="PAGE_RANGES" aria-label="Range" @update:model-value="setRange($event as PageRangeKey)" />
     </div>
     <SourceWarning :sources="{ 'opengym-sync': 'openGym' }" />
 
@@ -151,10 +149,10 @@ const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(is
           <LoadState :ready="!!s" :failed="false" what="best sets">
             <p v-if="s && !s.best.length" class="m-0 text-[13px] text-muted-foreground">No done sets in this range.</p>
             <div v-else class="scroll">
-              <table class="tbl">
-                <thead><tr><th>Exercise</th><th>Best</th><th>Period before</th></tr></thead>
-                <tbody><tr v-for="b in s?.best ?? []" :key="b.exercise"><td>{{ b.exercise }}</td><td>{{ b.best }}</td><td class="muted">{{ b.then ?? '–' }}</td></tr></tbody>
-              </table>
+              <UiTable class="tbl">
+                <UiTableHeader><UiTableRow><UiTableHead>Exercise</UiTableHead><UiTableHead>Best</UiTableHead><UiTableHead>Period before</UiTableHead></UiTableRow></UiTableHeader>
+                <UiTableBody><UiTableRow v-for="b in s?.best ?? []" :key="b.exercise"><UiTableCell>{{ b.exercise }}</UiTableCell><UiTableCell>{{ b.best }}</UiTableCell><UiTableCell class="muted">{{ b.then ?? '–' }}</UiTableCell></UiTableRow></UiTableBody>
+              </UiTable>
             </div>
           </LoadState>
         </Card>
@@ -185,8 +183,6 @@ h1 { display: flex; align-items: center; gap: 10px; }
 .nums { display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; color: var(--soft); }
 .pr { color: var(--c-workout); }
 .rows { display: flex; flex-direction: column; gap: 10px; }
-.tbl th { text-align: left; color: var(--text-muted); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
-.tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
 .muted { color: var(--text-muted); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 859.98px) { .two { grid-template-columns: 1fr; } }

@@ -21,7 +21,7 @@ const title = computed(() => {
     <ShellSideNav v-if="loggedIn" />
     <div class="main-col">
       <header v-if="loggedIn" class="phone-top">
-        <button class="side-toggle" aria-label="Open the menu" @click="moreOpen = true"><ShellNavIcon name="Menu" /></button>
+        <IconButton class="side-toggle" variant="ghost" icon="Menu" label="Open the menu" @click="moreOpen = true" />
         <h1>{{ title }}</h1>
         <!-- Pages teleport their date arrows here: <Teleport defer to="#phone-top-slot"> -->
         <div id="phone-top-slot" class="slot" />
@@ -30,7 +30,7 @@ const title = computed(() => {
     </div>
     <template v-if="loggedIn">
       <ShellTabBar :more-open="moreOpen" @more="moreOpen = !moreOpen" />
-      <ShellMoreSheet v-if="moreOpen" @close="moreOpen = false" />
+      <ShellMoreSheet v-model:open="moreOpen" />
       <MediaViewer />
     </template>
   </div>

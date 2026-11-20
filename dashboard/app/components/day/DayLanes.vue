@@ -168,7 +168,7 @@ const summary = (r: LaneRow) => `${r.label}: ${r.blocks.length} ${r.blocks.lengt
     <EmptyState v-if="!rows.length" title="Nothing recorded on this day" text="Rows appear as soon as a source has something for the day." />
     <template v-else>
       <Echart :option="option" :height="height" @click="onClick" @datazoom="onZoom" />
-      <button v-if="zoomable && zoomed" type="button" class="btn reset" @click="resetZoom">Reset zoom</button>
+      <UiButton v-if="zoomable && zoomed" type="button" variant="outline" size="sm" class="reset" @click="resetZoom">Reset zoom</UiButton>
       <ul class="sr">
         <li v-for="r in rows" :key="r.label">{{ summary(r) }}</li>
       </ul>
@@ -178,6 +178,6 @@ const summary = (r: LaneRow) => `${r.label}: ${r.blocks.length} ${r.blocks.lengt
 
 <style scoped>
 .daylanes { min-width: 0; position: relative; }
-.reset { position: absolute; top: 4px; right: 4px; min-height: 30px; padding: 3px 10px; font-size: 12px; }
+.reset { position: absolute; top: 4px; right: 4px; }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 </style>

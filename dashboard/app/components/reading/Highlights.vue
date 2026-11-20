@@ -42,31 +42,31 @@ const meta = (h: BookHighlight) => [h.page !== null ? `Page ${h.page}` : null, h
 <template>
   <div class="hl">
     <form v-if="editing !== null" class="form" @submit.prevent="save">
-      <label>Quote <textarea v-model="draft.quote" rows="3" required maxlength="10000" /></label>
+      <label>Quote <UiTextarea v-model="draft.quote" rows="3" required maxlength="10000" /></label>
       <div class="three">
-        <label>Page <input v-model.number="draft.page" type="number" min="0"></label>
-        <label>Chapter <input v-model="draft.chapter" maxlength="200"></label>
+        <label>Page <UiInput v-model.number="draft.page" type="number" min="0" /></label>
+        <label>Chapter <UiInput v-model="draft.chapter" maxlength="200" /></label>
         <fieldset class="colors"><legend>Colour</legend>
           <label v-for="c in COLORS" :key="c.id" class="sw" :title="c.label">
             <input v-model="draft.color" type="radio" :value="c.id" name="hl-color"><i :style="{ background: c.css }" /><span class="sr">{{ c.label }}</span>
           </label>
         </fieldset>
       </div>
-      <label>Note <textarea v-model="draft.note" rows="2" maxlength="10000" placeholder="Optional" /></label>
+      <label>Note <UiTextarea v-model="draft.note" rows="2" maxlength="10000" placeholder="Optional" /></label>
       <div class="row">
-        <button type="submit" class="btn" :disabled="!draft.quote.trim()">Save highlight</button>
-        <button type="button" class="btn" @click="editing = null">Cancel</button>
+        <UiButton type="submit" variant="outline" :disabled="!draft.quote.trim()">Save highlight</UiButton>
+        <UiButton type="button" variant="ghost" @click="editing = null">Cancel</UiButton>
       </div>
     </form>
-    <button v-else type="button" class="btn add" @click="edit(null)">Add a highlight</button>
+    <UiButton v-else type="button" variant="outline" class="add" @click="edit(null)">Add a highlight</UiButton>
     <p v-if="!highlights.length && editing === null" class="m-0 text-[13px] text-muted-foreground">No highlights yet. Type one in with its page number; your reader app will add them later too.</p>
     <article v-for="h in highlights" :key="h.id" class="quote" :style="{ borderColor: colorOf(h.color) }">
       <blockquote>{{ h.quote }}</blockquote>
       <p v-if="h.note" class="note">{{ h.note }}</p>
       <div class="foot">
         <small>{{ meta(h) }}</small>
-        <span v-if="confirming === h.id" class="acts">Delete it? <button type="button" class="link bad" @click="remove(h)">Delete</button><button type="button" class="link" @click="confirming = null">Keep</button></span>
-        <span v-else class="acts"><button type="button" class="link" @click="edit(h)">Edit</button><button type="button" class="link" @click="confirming = h.id">Delete</button></span>
+        <span v-if="confirming === h.id" class="acts">Delete it? <UiButton type="button" variant="link" class="link bad h-auto p-0" @click="remove(h)">Delete</UiButton><UiButton type="button" variant="link" class="link h-auto p-0" @click="confirming = null">Keep</UiButton></span>
+        <span v-else class="acts"><UiButton type="button" variant="link" class="link h-auto p-0" @click="edit(h)">Edit</UiButton><UiButton type="button" variant="link" class="link h-auto p-0" @click="confirming = h.id">Delete</UiButton></span>
       </div>
     </article>
   </div>

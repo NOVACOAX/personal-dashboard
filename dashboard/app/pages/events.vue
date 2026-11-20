@@ -41,25 +41,25 @@ function toggle(s: string) {
   <main>
     <section>
       <div class="row">
-        <input v-model="day" type="date">
-        <button @click="refresh()">Refresh</button>
+        <UiInput v-model="day" type="date" />
+        <UiButton type="button" variant="outline" @click="refresh()">Refresh</UiButton>
         <span class="muted">{{ visible.length }} events{{ pending ? ' · loading…' : '' }}</span>
       </div>
       <div class="row">
-        <label v-for="s in sources" :key="s"><input type="checkbox" :checked="!hidden.includes(s)" @change="toggle(s)"> {{ s }}</label>
+        <label v-for="s in sources" :key="s"><UiCheckbox :model-value="!hidden.includes(s)" @update:model-value="toggle(s)" /> {{ s }}</label>
       </div>
     </section>
     <section v-for="[hour, rows] in byHour" :key="hour">
       <h2>{{ hour }}:00</h2>
       <div class="scroll">
-        <table>
-          <tr v-for="e in rows" :key="e.id">
-            <td class="muted" style="width: 60px">{{ time(e.startAt) }}</td>
-            <td style="width: 90px">{{ e.source }}</td>
-            <td>{{ summary(e) }}</td>
-            <td class="muted" style="width: 70px">{{ minutes(e) !== null ? `${minutes(e)} min` : '' }}</td>
-          </tr>
-        </table>
+        <UiTable>
+          <UiTableRow v-for="e in rows" :key="e.id">
+            <UiTableCell class="muted" style="width: 60px">{{ time(e.startAt) }}</UiTableCell>
+            <UiTableCell style="width: 90px">{{ e.source }}</UiTableCell>
+            <UiTableCell>{{ summary(e) }}</UiTableCell>
+            <UiTableCell class="muted" style="width: 70px">{{ minutes(e) !== null ? `${minutes(e)} min` : '' }}</UiTableCell>
+          </UiTableRow>
+        </UiTable>
       </div>
     </section>
     <p v-if="!visible.length && !pending" class="muted">Nothing recorded on this day.</p>

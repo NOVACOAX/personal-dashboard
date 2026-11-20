@@ -296,10 +296,10 @@ const showLegend = computed(() => props.colorTrailByTime && show.trail && props.
         <NuxtLink v-if="enlargeTo" class="ctl enlarge" :to="enlargeTo"><Maximize2 :size="14" aria-hidden="true" /> Enlarge</NuxtLink>
         <details class="ctl layers">
           <summary>Layers</summary>
-          <label><input v-model="show.trail" type="checkbox"> Trail</label>
-          <label><input v-model="show.stays" type="checkbox"> Stays</label>
-          <label><input v-model="show.photos" type="checkbox"> Photos</label>
-          <label><input v-model="show.pois" type="checkbox" :disabled="view === 'satellite'"> Places of interest</label>
+          <label><UiCheckbox v-model="show.trail" /> Trail</label>
+          <label><UiCheckbox v-model="show.stays" /> Stays</label>
+          <label><UiCheckbox v-model="show.photos" /> Photos</label>
+          <label><UiCheckbox v-model="show.pois" :disabled="view === 'satellite'" /> Places of interest</label>
         </details>
       </div>
 
@@ -343,8 +343,7 @@ const showLegend = computed(() => props.colorTrailByTime && show.trail && props.
 .layers summary { display: flex; align-items: center; padding: 0 12px; cursor: pointer; list-style: none; }
 .layers summary::-webkit-details-marker { display: none; }
 .layers[open] summary { border-bottom: 1px solid var(--line); }
-.layers label { display: flex; margin: 0; padding: 0 12px; cursor: pointer; white-space: nowrap; }
-.layers input { width: 16px; height: 16px; padding: 0; accent-color: var(--brand); }
+.layers label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 12px; cursor: pointer; white-space: nowrap; }
 
 .mv-legend { position: absolute; left: 10px; bottom: 26px; margin: 0; padding: 6px 10px; list-style: none; display: grid; gap: 3px; }
 .mv-legend li { display: flex; align-items: center; gap: 8px; }

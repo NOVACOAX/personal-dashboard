@@ -122,36 +122,36 @@ const sessionOption = computed<EChartsOption>(() => {
           <div class="rate">
             <span class="muted small">Your rating</span>
             <ReadingStars :value="book.rating" editable @change="patch({ rating: $event })" />
-            <label class="status">
-              <span class="sr">Status</span>
-              <select :value="book.status" @change="patch({ status: ($event.target as HTMLSelectElement).value })">
-                <option v-for="o in STATUSES" :key="o.id" :value="o.id">{{ o.label }}</option>
-              </select>
-            </label>
+            <UiSelect :model-value="book.status" @update:model-value="patch({ status: $event })">
+              <UiSelectTrigger class="status-select min-w-36" aria-label="Status"><UiSelectValue /></UiSelectTrigger>
+              <UiSelectContent>
+                <UiSelectItem v-for="o in STATUSES" :key="o.id" :value="o.id">{{ o.label }}</UiSelectItem>
+              </UiSelectContent>
+            </UiSelect>
           </div>
 
           <div class="acts">
-            <a v-if="kavitaHref" class="btn primary" :href="kavitaHref" target="_blank" rel="noopener noreferrer">Continue in Kavita ↗</a>
+            <UiButton v-if="kavitaHref" as="a" class="primary" :href="kavitaHref" target="_blank" rel="noopener noreferrer">Continue in Kavita ↗</UiButton>
             <template v-else-if="book.source === 'physical'">
-              <button v-if="!timer" type="button" class="btn primary" @click="startTimer">Start reading timer</button>
-              <label v-if="!timer" class="sp">from page <input v-model.number="startPage" type="number" min="0" :placeholder="String(book.progressPage ?? 0)" style="width: 80px"></label>
+              <UiButton v-if="!timer" type="button" class="primary" @click="startTimer">Start reading timer</UiButton>
+              <label v-if="!timer" class="sp">from page <UiInput v-model.number="startPage" type="number" min="0" :placeholder="String(book.progressPage ?? 0)" style="width: 80px" /></label>
               <span v-else-if="timer.bookId !== book.id" class="muted small">A timer is running for {{ timer.title }}</span>
             </template>
-            <button type="button" class="btn" @click="openEdit">Edit details</button>
-            <button type="button" class="btn" :disabled="filling" @click="fill">{{ filling ? 'Asking Open Library…' : 'Fill from Open Library' }}</button>
+            <UiButton type="button" variant="outline" @click="openEdit">Edit details</UiButton>
+            <UiButton type="button" variant="outline" :disabled="filling" @click="fill">{{ filling ? 'Asking Open Library…' : 'Fill from Open Library' }}</UiButton>
           </div>
 
           <form v-if="editing" class="edit-form" @submit.prevent="saveEdit">
-            <label>Title <input v-model="form.title" required maxlength="300"></label>
-            <label>Authors <input v-model="form.authors" placeholder="Comma between names"></label>
+            <label>Title <UiInput v-model="form.title" required maxlength="300" /></label>
+            <label>Authors <UiInput v-model="form.authors" placeholder="Comma between names" /></label>
             <div class="two">
-              <label>Year <input v-model.number="form.year" type="number" min="0" max="3000"></label>
-              <label>Pages <input v-model.number="form.pages" type="number" min="1"></label>
+              <label>Year <UiInput v-model.number="form.year" type="number" min="0" max="3000" /></label>
+              <label>Pages <UiInput v-model.number="form.pages" type="number" min="1" /></label>
             </div>
-            <label>Genres <input v-model="form.genres" placeholder="Comma between genres"></label>
-            <label>Description <textarea v-model="form.description" rows="4" maxlength="20000" /></label>
+            <label>Genres <UiInput v-model="form.genres" placeholder="Comma between genres" /></label>
+            <label>Description <UiTextarea v-model="form.description" rows="4" maxlength="20000" /></label>
             <p class="muted small">What you change here stays, even when Kavita's copy changes.</p>
-            <div class="row"><button type="submit" class="btn primary">Save</button><button type="button" class="btn" @click="editing = false">Cancel</button></div>
+            <div class="row"><UiButton type="submit" class="primary">Save</UiButton><UiButton type="button" variant="ghost" @click="editing = false">Cancel</UiButton></div>
           </form>
         </div>
       </UiCard>

@@ -57,7 +57,6 @@
   .sync i { width: 7px; height: 7px; border-radius: 50%; background: var(--good); display: inline-block; flex: none; }
   .sync.warn i { background: var(--bad); }
   .foot-btns { display: flex; gap: 6px; flex-wrap: wrap; }
-  .foot-btns button { font-size: 12px; padding: 4px 8px; }
   /* collapsed icon rail: driven by html[data-sidebar="mini"], set before first paint from pd-sidebar */
   :root[data-sidebar="mini"] .side { flex-basis: 68px; width: 68px; padding-inline: 10px; }
   :root[data-sidebar="mini"] .side .t { display: none; }
@@ -71,18 +70,13 @@
   /* pre-1d pages (settings, events) keep their own <main> root; new pages use a .wrap root */
   .main > main { max-width: 1000px; margin: 0 auto; }
   .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--gap); }
-  .phone-top, .tabbar, .sheet, .sheet-back { display: none; }
+  .phone-top, .tabbar { display: none; }
 
   /* ---- page chrome ---- */
   .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .head h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
   .head p { margin: 2px 0 0; color: var(--text-muted); }
   .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .btn { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 7px 12px; min-height: 36px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; text-decoration: none; }
-  .btn.icon { padding: 7px 9px; }
-  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 2px; }
-  .seg button, .seg a { font: inherit; color: var(--text-muted); background: none; border: 0; border-radius: 6px; padding: 5px 12px; min-height: 36px; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
-  .seg .on { background: var(--hover); color: var(--text); font-weight: 500; }
 
   /* ---- grid and cards ---- */
   .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap); }
@@ -114,21 +108,15 @@
     .main { padding: 14px 14px calc(76px + env(safe-area-inset-bottom)); }
     .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9 { grid-column: span 12; }
     .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .btn, .side-toggle, button:where(:not([data-slot])), select:where(:not([data-slot])), input:where(:not([data-slot])):not([type=checkbox]):not([type=radio]) { min-height: 44px; }
+    .side-toggle, button:where(:not([data-slot])), select:where(:not([data-slot])), input:where(:not([data-slot])):not([type=checkbox]):not([type=radio]) { min-height: 44px; }
     .side-toggle { width: 44px; height: 44px; }
-    .seg button, .seg a, .foot-btns button { min-height: 44px; }
+    .foot-btns button { min-height: 44px; }
     .phone-top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
     .phone-top h1 { margin: 0; font-size: 17px; font-weight: 600; flex: 1; text-align: center; }
     .phone-top .slot { display: flex; gap: 4px; min-width: 44px; justify-content: flex-end; }
     .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; background: var(--side); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
     .tabbar a, .tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: inherit; font-size: 10.5px; color: var(--text-muted); min-height: 44px; background: none; border: 0; padding: 0; text-decoration: none; }
     .tabbar a.on { color: var(--text); }
-    .sheet-back { display: block; position: fixed; inset: 0; z-index: 5; background: rgb(0 0 0 / 45%); }
-    .sheet { display: flex; flex-direction: column; gap: 2px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; max-height: 80vh; overflow-y: auto; background: var(--panel); border-top: 1px solid var(--line2); border-radius: 14px 14px 0 0; padding: 12px 12px calc(16px + env(safe-area-inset-bottom)); }
-    .sheet a { display: flex; align-items: center; gap: 12px; padding: 10px; min-height: 44px; border-radius: 8px; color: var(--text); text-decoration: none; }
-    .sheet a.on { background: var(--hover); font-weight: 500; }
-    .sheet .sheet-h { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 8px; font-weight: 600; }
-    .sheet .foot { padding: 10px; color: var(--text-muted); font-size: 12px; display: flex; flex-direction: column; gap: 8px; }
   }
 
   /* ---- small blocks shared by the page cards (from dash.css) ---- */

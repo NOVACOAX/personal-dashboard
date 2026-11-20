@@ -7,6 +7,7 @@ import type { ReadingDay } from '~~/shared/types/reading'
 const props = defineProps<{ days: ReadingDay[] }>()
 type Metric = 'minutes' | 'pages' | 'sessions'
 const metric = ref<Metric>('minutes')
+const METRICS: { id: Metric; label: string }[] = [{ id: 'minutes', label: 'Minutes' }, { id: 'pages', label: 'Pages' }, { id: 'sessions', label: 'Sessions' }]
 const router = useRouter()
 const { axis, css } = useChartTheme()
 const { rank } = useSlotColors()
@@ -37,9 +38,7 @@ function open(p: { dataIndex?: number }) {
 
 <template>
   <div class="bd">
-    <div class="seg small" role="group" aria-label="Measure">
-      <button v-for="m in (['minutes', 'pages', 'sessions'] as Metric[])" :key="m" type="button" :class="{ on: metric === m }" :aria-pressed="metric === m" @click="metric = m">{{ m[0]!.toUpperCase() + m.slice(1) }}</button>
-    </div>
+    <Segmented small :model-value="metric" :options="METRICS" aria-label="Measure" @update:model-value="metric = $event as Metric" />
     <Echart :option="option" :height="220" @click="open" />
     <div class="legend">
       <span><i :style="{ background: 'var(--c-read)' }" />Kavita, on screen</span>

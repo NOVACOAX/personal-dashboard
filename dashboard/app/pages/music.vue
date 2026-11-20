@@ -118,19 +118,15 @@ const showsYoutube = computed(() => sources.value.includes('youtube') && (s.valu
         <p>Spotify, Jellyfin and YouTube Music together · {{ comparedPhrase(dates.days) }}</p>
       </div>
       <div class="tools">
-        <div class="seg" role="group" aria-label="Source">
-          <button v-for="f in MUSIC_FILTERS" :key="f.id" type="button" :class="{ on: source === f.id }" :aria-pressed="source === f.id" @click="go({ source: f.id })">{{ f.label }}</button>
-        </div>
-        <div class="seg" role="group" aria-label="Range">
-          <button v-for="r in PAGE_RANGES" :key="r.id" type="button" :class="{ on: range === r.id }" :aria-pressed="range === r.id" @click="go({ range: r.id })">{{ r.label }}</button>
-        </div>
+        <Segmented :model-value="source" :options="MUSIC_FILTERS" aria-label="Source" @update:model-value="go({ source: $event as typeof source })" />
+        <Segmented :model-value="range" :options="PAGE_RANGES" aria-label="Range" @update:model-value="go({ range: $event as PageRangeKey })" />
       </div>
     </div>
     <SourceWarning :sources="{ 'spotify-recent': 'Spotify', 'jellyfin-plays': 'Jellyfin', 'youtube-lengths': 'YouTube song lengths', 'musicbrainz-genres': 'MusicBrainz genres' }" />
 
     <div v-for="c in callouts" :key="c" class="callout" role="note">
       <span>{{ c }}</span>
-      <NuxtLink class="btn" to="/settings">Upload in Settings</NuxtLink>
+      <UiButton as-child variant="outline"><NuxtLink to="/settings">Upload in Settings</NuxtLink></UiButton>
     </div>
 
     <p v-if="summary.failed.value" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load music for this range. Try refreshing the page.</p>
@@ -183,9 +179,7 @@ const showsYoutube = computed(() => sources.value.includes('youtube') && (s.valu
           </LoadState>
         </Card>
         <Card class="s5" title="Spotify's top lists" sub="Saved every day, so you can see how they move">
-          <div class="seg small-seg" role="group" aria-label="Spotify term">
-            <button v-for="t in TERMS" :key="t.id" type="button" :class="{ on: term === t.id }" :aria-pressed="term === t.id" @click="term = t.id">{{ t.label }}</button>
-          </div>
+          <Segmented small class="self-start" :model-value="term" :options="TERMS" aria-label="Spotify term" @update:model-value="term = $event as typeof term" />
           <LoadState :ready="!!spotTop" :failed="!!spotTopError && !spotTop" what="Spotify's top lists">
             <MusicRankList :rows="spotRows.slice(0, 5)" round empty="No top list saved yet. Spotify's lists are saved each night." />
           </LoadState>
@@ -212,6 +206,4 @@ h1 { display: flex; align-items: center; gap: 10px; }
 .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .callout { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--c-music); border-radius: 10px; padding: 12px 16px; }
 .stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.small-seg { align-self: flex-start; }
-.small-seg button { min-height: 30px; padding: 3px 10px; font-size: 12.5px; }
 </style>

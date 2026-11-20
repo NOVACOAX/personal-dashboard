@@ -32,6 +32,7 @@ const atEnd = computed(() => view.value.to >= today.value)
 const prev = () => go(zoom.value, stepAnchor(zoom.value, view.value.date, -1))
 const next = () => { if (!atEnd.value) go(zoom.value, stepAnchor(zoom.value, view.value.date, 1)) }
 const zoomTo = (z: Zoom) => anchorQuery(z, view.value.date > today.value ? today.value : view.value.date, today.value)
+const zoomTabs = computed(() => (['day', 'week', 'month'] as Zoom[]).map(z => ({ id: z, label: z[0]!.toUpperCase() + z.slice(1), to: { path: '/timeline', query: zoomTo(z) } })))
 function pickDate(e: Event) {
   const v = (e.target as HTMLInputElement).value
   if (isDateString(v)) go(zoom.value, v > today.value ? today.value : v)
@@ -216,34 +217,30 @@ const rangeEnlarge = computed(() => `/places?from=${view.value.from}&to=${view.v
         <p>{{ isDay ? daySubtitle : rangeSubtitle }}</p>
       </div>
       <div class="tools">
-        <nav class="seg" aria-label="Zoom">
-          <NuxtLink :class="{ on: zoom === 'day' }" :aria-current="zoom === 'day' ? 'page' : undefined" :to="{ path: '/timeline', query: zoomTo('day') }">Day</NuxtLink>
-          <NuxtLink :class="{ on: zoom === 'week' }" :aria-current="zoom === 'week' ? 'page' : undefined" :to="{ path: '/timeline', query: zoomTo('week') }">Week</NuxtLink>
-          <NuxtLink :class="{ on: zoom === 'month' }" :aria-current="zoom === 'month' ? 'page' : undefined" :to="{ path: '/timeline', query: zoomTo('month') }">Month</NuxtLink>
-        </nav>
-        <button type="button" class="btn icon date-nav" :aria-label="`Previous ${zoom}`" @click="prev"><ShellNavIcon name="ChevronLeft" :size="16" /></button>
-        <input class="btn date-pick" type="date" aria-label="Pick a date" :value="view.date > today ? today : view.date" :max="today" @change="pickDate">
-        <button type="button" class="btn icon date-nav" :aria-label="`Next ${zoom}`" :disabled="atEnd" @click="next"><ShellNavIcon name="ChevronRight" :size="16" /></button>
+        <NavTabs :tabs="zoomTabs" :current="zoom" aria-label="Zoom" />
+        <IconButton class="date-nav" :label="`Previous ${zoom}`" icon="ChevronLeft" @click="prev" />
+        <UiInput class="date-pick h-9 w-auto" type="date" aria-label="Pick a date" :model-value="view.date > today ? today : view.date" :max="today" @change="pickDate" />
+        <IconButton class="date-nav" :label="`Next ${zoom}`" icon="ChevronRight" :disabled="atEnd" @click="next" />
       </div>
     </div>
 
     <ClientOnly>
       <Teleport defer to="#phone-top-slot">
-        <button type="button" class="side-toggle" :aria-label="`Previous ${zoom}`" @click="prev"><ShellNavIcon name="ChevronLeft" :size="16" /></button>
-        <button type="button" class="side-toggle" :aria-label="`Next ${zoom}`" :disabled="atEnd" @click="next"><ShellNavIcon name="ChevronRight" :size="16" /></button>
+        <IconButton variant="ghost" :label="`Previous ${zoom}`" icon="ChevronLeft" @click="prev" />
+        <IconButton variant="ghost" :label="`Next ${zoom}`" icon="ChevronRight" :disabled="atEnd" @click="next" />
       </Teleport>
     </ClientOnly>
 
     <!-- ===== Day ===== -->
     <template v-if="isDay">
       <div class="chips" role="group" aria-label="Sources shown">
-        <button
-          v-for="k in SOURCE_KEYS" :key="k" type="button" class="btn chip" :class="{ off: !sources.includes(k), nodata: day && !lanesWithData.has(k) }"
-          :aria-pressed="sources.includes(k)" @click="toggleSource(k)"
+        <UiToggle
+          v-for="k in SOURCE_KEYS" :key="k" variant="outline" size="sm" class="chip" :class="{ off: !sources.includes(k), nodata: day && !lanesWithData.has(k) }"
+          :model-value="sources.includes(k)" @update:model-value="toggleSource(k)"
         >
           <i :style="{ background: laneColor(k) }" aria-hidden="true" />{{ LANE_LABELS[k] }}
-        </button>
-        <button v-if="sources.length < SOURCE_KEYS.length" type="button" class="btn chip all" @click="allSources">Show all</button>
+        </UiToggle>
+        <UiButton v-if="sources.length < SOURCE_KEYS.length" type="button" variant="ghost" size="sm" class="chip all" @click="allSources">Show all</UiButton>
       </div>
 
       <Card title="Hour by hour" :sub="narrow ? 'Pinch to zoom the hours' : 'Drag to move along the day · ctrl + scroll or pinch to zoom'">
@@ -346,11 +343,10 @@ const rangeEnlarge = computed(() => `/places?from=${view.value.from}&to=${view.v
 </template>
 
 <style scoped>
-.date-nav:disabled, .side-toggle:disabled { opacity: .45; cursor: default; }
-.btn.date-nav { background: var(--panel); color: var(--text); border-color: var(--line); }
 .date-pick { color-scheme: light dark; min-width: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.btn.chip { min-height: 32px; padding: 4px 10px; font-size: 12.5px; background: var(--panel); color: var(--text); border-color: var(--line); }
+/* source chips: shadcn Toggles (several can be on at once); "on" keeps the plain card look, off fades */
+.chip[data-state='on'] { background: var(--panel); }
 .chip i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; flex: none; }
 .chip.off { opacity: .45; }
 .chip.off i { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--text-muted); }
@@ -371,10 +367,10 @@ const rangeEnlarge = computed(() => `/places?from=${view.value.from}&to=${view.v
 .faces { margin-top: 4px; }
 @media (max-width: 859.98px) {
   /* the phone top bar carries the arrows; the header keeps the title, zoom and the date picker */
-  .date-nav { display: none; }
+  .date-nav, .tools :deep(.date-nav) { display: none; }
   .head h1 { font-size: 20px; }
   .tools { width: 100%; justify-content: space-between; }
   .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
-  .btn.chip { flex: none; min-height: 44px; }
+  .chip { flex: none; min-height: 44px; }
 }
 </style>

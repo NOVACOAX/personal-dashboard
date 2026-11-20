@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { EChartsOption } from 'echarts'
 import type { CodingDay, CodingOverview, CodingRangeKey } from '~~/shared/types/coding'
+import { CODING_PAGES } from '~/utils/coding'
 
 // Coding overview (spec §8.3): everything on WakaTime's dashboard, from the history kept on the server.
 // The range lives in the address (?range=today|7d|30d|year|all, default 7 days).
@@ -74,13 +75,8 @@ const weekdayOption = computed<EChartsOption>(() => ({
         <p>From WakaTime · history kept on your server since 28 January 2026</p>
       </div>
       <div class="tools">
-        <nav class="seg" aria-label="Coding pages">
-          <NuxtLink to="/coding" class="on" aria-current="page">Overview</NuxtLink>
-          <NuxtLink to="/coding/insights">Insights</NuxtLink>
-        </nav>
-        <div class="seg" role="group" aria-label="Range">
-          <button v-for="r in CODING_RANGES" :key="r.id" type="button" :class="{ on: range === r.id }" :aria-pressed="range === r.id" @click="setRange(r.id)">{{ r.label }}</button>
-        </div>
+        <NavTabs :tabs="CODING_PAGES" current="overview" aria-label="Coding pages" />
+        <Segmented :model-value="range" :options="CODING_RANGES" aria-label="Range" @update:model-value="setRange($event as CodingRangeKey)" />
       </div>
     </div>
 

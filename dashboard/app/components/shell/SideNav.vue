@@ -21,12 +21,10 @@ const items = (g: typeof groups[number]) => NAV.filter(n => n.group === g)
   <aside class="side" aria-label="Main">
     <div class="side-top">
       <NuxtLink to="/" class="brand" title="Personal Dashboard"><AppLogo :size="26" /><span class="t">Personal Dashboard</span></NuxtLink>
-      <button
-        class="side-toggle" :aria-label="collapsed ? 'Expand the sidebar' : 'Collapse the sidebar'"
-        :aria-expanded="!collapsed" :title="collapsed ? 'Expand the sidebar' : 'Collapse the sidebar'" @click="toggle"
-      >
-        <ShellNavIcon name="ChevronsLeft" :size="18" />
-      </button>
+      <IconButton
+        class="side-toggle" variant="ghost" icon="ChevronsLeft" :label="collapsed ? 'Expand the sidebar' : 'Collapse the sidebar'"
+        :aria-expanded="!collapsed" @click="toggle"
+      />
     </div>
     <template v-for="(g, i) in groups" :key="g">
       <div v-if="i > 0" class="nav-sep" />

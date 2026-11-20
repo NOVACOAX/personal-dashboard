@@ -30,7 +30,7 @@ const PLANTS = [['Monstera', 'every 7 days', '3 days ago'], ['Snake plant', 'eve
     <div class="grid preview" aria-hidden="true" inert>
       <Card class="s4" title="Water today" more="5 of 8 glasses">
         <div class="glasses"><i v-for="g in 8" :key="g" :class="{ on: g <= 5 }" /></div>
-        <div class="row"><span class="btn">+ 1 glass</span><span class="btn">Undo</span></div>
+        <div class="row"><UiButton as="span" variant="outline" size="sm">+ 1 glass</UiButton><UiButton as="span" variant="outline" size="sm">Undo</UiButton></div>
         <small>Last glass 15:40 · 1.25 l so far</small>
       </Card>
       <Card class="s4" title="Steps" more="6,840 today">
@@ -39,7 +39,7 @@ const PLANTS = [['Monstera', 'every 7 days', '3 days ago'], ['Snake plant', 'eve
       </Card>
       <Card class="s4" title="Plants" more="Water all">
         <ul class="plants">
-          <li v-for="p in PLANTS" :key="p[0]"><span><b>{{ p[0] }}</b><small>{{ p[1] }} · {{ p[2] }}</small></span><span class="btn">Watered</span></li>
+          <li v-for="p in PLANTS" :key="p[0]"><span><b>{{ p[0] }}</b><small>{{ p[1] }} · {{ p[2] }}</small></span><UiButton as="span" variant="outline" size="sm">Watered</UiButton></li>
         </ul>
       </Card>
       <Card class="s12" title="Habit calendar" sub="Each square is a day you hit the goal">

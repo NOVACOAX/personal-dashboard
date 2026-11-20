@@ -40,8 +40,8 @@ async function addByHand() {
 <template>
   <div class="add">
     <form class="row" role="search" @submit.prevent="find">
-      <input v-model="q" type="search" placeholder="Search Open Library" aria-label="Search Open Library" style="flex: 1; min-width: 0">
-      <button type="submit" class="btn" :disabled="busy">Search</button>
+      <UiInput v-model="q" type="search" placeholder="Search Open Library" aria-label="Search Open Library" style="flex: 1; min-width: 0" />
+      <UiButton type="submit" variant="outline" :disabled="busy">Search</UiButton>
     </form>
     <p v-if="hits && !hits.length" class="m-0 text-[13px] text-muted-foreground">Nothing found on Open Library.</p>
     <ul v-else-if="hits" class="hits">
@@ -49,22 +49,22 @@ async function addByHand() {
         <span class="cv"><ImgTile :src="h.coverId ? `/api/images/openlibrary/${h.coverId}` : null" :letter="h.title" /></span>
         <span class="nm"><b>{{ h.title }}</b><small>{{ [h.authors.join(', '), h.year, h.pages ? `${h.pages} pages` : null].filter(Boolean).join(' · ') }}</small></span>
         <span class="acts">
-          <button type="button" class="btn" :disabled="busy" @click="add(h, 'not-started')">Add</button>
-          <button type="button" class="btn" :disabled="busy" @click="add(h, 'want')">Want</button>
+          <UiButton type="button" variant="outline" size="sm" :disabled="busy" @click="add(h, 'not-started')">Add</UiButton>
+          <UiButton type="button" variant="outline" size="sm" :disabled="busy" @click="add(h, 'want')">Want</UiButton>
         </span>
       </li>
     </ul>
-    <button v-if="!byHand" type="button" class="link" @click="byHand = true">Not found? Add it by hand</button>
+    <UiButton v-if="!byHand" type="button" variant="link" class="link h-auto self-start p-0" @click="byHand = true">Not found? Add it by hand</UiButton>
     <form v-else class="hand" @submit.prevent="addByHand">
-      <label>Title <input v-model="form.title" required maxlength="300"></label>
-      <label>Authors <input v-model="form.authors" placeholder="Comma between names"></label>
+      <label>Title <UiInput v-model="form.title" required maxlength="300" /></label>
+      <label>Authors <UiInput v-model="form.authors" placeholder="Comma between names" /></label>
       <div class="two">
-        <label>Pages <input v-model.number="form.pages" type="number" min="1"></label>
-        <label>Year <input v-model.number="form.year" type="number" min="0" max="3000"></label>
+        <label>Pages <UiInput v-model.number="form.pages" type="number" min="1" /></label>
+        <label>Year <UiInput v-model.number="form.year" type="number" min="0" max="3000" /></label>
       </div>
       <div class="row">
-        <button type="submit" class="btn" :disabled="busy || !form.title.trim()">Add book</button>
-        <button type="button" class="btn" @click="byHand = false">Cancel</button>
+        <UiButton type="submit" variant="outline" :disabled="busy || !form.title.trim()">Add book</UiButton>
+        <UiButton type="button" variant="ghost" @click="byHand = false">Cancel</UiButton>
       </div>
     </form>
   </div>
@@ -80,7 +80,6 @@ async function addByHand() {
 .nm b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nm small { color: var(--text-muted); font-size: 12px; }
 .acts { display: flex; gap: 6px; }
-.acts .btn { min-height: 30px; padding: 3px 10px; }
 .link { background: none; border: 0; color: var(--c-read); cursor: pointer; padding: 0; font: inherit; text-align: left; min-height: 0; }
 .hand { display: flex; flex-direction: column; gap: 8px; }
 .hand label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-muted); }

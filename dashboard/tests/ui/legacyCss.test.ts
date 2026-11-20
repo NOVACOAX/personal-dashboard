@@ -29,3 +29,19 @@ describe('Task 7: cards, tiles, chips and empty states are shadcn parts', () => 
     expect(users).toEqual([])
   })
 })
+
+describe('Task 8: buttons, toggles, tabs, tables, the sheet and selects are shadcn parts', () => {
+  // Settings and login keep the old look until phase 4 rebuilds Settings.
+  const OLD_PAGES = /^(pages\/settings\.vue|pages\/login\.vue|components\/settings\/)/
+  const files = () => vueFiles(app).map(f => f.slice(app.length + 1)).filter(f => !OLD_PAGES.test(f))
+  const template = (f: string) => readFileSync(join(app, f), 'utf8').split('<style')[0]!
+
+  test.each(['btn', 'seg'])('no page or component outside Settings uses class "%s"', (name) => {
+    const users = files().filter(f => [...template(f).matchAll(/\sclass="([^"]*)"/g)].some(m => m[1]!.split(/\s+/).includes(name)))
+    expect(users).toEqual([])
+  })
+  test.each(['<select', '<table'])('no page or component outside Settings has a native %s', (tag) => {
+    expect(files().filter(f => template(f).includes(tag))).toEqual([])
+  })
+  test.each(['btn', 'seg', 'sheet', 'sheet-back'])('base.css no longer defines .%s', (name) => { expect(defines(name)).toBe(false) })
+})

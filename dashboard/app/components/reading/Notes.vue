@@ -18,8 +18,8 @@ async function add() {
 <template>
   <div class="notes">
     <form class="new" @submit.prevent="add">
-      <textarea v-model="text" rows="2" placeholder="Write a note…" aria-label="New note" maxlength="10000" />
-      <button type="submit" class="btn" :disabled="!text.trim()">Add note</button>
+      <UiTextarea v-model="text" rows="2" placeholder="Write a note…" aria-label="New note" maxlength="10000" />
+      <UiButton type="submit" variant="outline" :disabled="!text.trim()">Add note</UiButton>
     </form>
     <LoadState :ready="!!notes" :failed="!!loadError && !notes" what="notes">
       <p v-if="!notes?.length" class="m-0 text-[13px] text-muted-foreground">No notes yet.</p>

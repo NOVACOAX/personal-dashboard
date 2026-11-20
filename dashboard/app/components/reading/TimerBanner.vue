@@ -35,11 +35,11 @@ async function save() {
     </div>
     <span class="clock" role="timer">{{ clock }}</span>
     <form v-if="asking" class="ask" @submit.prevent="save">
-      <label>Page you reached <input v-model.number="endPage" type="number" inputmode="numeric" :min="timer.startPage" required style="width: 90px"></label>
-      <button type="submit" class="btn primary">Save</button>
-      <button type="button" class="btn" @click="asking = false">Cancel</button>
+      <label>Page you reached <UiInput v-model.number="endPage" type="number" inputmode="numeric" :min="timer.startPage" required style="width: 90px" /></label>
+      <UiButton type="submit" class="primary">Save</UiButton>
+      <UiButton type="button" variant="outline" @click="asking = false">Cancel</UiButton>
     </form>
-    <button v-else type="button" class="btn primary" @click="asking = true">Stop and log pages</button>
+    <UiButton v-else type="button" class="primary" @click="asking = true">Stop and log pages</UiButton>
   </section>
 </template>
 

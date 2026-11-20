@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { EChartsOption } from 'echarts'
 import type { CodingInsights, CodingInsightsDay } from '~~/shared/types/coding'
+import { CODING_PAGES } from '~/utils/coding'
 
 // Coding Insights (spec §8.3): weekday averages, seven year heatmaps, AI against you, models and a few
 // facts. Range in the address: ?range=30d|180d|year|all (default year, the last 365 days).
@@ -95,13 +96,8 @@ const facts = computed(() => {
         <p>Days before 28 January 2026 were never saved, so they stay blank.</p>
       </div>
       <div class="tools">
-        <nav class="seg" aria-label="Coding pages">
-          <NuxtLink to="/coding">Overview</NuxtLink>
-          <NuxtLink to="/coding/insights" class="on" aria-current="page">Insights</NuxtLink>
-        </nav>
-        <div class="seg" role="group" aria-label="Range">
-          <button v-for="r in RANGES" :key="r.id" type="button" :class="{ on: range === r.id }" :aria-pressed="range === r.id" @click="setRange(r.id)">{{ r.label }}</button>
-        </div>
+        <NavTabs :tabs="CODING_PAGES" current="insights" aria-label="Coding pages" />
+        <Segmented :model-value="range" :options="RANGES" aria-label="Range" @update:model-value="setRange($event as typeof range)" />
       </div>
     </div>
 
@@ -128,19 +124,19 @@ const facts = computed(() => {
         <Card class="s12" title="AI models" :sub="`${compact(modelTotals.lines)} lines changed by AI · ${usd(modelTotals.cost)} estimated`">
           <p v-if="!v.models.length" class="m-0 text-[13px] text-muted-foreground">No AI model use in this range.</p>
           <div v-else class="table-wrap">
-            <table class="models">
-              <thead><tr><th>Model</th><th>Lines</th><th>Tokens in</th><th>Tokens out</th><th>Cost</th><th>Share of lines</th></tr></thead>
-              <tbody>
-                <tr v-for="m in v.models" :key="m.name">
-                  <td>{{ m.name }}</td>
-                  <td>{{ m.lines.toLocaleString('en') }}</td>
-                  <td>{{ compact(m.inTokens) }}</td>
-                  <td>{{ compact(m.outTokens) }}</td>
-                  <td>{{ usd(m.cost) }}</td>
-                  <td>{{ modelTotals.lines ? Math.round((m.lines / modelTotals.lines) * 100) : 0 }}%</td>
-                </tr>
-              </tbody>
-            </table>
+            <UiTable class="models">
+              <UiTableHeader><UiTableRow><UiTableHead>Model</UiTableHead><UiTableHead>Lines</UiTableHead><UiTableHead>Tokens in</UiTableHead><UiTableHead>Tokens out</UiTableHead><UiTableHead>Cost</UiTableHead><UiTableHead>Share of lines</UiTableHead></UiTableRow></UiTableHeader>
+              <UiTableBody>
+                <UiTableRow v-for="m in v.models" :key="m.name">
+                  <UiTableCell>{{ m.name }}</UiTableCell>
+                  <UiTableCell>{{ m.lines.toLocaleString('en') }}</UiTableCell>
+                  <UiTableCell>{{ compact(m.inTokens) }}</UiTableCell>
+                  <UiTableCell>{{ compact(m.outTokens) }}</UiTableCell>
+                  <UiTableCell>{{ usd(m.cost) }}</UiTableCell>
+                  <UiTableCell>{{ modelTotals.lines ? Math.round((m.lines / modelTotals.lines) * 100) : 0 }}%</UiTableCell>
+                </UiTableRow>
+              </UiTableBody>
+            </UiTable>
           </div>
         </Card>
 
@@ -160,8 +156,7 @@ h1 { display: flex; align-items: center; gap: 10px; }
 .tools { display: flex; gap: 8px; flex-wrap: wrap; }
 .table-wrap { overflow-x: auto; }
 .models { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.models th { text-align: left; color: var(--text-muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.models td { padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.models th, .models td { white-space: nowrap; }
 .models th:not(:first-child), .models td:not(:first-child) { text-align: right; }
 .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 20px; margin: 0; }
 .facts dt { color: var(--text-muted); font-size: 12px; }

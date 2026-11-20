@@ -36,8 +36,8 @@ async function save() {
   <form class="namebox" @submit.prevent="save">
     <label :for="id">Name this place</label>
     <div class="row">
-      <input :id="id" v-model="name" type="text" maxlength="80" autocomplete="off" :placeholder="suggestion ? suggestion.name : 'e.g. Barber, Gym'" @input="touched = true">
-      <button type="submit" class="btn" :disabled="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
+      <UiInput :id="id" v-model="name" type="text" maxlength="80" autocomplete="off" :placeholder="suggestion ? suggestion.name : 'e.g. Barber, Gym'" @input="touched = true" />
+      <UiButton type="submit" variant="outline" :disabled="saving">{{ saving ? 'Saving…' : 'Save' }}</UiButton>
     </div>
     <p v-if="error" class="m-0 text-[13px] text-destructive" role="alert">{{ error }}</p>
     <p v-else-if="suggestion && !touched" class="hint">Suggested from the map: {{ Math.round(suggestion.distanceM) }} m away</p>
@@ -48,7 +48,7 @@ async function save() {
 .namebox { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 label { font-size: 12px; color: var(--text-muted); }
 .row { display: flex; gap: 6px; }
-input { flex: 1; min-width: 0; font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; min-height: 36px; }
+input { flex: 1; min-width: 0; }
 .hint { margin: 0; color: var(--text-muted); font-size: 11.5px; }
-@media (max-width: 859.98px) { input, .btn { min-height: 44px; } }
+@media (max-width: 859.98px) { input, button { min-height: 44px; } }
 </style>

@@ -7,6 +7,8 @@ const route = useRoute()
 const router = useRouter()
 
 const DEVICES: { id: ScreenDevice; label: string }[] = [{ id: 'all', label: 'All devices' }, { id: 'mac', label: 'Mac' }, { id: 'iphone', label: 'iPhone' }, { id: 'tv', label: 'TV' }]
+// Android is shown but not pickable until the phone app exists.
+const DEVICE_OPTIONS = [...DEVICES, { id: 'android', label: 'Android', disabled: true, title: 'Arrives with the Android phone app (stage 2)', tag: 'Stage 2' }]
 const device = computed<ScreenDevice>(() => (DEVICES.some(d => d.id === route.query.device) ? route.query.device as ScreenDevice : 'all'))
 const range = computed(() => pageRangeOf(route.query.range))
 const dates = computed(() => pageRangeDates(range.value))
@@ -62,13 +64,8 @@ const deviceMax = computed(() => Math.max(1, ...(s.value?.devices ?? []).map(d =
         <p>Apps on the Mac and iPhone, websites in Chrome, and the TV · {{ comparedPhrase(dates.days) }}</p>
       </div>
       <div class="tools">
-        <div class="seg" role="group" aria-label="Device">
-          <button v-for="d in DEVICES" :key="d.id" type="button" :class="{ on: device === d.id }" :aria-pressed="device === d.id" @click="go({ device: d.id })">{{ d.label }}</button>
-          <button type="button" disabled title="Arrives with the Android phone app (stage 2)">Android <span class="tag stage2">Stage 2</span></button>
-        </div>
-        <div class="seg" role="group" aria-label="Range">
-          <button v-for="r in PAGE_RANGES" :key="r.id" type="button" :class="{ on: range === r.id }" :aria-pressed="range === r.id" @click="go({ range: r.id })">{{ r.label }}</button>
-        </div>
+        <Segmented :model-value="device" :options="DEVICE_OPTIONS" aria-label="Device" @update:model-value="go({ device: $event as typeof device })" />
+        <Segmented :model-value="range" :options="PAGE_RANGES" aria-label="Range" @update:model-value="go({ range: $event as PageRangeKey })" />
       </div>
     </div>
     <SourceWarning :sources="{ 'screentime-app-names': 'App names' }" />
@@ -133,5 +130,4 @@ h1 { display: flex; align-items: center; gap: 10px; }
 .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .rows { display: flex; flex-direction: column; gap: 10px; }
 .note { margin: 0; color: var(--text-muted); font-size: 12px; }
-.seg button:disabled { opacity: 0.6; cursor: default; gap: 6px; }
 </style>

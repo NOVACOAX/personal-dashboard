@@ -13,11 +13,11 @@ async function logout() {
 
 <template>
   <div class="foot-btns">
-    <button class="ghost" :title="themeLabel" :aria-label="themeLabel" @click="cycle">
-      <ShellNavIcon :name="themeIcon" :size="16" /><span class="t theme-text">{{ choice }}</span>
-    </button>
-    <button class="ghost" title="Log out" aria-label="Log out" @click="logout">
+    <UiButton type="button" variant="outline" size="sm" class="foot-btn" :title="themeLabel" :aria-label="themeLabel" @click="cycle">
+      <ShellNavIcon :name="themeIcon" :size="16" /><span class="t capitalize">{{ choice }}</span>
+    </UiButton>
+    <UiButton type="button" variant="outline" size="sm" class="foot-btn" title="Log out" aria-label="Log out" @click="logout">
       <ShellNavIcon name="LogOut" :size="16" /><span class="t">Log out</span>
-    </button>
+    </UiButton>
   </div>
 </template>

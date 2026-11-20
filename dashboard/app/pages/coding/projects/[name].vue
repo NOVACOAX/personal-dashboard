@@ -50,9 +50,7 @@ const COLLECTING = 'Files and branches are being collected; they appear after th
         <h1><i class="dot" :style="{ background: color }" aria-hidden="true" />{{ name }}</h1>
         <p v-if="p">{{ fmtSec(p.totalSec) }} {{ phrase }}, on all branches</p>
       </div>
-      <div class="seg" role="group" aria-label="Range">
-        <button v-for="r in CODING_RANGES" :key="r.id" type="button" :class="{ on: range === r.id }" :aria-pressed="range === r.id" @click="setRange(r.id)">{{ r.label }}</button>
-      </div>
+      <Segmented :model-value="range" :options="CODING_RANGES" aria-label="Range" @update:model-value="setRange($event as CodingRangeKey)" />
     </div>
 
     <EmptyState v-if="notFound" title="No coding on this project in this range" :text="`Try a longer range, or go back to Coding.`" />

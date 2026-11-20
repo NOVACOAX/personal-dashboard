@@ -22,30 +22,28 @@ const watched = (r: HistoryRow) => {
 <template>
   <p v-if="!rows.length" class="m-0 text-[13px] text-muted-foreground">Nothing watched in this range.</p>
   <div v-else class="scroll">
-    <table class="hist">
-      <thead><tr><th>When</th><th>Title</th><th class="hide-sm">Genres</th><th>Watched</th><th class="hide-sm">Recorded by</th><th /></tr></thead>
-      <tbody>
-        <tr v-for="(r, i) in rows" :key="`${r.itemId}-${i}`">
-          <td class="when">{{ when(r) }}</td>
-          <td>
+    <UiTable class="hist">
+      <UiTableHeader><UiTableRow><UiTableHead>When</UiTableHead><UiTableHead>Title</UiTableHead><UiTableHead class="hide-sm">Genres</UiTableHead><UiTableHead>Watched</UiTableHead><UiTableHead class="hide-sm">Recorded by</UiTableHead><UiTableHead /></UiTableRow></UiTableHeader>
+      <UiTableBody>
+        <UiTableRow v-for="(r, i) in rows" :key="`${r.itemId}-${i}`">
+          <UiTableCell class="when">{{ when(r) }}</UiTableCell>
+          <UiTableCell>
             <div class="ti">
               <span class="img" :class="r.kind"><ImgTile :src="r.image" :letter="r.title" /></span>
               <span class="nm"><span>{{ r.title }}</span><small>{{ sub(r) }}</small></span>
             </div>
-          </td>
-          <td class="hide-sm muted">{{ r.genres.join(', ') }}</td>
-          <td>{{ watched(r) }}</td>
-          <td class="hide-sm muted">{{ r.recordedBy }}</td>
-          <td><a v-if="href(r.itemId)" :href="href(r.itemId)!" target="_blank" rel="noopener noreferrer" class="lnk">Jellyfin ↗</a></td>
-        </tr>
-      </tbody>
-    </table>
+          </UiTableCell>
+          <UiTableCell class="hide-sm muted">{{ r.genres.join(', ') }}</UiTableCell>
+          <UiTableCell>{{ watched(r) }}</UiTableCell>
+          <UiTableCell class="hide-sm muted">{{ r.recordedBy }}</UiTableCell>
+          <UiTableCell><a v-if="href(r.itemId)" :href="href(r.itemId)!" target="_blank" rel="noopener noreferrer" class="lnk">Jellyfin ↗</a></UiTableCell>
+        </UiTableRow>
+      </UiTableBody>
+    </UiTable>
   </div>
 </template>
 
 <style scoped>
-.hist th { text-align: left; color: var(--text-muted); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
-.hist td { padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 12.5px; vertical-align: middle; }
 .when { color: var(--text-muted); white-space: nowrap; }
 .ti { display: flex; gap: 10px; align-items: center; min-width: 200px; }
 .img { height: 40px; flex: none; display: block; }

@@ -97,9 +97,7 @@ const filmMinutes = computed(() => (films.value ?? []).reduce((a, m) => a + m.mi
         <h1><i class="dot" style="background: var(--c-watch)" aria-hidden="true" />Watching</h1>
         <p>From Jellyfin · only your own account · {{ comparedPhrase(dates.days) }}</p>
       </div>
-      <div class="seg" role="group" aria-label="Range">
-        <button v-for="r in PAGE_RANGES" :key="r.id" type="button" :class="{ on: range === r.id }" :aria-pressed="range === r.id" @click="setRange(r.id)">{{ r.label }}</button>
-      </div>
+      <Segmented :model-value="range" :options="PAGE_RANGES" aria-label="Range" @update:model-value="setRange($event as PageRangeKey)" />
     </div>
     <SourceWarning :sources="{ 'jellyfin-plays': 'Jellyfin' }" />
 
@@ -157,9 +155,9 @@ const filmMinutes = computed(() => (films.value ?? []).reduce((a, m) => a + m.mi
         <LoadState :ready="!!hist" :failed="!!histError && !hist" what="history">
           <WatchingHistoryTable :rows="hist?.rows ?? []" :jellyfin="links?.jellyfin ?? null" />
           <div v-if="pages > 1" class="pager">
-            <button type="button" class="btn" :disabled="page <= 1" @click="page--">Newer</button>
+            <UiButton type="button" variant="outline" size="sm" :disabled="page <= 1" @click="page--">Newer</UiButton>
             <span class="muted">Page {{ page }} of {{ pages }}</span>
-            <button type="button" class="btn" :disabled="page >= pages" @click="page++">Older</button>
+            <UiButton type="button" variant="outline" size="sm" :disabled="page >= pages" @click="page++">Older</UiButton>
           </div>
           <p class="note">Episodes show the episode's own still; films show the poster. "Marked as watched" rows come from Jellyfin's played flag before Playback Reporting was installed: they have a date but no time of day, so they stay off the timeline.</p>
         </LoadState>

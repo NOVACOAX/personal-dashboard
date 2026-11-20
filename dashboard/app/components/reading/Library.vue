@@ -10,9 +10,7 @@ const pct = (b: Book) => (b.pages && b.progressPage ? Math.min(100, Math.round((
 
 <template>
   <div class="lib">
-    <div class="seg small" role="group" aria-label="Sort">
-      <button v-for="s in SORTS" :key="s.id" type="button" :class="{ on: sort === s.id }" :aria-pressed="sort === s.id" @click="emit('sort', s.id)">{{ s.label }}</button>
-    </div>
+    <Segmented small :model-value="sort" :options="SORTS" aria-label="Sort" @update:model-value="emit('sort', $event as BookSort)" />
     <p v-if="!books.length" class="m-0 text-[13px] text-muted-foreground">No books here yet.</p>
     <div v-else class="bgrid">
       <NuxtLink v-for="b in books" :key="b.id" :to="`/reading/books/${b.id}`" class="bk">

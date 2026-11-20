@@ -44,7 +44,7 @@ async function makeHome(id: number) {
           <span>{{ fmtMinutes(p.minutes) }}</span>
           <small>{{ visits(p.visits) }}</small>
         </div>
-        <button v-if="!p.isHome" type="button" class="btn home" :disabled="busy !== null" @click="makeHome(p.placeId!)">{{ busy === p.placeId ? 'Saving…' : 'This is home' }}</button>
+        <UiButton v-if="!p.isHome" type="button" variant="outline" size="sm" class="home" :disabled="busy !== null" @click="makeHome(p.placeId!)">{{ busy === p.placeId ? 'Saving…' : 'This is home' }}</UiButton>
       </li>
       <li v-for="u in unnamed.slice(0, SHOWN)" :key="`u${u.lat},${u.lon}`" class="pl-row un">
         <div class="l">
@@ -72,7 +72,7 @@ async function makeHome(id: number) {
 .s { color: var(--text-muted); font-size: 12px; }
 .r { display: flex; flex-direction: column; align-items: flex-end; font-size: 12.5px; white-space: nowrap; }
 .r small { color: var(--text-muted); font-size: 11.5px; }
-.home { grid-column: 1 / -1; justify-self: start; min-height: 30px; padding: 3px 10px; font-size: 12px; background: var(--panel); color: var(--text); border-color: var(--line); }
+.home { grid-column: 1 / -1; justify-self: start; }
 .full { grid-column: 1 / -1; }
 .more { margin: 8px 0 0; }
 @media (max-width: 859.98px) { .home { min-height: 44px; } }

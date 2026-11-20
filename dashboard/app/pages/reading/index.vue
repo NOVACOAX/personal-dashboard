@@ -72,10 +72,8 @@ const splitPct = (a: number, b: number) => (a + b ? Math.round((a / (a + b)) * 1
         <p>Every book you own or want: Kavita on screen, physical books on the shelf · {{ comparedPhrase(dates.days) }}</p>
       </div>
       <div class="tools">
-        <div class="seg" role="group" aria-label="Range">
-          <button v-for="r in PAGE_RANGES" :key="r.id" type="button" :class="{ on: range === r.id }" :aria-pressed="range === r.id" @click="go({ range: r.id })">{{ r.label }}</button>
-        </div>
-        <a class="btn" href="#add-book">Add a book</a>
+        <Segmented :model-value="range" :options="PAGE_RANGES" aria-label="Range" @update:model-value="go({ range: $event as PageRangeKey })" />
+        <UiButton as="a" href="#add-book" variant="outline">Add a book</UiButton>
       </div>
     </div>
     <SourceWarning :sources="{ 'kavita-reading': 'Kavita sessions', 'kavita-library': 'Kavita library' }" />
@@ -108,11 +106,7 @@ const splitPct = (a: number, b: number) => (a + b ? Math.round((a / (a + b)) * 1
       </Card>
 
       <Card class="s8" title="Library">
-        <div class="seg filters" role="group" aria-label="Show">
-          <button v-for="f in FILTERS" :key="f.id" type="button" :class="{ on: filter === f.id }" :aria-pressed="filter === f.id" @click="go({ show: f.id })">
-            {{ f.label }}<span v-if="f.n !== undefined" class="n">{{ f.n }}</span>
-          </button>
-        </div>
+        <Segmented class="self-start" :model-value="filter" :options="FILTERS" aria-label="Show" @update:model-value="go({ show: $event })" />
         <LoadState :ready="!!lib" :failed="!!libError && !lib" what="the library">
           <ReadingLibrary :books="lib?.books ?? []" :sort="sort" @sort="go({ sort: $event })" />
         </LoadState>
@@ -167,8 +161,6 @@ h1 { display: flex; align-items: center; gap: 10px; }
 .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .heat-h { color: var(--text-muted); font-size: 12px; margin-top: 4px; }
-.filters { align-self: flex-start; flex-wrap: wrap; }
-.filters .n { color: var(--text-muted); margin-left: 6px; font-size: 12px; }
 .rows { display: flex; flex-direction: column; gap: 10px; }
 .glist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .glist li { display: flex; align-items: center; gap: 8px; font-size: 13px; }

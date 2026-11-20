@@ -75,18 +75,18 @@ const enlarge = computed(() => `/places?from=${date.value}&to=${date.value}`)
         <p>Compared with your daily average over the 30 days before</p>
       </div>
       <div class="tools">
-        <button type="button" class="btn icon date-nav" aria-label="Previous day" @click="prev"><ShellNavIcon name="ChevronLeft" :size="16" /></button>
-        <button type="button" class="btn date-nav" :disabled="isToday" @click="toToday">Today</button>
-        <button type="button" class="btn icon date-nav" aria-label="Next day" :disabled="isToday" @click="next"><ShellNavIcon name="ChevronRight" :size="16" /></button>
-        <NuxtLink class="btn" :to="{ path: '/timeline', query: { date } }">Open in timeline</NuxtLink>
+        <IconButton class="date-nav" label="Previous day" icon="ChevronLeft" @click="prev" />
+        <UiButton type="button" variant="outline" class="date-nav" :disabled="isToday" @click="toToday">Today</UiButton>
+        <IconButton class="date-nav" label="Next day" icon="ChevronRight" :disabled="isToday" @click="next" />
+        <UiButton as-child variant="outline"><NuxtLink :to="{ path: '/timeline', query: { date } }">Open in timeline</NuxtLink></UiButton>
       </div>
     </div>
 
     <ClientOnly>
       <Teleport defer to="#phone-top-slot">
-        <button v-if="!isToday" type="button" class="side-toggle today-btn" @click="toToday">Today</button>
-        <button type="button" class="side-toggle" aria-label="Previous day" @click="prev"><ShellNavIcon name="ChevronLeft" :size="16" /></button>
-        <button type="button" class="side-toggle" aria-label="Next day" :disabled="isToday" @click="next"><ShellNavIcon name="ChevronRight" :size="16" /></button>
+        <UiButton v-if="!isToday" type="button" variant="outline" size="sm" class="today-btn" @click="toToday">Today</UiButton>
+        <IconButton variant="ghost" label="Previous day" icon="ChevronLeft" @click="prev" />
+        <IconButton variant="ghost" label="Next day" icon="ChevronRight" :disabled="isToday" @click="next" />
       </Teleport>
     </ClientOnly>
 
@@ -134,11 +134,9 @@ const enlarge = computed(() => `/places?from=${date.value}&to=${date.value}`)
 </template>
 
 <style scoped>
-.date-nav:disabled, .side-toggle:disabled { opacity: .45; cursor: default; }
-.today-btn { width: auto; padding: 0 10px; font-size: 12.5px; color: var(--text); border-color: var(--line); }
-.btn.date-nav { /* these are <button>s: undo the global filled-button look */ background: var(--panel); color: var(--text); border-color: var(--line); }
+.today-btn { min-height: 44px; }
 @media (max-width: 859.98px) {
   /* the phone top bar carries the date and its arrows; the page header keeps only its caption and the timeline link */
-  .head h1, .date-nav { display: none; }
+  .head h1, .date-nav, .tools :deep(.date-nav) { display: none; }
 }
 </style>

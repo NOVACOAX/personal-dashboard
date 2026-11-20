@@ -24,8 +24,8 @@ const pct = (b: Book) => (b.pages && b.progressPage ? Math.min(100, Math.round((
         </span>
       </NuxtLink>
       <div class="act">
-        <button v-if="physical" type="button" class="btn" @click="start(physical.id)">Start reading timer</button>
-        <NuxtLink v-else class="btn" to="/reading#add-book">Add a physical book to time it</NuxtLink>
+        <UiButton v-if="physical" type="button" variant="outline" class="self-start" @click="start(physical.id)">Start reading timer</UiButton>
+        <UiButton v-else as-child variant="outline" class="self-start"><NuxtLink to="/reading#add-book">Add a physical book to time it</NuxtLink></UiButton>
         <span v-if="physical && physical.id !== current?.id" class="m-0 text-[13px] text-muted-foreground">for {{ physical.title }}</span>
       </div>
       <p v-if="timerError" class="m-0 text-[13px] text-destructive" role="alert">{{ timerError }}</p>
