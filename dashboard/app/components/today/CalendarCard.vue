@@ -30,9 +30,9 @@ const more = computed(() => (props.today ? `${props.today.calendar.length} ${pro
 .feed { display: flex; flex-direction: column; }
 .feed-item { display: grid; grid-template-columns: 52px 10px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 7px 0; border-bottom: 1px solid var(--line); }
 .feed-item:last-child { border-bottom: 0; }
-.feed-item time { color: var(--muted); font-size: 12px; }
+.feed-item time { color: var(--text-muted); font-size: 12px; }
 .feed-item i { width: 10px; height: 10px; border-radius: 3px; margin-top: 4px; background: var(--c-cal); }
 .feed-item .t { min-width: 0; overflow-wrap: anywhere; }
-.feed-item .t div:last-child:not(:first-child) { color: var(--muted); font-size: 12px; }
+.feed-item .t div:last-child:not(:first-child) { color: var(--text-muted); font-size: 12px; }
 .feed-item .d { color: var(--soft); font-size: 12px; }
 </style>

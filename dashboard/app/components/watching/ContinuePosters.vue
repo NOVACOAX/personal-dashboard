@@ -35,7 +35,7 @@ const href = (id: string) => (props.jellyfin ? `${props.jellyfin}/web/#/details?
 .prog { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 4px; background: rgb(0 0 0 / 45%); border-radius: 2px; overflow: hidden; }
 .prog i { display: block; height: 100%; background: var(--c-watch); }
 b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-small { color: var(--muted); font-size: 12px; }
+small { color: var(--text-muted); font-size: 12px; }
 .open { color: var(--c-watch); }
 @media (max-width: 1100px) { .posters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 </style>

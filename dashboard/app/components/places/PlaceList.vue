@@ -70,10 +70,10 @@ async function makeHome(id: number) {
 .pl-row:last-child { border-bottom: 0; }
 .l { display: flex; flex-direction: column; min-width: 0; }
 .n { font-weight: 500; overflow-wrap: anywhere; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.un .n { color: var(--muted); font-style: italic; font-weight: 400; }
-.s { color: var(--muted); font-size: 12px; }
+.un .n { color: var(--text-muted); font-style: italic; font-weight: 400; }
+.s { color: var(--text-muted); font-size: 12px; }
 .r { display: flex; flex-direction: column; align-items: flex-end; font-size: 12.5px; white-space: nowrap; }
-.r small { color: var(--muted); font-size: 11.5px; }
+.r small { color: var(--text-muted); font-size: 11.5px; }
 .home { grid-column: 1 / -1; justify-self: start; min-height: 30px; padding: 3px 10px; font-size: 12px; background: var(--panel); color: var(--text); border-color: var(--line); }
 .full { grid-column: 1 / -1; }
 .more { margin: 8px 0 0; }

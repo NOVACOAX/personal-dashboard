@@ -79,26 +79,26 @@ const meta = (h: BookHighlight) => [h.page !== null ? `Page ${h.page}` : null, h
 .hl { display: flex; flex-direction: column; gap: 10px; }
 .add { align-self: flex-start; }
 .form { display: flex; flex-direction: column; gap: 8px; background: var(--panel2); border-radius: 8px; padding: 12px; }
-.form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-muted); }
 .three { display: grid; grid-template-columns: 90px 1fr auto; gap: 8px; align-items: end; }
 .colors { border: 0; padding: 0; margin: 0; display: flex; gap: 6px; align-items: center; }
-.colors legend { font-size: 12px; color: var(--muted); padding: 0; margin-bottom: 3px; }
+.colors legend { font-size: 12px; color: var(--text-muted); padding: 0; margin-bottom: 3px; }
 .sw { flex-direction: row !important; cursor: pointer; }
 .sw input { position: absolute; opacity: 0; }
 .sw i { width: 22px; height: 22px; border-radius: 50%; display: inline-block; border: 2px solid transparent; }
 .sw input:checked + i { border-color: var(--text); }
-.sw input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sw input:focus-visible + i { outline: 2px solid var(--brand); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .row { display: flex; gap: 8px; }
 .quote { border-left: 3px solid; padding: 4px 0 4px 12px; display: flex; flex-direction: column; gap: 4px; }
 blockquote { margin: 0; font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif; font-size: 15px; line-height: 1.5; white-space: pre-line; }
 .note { margin: 0; color: var(--soft); font-size: 13px; }
 .foot { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
-small { color: var(--muted); font-size: 12px; }
+small { color: var(--text-muted); font-size: 12px; }
 .acts { display: flex; gap: 10px; }
-.link { background: none; border: 0; padding: 0; color: var(--muted); cursor: pointer; font: inherit; font-size: 12px; min-height: 0; }
+.link { background: none; border: 0; padding: 0; color: var(--text-muted); cursor: pointer; font: inherit; font-size: 12px; min-height: 0; }
 .link:hover { color: var(--text); }
 .link.bad { color: var(--bad); }
-.acts { font-size: 12px; color: var(--muted); }
+.acts { font-size: 12px; color: var(--text-muted); }
 .err { color: var(--bad); margin: 0; font-size: 12.5px; }
 </style>

@@ -31,7 +31,7 @@ const title = (d: string, c: HeatCell) => `${d} ${String(c.hour).padStart(2, '0'
 <style scoped>
 .wh { display: flex; flex-direction: column; gap: 3px; min-width: 520px; }
 .hrow { display: grid; grid-template-columns: 34px repeat(24, minmax(0, 1fr)); gap: 3px; align-items: center; }
-.h, .d { color: var(--muted); font-size: 10.5px; }
+.h, .d { color: var(--text-muted); font-size: 10.5px; }
 .c { height: 16px; border-radius: 3px; }
 .legend { margin-top: 8px; }
 </style>

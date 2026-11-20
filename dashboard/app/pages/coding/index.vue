@@ -164,13 +164,13 @@ h1 { display: flex; align-items: center; gap: 10px; }
 .headline { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 .total { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .big { font-size: 34px; font-weight: 600; letter-spacing: -0.02em; }
-.muted { color: var(--muted); }
+.muted { color: var(--text-muted); }
 .small { font-size: 12px; }
 .minis { display: flex; gap: 10px; flex-wrap: wrap; }
 .mini { display: flex; flex-direction: column; gap: 1px; background: var(--panel2); border-radius: 8px; padding: 8px 12px; min-width: 130px; }
-.mini .lbl { color: var(--muted); font-size: 11.5px; }
+.mini .lbl { color: var(--text-muted); font-size: 11.5px; }
 .mini .val { font-size: 17px; font-weight: 600; }
-.mini .nt { color: var(--muted); font-size: 11.5px; }
+.mini .nt { color: var(--text-muted); font-size: 11.5px; }
 .rows { display: flex; flex-direction: column; gap: 10px; }
 .projects { display: flex; flex-direction: column; gap: 10px; }
 .projects .card-h h2 { font-size: 15px; }

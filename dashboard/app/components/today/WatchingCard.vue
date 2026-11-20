@@ -32,6 +32,6 @@ a.wl:hover b { text-decoration: underline; }
 .cv { width: 46px; height: 66px; font-size: 18px; }
 .txt { min-width: 0; }
 .txt b { font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.txt small { color: var(--muted); font-size: 12px; display: block; }
+.txt small { color: var(--text-muted); font-size: 12px; display: block; }
 .no-pull { margin: 0; }
 </style>

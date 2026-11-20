@@ -18,7 +18,7 @@ const initial = computed(() => (Array.from((props.letter ?? '').trim())[0] ?? ''
 </template>
 
 <style scoped>
-.imgtile { display: grid; place-items: center; width: 100%; height: 100%; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; color: var(--muted); }
+.imgtile { display: grid; place-items: center; width: 100%; height: 100%; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; color: var(--text-muted); }
 .imgtile.round { border-radius: 50%; }
 .imgtile img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .imgtile b { font-size: 1.1em; font-weight: 600; }

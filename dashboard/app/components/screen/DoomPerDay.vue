@@ -18,7 +18,7 @@ const option = computed<EChartsOption>(() => {
     yAxis: { type: 'value', ...axis(), max: (v: { max: number }) => Math.max(v.max, props.limitMin * 1.15), axisLabel: { ...axis().axisLabel, formatter: (v: number) => (v >= 60 ? `${Math.round(v / 6) / 10} h` : `${v} m`) } },
     series: [
       { name: 'Phone apps', type: 'bar', stack: 'd', barMaxWidth: 22, itemStyle: { color: doom }, data: props.days.map(d => d.appMin),
-        markLine: { silent: true, symbol: 'none', lineStyle: { color: css('--text'), type: 'dashed' }, label: { formatter: `limit ${fmtMinutes(props.limitMin)}`, color: css('--muted'), position: 'insideEndTop' }, data: [{ yAxis: props.limitMin }] } },
+        markLine: { silent: true, symbol: 'none', lineStyle: { color: css('--text'), type: 'dashed' }, label: { formatter: `limit ${fmtMinutes(props.limitMin)}`, color: css('--text-muted'), position: 'insideEndTop' }, data: [{ yAxis: props.limitMin }] } },
       { name: 'Websites', type: 'bar', stack: 'd', barMaxWidth: 22, itemStyle: { color: doom, opacity: 0.45 }, data: props.days.map(d => d.webMin) },
     ],
   }

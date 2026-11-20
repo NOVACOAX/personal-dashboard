@@ -24,6 +24,6 @@ defineProps<{ books: Book[] }>()
 .cv { width: 28px; height: 40px; display: block; }
 .nm { display: flex; flex-direction: column; min-width: 0; }
 .nm b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-small { color: var(--muted); font-size: 12px; }
+small { color: var(--text-muted); font-size: 12px; }
 .want a:hover b { text-decoration: underline; }
 </style>

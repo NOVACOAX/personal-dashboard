@@ -139,7 +139,7 @@ const option = computed<EChartsOption>(() => {
     tooltip: { trigger: 'item', confine: true },
     xAxis: {
       ...axis(), type: 'value', min: 0, max: 1440, interval: props.zoomable ? 60 : narrow.value ? 360 : 180,
-      axisLabel: { color: css('--muted'), formatter: (m: number) => clock(m), hideOverlap: true },
+      axisLabel: { color: css('--text-muted'), formatter: (m: number) => clock(m), hideOverlap: true },
     },
     yAxis: {
       ...axis(), type: 'category', data: list.map(r => r.label), inverse: true, splitLine: { show: false },

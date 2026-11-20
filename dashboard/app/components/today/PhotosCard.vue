@@ -49,7 +49,7 @@ const more = computed(() => (props.day ? `${ids.value.length} ${ids.value.length
 .photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .ph { aspect-ratio: 1; min-width: 0; }
 .rest { margin: 0; }
-.sub-h { margin: 0; font-size: 13.5px; font-weight: 500; color: var(--muted); }
+.sub-h { margin: 0; font-size: 13.5px; font-weight: 500; color: var(--text-muted); }
 /* phone: one horizontal strip */
 @media (max-width: 859.98px) {
   .photos { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }

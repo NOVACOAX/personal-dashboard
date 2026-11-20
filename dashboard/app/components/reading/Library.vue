@@ -40,7 +40,7 @@ const pct = (b: Book) => (b.pages && b.progressPage ? Math.min(100, Math.round((
 .bar { height: 4px; background: var(--panel2); border-radius: 2px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--c-read); }
 b { font-weight: 500; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-small { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+small { color: var(--text-muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meta { display: flex; justify-content: space-between; gap: 4px; align-items: center; }
 .bk:hover b { text-decoration: underline; }
 </style>

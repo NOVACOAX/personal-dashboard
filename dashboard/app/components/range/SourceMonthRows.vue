@@ -52,12 +52,12 @@ const last = computed(() => props.days.length)
 <style scoped>
 .rows-m { display: flex; flex-direction: column; gap: 8px; }
 .hm { display: grid; grid-template-columns: 124px minmax(0, 1fr) 70px; gap: 10px; align-items: center; }
-.name { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 7px; white-space: nowrap; overflow: hidden; }
+.name { color: var(--text-muted); font-size: 12px; display: flex; align-items: center; gap: 7px; white-space: nowrap; overflow: hidden; }
 .name i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
 .hm-row { display: grid; gap: 3px; }
 .hm-row div { height: 18px; border-radius: 3px; }
 .tot { text-align: right; color: var(--soft); font-size: 12px; white-space: nowrap; }
-.axis { color: var(--muted); font-size: 11px; }
+.axis { color: var(--text-muted); font-size: 11px; }
 .ends { display: flex; justify-content: space-between; }
 @media (max-width: 859.98px) {
   .hm { grid-template-columns: 78px minmax(0, 1fr) 54px; gap: 6px 8px; }

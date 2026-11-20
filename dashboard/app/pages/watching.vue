@@ -174,6 +174,6 @@ h1 { display: flex; align-items: center; gap: 10px; }
 .rows { display: flex; flex-direction: column; gap: 10px; }
 .legend { margin-top: 4px; }
 .pager { display: flex; gap: 10px; align-items: center; justify-content: flex-end; }
-.muted { color: var(--muted); font-size: 12px; }
-.note { color: var(--muted); font-size: 12px; margin: 0; }
+.muted { color: var(--text-muted); font-size: 12px; }
+.note { color: var(--text-muted); font-size: 12px; margin: 0; }
 </style>

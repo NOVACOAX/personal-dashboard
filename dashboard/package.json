@@ -12,8 +12,13 @@
     "test:pg": "TEST_DATABASE_URL=${TEST_DATABASE_URL:-postgres://postgres:dev@127.0.0.1:55432/postgres} vitest run"
   },
   "dependencies": {
+    "@internationalized/date": "3.12.4",
     "@mapbox/vector-tile": "3.0.0",
     "@protomaps/basemaps": "5.7.2",
+    "@tailwindcss/vite": "4.3.5",
+    "@vueuse/core": "15.0.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
     "croner": "11.0.1",
     "d3-hierarchy": "3.1.3",
     "drizzle-orm": "0.45.4",
@@ -27,10 +32,15 @@
     "pbf": "5.1.2",
     "pmtiles": "4.5.0",
     "postgres": "4.1.1",
+    "reka-ui": "2.11.0",
+    "shadcn-nuxt": "2.9.0",
     "sharp": "0.35.5",
     "simple-icons": "16.36.0",
+    "tailwind-merge": "3.7.1",
+    "tailwindcss": "4.3.5",
     "vue": "^3.5.45",
     "vue-echarts": "8.3.2",
+    "vue-sonner": "2.0.9",
     "zod": "4.6.7"
   },
   "devDependencies": {

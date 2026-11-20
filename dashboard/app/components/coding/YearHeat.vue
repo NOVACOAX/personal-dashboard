@@ -43,8 +43,8 @@ const option = computed<EChartsOption>(() => {
       splitLine: { show: false },
       itemStyle: { color: css('--panel2'), borderColor: css('--panel'), borderWidth: 2 },
       yearLabel: { show: false },
-      dayLabel: { color: css('--muted'), firstDay: 1, nameMap: ['S', 'M', 'T', 'W', 'T', 'F', 'S'], fontSize: 10 },
-      monthLabel: { color: css('--muted'), fontSize: 10 },
+      dayLabel: { color: css('--text-muted'), firstDay: 1, nameMap: ['S', 'M', 'T', 'W', 'T', 'F', 'S'], fontSize: 10 },
+      monthLabel: { color: css('--text-muted'), fontSize: 10 },
     },
     series: [
       { type: 'heatmap', coordinateSystem: 'calendar', data: saved.value, emphasis: { itemStyle: { borderColor: css('--text'), borderWidth: 1 } } },

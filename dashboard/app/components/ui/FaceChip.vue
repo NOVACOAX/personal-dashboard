@@ -20,5 +20,5 @@ const letter = computed(() => (Array.from(props.name.trim())[0] ?? '?').toUpperC
 <style scoped>
 .crop { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex: none; }
 .letter { background: var(--c-screen); }
-.count { color: var(--muted); }
+.count { color: var(--text-muted); }
 </style>

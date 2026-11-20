@@ -47,8 +47,8 @@ async function save() {
 <style scoped>
 .timer { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--c-read); border-radius: 10px; padding: 12px 16px; }
 .who { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 200px; }
-.lbl { color: var(--muted); font-size: 12px; }
-.muted { color: var(--muted); }
+.lbl { color: var(--text-muted); font-size: 12px; }
+.muted { color: var(--text-muted); }
 .clock { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--c-read); }
 .ask { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ask label { display: flex; gap: 6px; align-items: center; font-size: 13px; }

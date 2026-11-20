@@ -47,15 +47,15 @@ const aria = (d: RangeDay) => [fmtLongDate(d.date), hours(d) && `${hours(d)} rec
 
 <style scoped>
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
-.cal-h { color: var(--muted); font-size: 11.5px; padding: 0 4px; }
+.cal-h { color: var(--text-muted); font-size: 11.5px; padding: 0 4px; }
 .cal-c { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px; min-height: 112px; display: flex; flex-direction: column; gap: 5px; min-width: 0; color: var(--text); text-decoration: none; }
 .cal-c:hover { border-color: var(--line2); }
-.cal-c.now { border-color: var(--accent); }
+.cal-c.now { border-color: var(--brand); }
 .cal-c.off { opacity: .35; }
 .n { font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; gap: 4px; }
-.hrs { font-weight: 400; color: var(--muted); }
+.hrs { font-weight: 400; color: var(--text-muted); }
 .th { display: block; height: 38px; }
-.pl { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stack { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--panel); margin-top: auto; }
 .stack > span { display: block; height: 100%; }
 @media (max-width: 859.98px) {

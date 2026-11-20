@@ -132,6 +132,6 @@ const deviceMax = computed(() => Math.max(1, ...(s.value?.devices ?? []).map(d =
 h1 { display: flex; align-items: center; gap: 10px; }
 .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .rows { display: flex; flex-direction: column; gap: 10px; }
-.note { margin: 0; color: var(--muted); font-size: 12px; }
+.note { margin: 0; color: var(--text-muted); font-size: 12px; }
 .seg button:disabled { opacity: 0.6; cursor: default; gap: 6px; }
 </style>

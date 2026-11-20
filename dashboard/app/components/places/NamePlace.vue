@@ -45,9 +45,9 @@ async function save() {
 
 <style scoped>
 .namebox { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-label { font-size: 12px; color: var(--muted); }
+label { font-size: 12px; color: var(--text-muted); }
 .row { display: flex; gap: 6px; }
 input { flex: 1; min-width: 0; font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; min-height: 36px; }
-.hint { margin: 0; color: var(--muted); font-size: 11.5px; }
+.hint { margin: 0; color: var(--text-muted); font-size: 11.5px; }
 @media (max-width: 859.98px) { input, .btn { min-height: 44px; } }
 </style>

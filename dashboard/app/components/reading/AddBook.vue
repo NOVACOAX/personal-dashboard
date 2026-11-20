@@ -77,17 +77,17 @@ async function addByHand() {
 <style scoped>
 .add { display: flex; flex-direction: column; gap: 10px; }
 .row { display: flex; gap: 8px; align-items: center; }
-.msg { margin: 0; font-size: 12.5px; color: var(--muted); }
+.msg { margin: 0; font-size: 12.5px; color: var(--text-muted); }
 .hits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .hits li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
 .cv { width: 30px; height: 44px; display: block; }
 .nm { display: flex; flex-direction: column; min-width: 0; }
 .nm b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nm small { color: var(--muted); font-size: 12px; }
+.nm small { color: var(--text-muted); font-size: 12px; }
 .acts { display: flex; gap: 6px; }
 .acts .btn { min-height: 30px; padding: 3px 10px; }
 .link { background: none; border: 0; color: var(--c-read); cursor: pointer; padding: 0; font: inherit; text-align: left; min-height: 0; }
 .hand { display: flex; flex-direction: column; gap: 8px; }
-.hand label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.hand label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-muted); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 </style>

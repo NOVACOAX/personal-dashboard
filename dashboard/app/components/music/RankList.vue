@@ -23,10 +23,10 @@ defineProps<{ rows: RankRow[]; round?: boolean; empty?: string }>()
 <style scoped>
 .toplist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .toprow { display: grid; grid-template-columns: 18px 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
-.rank { color: var(--muted); font-size: 12px; text-align: right; }
+.rank { color: var(--text-muted); font-size: 12px; text-align: right; }
 .cv { width: 40px; height: 40px; display: block; }
 .nm { min-width: 0; display: flex; flex-direction: column; }
 .nm .t, .nm .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nm .s { color: var(--muted); font-size: 12px; }
+.nm .s { color: var(--text-muted); font-size: 12px; }
 .n { color: var(--soft); font-size: 12px; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 </style>

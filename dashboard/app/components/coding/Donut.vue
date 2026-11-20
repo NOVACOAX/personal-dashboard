@@ -51,5 +51,5 @@ const option = computed<EChartsOption>(() => ({
 .dl li { display: flex; align-items: center; gap: 6px; font-size: 12px; min-width: 0; }
 .dl li i { width: 9px; height: 9px; border-radius: 2px; flex: none; }
 .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.v { color: var(--muted); margin-left: auto; white-space: nowrap; }
+.v { color: var(--text-muted); margin-left: auto; white-space: nowrap; }
 </style>

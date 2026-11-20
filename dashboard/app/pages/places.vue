@@ -276,20 +276,20 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
 </template>
 
 <style scoped>
-.range-note, .notice { margin: -8px 0 0; color: var(--muted); font-size: 12.5px; }
+.range-note, .notice { margin: -8px 0 0; color: var(--text-muted); font-size: 12.5px; }
 .steps { display: flex; gap: 4px; }
 .picker { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
-.picker label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.picker label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-muted); }
 .picker .small button { min-height: 32px; padding: 3px 10px; font-size: 12.5px; }
 .picker .primary { background: var(--c-place); border-color: var(--c-place); color: #111; }
-.picker .hint { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 12px; }
+.picker .hint { flex-basis: 100%; margin: 0; color: var(--text-muted); font-size: 12px; }
 .notice { color: var(--soft); }
 .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .hrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: baseline; font-size: 12.5px; }
 .hrow .n { display: flex; flex-direction: column; min-width: 0; }
 .hrow b { font-weight: 500; }
-.hrow small { color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere; }
+.hrow small { color: var(--text-muted); font-size: 11.5px; overflow-wrap: anywhere; }
 .hrow .t { color: var(--soft); white-space: nowrap; font-size: 12px; }
 .sub-h { border-top: 1px solid var(--line); padding-top: 10px; }
 @media (max-width: 859.98px) {

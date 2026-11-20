@@ -32,13 +32,13 @@ const total = (m: FilmMonth) => (m.films.length ? fmtMinutes(m.minutes) : props.
 .months { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 .month { background: var(--panel2); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 80px; }
 .month.none { opacity: 0.5; }
-.mh { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.mh { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
 .mh b { color: var(--text); font-weight: 600; }
 .film { display: flex; gap: 8px; align-items: center; color: inherit; text-decoration: none; min-width: 0; }
 .cv { width: 28px; height: 40px; flex: none; display: block; }
 .t { display: flex; flex-direction: column; min-width: 0; font-size: 12px; }
 .t span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.t small { color: var(--muted); font-size: 11px; }
+.t small { color: var(--text-muted); font-size: 11px; }
 a.film:hover .t span { text-decoration: underline; }
 @media (max-width: 1100px) { .months { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 859.98px) { .months { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

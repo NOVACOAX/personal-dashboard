@@ -23,7 +23,7 @@ defineProps<{ playlists: PlaylistCard[]; phrase: string }>()
 .pl .cv { width: 100%; aspect-ratio: 1; display: block; }
 .pl .cv :deep(.imgtile) { border-radius: 8px; }
 .pl b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pl small { color: var(--muted); font-size: 12px; }
+.pl small { color: var(--text-muted); font-size: 12px; }
 .pl .open { color: var(--c-music); }
 .pl:hover b { text-decoration: underline; }
 @media (max-width: 1100px) { .pl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

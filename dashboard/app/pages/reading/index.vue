@@ -166,16 +166,16 @@ const splitPct = (a: number, b: number) => (a + b ? Math.round((a / (a + b)) * 1
 h1 { display: flex; align-items: center; gap: 10px; }
 .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.heat-h { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.heat-h { color: var(--text-muted); font-size: 12px; margin-top: 4px; }
 .filters { align-self: flex-start; flex-wrap: wrap; }
-.filters .n { color: var(--muted); margin-left: 6px; font-size: 12px; }
+.filters .n { color: var(--text-muted); margin-left: 6px; font-size: 12px; }
 .rows { display: flex; flex-direction: column; gap: 10px; }
 .glist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .glist li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .glist i { width: 9px; height: 9px; border-radius: 2px; }
-.glist span { margin-left: auto; color: var(--muted); font-size: 12px; }
+.glist span { margin-left: auto; color: var(--text-muted); font-size: 12px; }
 .split { display: flex; flex-direction: column; gap: 4px; }
-.split .lbl { font-size: 12px; color: var(--muted); }
+.split .lbl { font-size: 12px; color: var(--text-muted); }
 .sbar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--panel2); }
 .sbar i { display: block; height: 100%; flex-shrink: 0; }
 .nums { font-size: 12.5px; }

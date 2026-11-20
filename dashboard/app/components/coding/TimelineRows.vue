@@ -27,7 +27,7 @@ const pos = (s: [number, number]) => ({ left: `${(s[0] / 1440) * 100}%`, width: 
 <style scoped>
 .tl { display: flex; flex-direction: column; gap: 6px; }
 .tl-row { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 12px; }
-.tl-row.head { color: var(--muted); font-size: 11px; }
+.tl-row.head { color: var(--text-muted); font-size: 11px; }
 .hrs { display: flex; justify-content: space-between; }
 .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); }
 .nm b { color: var(--text); font-weight: 500; }

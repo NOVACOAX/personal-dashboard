@@ -41,12 +41,12 @@ const ring = computed(() => `conic-gradient(var(--c-coding) 0 ${props.ai.drivenP
 .big-ring { width: 120px; height: 120px; border-radius: 50%; position: relative; flex: none; }
 .big-ring::after { content: ''; position: absolute; inset: 10px; border-radius: 50%; background: var(--panel); }
 .big-ring div { position: absolute; inset: 0; display: grid; place-items: center; z-index: 1; text-align: center; font-size: 28px; font-weight: 600; line-height: 1; }
-.big-ring small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); margin-top: 4px; }
+.big-ring small { display: block; font-size: 11px; font-weight: 400; color: var(--text-muted); margin-top: 4px; }
 .ai-tiles { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; min-width: 0; }
 .mini { display: flex; flex-direction: column; gap: 2px; background: var(--panel2); border-radius: 8px; padding: 8px 10px; min-width: 0; }
-.lbl { color: var(--muted); font-size: 11.5px; }
+.lbl { color: var(--text-muted); font-size: 11.5px; }
 .val { font-size: 17px; font-weight: 600; }
-.nt { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.nt { color: var(--text-muted); font-size: 11px; overflow-wrap: anywhere; }
 @media (max-width: 859.98px) {
   .ai { flex-direction: column; }
   .ai-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }

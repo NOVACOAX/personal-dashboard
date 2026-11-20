@@ -38,6 +38,6 @@ async function add() {
 .new textarea { flex: 1; min-width: 0; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .list li { display: flex; flex-direction: column; gap: 2px; white-space: pre-line; }
-small { color: var(--muted); font-size: 12px; }
+small { color: var(--text-muted); font-size: 12px; }
 .err { color: var(--bad); margin: 0; font-size: 12.5px; }
 </style>

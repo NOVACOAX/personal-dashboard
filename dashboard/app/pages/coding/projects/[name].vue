@@ -105,8 +105,8 @@ const COLLECTING = 'Files and branches are being collected; they appear after th
 <style scoped>
 h1 { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
 .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
-.crumb { margin: 0 0 4px; font-size: 12.5px; color: var(--muted); }
-.crumb a { color: var(--muted); }
+.crumb { margin: 0 0 4px; font-size: 12.5px; color: var(--text-muted); }
+.crumb a { color: var(--text-muted); }
 .rows { display: flex; flex-direction: column; gap: 10px; }
 .files :deep(.sub) { display: block; overflow: hidden; text-overflow: ellipsis; }
 </style>

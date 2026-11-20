@@ -40,16 +40,16 @@ const faces = (i: FeedItem) => (i.personIds ?? []).flatMap(id => (names.value.ha
 /* the global button look is a filled accent button: this one is a plain row */
 .feed-item { display: grid; grid-template-columns: 48px 10px minmax(0, 1fr) auto; gap: 10px; align-items: start; width: 100%; text-align: left; padding: 8px 6px; min-height: 0; background: none; color: var(--text); border: 0; border-bottom: 1px solid var(--line); border-radius: 6px; }
 .feed-item:hover { background: var(--hover); }
-.feed-item.on { background: var(--panel2); box-shadow: inset 2px 0 0 var(--accent); }
-time { color: var(--muted); font-size: 12px; }
+.feed-item.on { background: var(--panel2); box-shadow: inset 2px 0 0 var(--brand); }
+time { color: var(--text-muted); font-size: 12px; }
 i { width: 10px; height: 10px; border-radius: 3px; margin-top: 4px; }
 .t { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ttl { font-weight: 500; overflow-wrap: anywhere; }
-.sub { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.sub { color: var(--text-muted); font-size: 12px; overflow-wrap: anywhere; }
 .d { color: var(--soft); font-size: 12px; white-space: nowrap; }
 .ph-row { display: flex; gap: 4px; margin-top: 4px; align-items: center; flex-wrap: wrap; }
 .ph { width: 54px; height: 54px; }
-.more { color: var(--muted); font-size: 12px; padding-left: 4px; }
+.more { color: var(--text-muted); font-size: 12px; padding-left: 4px; }
 .faces { margin-top: 4px; }
 @media (max-width: 859.98px) { .feed-item { grid-template-columns: 44px 10px minmax(0, 1fr); } .d { grid-column: 3; } }
 </style>

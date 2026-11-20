@@ -16,7 +16,7 @@ export function useChartTheme() {
 
   function base(): EChartsOption {
     return {
-      textStyle: { fontFamily: css('--font'), color: css('--muted') },
+      textStyle: { fontFamily: css('--font'), color: css('--text-muted') },
       tooltip: {
         confine: true, // a tooltip never runs past the chart, so it can't widen the page on a phone
         backgroundColor: css('--panel'),
@@ -34,7 +34,7 @@ export function useChartTheme() {
     return {
       axisLine: { lineStyle: { color: css('--line') } },
       axisTick: { show: false },
-      axisLabel: { color: css('--muted') },
+      axisLabel: { color: css('--text-muted') },
       splitLine: { lineStyle: { color: css('--line'), type: 'dashed' as const } },
     }
   }

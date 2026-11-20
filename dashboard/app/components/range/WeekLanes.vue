@@ -59,16 +59,16 @@ const dayDate = (d: RangeDay) => fmtShortDate(d.date).split(' ').slice(1).join('
 
 <style scoped>
 .wk { display: grid; grid-template-columns: 76px minmax(0, 1fr) 190px; gap: 12px; align-items: center; padding: 8px 6px; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; border-radius: 6px; }
-.wk.head { padding-top: 10px; padding-bottom: 2px; border-bottom: 0; color: var(--muted); font-size: 11px; }
+.wk.head { padding-top: 10px; padding-bottom: 2px; border-bottom: 0; color: var(--text-muted); font-size: 11px; }
 .wk.row:hover { background: var(--hover); }
 .hrs { display: flex; justify-content: space-between; }
 .day { display: flex; flex-direction: column; }
-.day small { color: var(--muted); font-size: 11.5px; }
+.day small { color: var(--text-muted); font-size: 11.5px; }
 .track { position: relative; height: 52px; background: var(--panel2); border-radius: 5px; overflow: hidden; }
 .sub { position: absolute; left: 0; right: 0; height: 6px; }
 .blk { position: absolute; top: 0; bottom: 0; border-radius: 2px; min-width: 2px; }
 .tot { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--soft); min-width: 0; }
-.tot .none { color: var(--muted); }
+.tot .none { color: var(--text-muted); }
 .tot span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stack { display: flex; height: 10px; border-radius: 3px; overflow: hidden; background: var(--panel2); }
 .legend { margin-bottom: 4px; }

@@ -23,10 +23,10 @@ defineProps<{ rows: AppRow[] }>()
 </template>
 
 <style scoped>
-.tbl th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.tbl th { text-align: left; color: var(--text-muted); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
 .r { text-align: right !important; white-space: nowrap; }
 .app-cell { display: flex; gap: 10px; align-items: center; min-width: 160px; }
 .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
-.muted { color: var(--muted); }
+.muted { color: var(--text-muted); }
 </style>

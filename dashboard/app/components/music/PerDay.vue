@@ -31,7 +31,7 @@ const option = computed<EChartsOption>(() => {
         name: MUSIC_LABELS[s], type: 'bar' as const, stack: 'listen', barMaxWidth: 22,
         itemStyle: { color: slot(MUSIC_SLOTS[s]) }, data: props.days.map(d => d.bySource[s] / 60),
       })),
-      { name: 'previous', type: 'line' as const, symbol: 'none', lineStyle: { type: 'dashed' as const, width: 1.5, color: css('--muted') }, data: props.days.map(d => d.previous / 60) },
+      { name: 'previous', type: 'line' as const, symbol: 'none', lineStyle: { type: 'dashed' as const, width: 1.5, color: css('--text-muted') }, data: props.days.map(d => d.previous / 60) },
     ],
   }
 })
@@ -49,5 +49,5 @@ const option = computed<EChartsOption>(() => {
 
 <style scoped>
 .legend { margin-top: 6px; }
-.dash { background: none !important; border-top: 2px dashed var(--muted); height: 0 !important; width: 14px !important; border-radius: 0 !important; }
+.dash { background: none !important; border-top: 2px dashed var(--text-muted); height: 0 !important; width: 14px !important; border-radius: 0 !important; }
 </style>

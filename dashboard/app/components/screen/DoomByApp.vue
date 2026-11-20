@@ -27,7 +27,7 @@ const max = computed(() => Math.max(1, ...props.rows.map(r => r.appMin + r.webMi
 .doom li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 4px 10px; align-items: center; }
 .nm { display: flex; flex-direction: column; min-width: 0; }
 .nm b { font-weight: 500; }
-.nm small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nm small { color: var(--text-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .t { font-size: 13px; }
 .bar { grid-column: 2 / -1; display: flex; height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; }
 .bar i { display: block; height: 100%; }

@@ -38,7 +38,7 @@ const pct = (b: Book) => (b.pages && b.progressPage ? Math.min(100, Math.round((
 .cv { width: 44px; height: 64px; display: block; }
 .nm { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .nm b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nm small { color: var(--muted); font-size: 12px; }
+.nm small { color: var(--text-muted); font-size: 12px; }
 .bar { height: 4px; background: var(--panel2); border-radius: 2px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--c-read); }
 .act { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

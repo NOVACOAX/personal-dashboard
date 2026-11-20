@@ -160,12 +160,12 @@ h1 { display: flex; align-items: center; gap: 10px; }
 .tools { display: flex; gap: 8px; flex-wrap: wrap; }
 .table-wrap { overflow-x: auto; }
 .models { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.models th { text-align: left; color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.models th { text-align: left; color: var(--text-muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .models td { padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .models th:not(:first-child), .models td:not(:first-child) { text-align: right; }
 .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 20px; margin: 0; }
-.facts dt { color: var(--muted); font-size: 12px; }
+.facts dt { color: var(--text-muted); font-size: 12px; }
 .facts dd { margin: 2px 0 0; font-weight: 600; display: flex; flex-direction: column; }
-.facts small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.facts small { color: var(--text-muted); font-weight: 400; font-size: 12px; }
 @media (max-width: 859.98px) { .facts { grid-template-columns: 1fr 1fr; } }
 </style>

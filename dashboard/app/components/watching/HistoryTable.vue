@@ -44,15 +44,15 @@ const watched = (r: HistoryRow) => {
 </template>
 
 <style scoped>
-.hist th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.hist th { text-align: left; color: var(--text-muted); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .hist td { padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 12.5px; vertical-align: middle; }
-.when { color: var(--muted); white-space: nowrap; }
+.when { color: var(--text-muted); white-space: nowrap; }
 .ti { display: flex; gap: 10px; align-items: center; min-width: 200px; }
 .img { height: 40px; flex: none; display: block; }
 .img.episode { width: 70px; }
 .img.film { width: 28px; }
 .nm { display: flex; flex-direction: column; min-width: 0; }
-.nm small, .muted { color: var(--muted); }
+.nm small, .muted { color: var(--text-muted); }
 .lnk { color: var(--c-watch); white-space: nowrap; font-size: 12px; }
 @media (max-width: 859.98px) { .hide-sm { display: none; } }
 </style>

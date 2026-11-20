@@ -45,9 +45,9 @@ const stats = computed(() => [
 .pcard:hover .ring::after { background: var(--hover); }
 .ring span { position: absolute; inset: 0; display: grid; place-items: center; z-index: 1; font-size: 11px; font-weight: 600; }
 .ab { font-weight: 600; font-size: 12px; }
-.as { color: var(--muted); font-size: 11.5px; }
+.as { color: var(--text-muted); font-size: 11.5px; }
 .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 0; }
 .stats div { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; }
-.stats dt { color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+.stats dt { color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px; }
 .stats dd { margin: 0; font-weight: 500; }
 </style>

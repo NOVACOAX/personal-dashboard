@@ -326,8 +326,8 @@ const showLegend = computed(() => props.colorTrailByTime && show.trail && props.
 .ctl button, .enlarge, .layers summary, .layers label { min-height: 36px; }
 .ctl button { background: transparent; color: var(--text); border: 0; border-radius: 0; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .ctl button:hover, .enlarge:hover, .layers summary:hover { background: var(--hover); }
-.ctl button.is-on { background: var(--accent); color: var(--accent-text); }
-.ctl button.primary { background: var(--accent); color: var(--accent-text); border-radius: 6px; }
+.ctl button.is-on { background: var(--brand); color: var(--brand-text); }
+.ctl button.primary { background: var(--brand); color: var(--brand-text); border-radius: 6px; }
 
 .views { position: absolute; top: 10px; left: 10px; display: flex; overflow-x: auto; max-width: calc(100% - 76px); }
 .views button + button { border-left: 1px solid var(--line); }
@@ -341,7 +341,7 @@ const showLegend = computed(() => props.colorTrailByTime && show.trail && props.
 .layers summary::-webkit-details-marker { display: none; }
 .layers[open] summary { border-bottom: 1px solid var(--line); }
 .layers label { display: flex; margin: 0; padding: 0 12px; cursor: pointer; white-space: nowrap; }
-.layers input { width: 16px; height: 16px; padding: 0; accent-color: var(--accent); }
+.layers input { width: 16px; height: 16px; padding: 0; accent-color: var(--brand); }
 
 .mv-legend { position: absolute; left: 10px; bottom: 26px; margin: 0; padding: 6px 10px; list-style: none; display: grid; gap: 3px; }
 .mv-legend li { display: flex; align-items: center; gap: 8px; }
@@ -351,7 +351,7 @@ const showLegend = computed(() => props.colorTrailByTime && show.trail && props.
 .notice-box p { margin: 0 0 12px; font-size: 13px; }
 .notice-box .mv-actions { margin: 0; justify-content: flex-end; }
 .notice-box button { border: 1px solid var(--line2); }
-.notice-box button.primary { border-color: var(--accent); }
+.notice-box button.primary { border-color: var(--brand); }
 
 /* photo pins are created by maplibre outside this component's template, so reach them with :deep.
    No `position` here: maplibre's own `position: absolute` must win, or each pin is pushed along by the

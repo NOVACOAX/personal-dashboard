@@ -34,14 +34,14 @@ const rows = computed(() => props.plays.map(p => ({ ...p, when: when(p.at), play
 </template>
 
 <style scoped>
-.plays th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.plays th { text-align: left; color: var(--text-muted); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .plays td { padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 12.5px; vertical-align: middle; }
-.when { color: var(--muted); white-space: nowrap; }
+.when { color: var(--text-muted); white-space: nowrap; }
 .song { display: flex; align-items: center; gap: 10px; min-width: 180px; }
 .cv { width: 32px; height: 32px; flex: none; display: block; }
 .nm { display: flex; flex-direction: column; min-width: 0; }
-.nm small { color: var(--muted); }
-.muted { color: var(--muted); }
+.nm small { color: var(--text-muted); }
+.muted { color: var(--text-muted); }
 .chip { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12px; }
 .chip i { width: 8px; height: 8px; border-radius: 2px; }
 @media (max-width: 859.98px) { .hide-sm { display: none; } }

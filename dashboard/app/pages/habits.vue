@@ -56,13 +56,13 @@ const PLANTS = [['Monstera', 'every 7 days', '3 days ago'], ['Snake plant', 'eve
 h1 { display: flex; align-items: center; gap: 10px; }
 .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .empties { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.lead { margin: 4px 0 0; color: var(--muted); }
+.lead { margin: 4px 0 0; color: var(--text-muted); }
 .preview { opacity: 0.45; pointer-events: none; user-select: none; }
 .glasses { display: flex; gap: 6px; }
 .glasses i { width: 22px; height: 30px; border: 2px solid var(--c-water); border-radius: 3px 3px 6px 6px; }
 .glasses i.on { background: var(--c-water); }
 .row { display: flex; gap: 8px; }
-small { color: var(--muted); font-size: 12px; }
+small { color: var(--text-muted); font-size: 12px; }
 .bars { display: flex; gap: 4px; align-items: flex-end; height: 90px; }
 .bars i { flex: 1; background: var(--c-water); border-radius: 2px 2px 0 0; }
 .plants { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

@@ -2,12 +2,13 @@
  * Design tokens. Values come from the mockups' dash.css (spec §5.1).
  * Three-state theme: bare :root is light; dark applies via prefers-color-scheme unless the user
  * forced light (data-theme="light"); dark again when forced (data-theme="dark").
- * Legacy names used by existing pages (--accent, --input, --code, --shadow, --accent-text) are kept.
+ * Legacy names used by existing pages: --brand(-text) (was "accent"), --field (was "input"), --text-muted (was "muted"),
+ * --code, --shadow. The renamed three now belong to shadcn (tailwind.css), where they mean something else.
  */
 :root {
   color-scheme: light;
   --bg: #f3f4f8; --panel: #ffffff; --panel2: #f7f8fb; --line: #e2e5ee; --line2: #d3d7e3;
-  --text: #151922; --muted: #596075; --soft: #3a4052;
+  --text: #151922; --text-muted: #596075; --soft: #3a4052;
   --side: #ffffff; --hover: #eef0f6;
   --c-coding: #3c55e4; --c-music: #11895a; --c-watch: #7a4fdf; --c-read: #a77406;
   --c-workout: #d4501f; --c-cal: #0d8494; --c-photo: #d13a82; --c-screen: #5f6b86;
@@ -18,14 +19,14 @@
   --cat-1: #2a78d6; --cat-2: #eb6834; --cat-3: #1baf7a; --cat-4: #eda100;
   --cat-5: #e87ba4; --cat-6: #008300; --cat-7: #6250d6; --cat-8: #e34948;
   /* legacy aliases for the pre-1d pages */
-  --accent: #4f46e5; --accent-text: #ffffff; --input: #ffffff; --code: #eef0f6; --shadow: 0 1px 2px rgb(16 24 40 / 6%);
+  --brand: #4f46e5; --brand-text: #ffffff; --field: #ffffff; --code: #eef0f6; --shadow: 0 1px 2px rgb(16 24 40 / 6%);
   --font: 'Geist', system-ui, -apple-system, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #0d0f15; --panel: #151821; --panel2: #1b1f2b; --line: #252a38; --line2: #30364a;
-    --text: #e8eaf1; --muted: #9aa0b4; --soft: #c3c7d4;
+    --text: #e8eaf1; --text-muted: #9aa0b4; --soft: #c3c7d4;
     --side: #10131b; --hover: #1f2432;
     --c-coding: #5f78ff; --c-music: #2fca86; --c-watch: #a982ff; --c-read: #eab53e;
     --c-workout: #ff7d55; --c-cal: #3fc6d6; --c-photo: #ff72b2; --c-screen: #8e99b3;
@@ -34,13 +35,13 @@
     --good: #4cd38a; --bad: #ff6b6b;
     --cat-1: #3987e5; --cat-2: #d95926; --cat-3: #199e70; --cat-4: #c98500;
     --cat-5: #d55181; --cat-6: #0ca30c; --cat-7: #9085e9; --cat-8: #e66767;
-    --accent: #7c83ff; --accent-text: #0f1117; --input: #0f1117; --code: #0f1117; --shadow: none;
+    --brand: #7c83ff; --brand-text: #0f1117; --field: #0f1117; --code: #0f1117; --shadow: none;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0d0f15; --panel: #151821; --panel2: #1b1f2b; --line: #252a38; --line2: #30364a;
-  --text: #e8eaf1; --muted: #9aa0b4; --soft: #c3c7d4;
+  --text: #e8eaf1; --text-muted: #9aa0b4; --soft: #c3c7d4;
   --side: #10131b; --hover: #1f2432;
   --c-coding: #5f78ff; --c-music: #2fca86; --c-watch: #a982ff; --c-read: #eab53e;
   --c-workout: #ff7d55; --c-cal: #3fc6d6; --c-photo: #ff72b2; --c-screen: #8e99b3;
@@ -49,5 +50,5 @@
   --good: #4cd38a; --bad: #ff6b6b;
   --cat-1: #3987e5; --cat-2: #d95926; --cat-3: #199e70; --cat-4: #c98500;
   --cat-5: #d55181; --cat-6: #0ca30c; --cat-7: #9085e9; --cat-8: #e66767;
-  --accent: #7c83ff; --accent-text: #0f1117; --input: #0f1117; --code: #0f1117; --shadow: none;
+  --brand: #7c83ff; --brand-text: #0f1117; --field: #0f1117; --code: #0f1117; --shadow: none;
 }

@@ -116,14 +116,14 @@ const immichLink = computed(() => {
 
 <style scoped>
 .kv { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 12.5px; }
-.kv dt { color: var(--muted); }
+.kv dt { color: var(--text-muted); }
 .kv dd { margin: 0; overflow-wrap: anywhere; }
 .here { display: flex; flex-direction: column; gap: 2px; }
 .photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .ph { aspect-ratio: 1; min-width: 0; }
-.rest { margin: 0; color: var(--muted); font-size: 12px; }
+.rest { margin: 0; color: var(--text-muted); font-size: 12px; }
 p { margin: 0; }
-.note { color: var(--muted); font-size: 12.5px; display: flex; gap: 8px; align-items: baseline; }
+.note { color: var(--text-muted); font-size: 12.5px; display: flex; gap: 8px; align-items: baseline; }
 .note .d { width: 9px; height: 9px; border-radius: 2px; background: var(--c-doom); flex: none; }
-.link { color: var(--accent); }
+.link { color: var(--brand); }
 </style>
