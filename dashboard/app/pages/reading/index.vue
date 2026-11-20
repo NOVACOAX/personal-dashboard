@@ -78,7 +78,7 @@ const splitPct = (a: number, b: number) => (a + b ? Math.round((a / (a + b)) * 1
     </div>
     <SourceWarning :sources="{ 'kavita-reading': 'Kavita sessions', 'kavita-library': 'Kavita library' }" />
 
-    <ReadingTimerBanner @stopped="changed" />
+    <ReadingTimerBanner @saved="changed" />
 
     <p v-if="sumError && !s" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load reading for this range. Try refreshing the page.</p>
     <section v-else class="tiles" aria-label="Summary">

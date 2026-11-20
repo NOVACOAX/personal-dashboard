@@ -51,3 +51,4 @@ export const HighlightPatch = HighlightBody.partial()
 
 export const TimerStart = z.object({ bookId: z.number().int().positive(), startPage: page.optional() })
 export const TimerStop = z.object({ endPage: page })
+export const TimerResume = z.object({ endPage: page.optional() })

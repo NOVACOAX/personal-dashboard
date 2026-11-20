@@ -60,8 +60,7 @@ const startPage = ref<number | null>(null)
 async function startTimer() {
   if (await start(id.value, startPage.value ?? undefined)) startPage.value = null
 }
-async function onStopped() {
-  notify('ok', 'Session saved')
+async function onSaved() {
   await refresh()
 }
 
@@ -104,7 +103,7 @@ const sessionOption = computed<EChartsOption>(() => {
     <p v-if="error && !data" class="m-0 text-[13px] text-destructive" role="alert">{{ error.statusCode === 404 ? 'There is no such book.' : "Couldn't load this book. Try refreshing the page." }}</p>
     <p v-else-if="!book" class="m-0 text-[13px] text-muted-foreground">Loading…</p>
     <template v-else>
-      <ReadingTimerBanner @stopped="onStopped" />
+      <ReadingTimerBanner @saved="onSaved" />
 
       <UiCard role="region" :aria-label="book.title" class="top rounded-[10px] p-(--pad) shadow-none">
         <span class="cover"><ImgTile :src="book.cover ?? null" :letter="book.title" /></span>
