@@ -89,13 +89,13 @@ const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(is
     </div>
     <SourceWarning :sources="{ 'opengym-sync': 'openGym' }" />
 
-    <p v-if="error && !s" class="card-err" role="alert">Couldn't load workouts for this range. Try refreshing the page.</p>
+    <p v-if="error && !s" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load workouts for this range. Try refreshing the page.</p>
     <section v-else class="tiles" aria-label="Summary">
       <template v-if="s">
         <StatTile v-for="t in tiles" :key="t.label" :label="t.label" :value="t.value" :delta="t.delta" :note="t.note" />
       </template>
       <template v-else>
-        <div v-for="i in 6" :key="i" class="tile"><div class="lbl">…</div><div class="val">…</div></div>
+        <UiSkeleton v-for="i in 6" :key="i" class="h-[104px] rounded-[10px] bg-muted-foreground/10" />
       </template>
     </section>
 
@@ -125,7 +125,7 @@ const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(is
       <template v-else>
         <Card class="s7" title="Recent workouts" :more="phrase">
           <LoadState :ready="!!s" :failed="false" what="workouts">
-            <p v-if="s && !s.recent.length" class="card-wait">No workouts in this range.</p>
+            <p v-if="s && !s.recent.length" class="m-0 text-[13px] text-muted-foreground">No workouts in this range.</p>
             <ul v-else class="recent">
               <li v-for="w in s?.recent ?? []" :key="w.at">
                 <span class="d">{{ when(w.at) }}</span>
@@ -141,7 +141,7 @@ const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(is
         </Card>
         <Card class="s5" title="Sets per muscle group" :more="phrase">
           <LoadState :ready="!!s" :failed="false" what="muscle groups">
-            <p v-if="s && !s.muscles.length" class="card-wait">No sets in this range.</p>
+            <p v-if="s && !s.muscles.length" class="m-0 text-[13px] text-muted-foreground">No sets in this range.</p>
             <div v-else class="rows">
               <BarRow v-for="m in s?.muscles ?? []" :key="m.category" :name="m.category" :value="`${m.sets} sets`" :pct="(m.sets / muscleMax) * 100" color="var(--c-workout)" />
             </div>
@@ -149,7 +149,7 @@ const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(is
         </Card>
         <Card class="s12" title="Best sets" sub="Heaviest done set per exercise, against the period before">
           <LoadState :ready="!!s" :failed="false" what="best sets">
-            <p v-if="s && !s.best.length" class="card-wait">No done sets in this range.</p>
+            <p v-if="s && !s.best.length" class="m-0 text-[13px] text-muted-foreground">No done sets in this range.</p>
             <div v-else class="scroll">
               <table class="tbl">
                 <thead><tr><th>Exercise</th><th>Best</th><th>Period before</th></tr></thead>

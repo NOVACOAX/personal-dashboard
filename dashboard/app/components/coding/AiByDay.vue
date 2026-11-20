@@ -33,7 +33,7 @@ const option = computed<EChartsOption>(() => ({
 
 <template>
   <div>
-    <p v-if="!days.length" class="card-wait">No line counts in this range.</p>
+    <p v-if="!days.length" class="m-0 text-[13px] text-muted-foreground">No line counts in this range.</p>
     <template v-else>
       <Echart :option="option" :height="220" />
       <div class="legend" role="list" aria-label="Series">

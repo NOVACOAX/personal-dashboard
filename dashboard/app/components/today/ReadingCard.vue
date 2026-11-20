@@ -26,9 +26,9 @@ const pct = (b: Book) => (b.pages && b.progressPage ? Math.min(100, Math.round((
       <div class="act">
         <button v-if="physical" type="button" class="btn" @click="start(physical.id)">Start reading timer</button>
         <NuxtLink v-else class="btn" to="/reading#add-book">Add a physical book to time it</NuxtLink>
-        <span v-if="physical && physical.id !== current?.id" class="card-sub">for {{ physical.title }}</span>
+        <span v-if="physical && physical.id !== current?.id" class="m-0 text-[13px] text-muted-foreground">for {{ physical.title }}</span>
       </div>
-      <p v-if="timerError" class="card-err" role="alert">{{ timerError }}</p>
+      <p v-if="timerError" class="m-0 text-[13px] text-destructive" role="alert">{{ timerError }}</p>
     </LoadState>
   </Card>
 </template>
@@ -42,5 +42,4 @@ const pct = (b: Book) => (b.pages && b.progressPage ? Math.min(100, Math.round((
 .bar { height: 4px; background: var(--panel2); border-radius: 2px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--c-read); }
 .act { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.act .card-sub { margin: 0; }
 </style>

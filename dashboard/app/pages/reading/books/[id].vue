@@ -101,12 +101,12 @@ const sessionOption = computed<EChartsOption>(() => {
 <template>
   <div class="wrap">
     <NuxtLink to="/reading" class="back">← Library</NuxtLink>
-    <p v-if="error && !data" class="card-err" role="alert">{{ error.statusCode === 404 ? 'There is no such book.' : "Couldn't load this book. Try refreshing the page." }}</p>
-    <p v-else-if="!book" class="card-wait">Loading…</p>
+    <p v-if="error && !data" class="m-0 text-[13px] text-destructive" role="alert">{{ error.statusCode === 404 ? 'There is no such book.' : "Couldn't load this book. Try refreshing the page." }}</p>
+    <p v-else-if="!book" class="m-0 text-[13px] text-muted-foreground">Loading…</p>
     <template v-else>
       <ReadingTimerBanner @stopped="onStopped" />
 
-      <section class="card top" :aria-label="book.title">
+      <UiCard role="region" :aria-label="book.title" class="top rounded-[10px] p-(--pad) shadow-none">
         <span class="cover"><ImgTile :src="book.cover ?? null" :letter="book.title" /></span>
         <div class="info">
           <h1>{{ book.title }}</h1>
@@ -154,7 +154,7 @@ const sessionOption = computed<EChartsOption>(() => {
             <div class="row"><button type="submit" class="btn primary">Save</button><button type="button" class="btn" @click="editing = false">Cancel</button></div>
           </form>
         </div>
-      </section>
+      </UiCard>
 
       <section class="tiles" aria-label="This book">
         <StatTile v-for="t in tiles" :key="t.label" :label="t.label" :value="t.value" :note="t.note" />
@@ -168,7 +168,7 @@ const sessionOption = computed<EChartsOption>(() => {
           <ReadingNotes :book-id="book.id" />
         </Card>
         <Card class="s12" title="Reading sessions" :more="String(data!.sessions.length)">
-          <p v-if="!data!.sessions.length" class="card-wait">{{ book.source === 'kavita' ? 'No sessions yet. They appear after you read this in Kavita.' : 'No sessions yet. Start the reading timer when you pick it up.' }}</p>
+          <p v-if="!data!.sessions.length" class="m-0 text-[13px] text-muted-foreground">{{ book.source === 'kavita' ? 'No sessions yet. They appear after you read this in Kavita.' : 'No sessions yet. Start the reading timer when you pick it up.' }}</p>
           <template v-else>
             <Echart :option="sessionOption" :height="160" />
             <ul class="sess">

@@ -22,7 +22,7 @@ async function add() {
       <button type="submit" class="btn" :disabled="!text.trim()">Add note</button>
     </form>
     <LoadState :ready="!!notes" :failed="!!loadError && !notes" what="notes">
-      <p v-if="!notes?.length" class="card-wait">No notes yet.</p>
+      <p v-if="!notes?.length" class="m-0 text-[13px] text-muted-foreground">No notes yet.</p>
       <ul v-else class="list">
         <li v-for="n in notes" :key="n.id"><small>{{ fmtShortDate(localDateOf(n.createdAt)) }}</small><span>{{ n.text }}</span></li>
       </ul>

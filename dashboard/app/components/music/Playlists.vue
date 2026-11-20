@@ -6,7 +6,7 @@ defineProps<{ playlists: PlaylistCard[]; phrase: string }>()
 </script>
 
 <template>
-  <p v-if="!playlists.length" class="card-wait">No playlists yet. They arrive with Spotify's daily library snapshot.</p>
+  <p v-if="!playlists.length" class="m-0 text-[13px] text-muted-foreground">No playlists yet. They arrive with Spotify's daily library snapshot.</p>
   <div v-else class="pl-grid">
     <a v-for="p in playlists" :key="p.id" class="pl" :href="p.url" target="_blank" rel="noopener">
       <span class="cv"><ImgTile :src="p.image" :letter="p.name" /></span>

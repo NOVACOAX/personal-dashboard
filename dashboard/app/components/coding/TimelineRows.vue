@@ -20,7 +20,7 @@ const pos = (s: [number, number]) => ({ left: `${(s[0] / 1440) * 100}%`, width: 
         <span v-for="(s, i) in r.spans" :key="i" class="blk" :style="{ ...pos(s), background: slot(r.slot) }" :title="`${r.name}: ${hhmm(s[0])}–${hhmm(s[1])}`" />
       </div>
     </div>
-    <p v-if="rows.length > MAX_ROWS" class="card-sub more">and {{ rows.length - MAX_ROWS }} more</p>
+    <p v-if="rows.length > MAX_ROWS" class="m-0 text-[13px] text-muted-foreground more">and {{ rows.length - MAX_ROWS }} more</p>
   </div>
 </template>
 

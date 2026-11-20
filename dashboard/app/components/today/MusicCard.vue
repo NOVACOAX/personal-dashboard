@@ -13,7 +13,7 @@ const more = computed(() => (music.value ? `${music.value.songs} ${music.value.s
 <template>
   <Card title="Music" color="var(--c-music)" :more="more" to="/music">
     <LoadState :ready="!!today" :failed="failed" what="music">
-      <p v-if="!music?.songs" class="card-wait">No music played on this day.</p>
+      <p v-if="!music?.songs" class="m-0 text-[13px] text-muted-foreground">No music played on this day.</p>
       <template v-else>
         <div v-if="genres.length" class="rows">
           <BarRow v-for="g in genres" :key="g.name" :name="g.name" :value="fmtMinutes(g.minutes)" :pct="(g.minutes / max) * 100" color="var(--c-music)" />

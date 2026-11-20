@@ -13,7 +13,7 @@ const over = computed(() => (doom.value ? doomTotal.value - doom.value.limitMin 
 <template>
   <Card title="Screen time" color="var(--c-screen)" :more="today ? fmtMinutes(total) : undefined" to="/screen-time">
     <LoadState :ready="!!today" :failed="failed" what="screen time">
-      <p v-if="!apps.length" class="card-wait">No screen time recorded on this day.</p>
+      <p v-if="!apps.length" class="m-0 text-[13px] text-muted-foreground">No screen time recorded on this day.</p>
       <div v-else class="rows">
         <BarRow
           v-for="a in apps" :key="`${a.device}-${a.name}`" :name="a.name" :sub="a.doom ? `${a.device} · doom` : a.device"

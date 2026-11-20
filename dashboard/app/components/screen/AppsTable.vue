@@ -6,7 +6,7 @@ defineProps<{ rows: AppRow[] }>()
 </script>
 
 <template>
-  <p v-if="!rows.length" class="card-wait">No app time in this range.</p>
+  <p v-if="!rows.length" class="m-0 text-[13px] text-muted-foreground">No app time in this range.</p>
   <div v-else class="scroll">
     <table class="tbl">
       <thead><tr><th>App</th><th>Device</th><th class="r">Time</th><th class="r">vs before</th></tr></thead>

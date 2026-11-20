@@ -7,7 +7,7 @@ const href = (id: string) => (props.jellyfin ? `${props.jellyfin}/web/#/details?
 </script>
 
 <template>
-  <p v-if="!items.length" class="card-wait">Nothing half-watched in the last 30 days.</p>
+  <p v-if="!items.length" class="m-0 text-[13px] text-muted-foreground">Nothing half-watched in the last 30 days.</p>
   <div v-else class="posters">
     <component
       :is="href(p.itemId) ? 'a' : 'div'" v-for="p in items" :key="p.itemId" class="poster"

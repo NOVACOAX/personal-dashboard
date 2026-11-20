@@ -13,7 +13,7 @@ const more = computed(() => (props.today ? `${props.today.calendar.length} ${pro
 <template>
   <Card title="Calendar" color="var(--c-cal)" :more="more">
     <LoadState :ready="!!today" :failed="failed" what="the calendar">
-      <p v-if="!today?.calendar.length" class="card-wait">Nothing on the calendar for this day.</p>
+      <p v-if="!today?.calendar.length" class="m-0 text-[13px] text-muted-foreground">Nothing on the calendar for this day.</p>
       <div v-else class="feed">
         <div v-for="e in today.calendar" :key="`${e.start}-${e.title}`" class="feed-item">
           <time>{{ fmtClock(e.start) }}</time>

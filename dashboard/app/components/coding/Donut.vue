@@ -36,7 +36,7 @@ const option = computed<EChartsOption>(() => ({
 
 <template>
   <div class="donut">
-    <p v-if="!rows.length" class="card-wait">Nothing in this range.</p>
+    <p v-if="!rows.length" class="m-0 text-[13px] text-muted-foreground">Nothing in this range.</p>
     <template v-else>
       <Echart :option="option" :height="height" />
       <ul class="dl" aria-label="Breakdown">

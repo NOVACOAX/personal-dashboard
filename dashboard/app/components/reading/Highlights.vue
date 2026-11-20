@@ -59,7 +59,7 @@ const meta = (h: BookHighlight) => [h.page !== null ? `Page ${h.page}` : null, h
       </div>
     </form>
     <button v-else type="button" class="btn add" @click="edit(null)">Add a highlight</button>
-    <p v-if="!highlights.length && editing === null" class="card-wait">No highlights yet. Type one in with its page number; your reader app will add them later too.</p>
+    <p v-if="!highlights.length && editing === null" class="m-0 text-[13px] text-muted-foreground">No highlights yet. Type one in with its page number; your reader app will add them later too.</p>
     <article v-for="h in highlights" :key="h.id" class="quote" :style="{ borderColor: colorOf(h.color) }">
       <blockquote>{{ h.quote }}</blockquote>
       <p v-if="h.note" class="note">{{ h.note }}</p>

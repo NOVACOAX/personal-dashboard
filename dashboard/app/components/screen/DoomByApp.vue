@@ -7,7 +7,7 @@ const max = computed(() => Math.max(1, ...props.rows.map(r => r.appMin + r.webMi
 </script>
 
 <template>
-  <p v-if="!rows.length" class="card-wait">No doom-scrolling in this range.</p>
+  <p v-if="!rows.length" class="m-0 text-[13px] text-muted-foreground">No doom-scrolling in this range.</p>
   <ul v-else class="doom">
     <li v-for="r in rows" :key="r.label">
       <ScreenAppIcon :src="r.icon" :name="r.label" :size="28" />

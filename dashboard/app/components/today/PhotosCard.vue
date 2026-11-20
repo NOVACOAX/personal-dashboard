@@ -34,12 +34,12 @@ const more = computed(() => (props.day ? `${ids.value.length} ${ids.value.length
         <div class="photos">
           <div v-for="(id, i) in shown" :key="id" class="ph"><MediaPhotoTile :ids="ids" :index="i" /></div>
         </div>
-        <p v-if="ids.length > shown.length" class="card-sub rest">+{{ ids.length - shown.length }} more</p>
+        <p v-if="ids.length > shown.length" class="m-0 text-[13px] text-muted-foreground rest">+{{ ids.length - shown.length }} more</p>
         <template v-if="faces.length">
           <h3 class="sub-h">People in these photos</h3>
           <div class="faces"><FaceChip v-for="f in faces" :key="f.id" :src="`/api/people/${encodeURIComponent(f.id)}/thumbnail`" :name="f.name" :count="f.count" /></div>
         </template>
-        <p v-else-if="peopleFailed" class="card-sub rest">Names of people couldn't load.</p>
+        <p v-else-if="peopleFailed" class="m-0 text-[13px] text-muted-foreground rest">Names of people couldn't load.</p>
       </template>
     </LoadState>
   </Card>

@@ -20,7 +20,7 @@ const watched = (r: HistoryRow) => {
 </script>
 
 <template>
-  <p v-if="!rows.length" class="card-wait">Nothing watched in this range.</p>
+  <p v-if="!rows.length" class="m-0 text-[13px] text-muted-foreground">Nothing watched in this range.</p>
   <div v-else class="scroll">
     <table class="hist">
       <thead><tr><th>When</th><th>Title</th><th class="hide-sm">Genres</th><th>Watched</th><th class="hide-sm">Recorded by</th><th /></tr></thead>

@@ -13,7 +13,7 @@ const hasAny = computed(() => !!c.value && (c.value.projects.length > 0 || c.val
 <template>
   <Card title="Coding" color="var(--c-coding)" :more="today ? fmtMinutes(total) : undefined" to="/coding">
     <LoadState :ready="!!today" :failed="failed" what="coding">
-      <p v-if="!hasAny" class="card-wait">No coding recorded on this day.</p>
+      <p v-if="!hasAny" class="m-0 text-[13px] text-muted-foreground">No coding recorded on this day.</p>
       <template v-else-if="c">
         <div v-if="projects.length" class="rows">
           <BarRow v-for="p in projects" :key="p.name" :name="p.name" :value="fmtMinutes(p.minutes)" :pct="(p.minutes / max) * 100" color="var(--c-coding)" />
@@ -30,4 +30,7 @@ const hasAny = computed(() => !!c.value && (c.value.projects.length > 0 || c.val
 
 <style scoped>
 .minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
+.mini { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mini .lbl { color: var(--text-muted); font-size: 12px; }
+.mini .val { font-size: 18px; font-weight: 600; }
 </style>

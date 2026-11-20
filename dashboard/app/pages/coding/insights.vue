@@ -126,7 +126,7 @@ const facts = computed(() => {
         </Card>
 
         <Card class="s12" title="AI models" :sub="`${compact(modelTotals.lines)} lines changed by AI · ${usd(modelTotals.cost)} estimated`">
-          <p v-if="!v.models.length" class="card-wait">No AI model use in this range.</p>
+          <p v-if="!v.models.length" class="m-0 text-[13px] text-muted-foreground">No AI model use in this range.</p>
           <div v-else class="table-wrap">
             <table class="models">
               <thead><tr><th>Model</th><th>Lines</th><th>Tokens in</th><th>Tokens out</th><th>Cost</th><th>Share of lines</th></tr></thead>

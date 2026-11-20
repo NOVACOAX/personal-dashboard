@@ -58,7 +58,7 @@ async function makeHome(id: number) {
         <PlacesNamePlace class="full" :lat="u.lat" :lon="u.lon" @saved="emit('changed')" />
       </li>
     </ul>
-    <p v-if="unnamed.length > SHOWN" class="card-sub more">{{ unnamed.length - SHOWN }} more unnamed places; name the ones above first.</p>
+    <p v-if="unnamed.length > SHOWN" class="m-0 text-[13px] text-muted-foreground more">{{ unnamed.length - SHOWN }} more unnamed places; name the ones above first.</p>
   </div>
 </template>
 

@@ -82,13 +82,13 @@ const splitPct = (a: number, b: number) => (a + b ? Math.round((a / (a + b)) * 1
 
     <ReadingTimerBanner @stopped="changed" />
 
-    <p v-if="sumError && !s" class="card-err" role="alert">Couldn't load reading for this range. Try refreshing the page.</p>
+    <p v-if="sumError && !s" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load reading for this range. Try refreshing the page.</p>
     <section v-else class="tiles" aria-label="Summary">
       <template v-if="s">
         <StatTile v-for="t in tiles" :key="t.label" :label="t.label" :value="t.value" :delta="t.delta" :note="t.note" />
       </template>
       <template v-else>
-        <div v-for="i in 6" :key="i" class="tile"><div class="lbl">…</div><div class="val">…</div></div>
+        <UiSkeleton v-for="i in 6" :key="i" class="h-[104px] rounded-[10px] bg-muted-foreground/10" />
       </template>
     </section>
 
@@ -128,7 +128,7 @@ const splitPct = (a: number, b: number) => (a + b ? Math.round((a / (a + b)) * 1
 
       <Card class="s4" title="Genres" more="books read in this range">
         <LoadState :ready="!!s" :failed="false" what="genres">
-          <p v-if="s && !s.genres.length" class="card-wait">No genres for the books read in this range.</p>
+          <p v-if="s && !s.genres.length" class="m-0 text-[13px] text-muted-foreground">No genres for the books read in this range.</p>
           <ul v-else class="glist">
             <li v-for="(g, i) in s?.genres.slice(0, 8) ?? []" :key="g.name"><i :style="{ background: rank(i) }" aria-hidden="true" />{{ g.name }}<span>{{ g.books }}</span></li>
           </ul>
@@ -136,7 +136,7 @@ const splitPct = (a: number, b: number) => (a + b ? Math.round((a / (a + b)) * 1
       </Card>
       <Card class="s4" title="Authors you read most" more="by time">
         <LoadState :ready="!!s" :failed="false" what="authors">
-          <p v-if="s && !s.authors.length" class="card-wait">No reading in this range.</p>
+          <p v-if="s && !s.authors.length" class="m-0 text-[13px] text-muted-foreground">No reading in this range.</p>
           <div v-else class="rows">
             <BarRow v-for="a in s?.authors ?? []" :key="a.name" :name="a.name" :value="fmtMinutes(a.minutes)" :pct="(a.minutes / authorMax) * 100" color="var(--c-read)" />
           </div>

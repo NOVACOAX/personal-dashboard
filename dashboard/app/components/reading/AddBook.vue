@@ -43,7 +43,7 @@ async function addByHand() {
       <input v-model="q" type="search" placeholder="Search Open Library" aria-label="Search Open Library" style="flex: 1; min-width: 0">
       <button type="submit" class="btn" :disabled="busy">Search</button>
     </form>
-    <p v-if="hits && !hits.length" class="card-wait">Nothing found on Open Library.</p>
+    <p v-if="hits && !hits.length" class="m-0 text-[13px] text-muted-foreground">Nothing found on Open Library.</p>
     <ul v-else-if="hits" class="hits">
       <li v-for="h in hits" :key="h.key">
         <span class="cv"><ImgTile :src="h.coverId ? `/api/images/openlibrary/${h.coverId}` : null" :letter="h.title" /></span>

@@ -103,13 +103,13 @@ const filmMinutes = computed(() => (films.value ?? []).reduce((a, m) => a + m.mi
     </div>
     <SourceWarning :sources="{ 'jellyfin-plays': 'Jellyfin' }" />
 
-    <p v-if="sumError && !s" class="card-err" role="alert">Couldn't load watching for this range. Try refreshing the page.</p>
+    <p v-if="sumError && !s" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load watching for this range. Try refreshing the page.</p>
     <section v-else class="tiles" aria-label="Summary">
       <template v-if="s">
         <StatTile v-for="t in tiles" :key="t.label" :label="t.label" :value="t.value" :delta="t.delta" :note="t.note" />
       </template>
       <template v-else>
-        <div v-for="i in 6" :key="i" class="tile"><div class="lbl">…</div><div class="val">…</div></div>
+        <UiSkeleton v-for="i in 6" :key="i" class="h-[104px] rounded-[10px] bg-muted-foreground/10" />
       </template>
     </section>
 
@@ -143,7 +143,7 @@ const filmMinutes = computed(() => (films.value ?? []).reduce((a, m) => a + m.mi
 
       <Card class="s6" title="Series episodes watched" :more="phrase">
         <LoadState :ready="!!s" :failed="false" what="series">
-          <p v-if="s && !s.series.length" class="card-wait">No series in this range.</p>
+          <p v-if="s && !s.series.length" class="m-0 text-[13px] text-muted-foreground">No series in this range.</p>
           <div v-else class="rows">
             <BarRow v-for="x in s?.series ?? []" :key="x.name" :name="x.name" :value="`${x.episodes}`" :pct="(x.episodes / seriesMax) * 100" color="var(--c-watch)" />
           </div>

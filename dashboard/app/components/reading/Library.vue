@@ -13,7 +13,7 @@ const pct = (b: Book) => (b.pages && b.progressPage ? Math.min(100, Math.round((
     <div class="seg small" role="group" aria-label="Sort">
       <button v-for="s in SORTS" :key="s.id" type="button" :class="{ on: sort === s.id }" :aria-pressed="sort === s.id" @click="emit('sort', s.id)">{{ s.label }}</button>
     </div>
-    <p v-if="!books.length" class="card-wait">No books here yet.</p>
+    <p v-if="!books.length" class="m-0 text-[13px] text-muted-foreground">No books here yet.</p>
     <div v-else class="bgrid">
       <NuxtLink v-for="b in books" :key="b.id" :to="`/reading/books/${b.id}`" class="bk">
         <span class="cv">

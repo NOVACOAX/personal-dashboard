@@ -6,7 +6,7 @@ defineProps<{ rows: SiteRow[] }>()
 </script>
 
 <template>
-  <p v-if="!rows.length" class="card-wait">No website time in this range.</p>
+  <p v-if="!rows.length" class="m-0 text-[13px] text-muted-foreground">No website time in this range.</p>
   <div v-else class="scroll">
     <table class="tbl">
       <thead><tr><th>Site</th><th class="r">Time</th><th class="r">vs before</th></tr></thead>

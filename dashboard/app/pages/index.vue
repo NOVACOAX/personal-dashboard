@@ -90,7 +90,7 @@ const enlarge = computed(() => `/places?from=${date.value}&to=${date.value}`)
       </Teleport>
     </ClientOnly>
 
-    <p v-if="todayFailed" class="card-err" role="alert">Couldn't load the numbers for this day. Try refreshing the page.</p>
+    <p v-if="todayFailed" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load the numbers for this day. Try refreshing the page.</p>
     <section v-else class="tiles" aria-label="The day in numbers">
       <template v-if="today">
         <StatTile v-for="t in tiles" :key="t.key" :label="t.label" :color="t.color" :value="t.value" :delta="t.delta" :note="t.note" />
@@ -114,10 +114,10 @@ const enlarge = computed(() => `/places?from=${date.value}&to=${date.value}`)
 
     <div class="grid">
       <Card class="s7" title="Where you went" color="var(--c-place)" :more="mapMore" to="/places" :warn="warn('owntracks-stays')">
-        <p v-if="mapFailed" class="card-err" role="alert">Couldn't load the places for this day. Try refreshing the page.</p>
+        <p v-if="mapFailed" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load the places for this day. Try refreshing the page.</p>
         <template v-else>
           <MapView :trail="trail" :stays="day?.stays ?? []" :clusters="day?.photos.clusters ?? []" :height="mapHeight" :enlarge-to="enlarge" />
-          <p v-if="dayFailed" class="card-err" role="alert">Couldn't load named stays and photo pins.</p>
+          <p v-if="dayFailed" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load named stays and photo pins.</p>
         </template>
       </Card>
       <TodayPhotosCard class="s5" :warn="warn('immich-photos')" :day="day" :failed="dayFailed" :people="people ?? null" :people-failed="!!peopleError" />

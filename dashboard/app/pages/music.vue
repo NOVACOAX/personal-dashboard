@@ -133,14 +133,14 @@ const showsYoutube = computed(() => sources.value.includes('youtube') && (s.valu
       <NuxtLink class="btn" to="/settings">Upload in Settings</NuxtLink>
     </div>
 
-    <p v-if="summary.failed.value" class="card-err" role="alert">Couldn't load music for this range. Try refreshing the page.</p>
+    <p v-if="summary.failed.value" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load music for this range. Try refreshing the page.</p>
     <template v-else>
       <section class="tiles" aria-label="Summary">
         <template v-if="s">
           <StatTile v-for="t in tiles" :key="t.label" :label="t.label" :value="t.value" :delta="t.delta" :note="t.note" />
         </template>
         <template v-else>
-          <div v-for="i in 6" :key="i" class="tile"><div class="lbl">…</div><div class="val">…</div></div>
+          <UiSkeleton v-for="i in 6" :key="i" class="h-[104px] rounded-[10px] bg-muted-foreground/10" />
         </template>
       </section>
 

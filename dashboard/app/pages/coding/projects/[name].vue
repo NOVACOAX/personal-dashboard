@@ -56,7 +56,7 @@ const COLLECTING = 'Files and branches are being collected; they appear after th
     </div>
 
     <EmptyState v-if="notFound" title="No coding on this project in this range" :text="`Try a longer range, or go back to Coding.`" />
-    <p v-else-if="error && !p" class="card-err" role="alert">Couldn't load this project. Try refreshing the page.</p>
+    <p v-else-if="error && !p" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load this project. Try refreshing the page.</p>
     <LoadState v-else :ready="!!p" :failed="false" what="this project">
       <div v-if="p" class="grid">
         <CodingAiCard class="s12" :ai="p.ai" sub="This project's lines, tokens and cost" />
@@ -65,34 +65,34 @@ const COLLECTING = 'Files and branches are being collected; they appear after th
           <Echart :option="perDayOption" :height="220" />
         </Card>
         <Card class="s6" title="Categories" :more="phrase">
-          <p v-if="!p.categories.length" class="card-wait">{{ p.filesSaved ? 'No categories in this range.' : COLLECTING }}</p>
+          <p v-if="!p.categories.length" class="m-0 text-[13px] text-muted-foreground">{{ p.filesSaved ? 'No categories in this range.' : COLLECTING }}</p>
           <div v-else class="rows">
             <BarRow v-for="(c, i) in p.categories" :key="c.name" :name="c.name" :value="fmtSec(c.seconds)" :pct="(c.seconds / catMax) * 100" :color="rank(i)" />
           </div>
         </Card>
         <Card class="s6" title="Languages" :more="phrase">
-          <p v-if="!p.languages.length" class="card-wait">{{ p.filesSaved ? 'No languages in this range.' : COLLECTING }}</p>
+          <p v-if="!p.languages.length" class="m-0 text-[13px] text-muted-foreground">{{ p.filesSaved ? 'No languages in this range.' : COLLECTING }}</p>
           <CodingDonut v-else :items="p.languages" pie />
         </Card>
         <Card class="s6" title="Editors" :more="phrase">
-          <p v-if="!p.editors.length" class="card-wait">{{ p.filesSaved ? 'No editors in this range.' : COLLECTING }}</p>
+          <p v-if="!p.editors.length" class="m-0 text-[13px] text-muted-foreground">{{ p.filesSaved ? 'No editors in this range.' : COLLECTING }}</p>
           <CodingDonut v-else :items="p.editors" />
         </Card>
 
         <Card class="s12" title="Files" sub="Bubble size = time in the file">
-          <p v-if="!p.filesSaved" class="card-wait">{{ COLLECTING }}</p>
-          <p v-else-if="!p.files.length" class="card-wait">No files in this range.</p>
+          <p v-if="!p.filesSaved" class="m-0 text-[13px] text-muted-foreground">{{ COLLECTING }}</p>
+          <p v-else-if="!p.files.length" class="m-0 text-[13px] text-muted-foreground">No files in this range.</p>
           <CodingFileBubbles v-else :files="p.files" :color="color" />
         </Card>
         <Card class="s8" title="Time per file" :more="p.files.length ? `${p.files.length} files` : undefined">
-          <p v-if="!p.filesSaved" class="card-wait">{{ COLLECTING }}</p>
+          <p v-if="!p.filesSaved" class="m-0 text-[13px] text-muted-foreground">{{ COLLECTING }}</p>
           <div v-else class="rows files">
             <BarRow v-for="f in p.files.slice(0, 30)" :key="f.path" :name="fileLabel(f.path)" :sub="f.path" :value="fmtSec(f.seconds)" :pct="(f.seconds / fileMax) * 100" :color="color" />
           </div>
         </Card>
         <Card class="s4" title="Branches">
-          <p v-if="!p.filesSaved" class="card-wait">{{ COLLECTING }}</p>
-          <p v-else-if="!p.branches.length" class="card-wait">No branches recorded.</p>
+          <p v-if="!p.filesSaved" class="m-0 text-[13px] text-muted-foreground">{{ COLLECTING }}</p>
+          <p v-else-if="!p.branches.length" class="m-0 text-[13px] text-muted-foreground">No branches recorded.</p>
           <div v-else class="rows">
             <BarRow v-for="b in p.branches" :key="b.name" :name="b.name" :value="fmtSec(b.seconds)" :pct="(b.seconds / branchMax) * 100" :color="color" />
           </div>

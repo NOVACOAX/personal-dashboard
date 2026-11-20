@@ -261,7 +261,7 @@ const rangeEnlarge = computed(() => `/places?from=${view.value.from}&to=${view.v
         </Card>
         <div class="s5 col">
           <Card title="Map" color="var(--c-place)" :more="mapMore">
-            <p v-if="mapFailed" class="card-err" role="alert">Couldn't load the trail for this day. Try refreshing the page.</p>
+            <p v-if="mapFailed" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load the trail for this day. Try refreshing the page.</p>
             <MapView
               v-else :trail="trail" :stays="day?.stays ?? []" :clusters="day?.photos.clusters ?? []" color-trail-by-time
               :height="dayMapHeight" :enlarge-to="`/places?from=${view.date}&to=${view.date}`" @select="onMap"
@@ -279,7 +279,7 @@ const rangeEnlarge = computed(() => `/places?from=${view.value.from}&to=${view.v
 
     <!-- ===== Week and month ===== -->
     <template v-else>
-      <p v-if="rangeFailed" class="card-err" role="alert">Couldn't load this {{ zoom }}. Try refreshing the page.</p>
+      <p v-if="rangeFailed" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load this {{ zoom }}. Try refreshing the page.</p>
       <section v-else class="tiles" aria-label="Totals">
         <template v-if="tiles">
           <StatTile v-for="t in tiles" :key="t.key" :label="t.label" :color="t.color" :value="t.value" :delta="t.delta" :note="t.note" />
@@ -321,7 +321,7 @@ const rangeEnlarge = computed(() => `/places?from=${view.value.from}&to=${view.v
                 <div class="photos">
                   <div v-for="(id, i) in range.photoIds.slice(0, PHOTOS_SHOWN)" :key="id" class="ph"><MediaPhotoTile :ids="range.photoIds" :index="i" /></div>
                 </div>
-                <p v-if="range.photoIds.length > PHOTOS_SHOWN" class="card-sub rest">+{{ range.photoIds.length - PHOTOS_SHOWN }} more</p>
+                <p v-if="range.photoIds.length > PHOTOS_SHOWN" class="m-0 text-[13px] text-muted-foreground rest">+{{ range.photoIds.length - PHOTOS_SHOWN }} more</p>
                 <div v-if="rangeFaces.length" class="faces"><FaceChip v-for="f in rangeFaces" :key="f.id" :src="`/api/people/${encodeURIComponent(f.id)}/thumbnail`" :name="f.name" :count="f.count" /></div>
               </template>
             </LoadState>

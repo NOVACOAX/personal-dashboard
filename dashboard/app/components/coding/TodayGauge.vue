@@ -28,12 +28,11 @@ const option = computed<EChartsOption>(() => ({
   <div class="gauge-wrap">
     <Echart :option="option" :height="150" />
     <p class="big" :class="{ up: pct > 0 && avgSec > 0 }">{{ line }}</p>
-    <p class="card-sub">{{ fmtSec(todaySec) }} today · {{ fmtSec(avgSec) }} daily average<template v-if="mostActive"> · {{ fmtShortDate(mostActive.date) }} most active</template></p>
+    <p class="m-0 text-[13px] text-muted-foreground">{{ fmtSec(todaySec) }} today · {{ fmtSec(avgSec) }} daily average<template v-if="mostActive"> · {{ fmtShortDate(mostActive.date) }} most active</template></p>
   </div>
 </template>
 
 <style scoped>
 .gauge-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
 .big { margin: -24px 0 0; font-size: 16px; font-weight: 600; }
-.card-sub { margin: 0; }
 </style>

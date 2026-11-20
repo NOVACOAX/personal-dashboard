@@ -84,9 +84,9 @@ const weekdayOption = computed<EChartsOption>(() => ({
       </div>
     </div>
 
-    <p v-if="ovFailed" class="card-err" role="alert">Couldn't load coding for this range. Try refreshing the page.</p>
+    <p v-if="ovFailed" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load coding for this range. Try refreshing the page.</p>
     <template v-else>
-      <section class="card headline" aria-label="Activity overview">
+      <UiCard role="region" aria-label="Activity overview" class="headline rounded-[10px] p-(--pad) shadow-none">
         <div class="total">
           <span class="big">{{ ov ? fmtSec(ov.totalSec) : '…' }}</span>
           <span class="muted">{{ phrase }}</span>
@@ -96,7 +96,7 @@ const weekdayOption = computed<EChartsOption>(() => ({
         <div class="minis">
           <div v-for="m in minis" :key="m.label" class="mini"><span class="lbl">{{ m.label }}</span><span class="val">{{ m.val }}</span><span class="nt">{{ m.note }}</span></div>
         </div>
-      </section>
+      </UiCard>
 
       <LoadState :ready="!!ov" :failed="false" what="coding">
         <div v-if="ov" class="grid">
@@ -107,7 +107,7 @@ const weekdayOption = computed<EChartsOption>(() => ({
             <CodingProjectsArea v-else :days="ov.projectsByDay" :colors="ov.colors.projects" />
           </Card>
           <Card class="s4" title="Categories" :more="phrase">
-            <p v-if="!ov.categories.length" class="card-wait">No categories in this range.</p>
+            <p v-if="!ov.categories.length" class="m-0 text-[13px] text-muted-foreground">No categories in this range.</p>
             <div v-else class="rows">
               <BarRow v-for="(c, i) in ov.categories.slice(0, 8)" :key="c.name" :name="c.name" :value="fmtSec(c.seconds)" :pct="(c.seconds / catMax) * 100" :color="rank(i)" />
             </div>
@@ -115,14 +115,14 @@ const weekdayOption = computed<EChartsOption>(() => ({
 
           <Card class="s6" :title="day ? `${fmtSec(day.totalSec)} today, by project` : 'Today, by project'" more="00:00 – 24:00">
             <LoadState :ready="!!day" :failed="!!dayError && !day" what="today's coding">
-              <p v-if="day && !day.projects.length" class="card-wait">No coding yet today.</p>
+              <p v-if="day && !day.projects.length" class="m-0 text-[13px] text-muted-foreground">No coding yet today.</p>
               <CodingTimelineRows v-else-if="day" :rows="day.projects" />
             </LoadState>
           </Card>
           <Card class="s6" :title="day ? `${fmtSec(day.totalSec)} today, by language` : 'Today, by language'" more="00:00 – 24:00">
             <LoadState :ready="!!day" :failed="!!dayError && !day" what="today's coding">
-              <p v-if="day && day.languages === null" class="card-wait">Arrives after the next sync.</p>
-              <p v-else-if="day && !day.languages!.length" class="card-wait">No coding yet today.</p>
+              <p v-if="day && day.languages === null" class="m-0 text-[13px] text-muted-foreground">Arrives after the next sync.</p>
+              <p v-else-if="day && !day.languages!.length" class="m-0 text-[13px] text-muted-foreground">No coding yet today.</p>
               <CodingTimelineRows v-else-if="day" :rows="day.languages!" />
             </LoadState>
           </Card>
@@ -145,8 +145,8 @@ const weekdayOption = computed<EChartsOption>(() => ({
           </Card>
 
           <section class="s12 projects" aria-label="Projects">
-            <div class="card-h"><h2>Projects</h2><span class="more">{{ ov.projects.length }} {{ ov.projects.length === 1 ? 'project' : 'projects' }} {{ phrase }} · open one for files and branches</span></div>
-            <p v-if="!ov.projects.length" class="card-wait">No projects in this range.</p>
+            <div class="flex items-center justify-between gap-2"><h2 class="m-0 text-[15px] font-semibold">Projects</h2><span class="text-[13px] text-muted-foreground">{{ ov.projects.length }} {{ ov.projects.length === 1 ? 'project' : 'projects' }} {{ phrase }} · open one for files and branches</span></div>
+            <p v-if="!ov.projects.length" class="m-0 text-[13px] text-muted-foreground">No projects in this range.</p>
             <div v-else class="pgrid">
               <CodingProjectCard v-for="p in ov.projects" :key="p.name" :project="p" :slot="ov.colors.projects[p.name] ?? null" :range="range" />
             </div>
@@ -173,7 +173,6 @@ h1 { display: flex; align-items: center; gap: 10px; }
 .mini .nt { color: var(--text-muted); font-size: 11.5px; }
 .rows { display: flex; flex-direction: column; gap: 10px; }
 .projects { display: flex; flex-direction: column; gap: 10px; }
-.projects .card-h h2 { font-size: 15px; }
 .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 @media (max-width: 859.98px) {
   .mini { flex: 1; min-width: 0; }

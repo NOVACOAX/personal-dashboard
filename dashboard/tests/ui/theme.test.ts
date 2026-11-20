@@ -117,19 +117,22 @@ describe('room to breathe (spacing tokens)', () => {
     expect(rule('body')).toMatch(/font:\s*14px\/1\.5 /)
   })
 
+  // Since Task 7 the card and tile rules live in the shadcn-based components (Card.vue, StatTile.vue).
+  const component = (f: string) => readFileSync(resolve(__dirname, '../../app/components/ui', f), 'utf8')
+
   test('the grid, page column and cards use the tokens, not literal gaps', () => {
     expect(rule('.grid')).toContain('gap: var(--gap)')
     expect(rule('.wrap')).toContain('gap: var(--gap)')
-    expect(rule('.card')).toContain('padding: var(--pad)')
-    expect(rule('.tile')).toContain('padding: var(--pad-tile)')
+    expect(component('Card.vue')).toContain('p-(--pad)')
+    expect(component('StatTile.vue')).toContain('p-(--pad-tile)')
     expect(rule('.rows > *')).toContain('min-height: var(--row)')
-    for (const s of ['.grid', '.wrap', '.card']) expect(rule(s), s).not.toMatch(/gap:\s*16px/)
+    for (const s of ['.grid', '.wrap']) expect(rule(s), s).not.toMatch(/gap:\s*16px/)
   })
 
   test('cards get a 14px inner gap, larger headings and values, and a roomier page', () => {
-    expect(rule('.card')).toMatch(/gap:\s*14px/)
-    expect(rule('.card-h h2')).toMatch(/font-size:\s*14\.5px/)
-    expect(rule('.tile .val')).toMatch(/font-size:\s*24px/)
+    expect(component('Card.vue')).toMatch(/gap-3\.5/)
+    expect(component('Card.vue')).toMatch(/text-\[14\.5px\]/)
+    expect(component('StatTile.vue')).toMatch(/text-2xl/)
     expect(rule('.main')).toMatch(/padding:\s*28px 36px 56px/)
   })
 })

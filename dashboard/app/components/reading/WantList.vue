@@ -6,7 +6,7 @@ defineProps<{ books: Book[] }>()
 </script>
 
 <template>
-  <p v-if="!books.length" class="card-wait">Nothing on the list. Search above and press Want.</p>
+  <p v-if="!books.length" class="m-0 text-[13px] text-muted-foreground">Nothing on the list. Search above and press Want.</p>
   <ul v-else class="want">
     <li v-for="b in books" :key="b.id">
       <NuxtLink :to="`/reading/books/${b.id}`">

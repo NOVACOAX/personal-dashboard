@@ -6,7 +6,7 @@ defineProps<{ rows: RankRow[]; round?: boolean; empty?: string }>()
 </script>
 
 <template>
-  <p v-if="!rows.length" class="card-wait">{{ empty ?? 'Nothing in this range.' }}</p>
+  <p v-if="!rows.length" class="m-0 text-[13px] text-muted-foreground">{{ empty ?? 'Nothing in this range.' }}</p>
   <ol v-else class="toplist">
     <li v-for="r in rows" :key="`${r.rank}-${r.name}`" class="toprow">
       <span class="rank">{{ r.rank }}</span>

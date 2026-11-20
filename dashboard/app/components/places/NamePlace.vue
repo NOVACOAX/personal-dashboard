@@ -39,7 +39,7 @@ async function save() {
       <input :id="id" v-model="name" type="text" maxlength="80" autocomplete="off" :placeholder="suggestion ? suggestion.name : 'e.g. Barber, Gym'" @input="touched = true">
       <button type="submit" class="btn" :disabled="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
     </div>
-    <p v-if="error" class="card-err" role="alert">{{ error }}</p>
+    <p v-if="error" class="m-0 text-[13px] text-destructive" role="alert">{{ error }}</p>
     <p v-else-if="suggestion && !touched" class="hint">Suggested from the map: {{ Math.round(suggestion.distanceM) }} m away</p>
   </form>
 </template>

@@ -29,13 +29,13 @@ const workoutNote = computed(() => {
           <span class="val">{{ round1(body.lastWeighIn.weight) }} {{ body.lastWeighIn.unit }}</span>
           <span v-if="change" class="note"><DeltaChip :text="change.text" :cls="change.cls" /> since the one before</span>
         </div>
-        <EmptyState v-else title="No weigh-ins yet" text="Weigh-ins come from openGym." />
+        <EmptyState v-else class="pair-empty" title="No weigh-ins yet" text="Weigh-ins come from openGym." />
         <div v-if="body.lastWorkout" class="mini">
           <span class="lbl">Last workout</span>
           <span class="val">{{ body.lastWorkout.name ?? 'Workout' }}</span>
           <span class="note">{{ workoutNote }}</span>
         </div>
-        <EmptyState v-else title="No workouts yet" text="Workouts come from openGym." />
+        <EmptyState v-else class="pair-empty" title="No workouts yet" text="Workouts come from openGym." />
       </div>
     </LoadState>
   </Card>
@@ -43,5 +43,10 @@ const workoutNote = computed(() => {
 
 <style scoped>
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-.pair .empty { padding: 10px 12px; }
+.pair .pair-empty { padding: 10px 12px; }
+/* the two small figures */
+.mini { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mini .lbl { color: var(--text-muted); font-size: 12px; }
+.mini .val { font-size: 18px; font-weight: 600; }
+.mini .note { font-size: 12px; color: var(--text-muted); }
 </style>

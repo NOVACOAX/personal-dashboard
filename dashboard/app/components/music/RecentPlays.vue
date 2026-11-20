@@ -11,7 +11,7 @@ const rows = computed(() => props.plays.map(p => ({ ...p, when: when(p.at), play
 </script>
 
 <template>
-  <p v-if="!plays.length" class="card-wait">No plays in this range.</p>
+  <p v-if="!plays.length" class="m-0 text-[13px] text-muted-foreground">No plays in this range.</p>
   <div v-else class="scroll">
     <table class="plays">
       <thead><tr><th>When</th><th>Song</th><th class="hide-sm">Album</th><th>Played</th><th>Source</th></tr></thead>

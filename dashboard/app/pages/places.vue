@@ -211,7 +211,7 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
     <SourceWarning :sources="{ 'owntracks-stays': 'Places' }" />
     <p v-if="trailNotice" class="trail-note">{{ trailNotice }}</p>
 
-    <p v-if="summaryFailed" class="card-err" role="alert">Couldn't load the numbers for this range. Try refreshing the page.</p>
+    <p v-if="summaryFailed" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load the numbers for this range. Try refreshing the page.</p>
     <section v-else class="tiles" aria-label="Totals">
       <template v-if="tiles">
         <StatTile v-for="t in tiles" :key="t.key" :label="t.label" color="var(--c-place)" :value="t.value" :delta="t.delta" :note="t.note" />
@@ -223,10 +223,10 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
 
     <div class="grid">
       <Card class="s8 map-card" title="Map" color="var(--c-place)" :more="periodName">
-        <p v-if="mapFailed" class="card-err" role="alert">Couldn't load the trail. Try refreshing the page.</p>
+        <p v-if="mapFailed" class="map-note m-0 text-[13px] text-destructive" role="alert">Couldn't load the trail. Try refreshing the page.</p>
         <MapView v-else :trail="trail" :stays="mapStays" :clusters="clusters" :color-trail-by-time="range.from === range.to" :height="mapHeight" />
-        <p v-if="photosError" class="card-err" role="alert">Couldn't load photo pins.</p>
-        <p class="card-sub">Satellite is the one view that can't come from your server: it loads imagery from Esri, which then sees the area you're looking at. It stays off until you pick it.</p>
+        <p v-if="photosError" class="map-note m-0 text-[13px] text-destructive" role="alert">Couldn't load photo pins.</p>
+        <p class="map-note m-0 text-[13px] text-muted-foreground">Satellite is the one view that can't come from your server: it loads imagery from Esri, which then sees the area you're looking at. It stays off until you pick it.</p>
       </Card>
       <div class="s4 col">
         <Card title="Places you went" color="var(--c-place)" :more="periodName">
@@ -254,7 +254,7 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
                   </li>
                 </template>
               </ul>
-              <p v-if="countries.photosBefore.length" class="card-sub">Older places come from where your Immich photos were taken.</p>
+              <p v-if="countries.photosBefore.length" class="m-0 text-[13px] text-muted-foreground">Older places come from where your Immich photos were taken.</p>
             </template>
           </LoadState>
         </Card>
@@ -281,6 +281,6 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
   .step-btn { width: 44px; height: 44px; }
   /* phone: the map runs edge to edge inside its card */
   .map-card { padding-left: 0; padding-right: 0; }
-  .map-card :deep(.card-h), .map-card .card-sub, .map-card .card-err { padding: 0 14px; }
+  .map-card :deep([data-slot='card-header']), .map-card .map-note { padding: 0 14px; }
 }
 </style>
