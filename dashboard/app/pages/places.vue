@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import type { StayView } from '~~/shared/types/insights'
 import type { TrailPoint } from '~/utils/mapTrail'
-import type { ListedPhoto, PlacesPreset } from '~/utils/placesPage'
-import { customRange, stepDay } from '~/utils/placesPage'
+import type { ListedPhoto, PlacesRange } from '~/utils/placesPage'
+import type { PickedRange } from '~/utils/range'
+import { stepDay } from '~/utils/placesPage'
+import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import { rangeDates, rangeFromQuery, rangeToQuery, sameRange } from '~/utils/range'
 
 // Places (spec §8.8), which is also the enlarged map: every map's Enlarge button lands here with ?from&to.
 // The range lives in the address. The trail and photos are fetched in 31-day pieces (their endpoints' limit).
@@ -26,7 +29,30 @@ const today = computed(() => todayLocal())
 const q = (k: string) => (typeof route.query[k] === 'string' ? route.query[k] as string : undefined)
 
 const { data: countries, status: countriesStatus, error: countriesError } = useFetch<Countries>('/api/places/countries', opts)
-const range = computed(() => parsePlacesRange({ range: q('range'), from: q('from'), to: q('to') }, today.value, countries.value?.trailStart ?? null))
+// The range picker's choice (?range / ?from&to, 7 days by default). "All" (?range=all) is Places' own: it starts on
+// the first trail day, so it moves with the trail rather than being a fixed pair of dates.
+const PLACES_DEFAULT: PickedRange = { preset: '7d' }
+const picked = computed(() => rangeFromQuery(route.query, PLACES_DEFAULT, today.value))
+const isAll = computed(() => q('range') === 'all' && !(isDateString(q('from')) && isDateString(q('to'))))
+const allRange = computed(() => {
+  const r = parsePlacesRange({ range: 'all' }, today.value, countries.value?.trailStart ?? null)
+  return { from: r.from, to: r.to }
+})
+const range = computed<PlacesRange>(() => {
+  if (isAll.value) return { preset: 'all', ...allRange.value }
+  const p = picked.value
+  if ('preset' in p) {
+    const d = rangeDates(p, today.value)
+    return { preset: p.preset, from: d.from, to: d.to }
+  }
+  return { preset: null, from: p.from, to: p.to }
+})
+const pickerValue = computed<PickedRange>(() => (isAll.value ? allRange.value : picked.value))
+const pickerExtras = computed(() => [{ label: 'All', range: allRange.value }])
+function setRange(r: PickedRange) {
+  const query = !('preset' in r) && sameRange(r, allRange.value) ? { range: 'all' } : rangeToQuery(r, PLACES_DEFAULT)
+  void router.push({ path: '/places', query })
+}
 // "All" starts on the first trail day, so it waits for that before asking for anything.
 const waiting = computed(() => range.value.preset === 'all' && countriesStatus.value !== 'success' && countriesStatus.value !== 'error')
 const key = computed(() => (waiting.value ? 'wait' : `${range.value.from}-${range.value.to}`))
@@ -73,31 +99,9 @@ const trail = computed(() => (same(trailRaw.value) ? trailRaw.value!.list : []))
 const photos = computed(() => (same(photosRaw.value) ? photosRaw.value!.list : null))
 const summaryFailed = computed(() => !!summaryError.value && !summary.value)
 
-function setPreset(p: PlacesPreset) { void router.push({ path: '/places', query: { range: p } }) }
 function showDays(from: string, to: string) { void router.push({ path: '/places', query: { from, to } }) }
 
-// ---- custom range: one day or from–to, and arrows to step a single day ----
-const picking = ref(false)
-const pickMode = ref<'day' | 'range'>('day')
-const pickFrom = ref('')
-const pickTo = ref('')
-const pickError = ref('')
-watch(picking, (open) => {
-  if (!open) return
-  pickMode.value = range.value.from === range.value.to ? 'day' : 'range'
-  pickFrom.value = range.value.from
-  pickTo.value = range.value.to
-  pickError.value = ''
-})
-function applyCustom() {
-  const r = customRange(pickFrom.value, pickMode.value === 'day' ? null : pickTo.value, today.value)
-  if (!r) {
-    pickError.value = 'Pick a date.'
-    return
-  }
-  picking.value = false
-  showDays(r.from, r.to)
-}
+// ---- one day picked: arrows step to the day before or after ----
 const oneDay = computed(() => range.value.from === range.value.to)
 const prevDay = computed(() => (oneDay.value ? stepDay(range.value.from, -1, today.value) : null))
 const nextDay = computed(() => (oneDay.value ? stepDay(range.value.from, 1, today.value) : null))
@@ -197,30 +201,14 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
         <p>From OwnTracks on both phones · map tiles and place names come from a map file on your server</p>
       </div>
       <div class="tools">
-        <div class="seg" role="group" aria-label="Range">
-          <button v-for="p in PLACES_PRESETS" :key="p.id" type="button" :class="{ on: range.preset === p.id }" :aria-pressed="range.preset === p.id" @click="setPreset(p.id)">{{ p.label }}</button>
-          <button type="button" :class="{ on: range.preset === null }" :aria-expanded="picking" aria-controls="range-picker" @click="picking = !picking">{{ range.preset === null ? periodName : 'Pick dates' }}</button>
-        </div>
+        <RangePicker :model-value="pickerValue" :extras="pickerExtras" @update:model-value="setRange" />
         <div v-if="oneDay" class="steps" role="group" aria-label="Step a day">
-          <button type="button" class="btn icon" :disabled="!prevDay" aria-label="Day before" @click="prevDay && showDays(prevDay, prevDay)">←</button>
-          <button type="button" class="btn icon" :disabled="!nextDay" aria-label="Day after" @click="nextDay && showDays(nextDay, nextDay)">→</button>
+          <UiButton variant="outline" size="icon" class="step-btn" :disabled="!prevDay" aria-label="Day before" @click="prevDay && showDays(prevDay, prevDay)"><ChevronLeft /></UiButton>
+          <UiButton variant="outline" size="icon" class="step-btn" :disabled="!nextDay" aria-label="Day after" @click="nextDay && showDays(nextDay, nextDay)"><ChevronRight /></UiButton>
         </div>
       </div>
     </div>
     <SourceWarning :sources="{ 'owntracks-stays': 'Places' }" />
-    <form v-if="picking" id="range-picker" class="picker card" @submit.prevent="applyCustom">
-      <div class="seg small" role="group" aria-label="Pick">
-        <button type="button" :class="{ on: pickMode === 'day' }" :aria-pressed="pickMode === 'day'" @click="pickMode = 'day'">One day</button>
-        <button type="button" :class="{ on: pickMode === 'range' }" :aria-pressed="pickMode === 'range'" @click="pickMode = 'range'">From – to</button>
-      </div>
-      <label>{{ pickMode === 'day' ? 'Day' : 'From' }} <input v-model="pickFrom" type="date" :max="today" required></label>
-      <label v-if="pickMode === 'range'">To <input v-model="pickTo" type="date" :max="today" required></label>
-      <button type="submit" class="btn primary">Show</button>
-      <button type="button" class="btn" @click="picking = false">Cancel</button>
-      <p v-if="pickError" class="card-err" role="alert">{{ pickError }}</p>
-      <p class="hint">Up to 400 days. The trail starts when the phones started sending; earlier days show places from photos.</p>
-    </form>
-    <p v-if="range.preset === null" class="range-note">Showing {{ periodName }}</p>
     <p v-if="trailNotice" class="trail-note">{{ trailNotice }}</p>
 
     <p v-if="summaryFailed" class="card-err" role="alert">Couldn't load the numbers for this range. Try refreshing the page.</p>
@@ -276,13 +264,8 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
 </template>
 
 <style scoped>
-.range-note, .trail-note { margin: -8px 0 0; color: var(--text-muted); font-size: 12.5px; }
+.trail-note { margin: -8px 0 0; color: var(--text-muted); font-size: 12.5px; }
 .steps { display: flex; gap: 4px; }
-.picker { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
-.picker label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-muted); }
-.picker .small button { min-height: 32px; padding: 3px 10px; font-size: 12.5px; }
-.picker .primary { background: var(--c-place); border-color: var(--c-place); color: #111; }
-.picker .hint { flex-basis: 100%; margin: 0; color: var(--text-muted); font-size: 12px; }
 .trail-note { color: var(--soft); }
 .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -293,9 +276,9 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
 .hrow .t { color: var(--soft); white-space: nowrap; font-size: 12px; }
 .sub-h { border-top: 1px solid var(--line); padding-top: 10px; }
 @media (max-width: 859.98px) {
-  .tools, .seg { width: 100%; }
-  .seg { flex-wrap: wrap; }
-  .seg button { flex: 1 0 auto; justify-content: center; min-height: 44px; }
+  .tools { width: 100%; }
+  .tools :deep(.range-trigger) { flex: 1 1 auto; }
+  .step-btn { width: 44px; height: 44px; }
   /* phone: the map runs edge to edge inside its card */
   .map-card { padding-left: 0; padding-right: 0; }
   .map-card :deep(.card-h), .map-card .card-sub, .map-card .card-err { padding: 0 14px; }

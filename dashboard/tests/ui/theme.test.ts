@@ -133,3 +133,17 @@ describe('room to breathe (spacing tokens)', () => {
     expect(rule('.main')).toMatch(/padding:\s*28px 36px 56px/)
   })
 })
+
+describe('legacy element styles and shadcn parts', () => {
+  // The old global element rules (button, input, table, …) must not restyle shadcn parts, which all carry data-slot.
+  const ELEMENTS = ['section', 'h1', 'h2', 'input', 'select', 'button', 'label', 'table', 'th', 'td']
+  test('every bare element selector in base.css skips [data-slot]', () => {
+    const base = css('base.css').replace(/\/\*[\s\S]*?\*\//g, '')
+    // split selector lists on top-level commas only (not the ones inside :where(…))
+    const split = (list: string) => list.split(/,(?![^(]*\))/).map(x => x.trim())
+    const selectors = [...base.matchAll(/(^|\n)\s*([^{}@\n][^{}]*)\{/g)].flatMap(m => split(m[2]!))
+    const bare = selectors.filter(s => ELEMENTS.some(e => new RegExp(`^${e}(?![-\\w])`).test(s)))
+    expect(bare.length).toBeGreaterThan(5)
+    for (const s of bare) expect(s, s).toMatch(/^\w+:where\(:not\(\[data-slot\]\)\)/)
+  })
+})

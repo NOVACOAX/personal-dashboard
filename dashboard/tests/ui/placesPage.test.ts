@@ -1,4 +1,4 @@
-import { chunkDays, customRange, groupPhotosByArea, groupUnnamedStays, parsePlacesRange, stepDay } from '../../app/utils/placesPage'
+import { chunkDays, groupPhotosByArea, groupUnnamedStays, parsePlacesRange, stepDay } from '../../app/utils/placesPage'
 import type { StayView } from '../../shared/types/insights'
 
 const TODAY = '2026-11-19'
@@ -77,19 +77,8 @@ test('countryLabel names a code and keeps a name', async () => {
   expect(countryLabel('Kenya')).toBe('Kenya')
 })
 
-describe('customRange', () => {
+describe('stepDay', () => {
   const today = '2026-11-19'
-  it('one day, a range, and a range picked backwards', () => {
-    expect(customRange('2026-11-10', null, today)).toEqual({ from: '2026-11-10', to: '2026-11-10' })
-    expect(customRange('2026-11-01', '2026-11-10', today)).toEqual({ from: '2026-11-01', to: '2026-11-10' })
-    expect(customRange('2026-11-10', '2026-11-01', today)).toEqual({ from: '2026-11-01', to: '2026-11-10' })
-  })
-  it('never runs past today or beyond 400 days, and refuses nonsense', () => {
-    expect(customRange('2026-11-15', '2026-12-25', today)).toEqual({ from: '2026-11-15', to: today })
-    expect(customRange('2024-01-01', '2026-11-19', today)).toEqual({ from: '2025-10-16', to: today })
-    expect(customRange('2026-02-30', null, today)).toBeNull()
-    expect(customRange('', null, today)).toBeNull()
-  })
   it('steps one day at a time, never past today', () => {
     expect(stepDay('2026-11-10', -1, today)).toBe('2026-11-09')
     expect(stepDay('2026-11-18', 1, today)).toBe('2026-11-19')

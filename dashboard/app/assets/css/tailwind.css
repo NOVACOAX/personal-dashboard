@@ -6,6 +6,7 @@
  * part's classes always win over them.
  */
 @import "tailwindcss";
+@import "tw-animate-css";
 
 /* Dark when forced (data-theme="dark"), or when the system is dark and light isn't forced — the same three
    states tokens.css uses, so shadcn's `dark:` classes never disagree with the tokens. */

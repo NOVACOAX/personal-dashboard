@@ -8,20 +8,20 @@
   :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
   /* ---- legacy global classes used by settings.vue, login.vue and events.vue ---- */
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: var(--shadow); }
-  h1, h2 { margin: 0 0 12px; font-weight: 600; }
-  h2 { font-size: 16px; }
-  input, select, button { font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
-  button { min-height: 36px; cursor: pointer; background: var(--brand); border-color: var(--brand); color: var(--brand-text); }
-  button:disabled { opacity: .6; cursor: default; }
-  button.link { background: none; border: none; color: var(--text-muted); padding: 0; min-height: 0; }
-  button.ghost { background: none; border-color: var(--line); color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; }
-  button.ghost:hover { color: var(--text); }
+  section:where(:not([data-slot])) { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  h1:where(:not([data-slot])), h2:where(:not([data-slot])) { margin: 0 0 12px; font-weight: 600; }
+  h2:where(:not([data-slot])) { font-size: 16px; }
+  input:where(:not([data-slot])), select:where(:not([data-slot])), button:where(:not([data-slot])) { font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+  button:where(:not([data-slot])) { min-height: 36px; cursor: pointer; background: var(--brand); border-color: var(--brand); color: var(--brand-text); }
+  button:where(:not([data-slot])):disabled { opacity: .6; cursor: default; }
+  button:where(:not([data-slot])).link { background: none; border: none; color: var(--text-muted); padding: 0; min-height: 0; }
+  button:where(:not([data-slot])).ghost { background: none; border-color: var(--line); color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; }
+  button:where(:not([data-slot])).ghost:hover { color: var(--text); }
   .theme-text { text-transform: capitalize; }
-  label { display: inline-flex; gap: 6px; align-items: center; margin-right: 12px; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--text-muted); font-weight: 500; }
+  label:where(:not([data-slot])) { display: inline-flex; gap: 6px; align-items: center; margin-right: 12px; }
+  table:where(:not([data-slot])) { width: 100%; border-collapse: collapse; }
+  th:where(:not([data-slot])), td:where(:not([data-slot])) { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th:where(:not([data-slot])) { color: var(--text-muted); font-weight: 500; }
   .muted { color: var(--text-muted); }
   .error, .bad { color: var(--bad); }
   .good { color: var(--good); }
@@ -89,7 +89,7 @@
   .s2 { grid-column: span 2; } .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s9 { grid-column: span 9; } .s12 { grid-column: span 12; }
   /* cards and the tile row are <section>s: undo the legacy section margin, and the tile row has no panel of its own */
   .card, .tiles { margin-bottom: 0; }
-  section.tiles { background: none; border: 0; padding: 0; box-shadow: none; }
+  section:where(:not([data-slot])).tiles { background: none; border: 0; padding: 0; box-shadow: none; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: var(--pad); min-width: 0; display: flex; flex-direction: column; gap: 14px; }
   .card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .card-h h2 { margin: 0; font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
@@ -134,7 +134,7 @@
     .main { padding: 14px 14px calc(76px + env(safe-area-inset-bottom)); }
     .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9 { grid-column: span 12; }
     .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .btn, .side-toggle, button, select, input:not([type=checkbox]):not([type=radio]) { min-height: 44px; }
+    .btn, .side-toggle, button:where(:not([data-slot])), select:where(:not([data-slot])), input:where(:not([data-slot])):not([type=checkbox]):not([type=radio]) { min-height: 44px; }
     .side-toggle { width: 44px; height: 44px; }
     .seg button, .seg a, .foot-btns button { min-height: 44px; }
     .phone-top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
