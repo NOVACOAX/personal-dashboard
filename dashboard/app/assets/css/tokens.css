@@ -21,6 +21,11 @@
   /* legacy aliases for the pre-1d pages */
   --brand: #4f46e5; --brand-text: #ffffff; --field: #ffffff; --code: #eef0f6; --shadow: 0 1px 2px rgb(16 24 40 / 6%);
   --font: 'Geist', system-ui, -apple-system, sans-serif;
+  /* spacing: page grid gap, card padding, stat-tile padding, list row height (tighter on phones, below) */
+  --gap: 20px; --pad: 20px; --pad-tile: 16px 18px; --row: 40px;
+}
+@media (max-width: 859.98px) {
+  :root { --gap: 12px; --pad: 16px; }
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {

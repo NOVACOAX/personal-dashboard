@@ -3,7 +3,7 @@
 @layer legacy {
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 var(--font); font-variant-numeric: tabular-nums; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--font); font-variant-numeric: tabular-nums; }
   a { color: inherit; }
   :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
@@ -68,10 +68,10 @@
   :root[data-sidebar="mini"] .foot-btns { flex-direction: column; }
   :root[data-sidebar="mini"] .side .side-toggle svg { transform: rotate(180deg); }
   .main-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
-  .main { flex: 1 1 auto; min-width: 0; padding: 22px 28px 48px; }
+  .main { flex: 1 1 auto; min-width: 0; padding: 28px 36px 56px; }
   /* pre-1d pages (settings, events) keep their own <main> root; new pages use a .wrap root */
   .main > main { max-width: 1000px; margin: 0 auto; }
-  .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--gap); }
   .phone-top, .tabbar, .sheet, .sheet-back { display: none; }
 
   /* ---- page chrome ---- */
@@ -86,24 +86,24 @@
   .seg .on { background: var(--hover); color: var(--text); font-weight: 500; }
 
   /* ---- grid and cards ---- */
-  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap); }
   .s2 { grid-column: span 2; } .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s9 { grid-column: span 9; } .s12 { grid-column: span 12; }
   /* cards and the tile row are <section>s: undo the legacy section margin, and the tile row has no panel of its own */
   .card, .tiles { margin-bottom: 0; }
   section.tiles { background: none; border: 0; padding: 0; box-shadow: none; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: var(--pad); min-width: 0; display: flex; flex-direction: column; gap: 14px; }
   .card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .card-h h2 { margin: 0; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .card-h h2 { margin: 0; font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
   .card-h .dot { width: 8px; height: 8px; border-radius: 50%; }
   .card-h .more { color: var(--text-muted); font-size: 12px; }
   .card-sub { color: var(--text-muted); font-size: 12px; margin-top: -8px; }
 
   /* ---- stat tiles and comparison chips ---- */
-  .tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
-  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; position: relative; }
+  .tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--gap); }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: var(--pad-tile); display: flex; flex-direction: column; gap: 4px; min-width: 0; position: relative; }
   .tile .lbl { color: var(--text-muted); font-size: 12px; display: flex; align-items: center; gap: 6px; }
   .tile .lbl i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
-  .tile .val { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .tile .val { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
   .tile .note { font-size: 12px; color: var(--text-muted); }
   .up { color: var(--good); } .down { color: var(--bad); }
   .delta { font-size: 11.5px; font-weight: 500; border-radius: 5px; padding: 0 5px; display: inline-flex; align-items: center; gap: 2px; }
@@ -134,7 +134,7 @@
     .side { display: none; }
     .main { padding: 14px 14px calc(76px + env(safe-area-inset-bottom)); }
     .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9 { grid-column: span 12; }
-    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .btn, .side-toggle, button, select, input:not([type=checkbox]):not([type=radio]) { min-height: 44px; }
     .side-toggle { width: 44px; height: 44px; }
     .seg button, .seg a, .foot-btns button { min-height: 44px; }
@@ -160,6 +160,7 @@
   .meter { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin-top: 6px; }
   .meter > div { height: 100%; border-radius: 2px; }
   .rows { display: flex; flex-direction: column; gap: 8px; }
+  .rows > * { min-height: var(--row); align-content: center; }
   .card-err { margin: 0; color: var(--bad); font-size: 12.5px; }
   .card-wait { margin: 0; color: var(--text-muted); font-size: 12.5px; }
 }

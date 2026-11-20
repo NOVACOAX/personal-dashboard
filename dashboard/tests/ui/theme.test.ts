@@ -95,3 +95,41 @@ describe('base.css', () => {
     expect(block(base, '@layer legacy').length).toBeGreaterThan(base.length - '@layer legacy {}'.length - 4)
   })
 })
+
+describe('room to breathe (spacing tokens)', () => {
+  const tokens = css('tokens.css')
+  const base = css('base.css')
+  /** The declarations of the first rule whose selector list is exactly `selector`. */
+  const rule = (selector: string) => base.match(new RegExp(`(?:^|[\\s}])${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
+
+  test('tokens.css defines the spacing tokens, tighter on phones', () => {
+    const root = block(tokens, ':root')
+    expect(root).toMatch(/--gap:\s*20px;/)
+    expect(root).toMatch(/--pad:\s*20px;/)
+    expect(root).toMatch(/--pad-tile:\s*16px 18px;/)
+    expect(root).toMatch(/--row:\s*40px;/)
+    const phone = block(tokens, '@media (max-width: 859.98px)')
+    expect(phone).toMatch(/--gap:\s*12px;/)
+    expect(phone).toMatch(/--pad:\s*16px;/)
+  })
+
+  test('the body font is 14px/1.5', () => {
+    expect(rule('body')).toMatch(/font:\s*14px\/1\.5 /)
+  })
+
+  test('the grid, page column and cards use the tokens, not literal gaps', () => {
+    expect(rule('.grid')).toContain('gap: var(--gap)')
+    expect(rule('.wrap')).toContain('gap: var(--gap)')
+    expect(rule('.card')).toContain('padding: var(--pad)')
+    expect(rule('.tile')).toContain('padding: var(--pad-tile)')
+    expect(rule('.rows > *')).toContain('min-height: var(--row)')
+    for (const s of ['.grid', '.wrap', '.card']) expect(rule(s), s).not.toMatch(/gap:\s*16px/)
+  })
+
+  test('cards get a 14px inner gap, larger headings and values, and a roomier page', () => {
+    expect(rule('.card')).toMatch(/gap:\s*14px/)
+    expect(rule('.card-h h2')).toMatch(/font-size:\s*14\.5px/)
+    expect(rule('.tile .val')).toMatch(/font-size:\s*24px/)
+    expect(rule('.main')).toMatch(/padding:\s*28px 36px 56px/)
+  })
+})
