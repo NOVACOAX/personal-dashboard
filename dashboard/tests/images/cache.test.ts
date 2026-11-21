@@ -206,6 +206,16 @@ describe('imageFetcher', () => {
     await expect(imageFetcher(db, 'openlibrary', 'abc')).rejects.toMatchObject({ status: 404 })
   })
 
+  it('kavita-volume asks for the volume cover with the API key in the query', async () => {
+    const db = await createTestDb()
+    await setSourceConfig(db, 'kavita', { baseUrl: 'http://kv/', apiKey: 'KEY12345' })
+    const seen: string[] = []
+    const fetchFn = (async (url: string) => { seen.push(url); return new Response('x') }) as unknown as typeof fetch
+    await (await imageFetcher(db, 'kavita-volume', '20', fetchFn))()
+    expect(seen).toEqual(['http://kv/api/image/volume-cover?volumeId=20&apiKey=KEY12345'])
+    await expect(imageFetcher(db, 'kavita-volume', '../x')).rejects.toMatchObject({ status: 404 })
+  })
+
   it('jellyfin sends the API key and asks for 512 px', async () => {
     const db = await createTestDb()
     await setSourceConfig(db, 'jellyfin', { baseUrl: 'http://jf:8096/', apiKey: 'KEY', userId: 'u' })

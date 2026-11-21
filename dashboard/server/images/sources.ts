@@ -11,7 +11,7 @@ import type { JellyfinConfig } from '../sources/jellyfin/client'
 import { ImageFetchError } from './cache'
 import { hostIn, safeFetch } from '../lib/safeFetch'
 
-export const IMAGE_KINDS = ['spotify-artist', 'spotify-album', 'spotify-playlist', 'jellyfin', 'jellyfin-series', 'kavita-series', 'openlibrary', 'immich-person'] as const
+export const IMAGE_KINDS = ['spotify-artist', 'spotify-album', 'spotify-playlist', 'jellyfin', 'jellyfin-series', 'kavita-series', 'kavita-volume', 'openlibrary', 'immich-person'] as const
 export type ImageKind = typeof IMAGE_KINDS[number]
 
 export const isImageKind = (v: string): v is ImageKind => (IMAGE_KINDS as readonly string[]).includes(v)
@@ -90,6 +90,12 @@ export async function imageFetcher(db: Db, kind: ImageKind, id: string, fetchFn:
       const cfg = await getSourceConfig<KavitaConfig>(db, 'kavita')
       if (!cfg?.apiKey) throw new ImageFetchError(404, 'Kavita is not connected')
       return () => kavitaClient(cfg, fetchFn).seriesCover(Number(id))
+    }
+    case 'kavita-volume': {
+      if (!/^\d{1,9}$/.test(id)) throw new ImageFetchError(404, 'Not a Kavita volume id')
+      const cfg = await getSourceConfig<KavitaConfig>(db, 'kavita')
+      if (!cfg?.apiKey) throw new ImageFetchError(404, 'Kavita is not connected')
+      return () => kavitaClient(cfg, fetchFn).volumeCover(Number(id))
     }
     case 'openlibrary': {
       if (!/^\d{1,12}$/.test(id)) throw new ImageFetchError(404, 'Not an Open Library cover id')

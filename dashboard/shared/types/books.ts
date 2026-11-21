@@ -10,6 +10,11 @@ export type Book = {
   source: BookSource
   kavitaSeriesId: number | null
   kavitaLibraryId: number | null
+  /** A volume of a split Kavita series: its series, number in it, and Kavita volume id. */
+  seriesId: number | null
+  seriesIndex: number | null
+  kavitaVolumeId: number | null
+  seriesTitle?: string | null
   openLibraryKey: string | null
   title: string
   authors: string[]

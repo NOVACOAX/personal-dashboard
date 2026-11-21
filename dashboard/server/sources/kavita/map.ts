@@ -4,6 +4,10 @@ import type { ReadingHistoryItem } from './client'
 /** Kavita's `*Utc` fields are UTC; if one arrives without a zone, don't let it be read as server-local time. */
 const utc = (s: string) => new Date(/(Z|[+-]\d\d:?\d\d)$/.test(s) ? s : `${s}Z`)
 
+function chapterIdsOf(chapters: unknown[]): number[] {
+  return (chapters ?? []).map(c => (c as { chapterId?: unknown }).chapterId).filter((n): n is number => typeof n === 'number')
+}
+
 /** Kavita reading sessions → reading events (digital; physical books come from the phone widgets). */
 export function historyToEvents(items: ReadingHistoryItem[]): NewEvent[] {
   return items.map(s => ({
@@ -18,6 +22,8 @@ export function historyToEvents(items: ReadingHistoryItem[]): NewEvent[] {
       format: s.seriesFormat,
       library: s.libraryName,
       chapters: s.chapters,
+      // Which volume book a session belongs to (a split series): the chapters it read.
+      chapterIds: chapterIdsOf(s.chapters),
       pagesRead: s.pagesRead,
       wordsRead: s.wordsRead,
       totalPages: s.totalPages,

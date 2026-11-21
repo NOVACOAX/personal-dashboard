@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
-import { getBook, listHighlights } from '../books/store'
+import { bookOfReadingEvent, getBook, listHighlights } from '../books/store'
 import { addDays, localDate, startOfLocalDay } from '../lib/dates'
 import { queryRows } from '../lib/sql'
 import { previousRange, rangeWindow } from '../places/range'
@@ -22,8 +22,7 @@ async function loadSessions(db: Db, from: Date, to: Date, bookId?: number): Prom
   const rows = await queryRows<Row>(db, sql`
     select e.source, e.start_at, e.end_at, e.data, b.id as book_id, b.title, b.authors, b.genres, b.status, b.source as book_source
     from event e
-    left join book b on (e.source = 'kavita' and b.kavita_series_id = (e.data->>'seriesId')::int)
-                     or (e.source = 'book' and b.id = (e.data->>'bookId')::int)
+    left join book b on ${bookOfReadingEvent('b')}
     where e.kind = 'reading' and e.source in ('kavita', 'book')
       and e.start_at >= ${from.toISOString()} and e.start_at < ${to.toISOString()}
       ${bookId === undefined ? sql`` : sql`and b.id = ${bookId}`}

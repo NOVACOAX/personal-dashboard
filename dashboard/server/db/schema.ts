@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
-  bigserial, boolean, date, doublePrecision, index, integer, jsonb, pgTable, serial, smallint, text, timestamp, uniqueIndex,
+  bigserial, boolean, date, doublePrecision, index, integer, jsonb, pgTable, real, serial, smallint, text, timestamp, uniqueIndex,
 } from 'drizzle-orm/pg-core'
 
 const tsz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
@@ -96,11 +96,31 @@ export const youtubeVideo = pgTable('youtube_video', {
 })
 
 /** Every book: the Kavita library (synced nightly) and physical books the user adds. `edited` names fields the user changed. */
+/** A Kavita series that holds separate books (e.g. Goosebumps): each volume is its own `book`. */
+export const bookSeries = pgTable('book_series', {
+  id: serial('id').primaryKey(),
+  kavitaSeriesId: integer('kavita_series_id').notNull().unique(),
+  kavitaLibraryId: integer('kavita_library_id'),
+  title: text('title').notNull(),
+  authors: text('authors').array().notNull().default(sql`'{}'::text[]`),
+  description: text('description'),
+  coverRef: text('cover_ref'),
+  createdAt: tsz('created_at').notNull().defaultNow(),
+  updatedAt: tsz('updated_at').notNull().defaultNow(),
+})
+
 export const book = pgTable('book', {
   id: serial('id').primaryKey(),
   /** 'kavita' | 'physical' */
   source: text('source').notNull(),
-  kavitaSeriesId: integer('kavita_series_id').unique(),
+  /** Not unique: every volume book of a split series carries its series id. */
+  kavitaSeriesId: integer('kavita_series_id'),
+  /** The Kavita volume this book is, for a split series; null for a whole series. */
+  kavitaVolumeId: integer('kavita_volume_id').unique(),
+  /** That volume's chapter ids: Kavita's reading history names chapters, not volumes. */
+  kavitaChapterIds: integer('kavita_chapter_ids').array().notNull().default(sql`'{}'::int[]`),
+  seriesId: integer('series_id').references(() => bookSeries.id, { onDelete: 'set null' }),
+  seriesIndex: real('series_index'),
   kavitaLibraryId: integer('kavita_library_id'),
   openLibraryKey: text('open_library_key'),
   title: text('title').notNull(),
@@ -109,7 +129,7 @@ export const book = pgTable('book', {
   pages: integer('pages'),
   genres: text('genres').array().notNull().default(sql`'{}'::text[]`),
   description: text('description'),
-  /** `kavita:<seriesId>` | `openlibrary:<cover id>` | null */
+  /** `kavita:<seriesId>` | `kavita-volume:<volumeId>` | `openlibrary:<cover id>` | null */
   coverRef: text('cover_ref'),
   /** 'not-started' | 'reading' | 'finished' | 'want' | 'stopped' */
   status: text('status').notNull().default('not-started'),
@@ -118,7 +138,7 @@ export const book = pgTable('book', {
   edited: jsonb('edited').$type<Record<string, true>>().notNull().default({}),
   createdAt: tsz('created_at').notNull().defaultNow(),
   updatedAt: tsz('updated_at').notNull().defaultNow(),
-})
+}, t => [index('book_kavita_series_id').on(t.kavitaSeriesId)])
 
 export const bookNote = pgTable('book_note', {
   id: serial('id').primaryKey(),

@@ -1,6 +1,7 @@
 import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
-import { book, bookHighlight, bookNote } from '../db/schema'
+import { book, bookHighlight, bookNote, bookSeries } from '../db/schema'
+import type { KavitaVolume } from '../sources/kavita/volumes'
 import { queryRows } from '../lib/sql'
 import type { Book, BookHighlight, BookNote, BookSort, BookSource, BookStatus, HighlightColor } from '../../shared/types/books'
 
@@ -11,14 +12,16 @@ export function coverPath(ref: string | null): string | null {
   if (!ref) return null
   const [kind, id] = ref.split(':')
   if (kind === 'kavita' && id) return `/api/images/kavita-series/${id}`
+  if (kind === 'kavita-volume' && id) return `/api/images/kavita-volume/${id}`
   if (kind === 'openlibrary' && id) return `/api/images/openlibrary/${id}`
   return null
 }
 
 const iso = (d: Date | string) => (d instanceof Date ? d : new Date(d)).toISOString()
-function toBook(r: BookRow, lastReadAt?: Date | string | null): Book {
+function toBook(r: BookRow, lastReadAt?: Date | string | null, seriesTitle?: string | null): Book {
   return {
     id: r.id, source: r.source as BookSource, kavitaSeriesId: r.kavitaSeriesId, kavitaLibraryId: r.kavitaLibraryId, openLibraryKey: r.openLibraryKey,
+    seriesId: r.seriesId, seriesIndex: r.seriesIndex, kavitaVolumeId: r.kavitaVolumeId, seriesTitle: seriesTitle ?? null,
     title: r.title, authors: r.authors, year: r.year, pages: r.pages, genres: r.genres, description: r.description, coverRef: r.coverRef,
     status: r.status as BookStatus, rating: r.rating, progressPage: r.progressPage, edited: r.edited ?? {},
     createdAt: iso(r.createdAt), updatedAt: iso(r.updatedAt), lastReadAt: lastReadAt ? iso(lastReadAt) : null, cover: coverPath(r.coverRef),
@@ -42,23 +45,58 @@ export async function upsertKavitaBook(db: Db, s: KavitaSeries): Promise<number>
     title: s.title, authors: s.authors, year: s.year, pages: s.pages, genres: s.genres, description: s.description,
     status: statusFromProgress(s.pagesRead, s.pages), progressPage: s.pagesRead || null,
   }
-  const [existing] = await db.select().from(book).where(eq(book.kavitaSeriesId, s.seriesId))
+  const [existing] = await db.select().from(book).where(and(eq(book.kavitaSeriesId, s.seriesId), isNull(book.kavitaVolumeId)))
   if (!existing) {
     const [row] = await db.insert(book).values({
       source: 'kavita', kavitaSeriesId: s.seriesId, kavitaLibraryId: s.libraryId, coverRef: `kavita:${s.seriesId}`, ...fromKavita,
     }).returning({ id: book.id })
     return row!.id
   }
-  const edited = existing.edited ?? {}
-  const patch: Partial<typeof book.$inferInsert> = { kavitaLibraryId: s.libraryId, updatedAt: new Date() }
-  for (const [k, v] of Object.entries(fromKavita) as [keyof typeof fromKavita, unknown][]) {
-    if (edited[k]) continue
-    // An empty value from Kavita never clears one the book has (e.g. filled from Open Library).
-    if (KEEP_WHEN_EMPTY.has(k) && isEmpty(v) && !isEmpty((existing as Record<string, unknown>)[k])) continue
-    ;(patch as Record<string, unknown>)[k] = v
-  }
-  await db.update(book).set(patch).where(eq(book.id, existing.id))
+  await db.update(book).set({ kavitaLibraryId: s.libraryId, ...kavitaPatch(existing, fromKavita) }).where(eq(book.id, existing.id))
   return existing.id
+}
+
+/** The fields Kavita may change on a book: never one the user edited, and an empty value never clears one the book has. */
+function kavitaPatch(existing: BookRow, fromKavita: Record<string, unknown>): Partial<typeof book.$inferInsert> {
+  const edited = existing.edited ?? {}
+  const patch: Record<string, unknown> = { updatedAt: new Date() }
+  for (const [k, v] of Object.entries(fromKavita)) {
+    if (edited[k]) continue
+    if (KEEP_WHEN_EMPTY.has(k) && isEmpty(v) && !isEmpty((existing as Record<string, unknown>)[k])) continue
+    patch[k] = v
+  }
+  return patch
+}
+
+/**
+ * A Kavita series of separate books: one `book_series` row, then one book per volume. The old combined book
+ * (same series, no volume) becomes the lowest-numbered volume, keeping its id, notes, highlights and edits.
+ */
+export async function upsertKavitaVolumes(db: Db, s: KavitaSeries, volumes: KavitaVolume[]): Promise<{ seriesId: number; bookIds: number[] }> {
+  const seriesValues = { kavitaLibraryId: s.libraryId, title: s.title, authors: s.authors, description: s.description, coverRef: `kavita:${s.seriesId}`, updatedAt: new Date() }
+  const [series] = await db.insert(bookSeries).values({ kavitaSeriesId: s.seriesId, ...seriesValues })
+    .onConflictDoUpdate({ target: bookSeries.kavitaSeriesId, set: seriesValues }).returning({ id: bookSeries.id })
+  const seriesId = series!.id
+  const sorted = [...volumes].sort((a, b) => a.number - b.number)
+  const [combined] = await db.select().from(book).where(and(eq(book.kavitaSeriesId, s.seriesId), isNull(book.kavitaVolumeId)))
+  const bookIds: number[] = []
+  for (const [i, v] of sorted.entries()) {
+    const fromKavita = {
+      title: v.title, authors: s.authors, pages: v.pages || null, genres: s.genres,
+      status: statusFromProgress(v.pagesRead, v.pages || null), progressPage: v.pagesRead || null, coverRef: `kavita-volume:${v.volumeId}`,
+    }
+    const fixed = { source: 'kavita', kavitaSeriesId: s.seriesId, kavitaLibraryId: s.libraryId, kavitaVolumeId: v.volumeId, kavitaChapterIds: v.chapterIds, seriesId, seriesIndex: v.number }
+    const [existing] = await db.select().from(book).where(eq(book.kavitaVolumeId, v.volumeId))
+    const target = existing ?? (i === 0 ? combined : undefined)
+    if (target) {
+      await db.update(book).set({ ...fixed, ...kavitaPatch(target, fromKavita) }).where(eq(book.id, target.id))
+      bookIds.push(target.id)
+    } else {
+      const [row] = await db.insert(book).values({ ...fixed, ...fromKavita }).returning({ id: book.id })
+      bookIds.push(row!.id)
+    }
+  }
+  return { seriesId, bookIds }
 }
 
 export type BookPatch = Partial<{
@@ -89,16 +127,35 @@ export async function deleteBook(db: Db, id: number): Promise<boolean> {
   return (await db.delete(book).where(eq(book.id, id)).returning({ id: book.id })).length > 0
 }
 
-/** Last time a reading session of each book ended: Kavita sessions by series id, timer sessions by book id. */
+/**
+ * Whether reading event `e` belongs to book `<b>`:
+ * - a timer session by its book id;
+ * - a Kavita session of a split series by the chapters it read (each volume book holds its chapter ids);
+ * - any other Kavita session (no chapter ids, or none matching) by series, to the series' first book.
+ */
+export function bookOfReadingEvent(b: string) {
+  const t = sql.raw(b)
+  const chapters = sql`array(select jsonb_array_elements_text(case when jsonb_typeof(e.data->'chapterIds') = 'array' then e.data->'chapterIds' else '[]'::jsonb end)::int)`
+  return sql`(
+    (e.source = 'book' and ${t}.id = (e.data->>'bookId')::int)
+    or (e.source = 'kavita' and ${t}.kavita_series_id = (e.data->>'seriesId')::int and (
+      ${t}.kavita_chapter_ids && ${chapters}
+      or (not exists (select 1 from book bv where bv.kavita_series_id = (e.data->>'seriesId')::int and bv.kavita_chapter_ids && ${chapters})
+          and ${t}.id = (select bf.id from book bf where bf.kavita_series_id = (e.data->>'seriesId')::int order by bf.series_index nulls first, bf.id limit 1))
+    ))
+  )`
+}
+
+/** Last time a reading session of each book ended. */
 const LAST_READ = sql`(
   select max(coalesce(e.end_at, e.start_at)) from event e
-  where (e.source = 'kavita' and e.kind = 'reading' and (e.data->>'seriesId')::int = book.kavita_series_id)
-     or (e.source = 'book' and e.kind = 'reading' and (e.data->>'bookId')::int = book.id)
+  where e.kind = 'reading' and e.source in ('kavita', 'book') and ${bookOfReadingEvent('book')}
 )`
 
 export async function getBook(db: Db, id: number): Promise<Book | null> {
-  const [row] = await db.select({ b: book, last: sql<Date | string | null>`${LAST_READ}` }).from(book).where(eq(book.id, id))
-  return row ? toBook(row.b, row.last) : null
+  const [row] = await db.select({ b: book, last: sql<Date | string | null>`${LAST_READ}`, series: bookSeries.title }).from(book)
+    .leftJoin(bookSeries, eq(bookSeries.id, book.seriesId)).where(eq(book.id, id))
+  return row ? toBook(row.b, row.last, row.series) : null
 }
 
 export async function listBooks(db: Db, q: { status?: BookStatus; source?: BookSource; sort?: BookSort }): Promise<Book[]> {
@@ -107,8 +164,9 @@ export async function listBooks(db: Db, q: { status?: BookStatus; source?: BookS
     : q.sort === 'author' ? sql`lower(coalesce(${book.authors}[1], '')), lower(${book.title})`
       : q.sort === 'rating' ? sql`${book.rating} desc nulls last, lower(${book.title})`
         : sql`${LAST_READ} desc nulls last, ${book.updatedAt} desc`
-  const rows = await db.select({ b: book, last: sql<Date | string | null>`${LAST_READ}` }).from(book).where(where).orderBy(order)
-  return rows.map(r => toBook(r.b, r.last))
+  const rows = await db.select({ b: book, last: sql<Date | string | null>`${LAST_READ}`, series: bookSeries.title }).from(book)
+    .leftJoin(bookSeries, eq(bookSeries.id, book.seriesId)).where(where).orderBy(order)
+  return rows.map(r => toBook(r.b, r.last, r.series))
 }
 
 const noteOf = (r: typeof bookNote.$inferSelect): BookNote => ({ id: r.id, bookId: r.bookId, text: r.text, createdAt: iso(r.createdAt) })
