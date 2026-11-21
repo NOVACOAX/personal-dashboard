@@ -17,6 +17,8 @@ export type ScreenSummary = {
   iphoneSyncedTo: string | null
   doomPerDay: { date: string; appMin: number; webMin: number }[]
   limitMin: number
+  /** TV time in this range comes from the TV's apps over ADB (else from Jellyfin plays on the TV). */
+  tvFromApps: boolean
   devices: { key: DeviceKey; label: string; minutes: number; previous: number }[]
 }
 

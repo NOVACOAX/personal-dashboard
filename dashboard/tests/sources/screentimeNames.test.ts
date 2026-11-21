@@ -49,3 +49,11 @@ test('a hand-set name wins over the App Store and the TV list', () => {
   expect(appNameFor('com.x', { manual: {}, store: { 'com.x': null }, tv: { 'com.x': 'TV X' } })).toBe('TV X')
   expect(appNameFor('com.x', { manual: { 'com.x': '' }, store: {} })).toBeNull()
 })
+
+test('TV packages are never sent to the App Store', async () => {
+  const db = await createTestDb()
+  const { upsertEvents } = await import('../../server/events/store')
+  await upsertEvents(db, [{ source: 'screentime', kind: 'app', externalId: 'tv:x:1', startAt: new Date(T * 1000), endAt: new Date(T * 1000 + 60_000), data: { bundleId: 'com.netflix.ninja', deviceId: 'tv', platform: 'androidtv' } }])
+  const fetch = fakeFetch({ 'itunes.apple.com': { resultCount: 0, results: [] } })
+  expect((await runJob(db, makeScreentimeAppNames(), { fetch, now })).stats).toEqual({ looked: 0, found: 0, failed: 0 })
+})

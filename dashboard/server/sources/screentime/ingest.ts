@@ -52,7 +52,9 @@ export async function ingestScreentime(db: Db, body: unknown, opts: { iconDir?: 
     await setSetting(db, 'screentime.appNames', { ...known, ...p.names })
   }
   await setSetting(db, 'screentime.lastIngestAt', new Date().toISOString())
-  await setSetting(db, 'screentime.devices', p.devices.map(d => ({ id: d.id, name: d.name, platform: d.platform, osBuild: d.osBuild ?? null })))
+  // The helper sends the Mac and the iPhone; the TV is added by the tv-apps job, so keep it.
+  const others = ((await getSetting<{ id: string; platform: string }[]>(db, 'screentime.devices')) ?? []).filter(d => d?.platform === 'androidtv')
+  await setSetting(db, 'screentime.devices', [...p.devices.map(d => ({ id: d.id, name: d.name, platform: d.platform, osBuild: d.osBuild ?? null })), ...others])
   const total = p.devices.reduce((n, d) => n + d.sessions.length, 0)
   return { ok: true, stored: events.length, skipped: total - events.length, icons: icons.saved }
 }

@@ -254,3 +254,34 @@ test('a hand-set app name shows on Today and in the timeline', async () => {
   const day = await (await import('../../server/insights/day')).buildDay(db, D, NOW)
   expect(JSON.stringify(day)).toContain('My App')
 })
+
+describe('TV apps over ADB on Today', () => {
+  const tvApp = (id: string, pkg: string, from: string, to: string): NewEvent => ({
+    source: 'screentime', kind: 'app', externalId: `tv:${id}`, startAt: at(D, from), endAt: at(D, to), device: "Living Room TV",
+    data: { bundleId: pkg, deviceId: 'tv', platform: 'androidtv' },
+  })
+  const jf = (id: string, from: string, to: string): NewEvent => ({
+    source: 'jellyfin', kind: 'watch', externalId: id, startAt: at(D, from), endAt: at(D, to),
+    data: { itemId: 'x', name: 'Ep', itemType: 'Episode', client: 'Jellyfin Android TV', device: 'TV', durationSec: 2400 },
+  })
+
+  test('a day with TV apps counts the TV from them; Watching still counts the Jellyfin play', async () => {
+    const db = await createTestDb()
+    await upsertEvents(db, [jf('p1', '20:00', '20:40'), tvApp('a', 'org.jellyfin.androidtv', '19:58', '20:42'), tvApp('b', 'com.google.android.youtube.tv', '21:00', '21:30')])
+    const v = await buildToday(db, D, NOW)
+    expect(tile(v, 'screen')).toMatchObject({ minutes: 74, note: 'Mac 0 m · iPhone 0 m · TV 1 h 14 m' })
+    expect(tile(v, 'watching').minutes).toBe(40)
+    expect(v.screen.apps).toEqual([
+      { name: 'Jellyfin', device: 'TV', minutes: 44, doom: false },
+      { name: 'YouTube', device: 'TV', minutes: 30, doom: false },
+    ])
+  })
+
+  test('a day before the first TV app still counts Jellyfin on the TV', async () => {
+    const db = await createTestDb()
+    await upsertEvents(db, [jf('p1', '20:00', '20:40'), { ...tvApp('later', 'com.netflix.ninja', '10:00', '11:00'), startAt: at('2026-11-19', '10:00'), endAt: at('2026-11-19', '11:00') }])
+    const v = await buildToday(db, D, NOW)
+    expect(tile(v, 'screen')).toMatchObject({ minutes: 40 })
+    expect(v.screen.apps).toEqual([{ name: 'Jellyfin', device: 'TV', minutes: 40, doom: false }])
+  })
+})

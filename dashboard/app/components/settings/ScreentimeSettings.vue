@@ -23,7 +23,7 @@ async function saveAddress() {
     <h2>Screen time (Mac, iPhone and TV)</h2>
     <p v-if="lastIngestAt" class="muted">
       <span class="good">Receiving</span>: last upload {{ when(lastIngestAt) }} from
-      {{ devices.map(d => `${d.name} (${d.platform})`).join(', ') }}.
+      {{ devices.filter(d => d.platform !== 'androidtv').map(d => `${d.name} (${d.platform})`).join(', ') }}.
       iPhone usage reaches the Mac on Apple's schedule, often up to a day later.
     </p>
     <p v-else class="muted">Nothing received yet.</p>

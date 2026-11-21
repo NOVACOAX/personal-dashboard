@@ -8,7 +8,8 @@ import { queryRows } from '../lib/sql'
 import type { DayView, LaneKey, Tile, TodayView } from '../../shared/types/insights'
 import { type Item, buildDay, clip } from './day'
 import { type DoomEntry, doomLabel, getDoomSettings } from './doom'
-import { laneOf, onTv } from './lanes'
+import { JELLYFIN_TV_APP, laneOf, tvAppOf } from './lanes'
+import { tvAppsFrom } from './tvTime'
 import { musicDetails } from './music'
 import { continueWatching } from './watching'
 import { dayWindow } from './window'
@@ -37,18 +38,21 @@ const zero = (): Minutes => ({ coding: 0, music: 0, watching: 0, mac: 0, iphone:
  * One grouped query: events are attributed to the local day they start on (no midnight clipping),
  * so the mean of the daily sums is the total over the window divided by 30.
  */
-async function averages(db: Db, date: string, doomList: DoomEntry[]): Promise<Minutes> {
+async function averages(db: Db, date: string, doomList: DoomEntry[], appsFrom: Date | null): Promise<Minutes> {
   const from = startOfLocalDay(addDays(date, -AVG_DAYS)).toISOString()
   const to = startOfLocalDay(date).toISOString()
-  const rows = await queryRows<{ source: string; kind: string; platform: string | null; item_type: string | null; bundle_id: string | null; domain: string | null; client: string | null; device: string | null; minutes: number }>(db, sql`
+  // Whether each group starts on or after the first day of TV apps (Jellyfin on the TV is screen time only before it).
+  const appsFromIso = (appsFrom ?? new Date('9999-01-01T00:00:00Z')).toISOString()
+  const rows = await queryRows<{ source: string; kind: string; platform: string | null; item_type: string | null; bundle_id: string | null; domain: string | null; client: string | null; device: string | null; after: boolean; minutes: number }>(db, sql`
     select source, kind, data->>'platform' as platform, data->>'itemType' as item_type,
            data->>'bundleId' as bundle_id, data->>'domain' as domain, data->>'client' as client, data->>'device' as device,
+           start_at >= ${appsFromIso}::timestamptz as after,
            (coalesce(sum(extract(epoch from (coalesce(end_at, start_at) - start_at))), 0) / 60)::float8 as minutes
     from event
     where start_at >= ${from}::timestamptz and start_at < ${to}::timestamptz
       and ((source = 'wakatime' and kind = 'coding') or (source = 'spotify' and kind = 'play') or (source = 'jellyfin' and kind = 'watch')
         or (source = 'screentime' and kind = 'app') or (source = 'web' and kind = 'visit'))
-    group by 1, 2, 3, 4, 5, 6, 7, 8`)
+    group by 1, 2, 3, 4, 5, 6, 7, 8, 9`)
   const total = zero()
   for (const r of rows) {
     const min = Number(r.minutes)
@@ -56,7 +60,7 @@ async function averages(db: Db, date: string, doomList: DoomEntry[]): Promise<Mi
     const e = { source: r.source, kind: r.kind, data: { platform: r.platform, itemType: r.item_type, bundleId: r.bundle_id, domain: r.domain, client: r.client, device: r.device } } as unknown as EventRow
     const lane = laneOf(e)
     if (lane === 'coding' || lane === 'music' || lane === 'watching' || lane === 'mac' || lane === 'iphone') total[lane] += min
-    if (onTv(e)) total.tv += min
+    if (tvAppOf({ ...e, startAt: r.after && appsFrom ? appsFrom : new Date(0) }, appsFrom)) total.tv += min
     if (lane === 'iphone' && doomLabel(e, doomList)) total.doomApp += min
     if (lane === 'web' && doomLabel(e, doomList)) total.doomWeb += min
   }
@@ -90,7 +94,7 @@ function codingDetails(events: EventRow[], items: Item[]): TodayView['coding'] {
   }
 }
 
-function screenDetails(items: Item[], appNames: Record<string, string | null>, doomList: DoomEntry[], limitMin: number): TodayView['screen'] {
+function screenDetails(items: Item[], appNames: Record<string, string | null>, doomList: DoomEntry[], limitMin: number, appsFrom: Date | null): TodayView['screen'] {
   const rows = new Map<string, { name: string; device: TodayView['screen']['apps'][number]['device']; minutes: number; doom: boolean }>()
   let appMinutes = 0
   let webMinutes = 0
@@ -100,10 +104,12 @@ function screenDetails(items: Item[], appNames: Record<string, string | null>, d
     const doom = doomLabel(it.e, doomList) !== null
     if (lane === 'iphone' && doom) appMinutes += it.min
     if (lane === 'web' && doom) webMinutes += it.min
-    if (onTv(it.e)) {
-      const row = rows.get('TV\u0000jellyfin') ?? { name: 'Jellyfin', device: 'TV' as const, minutes: 0, doom: false }
+    const tvApp = tvAppOf(it.e, appsFrom)
+    if (tvApp) {
+      const key = `TV\u0000${tvApp}`
+      const row = rows.get(key) ?? { name: appNames[tvApp] || (tvApp === JELLYFIN_TV_APP ? 'Jellyfin' : tvApp), device: 'TV' as const, minutes: 0, doom: false }
       row.minutes += it.min
-      rows.set('TV\u0000jellyfin', row)
+      rows.set(key, row)
       continue
     }
     if (lane !== 'mac' && lane !== 'iphone' && lane !== 'web') continue
@@ -158,11 +164,12 @@ async function bodyDetails(db: Db, to: Date): Promise<TodayView['body']> {
 export async function buildToday(db: Db, date: string, now = new Date()): Promise<TodayView> {
   const { from, to } = dayWindow(date)
   const doom = await getDoomSettings(db)
+  const appsFrom = await tvAppsFrom(db)
   const [day, events, appNames, avg, body, watching] = await Promise.all([
     buildDay(db, date, now),
     listEvents(db, { from, to }),
     loadAppNames(db),
-    averages(db, date, doom.list),
+    averages(db, date, doom.list, appsFrom),
     bodyDetails(db, to),
     // Looking back from now, or from the end of a past day.
     continueWatching(db, new Date(Math.min(now.getTime(), to.getTime()))),
@@ -174,14 +181,14 @@ export async function buildToday(db: Db, date: string, now = new Date()): Promis
 
   const codingItems = laneItems('coding')
   const coding = codingDetails(codingItems.map(it => it.e), codingItems)
-  const screen = screenDetails(items, appNames ?? {}, doom.list, doom.limitMin)
+  const screen = screenDetails(items, appNames ?? {}, doom.list, doom.limitMin, appsFrom)
   const plays = laneItems('music')
   const music = { songs: plays.length, ...(await musicDetails(db, plays.filter(it => it.e.source === 'spotify'))) }
   const titles = new Set(laneItems('watching').map(it => str(dataOf(it.e).series) ?? str(dataOf(it.e).name) ?? it.e.externalId))
 
   const mac = laneMinutes(day, 'mac')
   const iphone = laneMinutes(day, 'iphone')
-  const tv = items.filter(it => onTv(it.e)).reduce((n, it) => n + it.min, 0)
+  const tv = items.filter(it => tvAppOf(it.e, appsFrom)).reduce((n, it) => n + it.min, 0)
   const doomMinutes = round1(screen.doom.appMinutes + screen.doom.webMinutes)
   const tiles: Tile[] = [
     { key: 'coding', minutes: laneMinutes(day, 'coding'), avg30: avg.coding, better: 'more', note: coding.projects.length ? plural(coding.projects.length, 'project') : '' },

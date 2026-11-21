@@ -90,3 +90,36 @@ test('the apps list uses a hand-set name over the App Store name', async () => {
   await upsertEvents(db, [app('ios', 'com.x', '2026-11-10T08:00:00Z', 10)])
   expect((await buildApps(db, '2026-11-01', '2026-11-30', 'all'))[0]).toMatchObject({ name: 'Mine' })
 })
+
+const tvApp = (pkg: string, at: string, min: number): NewEvent => ({
+  source: 'screentime', kind: 'app', startAt: new Date(at), endAt: new Date(new Date(at).getTime() + min * 60_000),
+  device: "Living Room TV", externalId: `tv:${pkg}:${n++}`, data: { bundleId: pkg, deviceId: 'tv', platform: 'androidtv', durationSec: min * 60 },
+})
+
+describe('TV apps over ADB', () => {
+  // Jellyfin on the TV (45 m) on the 10th, before ADB; on the 12th both Jellyfin (40 m) and the apps (YouTube 30 m, Jellyfin app 40 m).
+  const events = () => [
+    tv('2026-11-10T18:00:00Z', 45),
+    tv('2026-11-12T18:00:00Z', 40),
+    tvApp('com.google.android.youtube.tv', '2026-11-12T17:00:00Z', 30),
+    tvApp('org.jellyfin.androidtv', '2026-11-12T18:00:00Z', 40),
+  ]
+
+  test('from the first day with apps, TV time comes from them and not from Jellyfin; before it, Jellyfin still counts', async () => {
+    const db = await createTestDb()
+    await upsertEvents(db, events())
+    const s = await buildScreenSummary(db, '2026-11-01', '2026-11-30', 'all')
+    expect(s.devices.find(d => d.key === 'tv')!.minutes).toBe(45 + 70)
+    expect(s.tiles.total.value).toBe(115)
+    expect(s.tvFromApps).toBe(true)
+    expect((await buildScreenSummary(db, '2026-11-01', '2026-11-11', 'all')).tvFromApps).toBe(false)
+    const apps = await buildApps(db, '2026-11-01', '2026-11-30', 'tv')
+    expect(apps.map(a => [a.name, a.device, a.minutes])).toEqual([['Jellyfin', 'TV', 85], ['YouTube', 'TV', 30]])
+  })
+
+  test('TV apps are never doom', async () => {
+    const db = await createTestDb()
+    await upsertEvents(db, [tvApp('com.google.android.youtube.tv', '2026-11-12T17:00:00Z', 30)])
+    expect((await buildScreenSummary(db, '2026-11-01', '2026-11-30', 'all')).tiles.doom.value.minutes).toBe(0)
+  })
+})

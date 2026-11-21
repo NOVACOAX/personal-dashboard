@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { Db } from '../db/client'
 import { queryRows } from '../lib/sql'
 import { appNameFor } from '../sources/screentime/names'
+import { TV_APP_NAMES } from '../sources/tv/names'
 import { getSetting, setSetting } from './store'
 
 /** Names the user set by hand in Settings; they win over every other name. */
@@ -20,8 +21,8 @@ async function sources(db: Db) {
 export async function loadAppNames(db: Db): Promise<Record<string, string>> {
   const { manual, store } = await sources(db)
   const out: Record<string, string> = {}
-  for (const id of new Set([...Object.keys(store), ...Object.keys(manual)])) {
-    const name = appNameFor(id, { manual, store })
+  for (const id of new Set([...Object.keys(TV_APP_NAMES), ...Object.keys(store), ...Object.keys(manual)])) {
+    const name = appNameFor(id, { manual, store, tv: TV_APP_NAMES })
     if (name) out[id] = name
   }
   return out
@@ -51,7 +52,7 @@ export async function listAppNames(db: Db, now = new Date()): Promise<{ apps: Ap
   const apps = [...byId].map(([id, r]) => ({
     id,
     platform: r.platform,
-    name: appNameFor(id, { store }),
+    name: appNameFor(id, { store, tv: TV_APP_NAMES }),
     manual: appNameFor(id, { manual }),
     minutes30d: Math.round(r.minutes * 10) / 10,
   }))

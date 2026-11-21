@@ -93,7 +93,7 @@ const deviceMax = computed(() => Math.max(1, ...(s.value?.devices ?? []).map(d =
           <div class="rows">
             <BarRow
               v-for="d in s?.devices ?? []" :key="d.key" :name="d.label" :value="fmtMinutes(d.minutes)" :pct="(d.minutes / deviceMax) * 100"
-              :sub="d.key === 'iphone' ? iphoneNote : d.key === 'web' ? 'inside Mac time' : d.key === 'tv' ? 'Jellyfin on the TV' : perDay(d.minutes)"
+              :sub="d.key === 'iphone' ? iphoneNote : d.key === 'web' ? 'inside Mac time' : d.key === 'tv' ? (s?.tvFromApps ? 'apps on the TV' : 'Jellyfin on the TV') : perDay(d.minutes)"
               :color="d.key === 'web' ? 'var(--c-web)' : 'var(--c-screen)'"
             />
             <EmptyState title="Android" text="With the phone app." stage2 />
