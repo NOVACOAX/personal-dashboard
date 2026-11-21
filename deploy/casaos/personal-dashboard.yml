@@ -23,6 +23,7 @@ services:
       - /DATA/AppData/opengym/data:/data/opengym:ro
       - /DATA/AppData/personal-dashboard/cache:/data/cache
       - /DATA/AppData/personal-dashboard/maps:/data/maps:ro
+      - /DATA/AppData/personal-dashboard/adb:/data/adb
     networks:
       - default
       - pd-shared
@@ -47,6 +48,9 @@ services:
         - container: /data/maps
           description:
             en_us: Offline map files, read-only
+        - container: /data/adb
+          description:
+            en_us: adb's key for the TV (accepted once on the TV with "Always allow")
 
   dashboard-db:
     image: postgres:17-alpine
