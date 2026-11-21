@@ -11,6 +11,7 @@ const when = (r: HistoryRow) => {
 }
 const sub = (r: HistoryRow) => (r.kind === 'film'
   ? 'Film'
+  : r.kind === 'tv' ? 'Live TV'
   : [r.season !== null ? `S${r.season}` : null, r.episode !== null ? `E${r.episode}` : null, r.episodeTitle].filter(Boolean).join(' · '))
 const watched = (r: HistoryRow) => {
   if (r.watchedMin === null) return '—'
@@ -48,6 +49,7 @@ const watched = (r: HistoryRow) => {
 .ti { display: flex; gap: 10px; align-items: center; min-width: 200px; }
 .img { height: 40px; flex: none; display: block; }
 .img.episode { width: 70px; }
+.img.tv { width: 40px; }
 .img.film { width: 28px; }
 .nm { display: flex; flex-direction: column; min-width: 0; }
 .nm small, .muted { color: var(--text-muted); }

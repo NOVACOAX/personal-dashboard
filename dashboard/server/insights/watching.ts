@@ -8,6 +8,7 @@ import { previousRange, rangeWindow } from '../places/range'
 import { type JellyfinConfig, jellyfinClient } from '../sources/jellyfin/client'
 import type { TodayView } from '../../shared/types/insights'
 import type { ContinueItem, FilmMonth, HistoryRow, WatchingSummary } from '../../shared/types/watching'
+import { WATCH_KINDS, type WatchKind, watchKindSql } from './watchKind'
 
 const DAY_MS = 86_400_000
 const WINDOW_DAYS = 7
@@ -56,8 +57,8 @@ export async function continueWatching(db: Db, until: Date): Promise<Continue[]>
 
 /* ---------- The Watching page (stage 1d-3) ---------- */
 
-type Row = { id: number; start_at: Date | string; end_at: Date | string | null; data: Record<string, unknown> }
-type W = { start: Date; min: number; d: Record<string, unknown>; film: boolean; played: boolean }
+type Row = { id: number; start_at: Date | string; end_at: Date | string | null; data: Record<string, unknown>; k: WatchKind }
+type W = { start: Date; min: number; d: Record<string, unknown>; kind: WatchKind; film: boolean; played: boolean }
 
 const asDate = (v: Date | string) => (v instanceof Date ? v : new Date(v))
 const PAGE = 25
@@ -66,24 +67,28 @@ const CONTINUE_MAX = 6
 const LATE_NIGHT_MIN = 5 * 60
 const round1 = (n: number) => Math.round(n * 10) / 10
 const sumOf = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
-const isFilm = (d: Record<string, unknown>) => d.itemType === 'Movie'
 const minutesText = (min: number) => {
   const m = Math.max(0, Math.round(min))
   return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} m` : `${m} m`
 }
 
+/** Every watch (film, series, TV, YouTube; see `watchKind`) starting in [from, to). */
 async function loadWatches(db: Db, from: Date, to: Date): Promise<W[]> {
   const rows = await queryRows<Row>(db, sql`
-    select id, start_at, end_at, data from event
-    where source = 'jellyfin' and kind = 'watch' and coalesce(data->>'itemType', '') <> 'Audio'
-      and start_at >= ${from.toISOString()} and start_at < ${to.toISOString()}
+    select * from (
+      select e.id, e.start_at, e.end_at, e.data, ${watchKindSql} as k from event e
+      where e.kind = 'watch' and e.source in ('jellyfin', 'youtube')
+        and e.start_at >= ${from.toISOString()} and e.start_at < ${to.toISOString()}
+    ) w where k is not null
     order by start_at`)
   return rows.map((r) => {
     const start = asDate(r.start_at)
     const end = r.end_at ? asDate(r.end_at) : start
-    return { start, min: Math.max(0, end.getTime() - start.getTime()) / 60_000, d: r.data, film: isFilm(r.data), played: r.data.origin === 'played-flag' }
+    return { start, min: Math.max(0, end.getTime() - start.getTime()) / 60_000, d: r.data, kind: r.k, film: r.k === 'film', played: r.data.origin === 'played-flag' }
   })
 }
+/** Film and series watches only: Continue watching, Films and "in progress" are about those. */
+const filmOrSeries = (ws: W[]) => ws.filter(w => w.kind === 'film' || w.kind === 'series')
 
 /** Minutes after local midnight, with starts before 05:00 counted as the evening before (24:xx). */
 function startMinute(d: Date): number {
@@ -104,7 +109,7 @@ function keyOf(w: W): string {
 /** Latest watch per series or film whose last session stopped before 90% of the runtime. */
 function unfinished(ws: W[]): W[] {
   const latest = new Map<string, W>()
-  for (const w of ws) latest.set(keyOf(w), w)
+  for (const w of filmOrSeries(ws)) latest.set(keyOf(w), w)
   return [...latest.values()].filter((w) => {
     const rt = num(w.d.runtimeSec)
     const watched = num(w.d.durationSec)
@@ -119,9 +124,13 @@ function figures(ws: W[]) {
     for (const g of gs) genres.set(g, (genres.get(g) ?? 0) + w.min / gs.length)
   }
   const timed = ws.filter(w => !w.played)
+  const of = (k: WatchKind) => round1(sumOf(ws.filter(w => w.kind === k).map(w => w.min)))
   return {
     minutes: round1(sumOf(ws.map(w => w.min))),
-    episodes: new Set(ws.filter(w => !w.film).map(w => str(w.d.itemId))).size,
+    byKind: WATCH_KINDS.map(kind => ({ kind, minutes: of(kind) })),
+    tvMinutes: of('tv'),
+    youtubeMinutes: of('youtube'),
+    episodes: new Set(ws.filter(w => w.kind === 'series').map(w => str(w.d.itemId))).size,
     films: new Set(ws.filter(w => w.film).map(w => str(w.d.itemId))).size,
     inProgress: unfinished(ws).length,
     genres,
@@ -144,14 +153,15 @@ export async function buildWatchingSummary(db: Db, from: string, to: string): Pr
   const a = figures(cur)
   const b = figures(before)
 
-  const weeks = new Map<string, { seriesMin: number; filmMin: number }>()
-  for (let d = mondayOf(from); d <= to; d = addDays(d, 7)) weeks.set(d, { seriesMin: 0, filmMin: 0 })
+  const weeks = new Map<string, { seriesMin: number; filmMin: number; tvMin: number; youtubeMin: number }>()
+  for (let d = mondayOf(from); d <= to; d = addDays(d, 7)) weeks.set(d, { seriesMin: 0, filmMin: 0, tvMin: 0, youtubeMin: 0 })
+  const WEEK_KEY = { film: 'filmMin', series: 'seriesMin', tv: 'tvMin', youtube: 'youtubeMin' } as const
   const series = new Map<string, Set<string>>()
   const perHour = Array<number>(24).fill(0)
   for (const x of cur) {
     const date = localDate(x.start)
     const wk = weeks.get(mondayOf(date))
-    if (wk) wk[x.film ? 'filmMin' : 'seriesMin'] += x.min
+    if (wk) wk[WEEK_KEY[x.kind]] += x.min
     const name = str(x.d.series)
     if (name) series.set(name, (series.get(name) ?? new Set()).add(str(x.d.itemId) ?? String(x.start)))
     if (!x.played) perHour[startMinute(x.start) % (24 * 60) / 60 | 0] += x.min
@@ -161,13 +171,16 @@ export async function buildWatchingSummary(db: Db, from: string, to: string): Pr
   return {
     tiles: {
       minutes: c(a.minutes, b.minutes),
+      tvMinutes: c(a.tvMinutes, b.tvMinutes),
+      youtubeMinutes: c(a.youtubeMinutes, b.youtubeMinutes),
       episodes: c(a.episodes, b.episodes),
       films: c(a.films, b.films),
       inProgress: c(a.inProgress, b.inProgress),
       topGenre: c(a.topGenre, b.topGenre),
       usualStart: c(a.usualStart, b.usualStart),
     },
-    perWeek: [...weeks.entries()].map(([weekStart, v]) => ({ weekStart, seriesMin: round1(v.seriesMin), filmMin: round1(v.filmMin) })),
+    perWeek: [...weeks.entries()].map(([weekStart, v]) => ({ weekStart, seriesMin: round1(v.seriesMin), filmMin: round1(v.filmMin), tvMin: round1(v.tvMin), youtubeMin: round1(v.youtubeMin) })),
+    byKind: a.byKind,
     genres: [...a.genres.entries()].sort((x, y) => y[1] - x[1]).map(([name, m]) => ({ name, minutes: round1(m) })),
     series: [...series.entries()].map(([name, eps]) => ({ name, episodes: eps.size })).sort((x, y) => y.episodes - x.episodes || x.name.localeCompare(y.name)).slice(0, 8),
     perHour: perHour.map(round1),
@@ -185,7 +198,7 @@ const seriesImage = (d: Record<string, unknown>, itemId: string) =>
  * series whose latest episode was finished, the next episode Jellyfin offers ("next up"). At most six.
  */
 export async function buildContinue(db: Db, now: Date, fetchFn: typeof fetch = fetch): Promise<ContinueItem[]> {
-  const ws = await loadWatches(db, new Date(now.getTime() - CONTINUE_DAYS * DAY_MS), now)
+  const ws = filmOrSeries(await loadWatches(db, new Date(now.getTime() - CONTINUE_DAYS * DAY_MS), now))
   const latest = new Map<string, W>()
   for (const w of ws) if (!w.played) latest.set(keyOf(w), w)
   const ordered = [...latest.values()].sort((x, y) => y.start.getTime() - x.start.getTime())
@@ -240,7 +253,7 @@ export async function buildHistory(db: Db, from: string, to: string, page: numbe
       runtimeMin: rt === null ? null : Math.round(rt / 60),
       recordedBy: x.played ? 'Marked as watched' : 'Playback Reporting',
       image: `/api/images/jellyfin/${itemId}`,
-      kind: x.film ? 'film' : 'episode',
+      kind: x.kind === 'series' ? 'episode' : x.kind,
     }
   })
   return { rows, total: ws.length }

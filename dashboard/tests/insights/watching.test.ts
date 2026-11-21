@@ -126,3 +126,22 @@ test('a film watched in several sittings in a month is one entry with the sittin
   expect(nov.films).toEqual([{ itemId: 'nys', title: 'Now You See Me 2', date: '2026-11-20', runtimeMin: 129, stoppedAtMin: null }])
   expect(nov.minutes).toBe(145)
 })
+
+test('four watching types: film, series, TV from Playback Reporting, and no music', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [
+    watch('2026-11-10T17:00:00Z', 100, { type: 'Movie', name: 'Past Lives' }),
+    watch('2026-11-10T19:00:00Z', 40, { series: 'Severance' }),
+    watch('2026-11-11T17:00:00Z', 60, { type: 'TvChannel', name: 'KTN News', runtimeMin: 0 }),
+    watch('2026-11-11T19:00:00Z', 4, { type: 'Audio' }),
+  ])
+  const s = await buildWatchingSummary(db, '2026-11-09', '2026-11-15')
+  expect(s.byKind).toEqual([{ kind: 'film', minutes: 100 }, { kind: 'series', minutes: 40 }, { kind: 'tv', minutes: 60 }, { kind: 'youtube', minutes: 0 }])
+  expect(s.perWeek).toEqual([{ weekStart: '2026-11-09', seriesMin: 40, filmMin: 100, tvMin: 60, youtubeMin: 0 }])
+  expect(s.tiles.tvMinutes.value).toBe(60)
+  expect(s.tiles.youtubeMinutes.value).toBe(0)
+  expect(s.tiles.minutes.value).toBe(200)
+  const h = await buildHistory(db, '2026-11-09', '2026-11-15', 1)
+  expect(h.rows.map(r => r.kind)).toEqual(['tv', 'episode', 'film'])
+  expect(h.rows[0]).toMatchObject({ title: 'KTN News' })
+})

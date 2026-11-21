@@ -1,5 +1,6 @@
 import type { EventRow } from '../events/store'
 import type { LaneKey } from '../../shared/types/insights'
+import { watchKind } from './watchKind'
 
 export const LANE_ORDER: LaneKey[] = ['calendar', 'coding', 'music', 'watching', 'reading', 'workout', 'mac', 'iphone', 'web', 'photos', 'weighin']
 
@@ -30,7 +31,9 @@ export function laneOf(e: EventRow): LaneKey | null {
     case 'wakatime/coding': return 'coding'
     case 'spotify/play':
     case 'youtube/play': return 'music'
-    case 'jellyfin/watch': return data.itemType === 'Audio' ? 'music' : 'watching'
+    // Watching is what watchKind says it is (film, series, Live TV, YouTube); music on either goes to Music.
+    case 'jellyfin/watch': return data.itemType === 'Audio' ? 'music' : watchKind(e) ? 'watching' : null
+    case 'youtube/watch': return data.music === true ? 'music' : 'watching'
     case 'kavita/reading':
     case 'book/reading': return 'reading'
     case 'opengym/workout': return 'workout'
