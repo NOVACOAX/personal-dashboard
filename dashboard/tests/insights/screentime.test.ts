@@ -1,6 +1,6 @@
 import { createTestDb } from '../helpers/db'
 import { type NewEvent, upsertEvents } from '../../server/events/store'
-import { buildApps, buildDoom, buildHeat, buildScreenSummary, buildSites } from '../../server/insights/screentime'
+import { buildApps, buildDayHeat, buildDoom, buildHeat, buildScreenSummary, buildSites } from '../../server/insights/screentime'
 import { setSetting } from '../../server/settings/store'
 
 let n = 0
@@ -71,6 +71,27 @@ test('heat averages minutes per weekday and hour', async () => {
   expect(mon9.minutes).toBe(30) // (30 + 30) / 2 Mondays; web time is inside Mac time
   expect(mon9.doomMinutes).toBe(5)
   expect(heat.find(h => h.weekday === 0 && h.hour === 10)!.minutes).toBe(15)
+})
+
+test('day heat: one cell per local date with minutes and doom minutes', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [
+    app('macos', 'x', '2026-11-02T06:00:00Z', 30), // Mon 2 Nov
+    web('instagram.com', '2026-11-02T07:00:00Z', 10), // doom, inside Mac time
+    app('ios', 'com.burbn.instagram', '2026-11-04T20:30:00Z', 20), // 23:30 on Wed 4 Nov in Nairobi
+  ])
+  const cells = await buildDayHeat(db, '2026-11-02', '2026-11-04')
+  expect(cells.map(c => c.date)).toEqual(['2026-11-02', '2026-11-03', '2026-11-04'])
+  expect(cells[0]).toMatchObject({ minutes: 30, doomMinutes: 10, saved: true })
+  expect(cells[1]).toMatchObject({ minutes: 0, doomMinutes: 0 })
+  expect(cells[2]!.minutes).toBe(20)
+})
+
+test('day heat: days before screen time was first received are not saved', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [app('macos', 'x', '2026-11-03T06:00:00Z', 30)])
+  const cells = await buildDayHeat(db, '2026-11-01', '2026-11-04')
+  expect(cells.map(c => c.saved)).toEqual([false, false, true, true])
 })
 
 test('sites carry their favicon and the doom tag', async () => {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { withKey } from '~/utils/range'
-import type { AppRow, DoomRow, HeatCell, ScreenDevice, ScreenSummary, SiteRow } from '~~/shared/types/screentime'
+import type { AppRow, DayHeatCell, DoomRow, HeatCell, ScreenDevice, ScreenSummary, SiteRow } from '~~/shared/types/screentime'
+import { heatMode } from '~/utils/screenHeat'
 
 // Screen time (spec §8.9): Mac and iPhone apps, Chrome websites, the TV, and doom-scrolling across all of them.
 useHead({ title: 'Screen time' })
@@ -26,7 +27,17 @@ const summary = load<ScreenSummary>('summary', '/api/screentime/summary', true)
 const doom = load<DoomRow[]>('doom', '/api/screentime/doom')
 const apps = load<AppRow[]>('apps', '/api/screentime/apps', true)
 const sites = load<SiteRow[]>('sites', '/api/screentime/sites')
+// Up to a month: hours of the week. Longer: one cell per day in week columns, like Coding's heatmap.
+const mode = computed(() => heatMode(dates.value.from, dates.value.to))
 const heat = load<HeatCell[]>('heat', '/api/screentime/heat')
+const { data: dayHeatRaw, error: dayHeatError } = useAsyncData(() => `screen-dayheat-${key.value}`,
+  () => (mode.value === 'weeks'
+    ? $fetch<DayHeatCell[]>('/api/screentime/heat', { query: { from: dates.value.from, to: dates.value.to, by: 'day' } })
+    : Promise.resolve([] as DayHeatCell[])).then(v => ({ v, k: key.value })), opts)
+const dayHeat = computed(() => (dayHeatRaw.value?.k === key.value ? dayHeatRaw.value.v : null))
+// Same rule as the hour heat: red when doom-scrolling is a large share of the day.
+const doomDay = (d: DayHeatCell) => (d.minutes > 0 && d.doomMinutes / d.minutes > 0.3 ? '--c-doom' : null)
+const dayTip = (d: DayHeatCell) => (d.doomMinutes ? `${fmtMinutes(d.doomMinutes)} doom-scrolling (${Math.round((d.doomMinutes / Math.max(d.minutes, 1)) * 100)}%)` : '')
 const s = summary.value
 
 const yesterday = shiftDate(todayLocal(), -1)
@@ -101,7 +112,12 @@ const deviceMax = computed(() => Math.max(1, ...(s.value?.devices ?? []).map(d =
           <p class="note">iPhone time reaches the Mac in batches, so the last day or two may still grow.</p>
         </LoadState>
       </Card>
-      <Card class="s8" title="When you use screens" sub="Average minutes per hour · red = mostly doom-scrolling">
+      <Card v-if="mode === 'weeks'" class="s8" title="When you use screens" sub="Minutes per day · red = mostly doom-scrolling">
+        <LoadState :ready="!!dayHeat" :failed="!!dayHeatError && !dayHeat" what="the days">
+          <CodingYearHeat :days="dayHeat ?? []" :value="d => d.minutes" :format="v => fmtMinutes(v)" hue="--c-screen" :hue-of="doomDay" :tip="dayTip" />
+        </LoadState>
+      </Card>
+      <Card v-else class="s8" title="When you use screens" sub="Average minutes per hour · red = mostly doom-scrolling">
         <LoadState :ready="!!heat.value.value" :failed="heat.failed.value" what="the week">
           <ScreenWeekHeat :cells="heat.value.value ?? []" />
         </LoadState>
