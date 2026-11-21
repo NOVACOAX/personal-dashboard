@@ -24,7 +24,11 @@ export const jellyfinNow = defineJob({
     const c = await configured(db, fetch)
     if (!c) return NOT_CONFIGURED
     const sessions = await c.client.sessions()
+    const prev = (await getSetting<JellyfinNow>(db, 'jellyfin.now'))?.items ?? []
+    const key = (i: { title: string; device: string | null }) => `${i.title}\u0000${i.device}`
+    const pausedBefore = new Map(prev.filter(i => !i.isPlaying && i.pausedSince).map(i => [key(i), i.pausedSince!]))
     const items = nowFromSessions(sessions, c.cfg.userId, now(), c.cfg.baseUrl)
+      .map(i => ({ ...i, pausedSince: i.isPlaying ? null : pausedBefore.get(key(i)) ?? now().toISOString() }))
     await setSetting(db, 'jellyfin.now', { items, at: now().toISOString() } satisfies JellyfinNow)
     return { sessions: sessions.length, items: items.length }
   },

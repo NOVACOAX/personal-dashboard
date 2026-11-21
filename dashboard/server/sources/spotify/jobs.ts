@@ -48,7 +48,10 @@ export const spotifyLive = defineJob({
     if (!client) return { skipped: 'not-connected' }
     const state = await getSetting<LiveState>(db, 'spotify.live')
     const sample = await client.currentlyPlaying()
-    await setSetting(db, 'spotify.now', { sample, at: now().toISOString() } satisfies SpotifyNow)
+    const prev = await getSetting<SpotifyNow>(db, 'spotify.now')
+    const samePaused = prev?.sample && !prev.sample.isPlaying && prev.sample.uri === sample?.uri ? prev.pausedSince : null
+    const pausedSince = sample && !sample.isPlaying ? samePaused ?? now().toISOString() : null
+    await setSetting(db, 'spotify.now', { sample, at: now().toISOString(), pausedSince } satisfies SpotifyNow)
     const next = advancePlayback(state, sample, now().getTime())
     await setSetting(db, 'spotify.live', next.state)
     if (next.closed) await savePlays(db, [next.closed])

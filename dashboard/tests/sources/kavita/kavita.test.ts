@@ -67,3 +67,11 @@ test('backfill walks 30-day windows over a year once and marks done', async () =
   expect(await getSetting(db, 'kavita.backfillDone')).toBe(true)
   expect((await runJob(db, kavitaBackfill, { fetch, now })).stats).toEqual({ skipped: 'already-done' })
 })
+
+test('the minute job reuses its Kavita login across runs instead of logging in every minute', async () => {
+  const db = await createTestDb()
+  await setSourceConfig(db, 'kavita', { baseUrl: 'http://kavita-reuse', apiKey: 'reuse-key' })
+  const fetch = fakeFetch({ '/api/Plugin/authenticate': { token: 'jwt' }, '/api/Stats/reading-history': [] })
+  for (let i = 0; i < 3; i++) await runJob(db, kavitaReading, { fetch, now: () => new Date('2026-11-18T10:00:00Z') })
+  expect(fetch.calls.filter(c => c.url.includes('/authenticate'))).toHaveLength(1)
+})

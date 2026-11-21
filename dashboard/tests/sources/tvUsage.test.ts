@@ -135,3 +135,25 @@ describe('an off or unauthorised TV', () => {
     expect((await runJob(db, makeTvApps({ shell: async () => { throw new AdbError('missing', 'no adb') } }))).stats).toEqual({ skipped: 'tv-missing' })
   })
 })
+
+test('the TV is tried every 10 minutes: it is often off, and it keeps only 24 hours of events', () => {
+  expect(makeTvApps().cron).toBe('*/10 * * * *')
+})
+
+test('a span seen open at 21:17 and then cut by a power cut keeps at least 21:17', async () => {
+  const db = await createTestDb()
+  const evening = dumpWith([
+    'time="2026-11-21 20:00:00" type=ACTIVITY_RESUMED package=com.netflix.ninja class=X',
+    'time="2026-11-21 20:40:00" type=NOTIFICATION_INTERRUPTION package=android',
+  ])
+  const nextBoot = dumpWith([
+    'time="2026-11-21 20:00:00" type=ACTIVITY_RESUMED package=com.netflix.ninja class=X',
+    'time="2026-11-21 20:40:00" type=NOTIFICATION_INTERRUPTION package=android',
+    'time="2026-11-22 08:00:00" type=DEVICE_SHUTDOWN package=android',
+    'time="2026-11-22 08:00:00" type=DEVICE_STARTUP package=android',
+  ])
+  await runJob(db, makeTvApps({ shell: tvShell(evening) }), { now: () => eat('21:17:00') })
+  await runJob(db, makeTvApps({ shell: tvShell(nextBoot) }), { now: () => new Date('2026-11-22T08:10:00+03:00') })
+  const [netflix] = await listEvents(db, { from: eat('00:00:00'), to: new Date('2026-11-23T00:00:00+03:00') })
+  expect(netflix).toMatchObject({ startAt: eat('20:00:00'), endAt: eat('21:17:00'), data: { durationSec: 77 * 60 } })
+})

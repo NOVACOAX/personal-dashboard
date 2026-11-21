@@ -54,7 +54,7 @@ test('nowFromSpotify: links, art, device; nothing playing → null', () => {
   expect(nowFromSpotify({ sample, at: ago(0) })).toEqual({
     source: 'spotify', kind: 'track', title: 'Song', subtitle: 'A, B', image: '/api/images/spotify-album/AL1',
     isPlaying: true, progressMs: 30_000, durationMs: 200_000, device: 'The user’s MacBook', client: 'Spotify',
-    sampledAt: ago(0), link: 'https://open.spotify.com/track/T1',
+    sampledAt: ago(0), link: 'https://open.spotify.com/track/T1', pausedSince: null,
   })
   expect(nowFromSpotify({ sample: null, at: ago(0) })).toBeNull()
   expect(nowFromSpotify(null)).toBeNull()
@@ -62,4 +62,13 @@ test('nowFromSpotify: links, art, device; nothing playing → null', () => {
   expect(local).toMatchObject({ link: null, image: null, device: 'Computer' })
   const ep = nowFromSpotify({ sample: { ...sample, type: 'episode', uri: 'spotify:episode:E1', artists: [{ uri: 's', name: 'The Show' }] }, at: ago(0) })
   expect(ep).toMatchObject({ kind: 'episode', subtitle: 'The Show', link: 'https://open.spotify.com/episode/E1' })
+})
+
+test('an item paused for over 10 minutes is no longer "now"', async () => {
+  const db = await createTestDb()
+  const paused = (min: number): NowItem => ({ ...jf('episode'), isPlaying: false, pausedSince: ago(min) })
+  await setSetting(db, 'jellyfin.now', { items: [{ ...paused(5), title: 'recent' }, { ...paused(11), title: 'old' }], at: ago(1) })
+  expect((await buildNow(db, NOW)).watching.map(i => i.title)).toEqual(['recent'])
+  await setSetting(db, 'spotify.now', { sample: { ...sample, isPlaying: false }, at: ago(1), pausedSince: ago(30) })
+  expect((await buildNow(db, NOW)).music).toEqual([])
 })

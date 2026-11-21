@@ -25,5 +25,6 @@ export function nowFromSpotify(now: SpotifyNow | null): NowItem | null {
     client: 'Spotify',
     sampledAt: now!.at,
     link: openUrl(s.uri),
+    pausedSince: now!.pausedSince ?? null,
   }
 }

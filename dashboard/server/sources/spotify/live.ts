@@ -15,7 +15,7 @@ export type Sample = {
 }
 
 /** The latest poll, kept for `/api/now` (pages read this, never Spotify). */
-export type SpotifyNow = { sample: Sample | null; at: string }
+export type SpotifyNow = { sample: Sample | null; at: string; pausedSince?: string | null }
 
 export type LiveState = {
   uri: string

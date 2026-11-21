@@ -28,3 +28,19 @@ test('minute jobs keep a day of successful runs; other jobs a week; failures 90 
 test('the server sources and live samples are pulled every minute', () => {
   for (const name of LIVE_JOBS) expect(jobs.find(j => j.name === name)?.cron, name).toBe('* * * * *')
 })
+
+test('a minute job failing for days keeps its last good run (cards say when it last synced); its failures keep a week', async () => {
+  const db = await createTestDb()
+  const at = (h: number) => new Date(NOW.getTime() - h * HOUR)
+  await db.insert(jobRun).values([
+    { job: 'kavita-reading', startedAt: at(72), ok: true },
+    { job: 'kavita-reading', startedAt: at(71), ok: true },
+    { job: 'kavita-reading', startedAt: at(70), ok: false },
+    { job: 'kavita-reading', startedAt: at(24 * 8), ok: false },
+    { job: 'kavita-reading', startedAt: at(1), ok: false },
+  ])
+  await runJob(db, jobRunPrune, { now: () => NOW })
+  const left = (await db.select().from(jobRun)).filter(r => r.job === 'kavita-reading')
+    .map(r => `${(NOW.getTime() - r.startedAt.getTime()) / HOUR}h:${r.ok}`).sort()
+  expect(left).toEqual(['1h:false', '70h:false', '71h:true'])
+})

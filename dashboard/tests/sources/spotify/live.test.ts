@@ -120,6 +120,17 @@ describe('the player sample (GET /me/player)', () => {
       sample: { uri: 'spotify:track:A', deviceName: 'The user’s MacBook', isPlaying: true, progressMs: 42_000 },
     })
     await runJob(db, spotifyLive, { fetch: fakeFetch({ '/me/player?': { status: 204 } }), now: () => new Date(T0 + 60 * S) })
-    expect(await getSetting(db, 'spotify.now')).toEqual({ sample: null, at: new Date(T0 + 60 * S).toISOString() })
+    expect(await getSetting(db, 'spotify.now')).toEqual({ sample: null, at: new Date(T0 + 60 * S).toISOString(), pausedSince: null })
   })
+})
+
+test('spotify.now remembers since when the same track has been paused', async () => {
+  const db = await createTestDb()
+  await connectSpotify(db)
+  const at = (progress: number, playing: boolean) => ({ is_playing: playing, progress_ms: progress, item: { uri: 'spotify:track:A', type: 'track', name: 'Song A', duration_ms: 150 * S, artists: [], album: { name: 'Album' } } })
+  await runJob(db, spotifyLive, { fetch: fakeFetch({ '/me/player?': at(10 * S, true) }), now: () => new Date(T0) })
+  expect(await getSetting(db, 'spotify.now')).toMatchObject({ pausedSince: null })
+  await runJob(db, spotifyLive, { fetch: fakeFetch({ '/me/player?': at(20 * S, false) }), now: () => new Date(T0 + 60 * S) })
+  await runJob(db, spotifyLive, { fetch: fakeFetch({ '/me/player?': at(20 * S, false) }), now: () => new Date(T0 + 120 * S) })
+  expect(await getSetting(db, 'spotify.now')).toMatchObject({ pausedSince: new Date(T0 + 60 * S).toISOString() })
 })

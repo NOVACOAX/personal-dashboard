@@ -70,3 +70,21 @@ test('jellyfin-now saves the items each minute; not configured is skipped', asyn
   expect(res.stats).toEqual({ sessions: 3, items: 1 })
   expect(await getSetting(db, 'jellyfin.now')).toMatchObject({ at: AT.toISOString(), items: [{ title: 'The Return' }] })
 })
+
+test("the user's id is matched however it was typed (dashes, capitals)", () => {
+  const dashed = 'A1B2C3D4-E5F6-0718-293A-4B5C6D7E8F90'
+  expect(nowFromSessions([myEpisode], dashed, AT, null)).toHaveLength(1)
+  expect(nowFromSessions([{ ...myEpisode, UserId: dashed }], ME, AT, null)).toHaveLength(1)
+})
+
+test('jellyfin-now remembers since when an item has been paused', async () => {
+  const db = await createTestDb()
+  await setSourceConfig(db, 'jellyfin', { baseUrl: 'http://jf', apiKey: 'k', userId: ME })
+  const fetch = fakeFetch({ '/Sessions?activeWithinSeconds=120': [myEpisode] })
+  await runJob(db, jellyfinNow, { fetch, now: () => AT })
+  await runJob(db, jellyfinNow, { fetch, now: () => new Date(AT.getTime() + 60_000) })
+  expect(await getSetting(db, 'jellyfin.now')).toMatchObject({ items: [{ isPlaying: false, pausedSince: AT.toISOString() }] })
+  const playing = fakeFetch({ '/Sessions?activeWithinSeconds=120': [{ ...myEpisode, PlayState: { PositionTicks: 1, IsPaused: false } }] })
+  await runJob(db, jellyfinNow, { fetch: playing, now: () => new Date(AT.getTime() + 120_000) })
+  expect(await getSetting(db, 'jellyfin.now')).toMatchObject({ items: [{ isPlaying: true, pausedSince: null }] })
+})

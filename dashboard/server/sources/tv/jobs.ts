@@ -1,4 +1,6 @@
+import { and, eq, inArray } from 'drizzle-orm'
 import type { Db } from '../../db/client'
+import { event } from '../../db/schema'
 import { upsertEvents, type NewEvent } from '../../events/store'
 import { HOME_TZ } from '../../lib/dates'
 import { AdbError, adbShell } from '../../lib/adb'
@@ -26,13 +28,29 @@ async function homePackage(shell: Shell, address: string): Promise<string | null
   return /^[\w.]+\//.test(last) ? last.split('/')[0]! : null
 }
 
+/**
+ * A span already saved while it was open ran at least until that run. Read again after a power cut, it can
+ * come out shorter (it then ends at the last event logged, often long before the cut): keep the longer end.
+ */
+async function neverShorter(db: Db, spans: TvSpan[]): Promise<TvSpan[]> {
+  if (!spans.length) return spans
+  const saved = await db.select({ id: event.externalId, end: event.endAt }).from(event)
+    .where(and(eq(event.source, 'screentime'), inArray(event.externalId, spans.map(s => toEvent(s).externalId))))
+  const ends = new Map(saved.map(r => [r.id, r.end]))
+  return spans.map((s) => {
+    const prev = ends.get(toEvent(s).externalId)
+    return prev && prev > s.end ? { ...s, end: prev } : s
+  })
+}
+
 async function listTvDevice(db: Db) {
   const devices = (await getSetting<Device[]>(db, 'screentime.devices')) ?? []
   if (!devices.some(d => d.id === TV_DEVICE.id)) await setSetting(db, 'screentime.devices', [...devices, TV_DEVICE])
 }
 
 /**
- * The TV's app usage over ADB, hourly: each foreground span becomes a screen-time app event (upserted by
+ * The TV's app usage over ADB, every 10 minutes (the TV is often off and keeps only 24 hours of events, so an
+ * hourly try could miss the only window it is on): each foreground span becomes a screen-time app event (upserted by
  * package and start, so re-reading hours never duplicates). The cursor moves to the end of the last closed
  * span. The TV is often off: that's a skip with its reason, the cursor stays, and the next run catches up
  * (the TV keeps 24 hours of events).
@@ -40,7 +58,7 @@ async function listTvDevice(db: Db) {
 export function makeTvApps({ shell = (address: string, cmd: string[]) => adbShell(address, cmd) }: { shell?: Shell } = {}) {
   return defineJob({
     name: 'tv-apps',
-    cron: '17 * * * *',
+    cron: '*/10 * * * *',
     runOnBoot: true,
     async run({ db, now }) {
       const { address } = await getTvSettings(db)
@@ -60,7 +78,7 @@ export function makeTvApps({ shell = (address: string, cmd: string[]) => adbShel
       }
       const cursor = await getSetting<string>(db, 'tv.appsCursor')
       const since = cursor ? new Date(cursor) : new Date(until.getTime() - FIRST_LOOK_MS)
-      const spans = foregroundSpans(dump, since, until, { home, tz })
+      const spans = await neverShorter(db, foregroundSpans(dump, since, until, { home, tz }))
       if (spans.length) await upsertEvents(db, spans.map(toEvent))
       const closed = spans.filter(s => !s.open)
       if (closed.length) await setSetting(db, 'tv.appsCursor', closed[closed.length - 1]!.end.toISOString())

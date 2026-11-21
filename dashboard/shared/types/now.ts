@@ -18,6 +18,8 @@ export type NowItem = {
   /** ISO time the minute job took this sample. */
   sampledAt: string
   link: string | null
+  /** When it was first seen paused (null while playing); an item paused over 10 minutes is no longer "now". */
+  pausedSince?: string | null
 }
 
 export type NowView = { music: NowItem[]; watching: NowItem[]; at: string }

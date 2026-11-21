@@ -1,5 +1,6 @@
 import type { NowItem, NowKind } from '../../../shared/types/now'
 import type { JellyfinSession } from './client'
+import { normId } from './map'
 
 /** Setting `jellyfin.now`, written each minute by `jellyfin-now`. */
 export type JellyfinNow = { items: NowItem[]; at: string }
@@ -33,9 +34,10 @@ function subtitleOf(item: Playing, kind: NowKind): string | null {
  */
 export function nowFromSessions(sessions: JellyfinSession[], userId: string, sampledAt: Date, baseUrl: string | null): NowItem[] {
   const base = baseUrl?.trim().replace(/\/+$/, '') || null
+  const me = normId(userId)
   return sessions.flatMap((s): NowItem[] => {
     const item = s.NowPlayingItem
-    if (!item || s.UserId !== userId) return []
+    if (!item || !s.UserId || normId(s.UserId) !== me) return []
     const kind = kindOf(item.Type)
     const live = kind === 'tv'
     return [{
