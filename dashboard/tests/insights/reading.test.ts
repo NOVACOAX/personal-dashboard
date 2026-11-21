@@ -108,3 +108,19 @@ describe('sessions of a split series', () => {
     expect(s.tiles.sessions.value).toBe(1)
   })
 })
+
+test('review: a session reading chapters of two volumes counts once', async () => {
+  const db = await createTestDb()
+  const goose = { seriesId: 1, libraryId: 1, title: 'Goosebumps', authors: [], year: null, pages: 74, genres: [], description: null, pagesRead: 0 }
+  await upsertKavitaVolumes(db, goose, [
+    { volumeId: 20, number: 1, title: 'One', pages: 20, pagesRead: 0, chapterIds: [11] },
+    { volumeId: 18, number: 2, title: 'Two', pages: 23, pagesRead: 0, chapterIds: [21] },
+  ])
+  await upsertEvents(db, [{
+    source: 'kavita', kind: 'reading', startAt: new Date('2026-11-20T17:00:00Z'), endAt: new Date('2026-11-20T17:30:00Z'), externalId: 'session:two',
+    data: { seriesId: 1, chapterIds: [11, 21], pagesRead: 10, durationSec: 1800, medium: 'digital' },
+  }])
+  const s = await buildReadingSummary(db, '2026-11-20', '2026-11-20')
+  expect(s.tiles.sessions.value).toBe(1)
+  expect(s.tiles.minutes.value).toBe(30)
+})

@@ -22,8 +22,8 @@ const matchKey = (title: string, author: string | undefined) => `${foldTitle(tit
 
 /**
  * The Notion Book Tracker into the dashboard (spec "Notion Book Tracker import"). Books match by Notion page id,
- * else by folded title and first author. A field the user edited stays; otherwise Notion's value wins and empty
- * fields are filled. Notes and highlights carry source ids and are looked up including deleted ones, so a
+ * else by folded title and first author. A field the user edited stays; otherwise, the first time a book is linked,
+ * Notion's value wins; on a re-run only empty fields are filled. Notes and highlights carry source ids and are looked up including deleted ones, so a
  * re-run adds nothing twice and never brings a deleted one back.
  */
 export async function importNotionBooks(db: Db, snap: NotionSnapshot, fetchFn: typeof fetch = fetch): Promise<NotionReport> {
@@ -54,6 +54,9 @@ export async function importNotionBooks(db: Db, snap: NotionSnapshot, fetchFn: t
       const patch: Record<string, unknown> = { notionPageId: n.pageId }
       for (const [k, v] of Object.entries(values)) {
         if (edited[k] || empty(v)) continue
+        // Notion wins only when the book is first linked; after that the dashboard is the tracker (the reading timer's
+        // progress, a status changed here), so a re-run fills only what is still empty.
+        if (!firstLink && !empty((row as Record<string, unknown>)[k])) continue
         // Kavita's page count is the real one.
         if (k === 'pages' && row.source === 'kavita') continue
         if (JSON.stringify((row as Record<string, unknown>)[k]) !== JSON.stringify(v)) patch[k] = v

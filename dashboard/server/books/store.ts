@@ -49,6 +49,10 @@ export async function upsertKavitaBook(db: Db, s: KavitaSeries): Promise<number>
   }
   const [existing] = await db.select().from(book).where(and(eq(book.kavitaSeriesId, s.seriesId), isNull(book.kavitaVolumeId)))
   if (!existing) {
+    // Already split into volume books (e.g. Kavita now reports one volume): keep them, add no combined book.
+    const [first] = await db.select({ id: book.id }).from(book).where(and(eq(book.kavitaSeriesId, s.seriesId), isNotNull(book.kavitaVolumeId)))
+      .orderBy(sql`${book.seriesIndex} nulls last`, book.id).limit(1)
+    if (first) return first.id
     const [row] = await db.insert(book).values({
       source: 'kavita', kavitaSeriesId: s.seriesId, kavitaLibraryId: s.libraryId, coverRef: `kavita:${s.seriesId}`, ...fromKavita,
     }).returning({ id: book.id })
@@ -138,18 +142,21 @@ export async function deleteBook(db: Db, id: number): Promise<boolean> {
 /**
  * Whether reading event `e` belongs to book `<b>`:
  * - a timer session by its book id;
- * - a Kavita session of a split series by the chapters it read (each volume book holds its chapter ids);
+ * - a Kavita session of a split series by the chapters it read (each volume book holds its chapter ids), to the one
+ *   volume holding most of them;
  * - any other Kavita session (no chapter ids, or none matching) by series, to the series' first book.
  */
 export function bookOfReadingEvent(b: string) {
   const t = sql.raw(b)
   const chapters = sql`array(select jsonb_array_elements_text(case when jsonb_typeof(e.data->'chapterIds') = 'array' then e.data->'chapterIds' else '[]'::jsonb end)::int)`
+  // Exactly one book per session, so a session reading chapters of two volumes counts once: the volume with the most
+  // of its chapters, then the first in the series.
   return sql`(
     (e.source = 'book' and ${t}.id = (e.data->>'bookId')::int)
-    or (e.source = 'kavita' and ${t}.kavita_series_id = (e.data->>'seriesId')::int and (
-      ${t}.kavita_chapter_ids && ${chapters}
-      or (not exists (select 1 from book bv where bv.kavita_series_id = (e.data->>'seriesId')::int and bv.kavita_chapter_ids && ${chapters})
-          and ${t}.id = (select bf.id from book bf where bf.kavita_series_id = (e.data->>'seriesId')::int order by bf.series_index nulls first, bf.id limit 1))
+    or (e.source = 'kavita' and ${t}.id = (
+      select bv.id from book bv where bv.kavita_series_id = (e.data->>'seriesId')::int
+      order by cardinality(array(select unnest(bv.kavita_chapter_ids) intersect select unnest(${chapters}))) desc, bv.series_index nulls last, bv.id
+      limit 1
     ))
   )`
 }

@@ -157,3 +157,14 @@ describe('a Kavita series split into volumes', () => {
     expect((await getBook(db, old))!.title).toBe('My Goosebumps')
   })
 })
+
+test('review: a split series that Kavita later sends as one book keeps its volume books, no new combined book', async () => {
+  const db = await createTestDb()
+  const goose = series({ seriesId: 1, title: 'Goosebumps', authors: ['R. L. Stine'], pages: 74 })
+  const { bookIds } = await upsertKavitaVolumes(db, goose, [
+    { volumeId: 20, number: 1, title: 'Welcome to Dead House', pages: 20, pagesRead: 0, chapterIds: [20] },
+    { volumeId: 18, number: 2, title: 'Stay Out of the Basement', pages: 23, pagesRead: 0, chapterIds: [18] },
+  ])
+  expect(await upsertKavitaBook(db, goose)).toBe(bookIds[0])
+  expect(await listBooks(db, {})).toHaveLength(2)
+})

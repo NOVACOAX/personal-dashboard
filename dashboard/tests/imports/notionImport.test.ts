@@ -122,3 +122,20 @@ test('the job skips without a snapshot and imports one when there is', async () 
     else process.env.IMPORT_DIR = prev
   }
 })
+
+test("review: a re-run never overwrites what the dashboard now tracks (the timer's progress)", async () => {
+  const db = await createTestDb()
+  await importNotionBooks(db, snap, ol())
+  const b = await byTitle(db, 'Confessions of Nairobi Men')
+  const { startTimer, stopTimer } = await import('../../server/books/timer')
+  await startTimer(db, { bookId: b.id, startPage: 0 }, new Date('2026-11-20T17:00:00Z'))
+  await stopTimer(db, { endPage: 150 }, new Date('2026-11-20T18:00:00Z'))
+  await importNotionBooks(db, snap, ol())
+  expect((await getBook(db, b.id))!).toMatchObject({ progressPage: 150, status: 'reading' })
+})
+
+test('review: the Notion import is never scheduled, only run by hand', async () => {
+  const { scheduledJobs } = await import('../../server/jobs/runner')
+  expect(notionBooks.manual).toBe(true)
+  expect(scheduledJobs([notionBooks]).map(j => j.name)).toEqual([])
+})

@@ -10,6 +10,7 @@ test('library job syncs every series with its metadata', async () => {
   await setSourceConfig(db, 'kavita', { baseUrl: 'http://kv', apiKey: 'KEY12345' })
   const fetch = fakeFetch({
     '/api/Plugin/authenticate': { token: 'jwt' },
+    '/api/Library/libraries': [{ id: 1, name: 'Books', type: 2 }],
     '/api/Series/all-v2': [
       { id: 2, name: 'Dune', pages: 600, pagesRead: 150, libraryId: 1, format: 3 },
       { id: 3, name: 'Piranesi', pages: 250, pagesRead: 0, libraryId: 1, format: 3 },
@@ -58,4 +59,23 @@ test('library job splits a Book-library series of several volumes into one book 
     ['Stay Out of the Basement', 2, 'Goosebumps'],
     ['Welcome to Dead House', 1, 'Goosebumps'],
   ])
+})
+
+test("review: a failed libraries call doesn't make a second combined book of a split series", async () => {
+  const db = await createTestDb()
+  await setSourceConfig(db, 'kavita', { baseUrl: 'http://kv', apiKey: 'KEY12345' })
+  const vols = (await import('../../fixtures/kavita/volumes-goosebumps.json')).default
+  const routes = (libraries: unknown) => fakeFetch({
+    '/api/Plugin/authenticate': { token: 'jwt' },
+    '/api/Library/libraries': libraries,
+    '/api/Series/all-v2': [{ id: 1, name: 'Goosebumps', pages: 74, pagesRead: 0, libraryId: 1, format: 3 }],
+    'volumes?seriesId=1': vols,
+    'metadata?seriesId=1': { summary: '', genres: [], writers: [{ name: 'R. L. Stine' }], releaseYear: 0 },
+  })
+  await runJob(db, kavitaLibrary, { fetch: routes([{ id: 1, name: 'Books', type: 2 }]), now: () => new Date('2026-11-21T00:00:00Z') })
+  const again = await runJob(db, kavitaLibrary, { fetch: routes({ status: 500 }), now: () => new Date('2026-11-22T00:00:00Z') })
+  expect(again.ok).toBe(false)
+  const books = await listBooks(db, {})
+  expect(books).toHaveLength(3)
+  expect(books.filter(b => b.kavitaVolumeId === null)).toEqual([])
 })

@@ -24,8 +24,9 @@ export const kavitaLibrary = defineJob({
     const cfg = await getSourceConfig<KavitaConfig>(db, 'kavita')
     if (!cfg?.apiKey) return NOT_CONFIGURED
     const client = kavitaClient(cfg, fetch)
-    // Library types once per run; if Kavita won't say, nothing is split.
-    const types = new Map((await client.libraries().catch(() => [])).map(l => [l.id, l.type]))
+    // Library types once per run. If Kavita won't say, the run fails (and the next one tries again): treating every
+    // series as one book would put a second, combined book beside a split series' volumes.
+    const types = new Map((await client.libraries()).map(l => [l.id, l.type]))
     const series = await client.allSeries()
     let books = 0
     let splitSeries = 0
