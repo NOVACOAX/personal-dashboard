@@ -6,6 +6,7 @@ import { getSetting, setSetting } from '../../server/settings/store'
 import { ingestScreentime } from '../../server/sources/screentime/ingest'
 import { foregroundSpans } from '../../server/sources/tv/usage'
 import { makeTvApps } from '../../server/sources/tv/jobs'
+import { AdbError } from '../../server/lib/adb'
 
 // Captured from Living Room TV (Android 14, clock in Africa/Nairobi) on 2026-11-21 at 13:34.
 const DUMP = readFileSync('tests/fixtures/tv/usagestats.txt', 'utf8')
@@ -103,4 +104,34 @@ test('the TV is listed among the screen-time devices once, and an upload from th
   const T = Date.parse('2026-11-21T08:00:00Z') / 1000
   await ingestScreentime(db, { helperVersion: '1', sentAt: T, names: {}, devices: [{ id: 'MAC', name: 'Mac', platform: 'macos', osBuild: 'x', source: 'k', sessions: [{ bundleId: 'a', start: T, end: T + 5 }] }] })
   expect((await getSetting<{ id: string }[]>(db, 'screentime.devices'))!.map(d => d.id)).toEqual(['MAC', 'tv'])
+})
+
+describe('an off or unauthorised TV', () => {
+  const failing = (kind: 'unreachable' | 'unauthorized') => async () => { throw new AdbError(kind, `adb: ${kind}`) }
+
+  test('is skipped with its reason, the status says why, the cursor stays; a later run saves the gap once', async () => {
+    const db = await createTestDb()
+    const cursor = eat('12:00:00').toISOString()
+    await setSetting(db, 'tv.appsCursor', cursor)
+
+    const off = await runJob(db, makeTvApps({ shell: failing('unreachable') }), { now: () => eat('13:00:00') })
+    expect(off).toMatchObject({ ok: true, stats: { skipped: 'tv-unreachable' } })
+    expect(await getSetting(db, 'tv.status')).toEqual({ state: 'unreachable', at: eat('13:00:00').toISOString() })
+    const locked = await runJob(db, makeTvApps({ shell: failing('unauthorized') }), { now: () => eat('13:17:00') })
+    expect(locked.stats).toEqual({ skipped: 'tv-unauthorized' })
+    expect(await getSetting(db, 'tv.status')).toEqual({ state: 'unauthorized', at: eat('13:17:00').toISOString() })
+    expect(await getSetting(db, 'tv.appsCursor')).toBe(cursor)
+
+    const back = makeTvApps({ shell: tvShell() })
+    await runJob(db, back, { now: () => UNTIL })
+    await runJob(db, back, { now: () => UNTIL })
+    const events = await listEvents(db, { from: eat('00:00:00'), to: eat('23:59:59') })
+    expect(events.map(e => e.data.bundleId)).toEqual(['com.google.android.youtube.tv', 'org.jellyfin.androidtv', 'com.android.tv.settings', 'org.jellyfin.androidtv'])
+    expect(await getSetting(db, 'tv.status')).toMatchObject({ state: 'ok' })
+  })
+
+  test('adb missing from the image is a skip too, never a failed run', async () => {
+    const db = await createTestDb()
+    expect((await runJob(db, makeTvApps({ shell: async () => { throw new AdbError('missing', 'no adb') } }))).stats).toEqual({ skipped: 'tv-missing' })
+  })
 })
