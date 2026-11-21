@@ -135,6 +135,10 @@ export const book = pgTable('book', {
   status: text('status').notNull().default('not-started'),
   rating: smallint('rating'),
   progressPage: integer('progress_page'),
+  /** The Notion Book Tracker page this book came from, so a re-import finds it. */
+  notionPageId: text('notion_page_id').unique(),
+  startedOn: date('started_on', { mode: 'string' }),
+  finishedOn: date('finished_on', { mode: 'string' }),
   edited: jsonb('edited').$type<Record<string, true>>().notNull().default({}),
   createdAt: tsz('created_at').notNull().defaultNow(),
   updatedAt: tsz('updated_at').notNull().defaultNow(),

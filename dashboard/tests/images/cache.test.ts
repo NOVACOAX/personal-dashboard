@@ -216,6 +216,29 @@ describe('imageFetcher', () => {
     await expect(imageFetcher(db, 'kavita-volume', '../x')).rejects.toMatchObject({ status: 404 })
   })
 
+  it('book-file reads a Notion cover from the imports folder and sniffs its type', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const { tmpdir } = await import('node:os')
+    const dir = mkdtempSync(join(tmpdir(), 'imports-'))
+    mkdirSync(join(dir, 'notion', 'covers'), { recursive: true })
+    writeFileSync(join(dir, 'notion', 'covers', 'notion-abc'), Buffer.from([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]))
+    writeFileSync(join(dir, 'notion', 'covers', 'notion-txt'), 'hello, not an image')
+    const prev = process.env.IMPORT_DIR
+    process.env.IMPORT_DIR = dir
+    try {
+      const db = await createTestDb()
+      const res = await (await imageFetcher(db, 'book-file', 'notion-abc'))()
+      expect(res.status).toBe(200)
+      expect(res.headers.get('content-type')).toBe('image/jpeg')
+      await expect(imageFetcher(db, 'book-file', 'notion-txt').then(f => f())).rejects.toMatchObject({ status: 404 })
+      await expect(imageFetcher(db, 'book-file', 'missing').then(f => f())).rejects.toMatchObject({ status: 404 })
+    } finally {
+      if (prev === undefined) delete process.env.IMPORT_DIR
+      else process.env.IMPORT_DIR = prev
+    }
+  })
+
   it('jellyfin sends the API key and asks for 512 px', async () => {
     const db = await createTestDb()
     await setSourceConfig(db, 'jellyfin', { baseUrl: 'http://jf:8096/', apiKey: 'KEY', userId: 'u' })

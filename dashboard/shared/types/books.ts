@@ -16,6 +16,10 @@ export type Book = {
   seriesIndex: number | null
   kavitaVolumeId: number | null
   seriesTitle?: string | null
+  /** From the Notion Book Tracker import; dates are YYYY-MM-DD. */
+  notionPageId: string | null
+  startedOn: string | null
+  finishedOn: string | null
   openLibraryKey: string | null
   title: string
   authors: string[]

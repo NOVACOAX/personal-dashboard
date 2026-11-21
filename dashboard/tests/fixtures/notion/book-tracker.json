@@ -1,0 +1,41 @@
+{
+  "takenAt": "2026-11-21T15:00:00.000Z",
+  "books": [
+    {
+      "pageId": "98091e40cab146d9ab3ab13a8cae8e44", "name": "<b>The Alchemist</b>", "author": "[Paulo Coelho](https://www.goodreads.com/author/show/566.Paulo_Coelho)",
+      "status": "Read", "rating": "★★★★★", "totalPages": 211, "currentPage": 211, "completed": "2024-01-14", "createdTime": "2024-01-02T22:00:53.000Z",
+      "genres": ["Fiction", "Philosophy"], "description": "Santiago follows his dream.", "summary": "A shepherd learns to listen to his heart.",
+      "notes": [
+        { "id": "n-alc-1", "text": "‘And when you want something, all the universe conspires in helping you to achieve it.’ 31 : This is like the main message." },
+        { "id": "n-alc-2", "text": "‘Sometimes it's better to leave things as they are’ 35." },
+        { "id": "n-alc-3", "text": "“The fear of suffering is worse than suffering itself.” PG 164" },
+        { "id": "n-alc-4", "text": "Re-read the desert chapters." }
+      ],
+      "cover": null
+    },
+    {
+      "pageId": "10f617ad926c80d4bf9ac0e733a99ce2", "name": "Death of a Dreamer", "author": "M.C. Beaton",
+      "status": "Read", "rating": "★★★★", "totalPages": 247, "currentPage": 247, "completed": "2024-11-16", "createdTime": "2024-09-28T08:59:09.000Z",
+      "genres": ["Fiction", "Mystery"], "description": "Hamish Macbeth investigates.", "summary": null,
+      "notes": [{ "id": "n-dod-1", "text": "'Suffering purifies the soul' pg. 105" }],
+      "cover": "notion-10f617ad926c80d4bf9ac0e733a99ce2"
+    },
+    {
+      "pageId": "8af32de92ad24f07a9fa48b65e6a5fe4", "name": "Traction City", "author": "Philip Reeve",
+      "status": "Read", "rating": "★★★★", "totalPages": 58, "currentPage": 58, "completed": "2024-02-05", "createdTime": "2024-02-02T16:25:30.000Z",
+      "genres": ["Fiction"], "description": "London on wheels.", "summary": null, "notes": [],
+      "cover": "notion-8af32de92ad24f07a9fa48b65e6a5fe4"
+    },
+    {
+      "pageId": "1e7617ad926c80e18d7cf14ca790b7d9", "name": "Confessions of Nairobi Men", "author": "Joan Thatiah",
+      "status": "To Read", "rating": null, "totalPages": 268, "currentPage": 0, "completed": null, "createdTime": "2025-05-02T12:02:19.000Z",
+      "genres": ["Non-fiction"], "description": null, "summary": "", "notes": [], "cover": null
+    }
+  ],
+  "quotes": [
+    { "id": "72c6a2d417064a4eae373dad63365a08", "text": "And when you want something, all the universe conspires in helping you to achieve it", "bookPageId": "98091e40cab146d9ab3ab13a8cae8e44", "favourite": true, "createdTime": "2024-01-04T18:00:00.000Z" },
+    { "id": "984aa3335cf94e95bac819cb602e82f7", "text": "It's the possibility of having a dream come true that makes life interesting.", "bookPageId": "98091e40cab146d9ab3ab13a8cae8e44", "favourite": false, "createdTime": "2024-01-05T18:00:00.000Z" },
+    { "id": "140617ad926c8079bebad235f08fa3f3", "text": "Suffering purifies the soul", "bookPageId": "10f617ad926c80d4bf9ac0e733a99ce2", "favourite": false, "createdTime": "2024-11-16T19:27:36.000Z" },
+    { "id": "aaaa17ad926c8079bebad235f08fa3f3", "text": "Towns eat towns.", "bookPageId": "8af32de92ad24f07a9fa48b65e6a5fe4", "favourite": false, "createdTime": "2024-02-03T10:00:00.000Z" }
+  ]
+}

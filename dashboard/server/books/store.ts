@@ -13,6 +13,7 @@ export function coverPath(ref: string | null): string | null {
   const [kind, id] = ref.split(':')
   if (kind === 'kavita' && id) return `/api/images/kavita-series/${id}`
   if (kind === 'kavita-volume' && id) return `/api/images/kavita-volume/${id}`
+  if (kind === 'file' && id) return `/api/images/book-file/${id}`
   if (kind === 'openlibrary' && id) return `/api/images/openlibrary/${id}`
   return null
 }
@@ -22,6 +23,7 @@ function toBook(r: BookRow, lastReadAt?: Date | string | null, seriesTitle?: str
   return {
     id: r.id, source: r.source as BookSource, kavitaSeriesId: r.kavitaSeriesId, kavitaLibraryId: r.kavitaLibraryId, openLibraryKey: r.openLibraryKey,
     seriesId: r.seriesId, seriesIndex: r.seriesIndex, kavitaVolumeId: r.kavitaVolumeId, seriesTitle: seriesTitle ?? null,
+    notionPageId: r.notionPageId, startedOn: r.startedOn, finishedOn: r.finishedOn,
     title: r.title, authors: r.authors, year: r.year, pages: r.pages, genres: r.genres, description: r.description, coverRef: r.coverRef,
     status: r.status as BookStatus, rating: r.rating, progressPage: r.progressPage, edited: r.edited ?? {},
     createdAt: iso(r.createdAt), updatedAt: iso(r.updatedAt), lastReadAt: lastReadAt ? iso(lastReadAt) : null, cover: coverPath(r.coverRef),
@@ -115,10 +117,16 @@ export async function updateBook(db: Db, id: number, p: BookPatch, opts: { markE
   return toBook(row!)
 }
 
-export async function createPhysicalBook(db: Db, b: { title: string; authors?: string[]; year?: number | null; pages?: number | null; genres?: string[]; description?: string | null; openLibraryKey?: string | null; coverRef?: string | null; status?: BookStatus }): Promise<Book> {
+export type NewPhysical = {
+  title: string; authors?: string[]; year?: number | null; pages?: number | null; genres?: string[]; description?: string | null
+  openLibraryKey?: string | null; coverRef?: string | null; status?: BookStatus; rating?: number | null; progressPage?: number | null
+  notionPageId?: string | null; startedOn?: string | null; finishedOn?: string | null
+}
+export async function createPhysicalBook(db: Db, b: NewPhysical): Promise<Book> {
   const [row] = await db.insert(book).values({
     source: 'physical', title: b.title, authors: b.authors ?? [], year: b.year ?? null, pages: b.pages ?? null, genres: b.genres ?? [],
     description: b.description ?? null, openLibraryKey: b.openLibraryKey ?? null, coverRef: b.coverRef ?? null, status: b.status ?? 'not-started',
+    rating: b.rating ?? null, progressPage: b.progressPage ?? null, notionPageId: b.notionPageId ?? null, startedOn: b.startedOn ?? null, finishedOn: b.finishedOn ?? null,
   }).returning()
   return toBook(row!)
 }
@@ -174,8 +182,10 @@ const hlOf = (r: typeof bookHighlight.$inferSelect): BookHighlight => ({
   id: r.id, bookId: r.bookId, quote: r.quote, page: r.page, chapter: r.chapter, color: r.color as HighlightColor | null, note: r.note, createdAt: iso(r.createdAt),
 })
 
-export async function addNote(db: Db, bookId: number, text: string): Promise<BookNote> {
-  const [row] = await db.insert(bookNote).values({ bookId, text }).returning()
+/** `sourceId` and `createdAt` are for imports (e.g. Notion), so a re-import can skip what it added before. */
+export type ImportedRow = { sourceId?: string | null; createdAt?: Date }
+export async function addNote(db: Db, bookId: number, text: string, o: ImportedRow = {}): Promise<BookNote> {
+  const [row] = await db.insert(bookNote).values({ bookId, text, sourceId: o.sourceId ?? null, ...(o.createdAt ? { createdAt: o.createdAt } : {}) }).returning()
   return noteOf(row!)
 }
 export async function listNotes(db: Db, bookId: number): Promise<BookNote[]> {
@@ -194,8 +204,11 @@ export async function restoreNote(db: Db, bookId: number, id: number): Promise<B
 }
 
 export type HighlightInput = { quote: string; page?: number | null; chapter?: string | null; color?: HighlightColor | null; note?: string | null }
-export async function addHighlight(db: Db, bookId: number, h: HighlightInput): Promise<BookHighlight> {
-  const [row] = await db.insert(bookHighlight).values({ bookId, quote: h.quote, page: h.page ?? null, chapter: h.chapter ?? null, color: h.color ?? null, note: h.note ?? null }).returning()
+export async function addHighlight(db: Db, bookId: number, h: HighlightInput, o: ImportedRow = {}): Promise<BookHighlight> {
+  const [row] = await db.insert(bookHighlight).values({
+    bookId, quote: h.quote, page: h.page ?? null, chapter: h.chapter ?? null, color: h.color ?? null, note: h.note ?? null,
+    sourceId: o.sourceId ?? null, ...(o.createdAt ? { createdAt: o.createdAt } : {}),
+  }).returning()
   return hlOf(row!)
 }
 export async function listHighlights(db: Db, bookId: number): Promise<BookHighlight[]> {

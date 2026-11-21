@@ -4,6 +4,7 @@ import { immichPeople, immichPhotos, immichPrune, immichResync } from '../source
 import { jellyfinNow, jellyfinPlayedBackfill, jellyfinPlays } from '../sources/jellyfin/jobs'
 import { kavitaBackfill, kavitaReading } from '../sources/kavita/jobs'
 import { kavitaLibrary } from '../sources/kavita/library'
+import { notionBooks } from '../imports/notion/jobs'
 import { opengymSync } from '../sources/opengym/jobs'
 import { owntracksStays } from '../sources/owntracks/jobs'
 import { screentimeAppNames } from '../sources/screentime/names'
@@ -23,7 +24,7 @@ export const jobs: JobDef[] = [
   spotifyLive, spotifyRecent, spotifySnapshot, spotifyArtwork,
   jellyfinNow, jellyfinPlays, jellyfinPlayedBackfill,
   immichPhotos, immichPeople, immichResync, immichPrune,
-  kavitaReading, kavitaBackfill, kavitaLibrary,
+  kavitaReading, kavitaBackfill, kavitaLibrary, notionBooks,
   calendarSync, calendarBackfill, calendarRecheck,
   opengymSync,
   owntracksStays,

@@ -50,6 +50,13 @@
       "when": 1795274233042,
       "tag": "0006_slow_jackal",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795274889953,
+      "tag": "0007_silent_toro",
+      "breakpoints": true
     }
   ]
 }

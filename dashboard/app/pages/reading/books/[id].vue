@@ -80,7 +80,12 @@ const tiles = computed(() => {
     { label: 'Progress', value: b.progressPage !== null && b.pages ? `page ${b.progressPage} of ${b.pages}` : b.status === 'finished' ? 'finished' : '–', note: pct.value !== null ? `${pct.value}%` : '' },
     { label: 'Time in this book', value: fmtMinutes(x.minutes), note: `over ${x.sessions} ${x.sessions === 1 ? 'session' : 'sessions'}` },
     { label: 'Pace', value: x.pagesPerHour ? `${Math.round(x.pagesPerHour)} pages / h` : '–', note: left !== null && left > 0 ? `about ${fmtMinutes(left)} left` : '' },
-    { label: 'Started', value: x.startedAt ? fmtDayMonth(localDateOf(x.startedAt)) : '–', note: x.startedAt ? `${daysAgo(x.startedAt)} days ago` : 'no sessions yet' },
+    x.startedAt
+      ? { label: 'Started', value: fmtDayMonth(localDateOf(x.startedAt)), note: `${daysAgo(x.startedAt)} days ago` }
+      // No sessions, but a start date from the Notion Book Tracker.
+      : b.startedOn
+        ? { label: 'Started', value: fmtShortDate(b.startedOn), note: b.finishedOn ? `finished ${fmtShortDate(b.finishedOn)}` : 'from your Notion log' }
+        : { label: 'Started', value: '–', note: 'no sessions yet' },
     { label: 'Highlights', value: String(x.highlights), note: `${data.value!.highlights.filter(h => h.note).length} with notes` },
     { label: 'Last read', value: last ? `${fmtShortDate(localDateOf(last.at)).split(' ')[0]} ${fmtClock(last.at)}` : '–', note: last ? fmtMinutes(last.minutes) : '' },
   ]
@@ -115,6 +120,7 @@ const sessionOption = computed<EChartsOption>(() => {
           <h1>{{ book.title }}</h1>
           <NuxtLink v-if="book.seriesId && book.seriesTitle" :to="`/reading/series/${book.seriesId}`" class="series-link">{{ book.seriesTitle }} #{{ book.seriesIndex }}</NuxtLink>
           <p class="by">{{ [book.authors.join(', '), book.year, book.pages ? `${book.pages} pages` : null, book.genres.slice(0, 3).join(', ')].filter(Boolean).join(' · ') }}</p>
+          <p v-if="book.finishedOn" class="by">Finished {{ fmtShortDate(book.finishedOn) }}</p>
           <div class="chips">
             <span class="tag">{{ book.source === 'kavita' ? 'Kavita' : 'Physical' }}</span>
             <span class="tag">{{ statusLabel(book.status) }}{{ pct !== null && book.status === 'reading' ? ` · ${pct}%` : '' }}</span>

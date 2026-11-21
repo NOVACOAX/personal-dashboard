@@ -8,16 +8,27 @@ import { type ImmichConfig, immichClient } from '../sources/immich/client'
 import { type KavitaConfig, kavitaClient } from '../sources/kavita/client'
 import { COVER_HEADERS, coverUrl } from '../sources/openlibrary/client'
 import type { JellyfinConfig } from '../sources/jellyfin/client'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { ImageFetchError } from './cache'
 import { hostIn, safeFetch } from '../lib/safeFetch'
 
-export const IMAGE_KINDS = ['spotify-artist', 'spotify-album', 'spotify-playlist', 'jellyfin', 'jellyfin-series', 'kavita-series', 'kavita-volume', 'openlibrary', 'immich-person'] as const
+export const IMAGE_KINDS = ['spotify-artist', 'spotify-album', 'spotify-playlist', 'jellyfin', 'jellyfin-series', 'kavita-series', 'kavita-volume', 'book-file', 'openlibrary', 'immich-person'] as const
 export type ImageKind = typeof IMAGE_KINDS[number]
 
 export const isImageKind = (v: string): v is ImageKind => (IMAGE_KINDS as readonly string[]).includes(v)
 export const IMAGE_ID = /^[A-Za-z0-9-]{1,64}$/
 
 const TIMEOUT_MS = 15_000
+
+/** JPEG, PNG, WebP or GIF from the first bytes; anything else is not served. */
+export function sniffImage(b: Uint8Array): string | null {
+  if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg'
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'image/png'
+  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return 'image/gif'
+  if (String.fromCharCode(...b.slice(0, 4)) === 'RIFF' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP') return 'image/webp'
+  return null
+}
 const SPOTIFY_HOSTS = ['scdn.co', 'spotifycdn.com']
 
 /** Only Spotify's own CDN: a tampered snapshot must not turn this into a fetch-anything proxy. */
@@ -96,6 +107,16 @@ export async function imageFetcher(db: Db, kind: ImageKind, id: string, fetchFn:
       const cfg = await getSourceConfig<KavitaConfig>(db, 'kavita')
       if (!cfg?.apiKey) throw new ImageFetchError(404, 'Kavita is not connected')
       return () => kavitaClient(cfg, fetchFn).volumeCover(Number(id))
+    }
+    case 'book-file': {
+      // A cover saved from the Notion Book Tracker (Notion's file links expire). `id` already matched IMAGE_ID.
+      const file = join(process.env.IMPORT_DIR ?? '/data/imports', 'notion', 'covers', id)
+      return async () => {
+        const bytes = await readFile(file).catch(() => null)
+        const type = bytes ? sniffImage(bytes) : null
+        if (!bytes || !type) throw new ImageFetchError(404, 'No such cover')
+        return new Response(new Uint8Array(bytes), { status: 200, headers: { 'content-type': type } })
+      }
     }
     case 'openlibrary': {
       if (!/^\d{1,12}$/.test(id)) throw new ImageFetchError(404, 'Not an Open Library cover id')
