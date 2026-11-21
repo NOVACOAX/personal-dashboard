@@ -1,43 +1,44 @@
 <script setup lang="ts">
-import type { RangePreset } from '~/utils/range'
-import { presetOf, presetOptions, withRange } from '~/utils/range'
-import { codingPhrase } from '~/utils/coding'
+import { withRange } from '~/utils/range'
+import { codingPhrase, codingQuery } from '~/utils/coding'
 import type { EChartsOption } from 'echarts'
 import type { CodingDay, CodingOverview } from '~~/shared/types/coding'
 import { CODING_PAGES } from '~/utils/coding'
+import { CODING_FIRST_DAY } from '~~/shared/ranges'
 
 // Coding overview (spec §8.3): everything on WakaTime's dashboard, from the history kept on the server.
-// The range lives in the address (?range=today|7d|30d|year|all, default 7 days).
+// The range lives in the address (?range=today|7d|30d|year|all or ?from&to; else the saved one, else 7 days),
+// shared with the project pages.
 useHead({ title: 'Coding' })
 const route = useRoute()
-const router = useRouter()
 const { axis, css } = useChartTheme()
 const { rank } = useSlotColors()
 
-const range = computed(() => presetOf(route.query, 'coding'))
-const RANGE_OPTIONS = presetOptions('coding')
-const phrase = computed(() => codingPhrase({ preset: range.value }))
+const { range, key: rangeK, presets, set: setRange } = usePageRange('coding')
+const phrase = computed(() => codingPhrase(range.value))
+const isAll = computed(() => 'preset' in range.value && range.value.preset === 'all')
+// Project links carry this range, so a project opens on the same days.
+const projectQuery = computed(() => withRange({}, range.value, 'coding'))
 const today = todayLocal()
 const opts = { server: false, lazy: true } as const
 
 const { data: ovRaw, error: ovError } = useAsyncData(
-  () => `coding-ov-${range.value}`,
-  () => $fetch<CodingOverview>('/api/coding/overview', { query: { range: range.value } }).then(o => ({ ...o, range: range.value })),
+  () => `coding-ov-${rangeK.value}`,
+  () => $fetch<CodingOverview>('/api/coding/overview', { query: codingQuery(range.value) }).then(o => ({ ...o, key: rangeK.value })),
   opts,
 )
 // A result for another range is never shown under this one while the new one loads.
-const ov = computed(() => (ovRaw.value?.range === range.value ? ovRaw.value : null))
+const ov = computed(() => (ovRaw.value?.key === rangeK.value ? ovRaw.value : null))
 const ovFailed = computed(() => !!ovError.value && !ov.value)
 const { data: day, error: dayError } = useFetch<CodingDay>('/api/coding/day', { query: { date: today }, ...opts })
 
-function setRange(r: RangePreset) { void router.push({ path: '/coding', query: r === '7d' ? {} : { range: r } }) }
-
-const headDelta = computed(() => (ov.value && range.value !== 'all' ? delta(ov.value.totalSec, ov.value.prevTotalSec, 'more') : undefined))
+const headDelta = computed(() => (ov.value && !isAll.value ? delta(ov.value.totalSec, ov.value.prevTotalSec, 'more') : undefined))
 const minis = computed(() => {
   const o = ov.value
   if (!o) return []
   return [
-    { label: 'Today', val: fmtSec(o.todaySec), note: fmtShortDate(today).split(' ')[0] },
+    // Today's own figure, so a range that ends before today doesn't read 0 here.
+    { label: 'Today', val: fmtSec(day.value?.totalSec ?? o.todaySec), note: fmtShortDate(today).split(' ')[0] },
     { label: 'Daily average', val: fmtSec(o.dailyAvgSec), note: `over ${o.projectsByDay.length} ${o.projectsByDay.length === 1 ? 'day' : 'days'}` },
     { label: 'Most active', val: o.mostActive ? fmtSec(o.mostActive.seconds) : '–', note: o.mostActive ? fmtShortDate(o.mostActive.date) : 'no coding yet' },
   ]
@@ -57,7 +58,7 @@ const donuts = computed(() => {
   ]
 })
 
-// The 7-day daily average, as WakaTime's gauge uses, whatever range is picked.
+// Average time per weekday over the range's days.
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const weekdayOption = computed<EChartsOption>(() => ({
   grid: { left: 40, right: 12, top: 12, bottom: 28 },
@@ -80,7 +81,7 @@ const weekdayOption = computed<EChartsOption>(() => ({
       </div>
       <div class="tools">
         <NavTabs :tabs="CODING_PAGES" current="overview" aria-label="Coding pages" />
-        <Segmented :model-value="range" :options="RANGE_OPTIONS" aria-label="Range" @update:model-value="setRange($event as RangePreset)" />
+        <RangePicker :model-value="range" :presets="presets" :all-from="CODING_FIRST_DAY" @update:model-value="setRange" />
       </div>
     </div>
 
@@ -131,7 +132,7 @@ const weekdayOption = computed<EChartsOption>(() => ({
             <CodingDonut :items="d.items" :pie="d.pie" :slots="d.slots" :unit="d.unit" />
           </Card>
 
-          <Card class="s4" title="Today against your average">
+          <Card class="s4" title="Today against your average" sub="Not tied to the range · today against your 7-day average">
             <LoadState :ready="!!day" :failed="!!dayError && !day" what="today's coding">
               <CodingTodayGauge v-if="day" :today-sec="day.totalSec" :avg-sec="day.avg7Sec" :most-active="ov.mostActive" />
             </LoadState>
@@ -140,7 +141,7 @@ const weekdayOption = computed<EChartsOption>(() => ({
           <Card class="s6" title="AI against you, by day" sub="Lines added and removed">
             <CodingAiByDay :days="ov.aiByDay" />
           </Card>
-          <Card class="s6" title="Weekdays" sub="Average per weekday">
+          <Card class="s6" title="Weekdays" sub="Average per weekday" :more="phrase">
             <Echart :option="weekdayOption" :height="220" />
           </Card>
 
@@ -148,7 +149,7 @@ const weekdayOption = computed<EChartsOption>(() => ({
             <div class="flex items-center justify-between gap-2"><h2 class="m-0 text-[15px] font-semibold">Projects</h2><span class="text-[13px] text-muted-foreground">{{ ov.projects.length }} {{ ov.projects.length === 1 ? 'project' : 'projects' }} {{ phrase }} · open one for files and branches</span></div>
             <p v-if="!ov.projects.length" class="m-0 text-[13px] text-muted-foreground">No projects in this range.</p>
             <div v-else class="pgrid">
-              <CodingProjectCard v-for="p in ov.projects" :key="p.name" :project="p" :slot="ov.colors.projects[p.name] ?? null" :query="withRange({}, { preset: range }, 'coding')" />
+              <CodingProjectCard v-for="p in ov.projects" :key="p.name" :project="p" :slot="ov.colors.projects[p.name] ?? null" :query="projectQuery" />
             </div>
           </UiCard>
         </div>

@@ -116,15 +116,6 @@ export async function loadSavedRanges(fetcher: () => Promise<unknown>, timeoutMs
   }
 }
 
-/** The page's presets as switch options. */
-export const presetOptions = (page: RangePage) => RANGE_PAGES[page].presets.map(id => ({ id, label: RANGE_PRESETS[id].label }))
-
-/** The preset in the address, else the page's default (until the page moves to usePageRange). */
-export function presetOf(q: Record<string, unknown>, page: RangePage): RangePreset {
-  const r = rangeFromQuery(q, page)
-  return r && 'preset' in r ? r.preset : RANGE_PAGES[page].default
-}
-
 /** Same range? (A preset never equals a custom one, even on the same days.) */
 export function sameRange(a: PickedRange, b: PickedRange): boolean {
   if ('preset' in a || 'preset' in b) return 'preset' in a && 'preset' in b && a.preset === b.preset

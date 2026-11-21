@@ -1,33 +1,32 @@
 <script setup lang="ts">
-import type { RangePreset } from '~/utils/range'
-import { presetOf, presetOptions } from '~/utils/range'
-import { codingPhrase } from '~/utils/coding'
+import { withRange } from '~/utils/range'
+import { codingPhrase, codingQuery } from '~/utils/coding'
+import { CODING_FIRST_DAY } from '~~/shared/ranges'
 import type { EChartsOption } from 'echarts'
 import type { CodingProject } from '~~/shared/types/coding'
 
 // One project (spec §8.3 project page): AI card, hours per day, categories, languages, editors,
 // files bubbles, time per file and branches. The name in the address is encoded once.
 const route = useRoute()
-const router = useRouter()
 const { axis } = useChartTheme()
 const { slot, rank } = useSlotColors()
 
 const name = computed(() => String(route.params.name ?? ''))
-const range = computed(() => presetOf(route.query, 'coding'))
-const RANGE_OPTIONS = presetOptions('coding')
-const phrase = computed(() => codingPhrase({ preset: range.value }))
+// The same range as the Coding overview (one saved range for both).
+const { range, key: rangeK, presets, set: setRange } = usePageRange('coding')
+const phrase = computed(() => codingPhrase(range.value))
+const backQuery = computed(() => withRange({}, range.value, 'coding'))
 useHead({ title: () => `${name.value} · Coding` })
 
 const { data: raw, error } = useAsyncData(
-  () => `coding-proj-${name.value}-${range.value}`,
-  () => $fetch<CodingProject>(`/api/coding/projects/${encodeURIComponent(name.value)}`, { query: { range: range.value } })
-    .then(p => ({ ...p, range: range.value })),
+  () => `coding-proj-${name.value}-${rangeK.value}`,
+  () => $fetch<CodingProject>(`/api/coding/projects/${encodeURIComponent(name.value)}`, { query: codingQuery(range.value) })
+    .then(p => ({ ...p, key: rangeK.value })),
   { server: false, lazy: true },
 )
-const p = computed(() => (raw.value?.range === range.value && raw.value.name === name.value ? raw.value : null))
+const p = computed(() => (raw.value?.key === rangeK.value && raw.value.name === name.value ? raw.value : null))
 const notFound = computed(() => (error.value as { statusCode?: number } | null)?.statusCode === 404)
 
-function setRange(r: RangePreset) { void router.push({ path: route.path, query: r === '7d' ? {} : { range: r } }) }
 
 const color = computed(() => slot(p.value?.slot ?? null))
 const perDayOption = computed<EChartsOption>(() => ({
@@ -50,11 +49,11 @@ const COLLECTING = 'Files and branches are being collected; they appear after th
   <div class="wrap">
     <div class="head">
       <div>
-        <p class="crumb"><NuxtLink :to="range === '7d' ? '/coding' : `/coding?range=${range}`">Coding</NuxtLink> / <span>{{ name }}</span></p>
+        <p class="crumb"><NuxtLink :to="{ path: '/coding', query: backQuery }">Coding</NuxtLink> / <span>{{ name }}</span></p>
         <h1><i class="dot" :style="{ background: color }" aria-hidden="true" />{{ name }}</h1>
         <p v-if="p">{{ fmtSec(p.totalSec) }} {{ phrase }}, on all branches</p>
       </div>
-      <Segmented :model-value="range" :options="RANGE_OPTIONS" aria-label="Range" @update:model-value="setRange($event as RangePreset)" />
+      <RangePicker :model-value="range" :presets="presets" :all-from="CODING_FIRST_DAY" @update:model-value="setRange" />
     </div>
 
     <EmptyState v-if="notFound" title="No coding on this project in this range" :text="`Try a longer range, or go back to Coding.`" />

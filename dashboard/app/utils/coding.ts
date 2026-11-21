@@ -2,6 +2,9 @@ import type { PickedRange } from '~~/shared/ranges'
 import { CODING_FIRST_DAY } from '~~/shared/ranges'
 import { rangePhrase } from './range'
 
+/** The API query for a range: a preset by name (the server knows what "All" covers), a custom range as days. */
+export const codingQuery = (r: PickedRange): Record<string, string> => ('preset' in r ? { range: r.preset } : { from: r.from, to: r.to })
+
 /** The range after a duration: "4 h over the last 7 days", "4 h today", "4 h since 28 Jan 2026". */
 export function codingPhrase(r: PickedRange): string {
   const p = rangePhrase(r, CODING_FIRST_DAY)

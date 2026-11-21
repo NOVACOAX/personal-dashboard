@@ -1,32 +1,23 @@
 <script setup lang="ts">
 import type { EChartsOption } from 'echarts'
 import type { CodingInsights, CodingInsightsDay } from '~~/shared/types/coding'
-import { CODING_PAGES } from '~/utils/coding'
+import { CODING_PAGES, codingQuery } from '~/utils/coding'
+import { CODING_FIRST_DAY } from '~~/shared/ranges'
 
 // Coding Insights (spec §8.3): weekday averages, seven year heatmaps, AI against you, models and a few
-// facts. Range in the address: ?range=30d|180d|year|all (default year, the last 365 days).
+// facts. Range in the address: ?range=30d|180d|365d|all or ?from&to; else the saved one, else 365d (an old
+// ?range=year link reads as 365d).
 useHead({ title: 'Coding insights' })
-const route = useRoute()
-const router = useRouter()
 const { axis, css } = useChartTheme()
 
-const RANGES = [
-  { id: '30d', label: '30 days', phrase: 'the last 30 days' },
-  { id: '180d', label: '6 months', phrase: 'the last 6 months' },
-  { id: 'year', label: '12 months', phrase: 'the last 12 months' },
-  { id: 'all', label: 'All', phrase: 'since 28 January 2026' },
-] as const
-type R = typeof RANGES[number]['id']
-const range = computed<R>(() => (RANGES.some(r => r.id === route.query.range) ? route.query.range as R : 'year'))
-const phrase = computed(() => RANGES.find(r => r.id === range.value)!.phrase)
-function setRange(r: R) { void router.push({ path: '/coding/insights', query: r === 'year' ? {} : { range: r } }) }
+const { range, phrase, key: rangeK, presets, set: setRange } = usePageRange('codingInsights', { allFrom: ref(CODING_FIRST_DAY) })
 
 const { data: raw, error } = useAsyncData(
-  () => `coding-ins-${range.value}`,
-  () => $fetch<CodingInsights>('/api/coding/insights', { query: { range: range.value } }).then(v => ({ ...v, range: range.value })),
+  () => `coding-ins-${rangeK.value}`,
+  () => $fetch<CodingInsights>('/api/coding/insights', { query: codingQuery(range.value) }).then(v => ({ ...v, key: rangeK.value })),
   { server: false, lazy: true },
 )
-const v = computed(() => (raw.value?.range === range.value ? raw.value : null))
+const v = computed(() => (raw.value?.key === rangeK.value ? raw.value : null))
 
 const hours = (s: number) => fmtSec(s)
 const HEATS: { title: string; note: string; hue: string; value: (d: CodingInsightsDay) => number | null; format: (n: number) => string }[] = [
@@ -97,13 +88,13 @@ const facts = computed(() => {
       </div>
       <div class="tools">
         <NavTabs :tabs="CODING_PAGES" current="insights" aria-label="Coding pages" />
-        <Segmented :model-value="range" :options="RANGES" aria-label="Range" @update:model-value="setRange($event as typeof range)" />
+        <RangePicker :model-value="range" :presets="presets" :all-from="CODING_FIRST_DAY" @update:model-value="setRange" />
       </div>
     </div>
 
     <LoadState :ready="!!v" :failed="!!error && !v" what="coding insights">
       <div v-if="v" class="grid">
-        <Card class="s12" title="Weekday average" sub="Hours per weekday">
+        <Card class="s12" title="Weekday average" sub="Hours per weekday" :more="phrase">
           <Echart :option="weekdayOption" :height="230" />
           <div class="legend" role="list" aria-label="Series">
             <span v-for="[n, t] in weekLegend" :key="n" role="listitem"><i :style="{ background: `var(${t})` }" aria-hidden="true" />{{ n }}</span>
