@@ -17,6 +17,8 @@ services:
       PASSWORD_LOGIN: "1"
       ALLOW_GUEST: "0"
       FIRST_USER_ADMIN: "1"
+      # Shows the MCP address under Settings → Integrations (docs/MCP_REMOTE.md upstream).
+      MCP: "on"
     volumes:
       - /DATA/AppData/opengym/data:/data
     networks:
@@ -38,11 +40,29 @@ services:
       BACKEND: api
       PORT: "3000"
       RESOLVER: 127.0.0.11
+      # /mcp is proxied to the mcp service below.
+      MCP_BACKEND: mcp
+      MCP_PORT: "3100"
     x-casaos:
       ports:
         - container: "80"
           description:
             en_us: Web UI
+
+  # MCP over HTTP at http://opengym.home/mcp. Holds no data or secret; every request carries a
+  # scoped ogt_ token from Settings → Integrations → API tokens and goes through the api.
+  mcp:
+    image: ghcr.io/duartesantos8/opengym-mcp:1.4.5
+    container_name: opengym-mcp
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+    environment:
+      TZ: Africa/Nairobi
+      MCP_PORT: "3100"
+      OPENGYM_API_URL: http://api:3000
+      ORIGIN: http://opengym.home
 
 networks:
   pd-shared:

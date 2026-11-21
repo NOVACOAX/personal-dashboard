@@ -10,6 +10,9 @@ Server: `ssh home-server` (192.168.1.10). Two CasaOS apps, each with its own til
 Data: `/DATA/AppData/personal-dashboard/{db,imports,config}` and `/DATA/AppData/opengym/data`.
 Both apps join the external Docker network `pd-shared`, so the dashboard can reach openGym at `http://api:3000`.
 
+openGym's MCP container (`opengym-mcp`, added 2026-11-21) serves the MCP tools at `http://opengym.home/mcp`, proxied by `opengym-web`. Each request needs a scoped `ogt_` token from openGym's Settings → Integrations → API tokens. Claude Code connects with `claude mcp add --transport http --scope user opengym http://opengym.home/mcp --header "Authorization: Bearer ogt_…"`. It's LAN/tailnet http only, so it can't be added as a claude.ai connector. That needs public https.
+Apply compose changes once and wait for them to finish: two `apply` runs at once collided on 2026-11-21 and removed `opengym-api` until a third apply recreated it.
+
 ## Secrets
 
 Nothing secret is in the compose files. `deploy/init-secrets.sh` runs on the server (deploy.sh calls it) and creates, once:
