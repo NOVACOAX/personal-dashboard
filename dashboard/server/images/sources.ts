@@ -3,6 +3,7 @@ import type { Db } from '../db/client'
 import { queryRows } from '../lib/sql'
 import { getSourceConfig } from '../lib/sourceConfig'
 import { latestSnapshot } from '../snapshots/store'
+import { getSetting } from '../settings/store'
 import { type ImmichConfig, immichClient } from '../sources/immich/client'
 import { type KavitaConfig, kavitaClient } from '../sources/kavita/client'
 import { COVER_HEADERS, coverUrl } from '../sources/openlibrary/client'
@@ -48,7 +49,10 @@ export async function imageFetcher(db: Db, kind: ImageKind, id: string, fetchFn:
         select data->>'albumImage' as image from event
         where source = 'spotify' and kind = 'play' and data->>'albumId' = ${id} and data->>'albumImage' is not null
         limit 1`)
-      const url = spotifyImageUrl(row?.image)
+      // The track playing now may be from an album with no saved play yet.
+      const now = row?.image ? null : await getSetting<{ sample?: { art?: { albumId?: string | null; albumImage?: string | null } } | null }>(db, 'spotify.now')
+      const live = now?.sample?.art?.albumId === id ? now.sample.art.albumImage : null
+      const url = spotifyImageUrl(row?.image ?? live)
       if (!url) throw new ImageFetchError(404, 'No art for this album')
       return () => safeFetch(url, hostIn(SPOTIFY_HOSTS), fetchFn, { signal: AbortSignal.timeout(TIMEOUT_MS) })
     }
