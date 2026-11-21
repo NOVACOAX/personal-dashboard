@@ -26,7 +26,8 @@ async function clientFor(db: Db, fetchFn: typeof fetch) {
 
 export const wakatimeRecent = defineJob({
   name: 'wakatime-recent',
-  cron: '5 * * * *',
+  // Every 5 minutes, so Today's Coding row keeps up (two small WakaTime calls; nothing on the home server).
+  cron: '*/5 * * * *',
   async run({ db, fetch, now }) {
     const client = await clientFor(db, fetch)
     if (!client) return { skipped: 'no-api-key' }

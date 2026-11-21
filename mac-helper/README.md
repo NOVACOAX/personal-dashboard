@@ -1,6 +1,6 @@
 # Screen Time helper (Mac)
 
-Sends Screen Time **app usage** to the Personal Dashboard every hour:
+Sends Screen Time **app usage** to the Personal Dashboard every 10 minutes:
 
 - **this Mac**: from `~/Library/Application Support/Knowledge/knowledgeC.db` (`/app/usage`);
 - **the iPhone**: from Biome, which syncs the iPhone's usage to the Mac (`~/Library/Biome/streams/restricted/App.InFocus/remote/<device>/`). It often arrives up to a day late, on Apple's schedule.

@@ -34,6 +34,7 @@ test("the user's paused episode on the TV is one item", () => {
     source: 'jellyfin', kind: 'episode', title: 'The Return', subtitle: 'Slow Horses · S2 E5',
     image: '/api/images/jellyfin/ep5', isPlaying: false, progressMs: 600_000, durationMs: 3_000_000,
     device: TV, client: 'Android TV', sampledAt: AT.toISOString(), link: 'http://jf:8096/web/#/details?id=ep5',
+    item: { id: 'ep5', type: 'Episode', series: 'Slow Horses', season: 2, episode: 5 },
   }])
 })
 
@@ -87,4 +88,19 @@ test('jellyfin-now remembers since when an item has been paused', async () => {
   const playing = fakeFetch({ '/Sessions?activeWithinSeconds=120': [{ ...myEpisode, PlayState: { PositionTicks: 1, IsPaused: false } }] })
   await runJob(db, jellyfinNow, { fetch: playing, now: () => new Date(AT.getTime() + 120_000) })
   expect(await getSetting(db, 'jellyfin.now')).toMatchObject({ items: [{ isPlaying: true, pausedSince: null }] })
+})
+
+test('jellyfin-now keeps the item details and since when it has been playing', async () => {
+  const db = await createTestDb()
+  await setSourceConfig(db, 'jellyfin', { baseUrl: 'http://jf', apiKey: 'k', userId: ME })
+  const fetch = fakeFetch({ '/Sessions?activeWithinSeconds=120': [myEpisode] })
+  await runJob(db, jellyfinNow, { fetch, now: () => AT })
+  await runJob(db, jellyfinNow, { fetch, now: () => new Date(AT.getTime() + 60_000) })
+  expect(await getSetting(db, 'jellyfin.now')).toMatchObject({ items: [{
+    startedAt: AT.toISOString(),
+    item: { id: 'ep5', type: 'Episode', series: 'Slow Horses', season: 2, episode: 5 },
+  }] })
+  const other = fakeFetch({ '/Sessions?activeWithinSeconds=120': [{ ...myEpisode, NowPlayingItem: { ...myEpisode.NowPlayingItem!, Id: 'ep6', Name: 'Next' } }] })
+  await runJob(db, jellyfinNow, { fetch: other, now: () => new Date(AT.getTime() + 120_000) })
+  expect(await getSetting(db, 'jellyfin.now')).toMatchObject({ items: [{ startedAt: new Date(AT.getTime() + 120_000).toISOString() }] })
 })

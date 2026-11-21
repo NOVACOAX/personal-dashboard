@@ -53,6 +53,7 @@ export function nowFromSessions(sessions: JellyfinSession[], userId: string, sam
       client: s.Client ?? null,
       sampledAt: sampledAt.toISOString(),
       link: base ? `${base}/web/#/details?id=${encodeURIComponent(item.Id)}` : null,
+      item: { id: item.Id, type: item.Type, series: item.SeriesName ?? null, season: item.ParentIndexNumber ?? null, episode: item.IndexNumber ?? null },
     }]
   })
 }

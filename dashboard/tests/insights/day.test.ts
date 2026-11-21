@@ -210,3 +210,46 @@ test('the day says which of its photos are videos, and how long each is', async 
   const v = await buildDay(db, D, at(D, '23:00'))
   expect(v.photos.videos).toEqual({ v1: 42.4, v2: 0 })
 })
+
+describe('what is playing now shows in the lanes before it is saved', () => {
+  const NOW = at(D, '21:00')
+  const iso = (hm: string) => at(D, hm).toISOString()
+  const live = { uri: 'spotify:track:L', meta: { uri: 'spotify:track:L', type: 'track', name: 'Live Song', artists: [{ uri: 'a', name: 'Mumford & Sons' }], album: 'P', durationMs: 300_000, deviceType: 'Computer' }, startedAt: at(D, '20:57').getTime(), lastSeenAt: at(D, '21:00').getTime(), lastProgressMs: 180_000, playedMs: 180_000 }
+  const episode = {
+    source: 'jellyfin', kind: 'episode', title: 'The Return', subtitle: 'Slow Horses · S2 E5', image: null, isPlaying: true, progressMs: 0, durationMs: 3_000_000,
+    device: "Living Room TV", client: 'Jellyfin Android TV', sampledAt: iso('21:00'), link: null, pausedSince: null, startedAt: iso('20:30'),
+    item: { id: 'ep5', type: 'Episode', series: 'Slow Horses', season: 2, episode: 5 },
+  }
+
+  test('the song playing now and the episode on the TV', async () => {
+    const db = await createTestDb()
+    await setSetting(db, 'spotify.live', live)
+    await setSetting(db, 'spotify.now', { sample: { isPlaying: true }, at: iso('21:00'), pausedSince: null })
+    await setSetting(db, 'jellyfin.now', { items: [episode], at: iso('21:00') })
+    const v = await buildDay(db, D, NOW)
+    expect(lane(v, 'music').blocks).toMatchObject([{ start: iso('20:57'), end: iso('21:00'), label: '1 song', detail: 'Mumford & Sons' }])
+    expect(lane(v, 'music').minutes).toBe(3)
+    expect(lane(v, 'watching').blocks).toMatchObject([{ start: iso('20:30'), end: iso('21:00'), label: 'Slow Horses S2E5' }])
+    expect(lane(v, 'watching').minutes).toBe(30)
+  })
+
+  test('a stale sample, a past day, or a play Jellyfin already saved adds nothing', async () => {
+    const db = await createTestDb()
+    await setSetting(db, 'spotify.live', { ...live, lastSeenAt: at(D, '20:50').getTime() })
+    await setSetting(db, 'spotify.now', { sample: { isPlaying: true }, at: iso('20:50'), pausedSince: null })
+    await setSetting(db, 'jellyfin.now', { items: [episode], at: iso('21:00') })
+    await upsertEvents(db, [{ source: 'jellyfin', kind: 'watch', externalId: 'pr:9', startAt: at(D, '20:30'), endAt: at(D, '20:59'), data: { itemId: 'ep5', name: 'The Return', itemType: 'Episode', series: 'Slow Horses', season: 2, episode: 5 } }])
+    const v = await buildDay(db, D, NOW)
+    expect(lane(v, 'music').blocks).toEqual([])
+    expect(lane(v, 'watching').blocks).toHaveLength(1) // the saved play only
+    const yesterday = await buildDay(db, '2026-11-17', NOW)
+    expect(lane(yesterday, 'watching').blocks).toEqual([])
+  })
+
+  test('a paused song ends where it was last heard', async () => {
+    const db = await createTestDb()
+    await setSetting(db, 'spotify.live', { ...live, lastSeenAt: at(D, '20:59').getTime() })
+    await setSetting(db, 'spotify.now', { sample: { isPlaying: false }, at: iso('21:00'), pausedSince: iso('21:00') })
+    expect(lane(await buildDay(db, D, NOW), 'music').blocks).toMatchObject([{ start: iso('20:57'), end: iso('20:59') }])
+  })
+})

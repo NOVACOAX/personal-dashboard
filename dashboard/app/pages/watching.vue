@@ -13,6 +13,7 @@ const { rank } = useSlotColors()
 const { range, dates, phrase, key: rangeK, presets, set: setRange } = usePageRange('watching')
 
 const opts = { server: false, lazy: true } as const
+const { now: live, clock } = useNow()
 const q = computed(() => ({ from: dates.value.from, to: dates.value.to }))
 const { data: sumRaw, error: sumError } = useAsyncData(() => `watch-sum-${rangeK.value}`,
   () => $fetch<WatchingSummary>('/api/watching/summary', { query: q.value }).then(v => ({ v, r: rangeK.value })), opts)
@@ -98,6 +99,8 @@ const filmMinutes = computed(() => (films.value ?? []).reduce((a, m) => a + m.mi
       <RangePicker :model-value="range" :presets="presets" @update:model-value="setRange" />
     </div>
     <SourceWarning :sources="{ 'jellyfin-plays': 'Jellyfin' }" />
+
+    <NowPlayingCard title="Now watching" color="var(--c-watch)" empty="Nothing on Jellyfin right now" :items="live?.watching ?? null" :clock="clock" />
 
     <p v-if="sumError && !s" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load watching for this range. Try refreshing the page.</p>
     <section v-else class="tiles" aria-label="Summary">

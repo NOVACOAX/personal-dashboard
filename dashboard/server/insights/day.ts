@@ -7,6 +7,7 @@ import { type DoomEntry, doomLabel, getDoomSettings } from './doom'
 import { LANE_LABELS, LANE_ORDER, PIN_LANES, laneOf } from './lanes'
 import { clusterPhotos, photoOf, videoLengths } from './photos'
 import { dayWindow } from './window'
+import { liveEvents } from './live'
 
 const MIN = 60_000
 const MERGE_GAP_MS = 5 * MIN
@@ -170,6 +171,8 @@ export async function buildDay(db: Db, date: string, now = new Date()): Promise<
     loadAppNames(db),
   ])
   const ctx: LabelCtx = { appNames: appNames ?? {} }
+  // Today: what's playing now, before its source saves it.
+  if (now >= from && now < to) events.push(...await liveEvents(db, now, events))
 
   const byLane = new Map<LaneKey, EventRow[]>()
   for (const e of events) {

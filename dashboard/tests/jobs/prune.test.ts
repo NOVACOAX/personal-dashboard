@@ -44,3 +44,7 @@ test('a minute job failing for days keeps its last good run (cards say when it l
     .map(r => `${(NOW.getTime() - r.startedAt.getTime()) / HOUR}h:${r.ok}`).sort()
   expect(left).toEqual(['1h:false', '70h:false', '71h:true'])
 })
+
+test('coding is synced from WakaTime every 5 minutes, so Today\'s Coding row keeps up', () => {
+  expect(jobs.find(j => j.name === 'wakatime-recent')?.cron).toBe('*/5 * * * *')
+})

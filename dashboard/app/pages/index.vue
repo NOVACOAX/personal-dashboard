@@ -30,12 +30,14 @@ useHead({ title: computed(() => `Today · ${fmtLongDate(date.value)}`) })
 const opts = { server: false, lazy: true } as const
 const dateQuery = computed(() => ({ date: date.value }))
 const bounds = computed(() => dayBounds(date.value))
-const { data: todayRaw, error: todayError } = useFetch<TodayView>('/api/today', { ...opts, query: dateQuery })
-const { data: dayRaw, error: dayError } = useFetch<DayView>('/api/timeline/day', { ...opts, query: dateQuery })
+const { data: todayRaw, error: todayError, refresh: refreshToday } = useFetch<TodayView>('/api/today', { ...opts, query: dateQuery })
+const { data: dayRaw, error: dayError, refresh: refreshDay } = useFetch<DayView>('/api/timeline/day', { ...opts, query: dateQuery })
 const { data: trailRaw, error: trailError, status: trailStatus } = useFetch<TrailPoint[]>('/api/places/trail', { ...opts, query: bounds })
 const { data: people, error: peopleError } = useFetch<{ id: string; name: string }[]>('/api/people', opts)
 const { data: links } = useFetch<{ jellyfin: string | null; immich: string | null; kavita: string | null }>('/api/sources/links', opts)
-const { data: jobs } = useFetch<SourceJob[]>('/api/jobs', { ...opts, default: () => [] })
+const { data: jobs, refresh: refreshJobs } = useFetch<SourceJob[]>('/api/jobs', { ...opts, default: () => [] })
+// Today keeps itself current: the numbers, "Your day" (with what's playing now) and the sync notes, each minute.
+useMinuteRefresh(() => Promise.all([refreshToday(), refreshDay(), refreshJobs()]), () => isToday.value)
 // A card whose source is failing says when it last synced. Each Today card's root is a <Card>, so `warn` passes through.
 const warn = (job: string) => sourceSyncNote(jobs.value ?? [], job, clockNow.value)
 

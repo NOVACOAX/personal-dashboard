@@ -2,7 +2,7 @@
 # Install the Screen Time helper for the current user:
 #   build → ~/Library/Application Support/PersonalDashboard/screentime-helper (ad-hoc signed)
 #   config → ~/.config/personal-dashboard/helper.env (its own device token "mac-screentime")
-#   launchd agent com.personal-dashboard.screentime: hourly + at login
+#   launchd agent com.personal-dashboard.screentime: every 10 minutes + at login
 # Re-running is safe. The binary is only replaced when it changed, because macOS ties Full Disk
 # Access to the exact binary: a replaced binary needs FDA granted again.
 set -eu
@@ -56,7 +56,7 @@ cat > "$PLIST" <<EOF
 <dict>
   <key>Label</key><string>$LABEL</string>
   <key>ProgramArguments</key><array><string>$BIN</string></array>
-  <key>StartInterval</key><integer>3600</integer>
+  <key>StartInterval</key><integer>600</integer>
   <key>RunAtLoad</key><true/>
   <key>ProcessType</key><string>Background</string>
   <key>LowPriorityIO</key><true/>
@@ -74,7 +74,7 @@ for i in 1 2 3 4 5; do
   sleep 1
 done
 
-echo "Installed. Runs every hour and at login; log: $LOG"
+echo "Installed. Runs every 10 minutes and at login; log: $LOG"
 if [ "$CHANGED" = 1 ]; then
   cat <<EOF
 

@@ -51,6 +51,9 @@ export async function upsertEvents(db: Db, input: NewEvent[]): Promise<{ inserte
           data: sql`excluded.data`,
           updatedAt: sql`now()`,
         },
+        // Sources re-send days of unchanged rows (the Mac helper, Kavita's minute job): leave those alone.
+        setWhere: sql`(${event.kind}, ${event.startAt}, ${event.endAt}, ${event.utcOffsetMin}, ${event.device}, ${event.provisional}, ${event.data})
+          is distinct from (excluded.kind, excluded.start_at, excluded.end_at, excluded.utc_offset_min, excluded.device, excluded.provisional, excluded.data)`,
       })
       .returning({ inserted: sql<boolean>`(xmax = 0)` })
     for (const r of result) {
