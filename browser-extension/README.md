@@ -7,6 +7,12 @@ Counts how long you spend on each website and sends it to the Personal Dashboard
 - Its state and finished visits are kept in the extension's storage (they survive a browser restart) and are sent every minute. Nothing is lost if the dashboard is unreachable; the queue keeps up to 10,000 visits.
 - Long visits are sent in one-minute pieces, so a 2-hour YouTube session shows up as it happens.
 
+## YouTube videos (1.1.0)
+
+On `youtube.com` it also records each video you watch: its id, title, channel, and the **seconds the video actually played** (from the page's video element; seeking and pausing don't count, and under 5 s is not sent). They are sent with the website visits. Music videos and mixes go to the dashboard's Music page, the rest to Watching; a video also in your Google Takeout history is counted once.
+
+**After updating:** open `chrome://extensions`, click the extension's reload button, and accept the new "Read your data on www.youtube.com" permission when Chrome asks (Chrome may turn the extension off until you do).
+
 Works in Chrome and Chromium browsers (Brave, Edge, Arc). Phone browsers can't run extensions.
 
 ## Install (Developer mode)
@@ -20,5 +26,5 @@ Works in Chrome and Chromium browsers (Brave, Edge, Arc). Phone browsers can't r
 ## Develop
 
 ```sh
-node --test      # tracker logic (no dependencies)
+node --test      # tracker logic and the YouTube tracker (no dependencies)
 ```

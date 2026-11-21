@@ -1,14 +1,48 @@
 {
   "manifest_version": 3,
   "name": "Personal Dashboard: website time",
-  "description": "Records how long you spend on each website (domain only) and sends it to your Personal Dashboard.",
-  "version": "1.0.0",
+  "description": "Records how long you spend on each website (domain only) and which YouTube videos you watch, and sends it to your Personal Dashboard.",
+  "version": "1.1.0",
   "minimum_chrome_version": "120",
-  "background": { "service_worker": "background.js", "type": "module" },
-  "permissions": ["tabs", "idle", "alarms", "storage"],
-  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "tabs",
+    "idle",
+    "alarms",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.youtube.com/*"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "youtube.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
   "incognito": "not_allowed",
-  "options_ui": { "page": "options.html", "open_in_tab": true },
-  "action": { "default_title": "Personal Dashboard: website time (settings)" },
-  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_title": "Personal Dashboard: website time (settings)"
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
 }

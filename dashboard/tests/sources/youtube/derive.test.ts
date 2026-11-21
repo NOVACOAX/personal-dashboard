@@ -87,3 +87,65 @@ test('youtube-reread runs once', async () => {
   expect((await runJob(db, youtubeReread, { fetch, now: at })).stats).toMatchObject({ files: 0, entries: 0, new: 0 })
   expect((await runJob(db, youtubeReread, { fetch, now: at })).stats).toEqual({ skipped: 'done' })
 })
+
+describe('live plays and Takeout count once', () => {
+  const mac = (videoId: string, at: string, sec: number, title = 'T'): NewEvent => ({
+    source: 'youtube', kind: 'watch', startAt: new Date(at), endAt: new Date(Date.parse(at) + sec * 1000), device: 'chrome-mac', externalId: `chrome-mac:yt:${videoId}:${Date.parse(at)}`,
+    data: { videoId, title, channel: 'Ch', seconds: sec, device: 'mac', origin: 'extension', owner: 'mine' },
+  })
+  const tv = (title: string, at: string, sec: number): NewEvent => ({
+    source: 'youtube', kind: 'watch', startAt: new Date(at), endAt: new Date(Date.parse(at) + sec * 1000), device: 'tv', externalId: `tv:${Date.parse(at)}`,
+    data: { title, channel: 'Ch', seconds: sec, device: 'tv', origin: 'tv', owner: null },
+  })
+
+  test('a live event and its takeout entry count once', async () => {
+    const db = await createTestDb()
+    await upsertEvents(db, [mac('vid00000001', '2026-11-20T20:02:00Z', 200)])
+    await history(db, [{ id: 'vid00000001', at: '2026-11-20T20:00:00Z' }])
+    await videos(db, [{ id: 'vid00000001', sec: 600, cat: '22' }])
+    expect(await deriveFromHistory(db, NOW)).toEqual({ music: 0, watch: 0, live: 1, waiting: 0 })
+    const evs = await listEvents(db, all)
+    expect(evs.map(e => e.externalId)).toEqual([`chrome-mac:yt:vid00000001:${Date.parse('2026-11-20T20:02:00Z')}`])
+    expect(evs[0]!.data).toMatchObject({ owner: 'mine', matched: 'takeout' })
+  })
+
+  test('a TV span matches its takeout entry by title', async () => {
+    const db = await createTestDb()
+    await upsertEvents(db, [tv('Why Kenya Is BOOMING (2026)', '2026-11-20T19:40:00Z', 900)])
+    await history(db, [{ id: 'kenya000001', at: '2026-11-20T19:50:00Z', title: 'why kenya is booming 2026' }])
+    await videos(db, [{ id: 'kenya000001', sec: 1200, cat: '27' }])
+    expect(await deriveFromHistory(db, NOW)).toMatchObject({ live: 1, watch: 0 })
+    const [e] = await listEvents(db, all)
+    expect(e!.data).toMatchObject({ videoId: 'kenya000001', owner: 'mine', matched: 'takeout' })
+  })
+
+  test('a live music video goes to music', async () => {
+    const db = await createTestDb()
+    await upsertEvents(db, [mac('song0000001', '2026-11-20T20:00:00Z', 200), mac('song0000002', '2026-11-20T21:00:00Z', 200)])
+    await history(db, [{ id: 'song0000001', at: '2026-11-20T20:01:00Z' }])
+    await videos(db, [{ id: 'song0000001', sec: 210, cat: '10' }, { id: 'song0000002', sec: 210, cat: '10' }])
+    await deriveFromHistory(db, NOW)
+    const evs = await listEvents(db, all)
+    // Matched or not, a category-10 video watched live is music; no youtube/play is made for the matched entry.
+    expect(evs.map(e => [e.kind, (e.data as { music?: boolean }).music])).toEqual([['watch', true], ['watch', true]])
+  })
+
+  test('an unmatched Takeout entry still counts', async () => {
+    const db = await createTestDb()
+    await upsertEvents(db, [mac('other000001', '2026-11-20T20:00:00Z', 200)])
+    await history(db, [{ id: 'vid00000001', at: '2026-11-20T23:00:00Z' }])
+    await videos(db, [{ id: 'vid00000001', sec: 300, cat: '22' }, { id: 'other000001', sec: 300, cat: '22' }])
+    expect(await deriveFromHistory(db, NOW)).toMatchObject({ watch: 1, live: 0 })
+    expect(await listEvents(db, all)).toHaveLength(2)
+  })
+
+  test('an entry derived before its live twin arrived is replaced by the live one', async () => {
+    const db = await createTestDb()
+    await history(db, [{ id: 'vid00000001', at: '2026-11-20T20:00:00Z' }])
+    await videos(db, [{ id: 'vid00000001', sec: 600, cat: '22' }])
+    await deriveFromHistory(db, NOW)
+    await upsertEvents(db, [mac('vid00000001', '2026-11-20T20:05:00Z', 200)])
+    expect(await deriveFromHistory(db, NOW)).toMatchObject({ live: 1, watch: 0 })
+    expect((await listEvents(db, all)).map(e => e.externalId)).toEqual([`chrome-mac:yt:vid00000001:${Date.parse('2026-11-20T20:05:00Z')}`])
+  })
+})
