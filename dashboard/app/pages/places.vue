@@ -204,7 +204,7 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
       <div class="s4 col">
         <Card title="Places you went" color="var(--c-place)" :more="phrase">
           <LoadState :ready="!!summary && !!stays" :failed="summaryFailed || (!!staysError && !stays)" what="places">
-            <PlacesPlaceList v-if="summary" :named="summary.places" :unnamed="unnamed" @changed="changed" />
+            <PlacesPlaceList v-if="summary" :named="summary.places" :unnamed="unnamed" :stays="stays ?? []" @changed="changed" />
           </LoadState>
         </Card>
         <Card title="Countries and cities" more="all time">

@@ -52,7 +52,7 @@ export function groupPhotosByArea(photos: ListedPhoto[]): PhotoCluster[] {
 /** Same as a saved place's default radius (server/db/schema.ts): a name saved here then covers these stays. */
 const NAME_RADIUS_M = 150
 
-export type UnnamedPlace = { lat: number; lon: number; town: string; visits: number; minutes: number; lastAt: string }
+export type UnnamedPlace = { lat: number; lon: number; town: string; visits: number; minutes: number; lastAt: string; stayIds: number[] }
 
 /** Stays with no saved place, grouped when they are within 150 m of each other; most time first. */
 export function groupUnnamedStays(stays: StayView[]): UnnamedPlace[] {
@@ -74,6 +74,7 @@ export function groupUnnamedStays(stays: StayView[]): UnnamedPlace[] {
     visits: g.stays.length,
     minutes: g.stays.reduce((n, s) => n + s.minutes, 0),
     lastAt: g.stays.reduce((last, s) => (s.start > last ? s.start : last), g.stays[0]!.start),
+    stayIds: g.stays.map(s => s.id),
   })).sort((a, b) => b.minutes - a.minutes)
 }
 

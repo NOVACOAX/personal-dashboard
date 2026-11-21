@@ -197,3 +197,16 @@ export const artistGenre = pgTable('artist_genre', {
   genres: text('genres').array().notNull().default(sql`'{}'::text[]`),
   checkedAt: tsz('checked_at').notNull(),
 })
+
+/**
+ * A visit the user hid from the Places map, the list and the totals. Stays are recomputed from the trail, so the hide is
+ * kept apart and matched by time and place (`server/places/hidden.ts`); the trail itself is untouched.
+ */
+export const hiddenStay = pgTable('hidden_stay', {
+  id: serial('id').primaryKey(),
+  startAt: tsz('start_at').notNull(),
+  endAt: tsz('end_at').notNull(),
+  lat: doublePrecision('lat').notNull(),
+  lon: doublePrecision('lon').notNull(),
+  createdAt: tsz('created_at').notNull().defaultNow(),
+})

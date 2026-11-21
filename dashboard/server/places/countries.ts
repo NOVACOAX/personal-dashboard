@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import { localDate } from '../lib/dates'
 import { queryRows } from '../lib/sql'
+import { isHidden, loadHidden } from './hidden'
 
 /** One country: its towns (most visited first, at most 8), the first and last local day seen, and how many stays or photos. */
 export type CountryGroup = { country: string; cities: string[]; first: string; last: string; count: number }
@@ -60,11 +61,25 @@ export async function placesCountries(db: Db): Promise<PlacesCountries> {
     select min(start_at) as at from event where source = 'owntracks' and kind = 'location'`)
   const trailStart = start?.at ? new Date(start.at) : null
 
-  const stays = await queryRows<Row>(db, sql`
-    select data->>'country' as country, data->>'place' as city, count(*) as n, min(start_at) as first, max(start_at) as last
+  // Grouped here rather than in SQL, so the visits the user hid can be left out.
+  const [raw, hidden] = await Promise.all([queryRows<{ country: string; city: string | null; start_at: Date | string; end_at: Date | string | null; lat: number | string | null; lon: number | string | null }>(db, sql`
+    select data->>'country' as country, data->>'place' as city, start_at, end_at, data->>'lat' as lat, data->>'lon' as lon
     from event
-    where source = 'owntracks' and kind = 'stay' and coalesce(data->>'country', '') <> ''
-    group by 1, 2`)
+    where source = 'owntracks' and kind = 'stay' and coalesce(data->>'country', '') <> ''`), loadHidden(db)])
+  const groups = new Map<string, Row>()
+  for (const r of raw) {
+    const start = new Date(r.start_at)
+    if (isHidden(hidden, { start, end: r.end_at ? new Date(r.end_at) : start, lat: Number(r.lat), lon: Number(r.lon) })) continue
+    const key = `${r.country}\u0000${r.city ?? ''}`
+    const g = groups.get(key)
+    if (!g) groups.set(key, { country: r.country, city: r.city, n: 1, first: start, last: start })
+    else {
+      g.n = Number(g.n) + 1
+      if (start < new Date(g.first)) g.first = start
+      if (start > new Date(g.last)) g.last = start
+    }
+  }
+  const stays = [...groups.values()]
 
   const before = trailStart ? sql`and start_at < ${trailStart.toISOString()}` : sql``
   const photos = await queryRows<Row>(db, sql`

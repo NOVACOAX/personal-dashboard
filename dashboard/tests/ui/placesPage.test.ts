@@ -47,6 +47,9 @@ test('unnamed stays within 150 m become one place to name; named stays are left 
   expect(groups[0]).toMatchObject({ town: 'Nairobi', visits: 2, minutes: 120, lastAt: '2026-11-19T06:00:00Z' })
   expect(groups[0]!.lat).toBeCloseTo(-1.28025, 4)
   expect(groups[1]).toMatchObject({ town: 'Kiambu', visits: 1, minutes: 20 })
+  // Each group knows its visits, so the list can hide one of them.
+  expect(groups[0]!.stayIds.sort()).toEqual([1, 2])
+  expect(groups[1]!.stayIds).toEqual([3])
 })
 
 test('countryLabel names a code and keeps a name', async () => {

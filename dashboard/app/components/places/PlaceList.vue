@@ -1,11 +1,29 @@
 <script setup lang="ts">
+import type { StayView } from '~~/shared/types/insights'
 import type { UnnamedPlace } from '~/utils/placesPage'
 
 // "Places you went": saved places by time spent (with "This is home"), then spots with no name yet, each with a
 // box to name it. Unnamed spots come from the stays, grouped by 150 m, so a name covers exactly what it lists.
 type Named = { placeId: number | null; name: string; minutes: number; visits: number; lastAt: string; isHome: boolean }
-const props = defineProps<{ named: Named[]; unnamed: UnnamedPlace[] }>()
+const props = defineProps<{ named: Named[]; unnamed: UnnamedPlace[]; stays: StayView[] }>()
 const emit = defineEmits<{ changed: [] }>()
+
+// Each row's visits in the range, behind a "Visits" toggle, each with "Hide this visit".
+const openRow = ref<string | null>(null)
+const visitsOfPlace = (id: number) => props.stays.filter(s => s.placeId === id).sort((a, b) => b.start.localeCompare(a.start))
+const visitsOfSpot = (u: UnnamedPlace) => props.stays.filter(s => u.stayIds.includes(s.id)).sort((a, b) => b.start.localeCompare(a.start))
+const when = (s: StayView) => `${fmtShortDate(localDateOf(s.start))} ${fmtClock(s.start)}–${fmtClock(s.end)}`
+async function hide(s: StayView) {
+  try {
+    const { hiddenId } = await $fetch<{ hiddenId: number }>(`/api/places/stays/${s.id}/hide`, { method: 'POST' })
+    notify('ok', 'Visit hidden', {
+      undo: async () => {
+        try { await $fetch(`/api/places/hidden/${hiddenId}`, { method: 'DELETE' }); emit('changed') } catch (e) { notify('error', errorText(e)) }
+      },
+    })
+    emit('changed')
+  } catch (e) { notify('error', errorText(e)) }
+}
 
 const SHOWN = 12
 const saved = computed(() => props.named.filter(p => p.placeId !== null))
@@ -44,7 +62,13 @@ async function makeHome(id: number) {
           <span>{{ fmtMinutes(p.minutes) }}</span>
           <small>{{ visits(p.visits) }}</small>
         </div>
-        <UiButton v-if="!p.isHome" type="button" variant="outline" size="sm" class="home" :disabled="busy !== null" @click="makeHome(p.placeId!)">{{ busy === p.placeId ? 'Saving…' : 'This is home' }}</UiButton>
+        <div class="pl-acts">
+          <UiButton v-if="!p.isHome" type="button" variant="outline" size="sm" class="home" :disabled="busy !== null" @click="makeHome(p.placeId!)">{{ busy === p.placeId ? 'Saving…' : 'This is home' }}</UiButton>
+          <UiButton type="button" variant="link" size="sm" class="pl-toggle" :aria-expanded="openRow === `p${p.placeId}`" @click="openRow = openRow === `p${p.placeId}` ? null : `p${p.placeId}`">Visits</UiButton>
+        </div>
+        <ul v-if="openRow === `p${p.placeId}`" class="pl-visits">
+          <li v-for="v in visitsOfPlace(p.placeId!)" :key="v.id"><span>{{ when(v) }}</span><small>{{ fmtMinutes(v.minutes) }}</small><IconButton label="Hide this visit" icon="EyeOff" variant="ghost" class="pl-hide" @click="hide(v)" /></li>
+        </ul>
       </li>
       <li v-for="u in unnamed.slice(0, SHOWN)" :key="`u${u.lat},${u.lon}`" class="pl-row un">
         <div class="l">
@@ -56,6 +80,10 @@ async function makeHome(id: number) {
           <small>{{ last(u.lastAt) }}</small>
         </div>
         <PlacesNamePlace class="full" :lat="u.lat" :lon="u.lon" @saved="emit('changed')" />
+        <UiButton type="button" variant="link" size="sm" class="pl-toggle full" :aria-expanded="openRow === `u${u.lat},${u.lon}`" @click="openRow = openRow === `u${u.lat},${u.lon}` ? null : `u${u.lat},${u.lon}`">Visits</UiButton>
+        <ul v-if="openRow === `u${u.lat},${u.lon}`" class="pl-visits">
+          <li v-for="v in visitsOfSpot(u)" :key="v.id"><span>{{ when(v) }}</span><small>{{ fmtMinutes(v.minutes) }}</small><IconButton label="Hide this visit" icon="EyeOff" variant="ghost" class="pl-hide" @click="hide(v)" /></li>
+        </ul>
       </li>
     </ul>
     <p v-if="unnamed.length > SHOWN" class="m-0 text-[13px] text-muted-foreground more">{{ unnamed.length - SHOWN }} more unnamed places; name the ones above first.</p>
@@ -72,8 +100,17 @@ async function makeHome(id: number) {
 .s { color: var(--text-muted); font-size: 12px; }
 .r { display: flex; flex-direction: column; align-items: flex-end; font-size: 12.5px; white-space: nowrap; }
 .r small { color: var(--text-muted); font-size: 11.5px; }
-.home { grid-column: 1 / -1; justify-self: start; }
+.home { justify-self: start; }
+.pl-acts { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pl-toggle { padding: 0; height: auto; color: var(--text-muted); font-size: 12.5px; justify-self: start; }
+.pl-visits { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0 0 0 10px; border-left: 2px solid var(--line); display: flex; flex-direction: column; }
+.pl-visits li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; font-size: 12.5px; }
+.pl-visits small { color: var(--text-muted); }
+.pl-visits :deep(.pl-hide) { width: 28px; height: 28px; }
 .full { grid-column: 1 / -1; }
 .more { margin: 8px 0 0; }
-@media (max-width: 859.98px) { .home { min-height: 44px; } }
+@media (max-width: 859.98px) {
+  .home { min-height: 44px; }
+  .pl-visits :deep(.pl-hide) { width: 44px; height: 44px; }
+}
 </style>
