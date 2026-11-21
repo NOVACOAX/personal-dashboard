@@ -31,7 +31,7 @@ tail ~/Library/Logs/personal-dashboard-screentime.log
 
 Exit codes: 0 ok · 1 other error · 2 Full Disk Access missing · 3 upload failed (retried next run; nothing is lost, the stores keep weeks).
 
-Config: `~/.config/personal-dashboard/helper.env` (`DASHBOARD_URL`, `DASHBOARD_FALLBACK_URL`, `DASHBOARD_TOKEN`; mode 600). The token is the device token `mac-screentime`, which you can revoke in the dashboard's Settings.
+Config: `~/.config/personal-dashboard/helper.env` (`DASHBOARD_URL`, `DASHBOARD_FALLBACK_URL`, `DASHBOARD_TOKEN`; mode 600). It sends to the Tailscale HTTPS address (`https://home-server.example.ts.net:10000`) first, so the token is encrypted in transit, and tries the LAN address (`http://192.168.1.10:8790`) only when that can't be reached (Tailscale off). An install from before 2026-11-21 has them the other way round: swap the two lines in `helper.env`. The token is the device token `mac-screentime`, which you can revoke in the dashboard's Settings.
 
 Uninstall: `./uninstall.sh` (add `--all` to also remove its config and state).
 

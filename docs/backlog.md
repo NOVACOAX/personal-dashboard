@@ -7,7 +7,6 @@ Known issues to fix later. Each fix comes with a test that fails first.
 | # | Issue | Where | Effect today | Fix idea |
 |---|---|---|---|---|
 | 16 | The dashboard's read-only mount of openGym's data folder also exposes openGym's own `secret` and `db.json` to the dashboard container. **Won't fix for now:** mounting only the state file would break, because openGym saves by replacing the file, and a single-file mount keeps pointing at the old copy. The mount is read-only, on the same server and owner. | `deploy/casaos/personal-dashboard.yml` | None in practice. | Revisit if openGym gains a state-only export, or use a small sidecar that copies just `state-*.json`. |
-| 20 | The helper sends its token over plain HTTP on the LAN. The Tailscale HTTPS address is only the fallback. *(1c review)* | `mac-helper` `helper.env` | Someone on the home Wi-Fi could read the token in transit. | Make the Tailscale HTTPS address the primary one (the Mac is always on Tailscale). |
 | 21 | iPhone app names use the US App Store, so region-only apps stay unnamed. *(1c review)* | `server/sources/screentime/names.ts` | Some apps show bundle ids. | Retry not-found ids with `country=ke`; a Settings field to name apps by hand. |
 
 ## Done (2026-11-18)
@@ -37,3 +36,9 @@ Known issues to fix later. Each fix comes with a test that fails first.
 | # | Was | Fixed in |
 |---|---|---|
 | 19 | The current iPhone and a stale second device were both called "iPhone". | `4c187a0`: devices silent for 30 days are left out; same-named devices get a short id |
+
+## Done (2026-11-21)
+
+| # | Was | Fixed in |
+|---|---|---|
+| 20 | The helper sent its token over plain HTTP on the LAN; Tailscale HTTPS was only the fallback. | `mac-helper/install.sh` defaults to Tailscale HTTPS first, LAN as the fallback; the user's `helper.env` swapped; the browser extension's README and placeholder say the same (polish 3+5) |

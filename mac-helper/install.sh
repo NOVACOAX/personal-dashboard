@@ -15,8 +15,9 @@ CONF_DIR="$HOME/.config/personal-dashboard"
 ENV_FILE="$CONF_DIR/helper.env"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 LOG="$HOME/Library/Logs/personal-dashboard-screentime.log"
-URL=${DASHBOARD_URL:-http://192.168.1.10:8790}
-FALLBACK=${DASHBOARD_FALLBACK_URL:-https://home-server.example.ts.net:10000}
+# Tailscale HTTPS first (the token never crosses the Wi-Fi in clear); the LAN address only when Tailscale is off.
+URL=${DASHBOARD_URL:-https://home-server.example.ts.net:10000}
+FALLBACK=${DASHBOARD_FALLBACK_URL:-http://192.168.1.10:8790}
 
 echo "Building…"
 swift build -c release >/dev/null
