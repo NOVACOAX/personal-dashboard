@@ -1,4 +1,4 @@
-import { clampRange, initialRange, loadSavedRanges, rangeDates, rangeFromQuery, rangeKey, rangeLabel, rangePhrase, sameRange, withKey, withRange } from '../../app/utils/range'
+import { clampRange, initialRange, loadSavedRanges, rangeDates, rangeFromQuery, rangeKey, rangeLabel, rangePhrase, landingQuery, sameRange, withKey, withRange } from '../../app/utils/range'
 import { isRangeFor } from '../../shared/ranges'
 
 const today = '2026-11-21'
@@ -47,22 +47,42 @@ describe('rangeFromQuery', () => {
 
 describe('withRange', () => {
   test("keeps the page's other choices and replaces the range", () => {
-    expect(withRange({ source: 'spotify', range: '7d' }, { from: '2026-11-03', to: '2026-11-19' }, 'music')).toEqual({ source: 'spotify', from: '2026-11-03', to: '2026-11-19' })
+    expect(withRange({ source: 'spotify', range: '7d' }, { from: '2026-11-03', to: '2026-11-19' })).toEqual({ source: 'spotify', from: '2026-11-03', to: '2026-11-19' })
   })
 
-  test("custom → preset drops from/to; the page's default is left out", () => {
-    expect(withRange({ from: 'a', to: 'b', device: 'mac' }, { preset: '30d' }, 'screentime')).toEqual({ device: 'mac' })
+  test('custom → preset drops from/to', () => {
+    expect(withRange({ from: 'a', to: 'b', device: 'mac' }, { preset: '7d' })).toEqual({ device: 'mac', range: '7d' })
   })
 
-  test("each page leaves out its own default", () => {
-    expect(withRange({}, { preset: '30d' }, 'places')).toEqual({ range: '30d' })
-    expect(withRange({ range: '30d' }, { preset: '7d' }, 'places')).toEqual({})
+  test("the page's default is written too, so Back to it never lands on a bare address", () => {
+    expect(withRange({ from: 'a', to: 'b', device: 'mac' }, { preset: '30d' })).toEqual({ device: 'mac', range: '30d' })
+    expect(withRange({ range: '30d' }, { preset: '7d' })).toEqual({ range: '7d' })
   })
 
   test('round trip', () => {
-    for (const r of [{ preset: 'today' }, { preset: 'year' }, { from: '2026-10-28', to: '2026-11-03' }] as const) {
-      expect(rangeFromQuery(withRange({}, r, 'music'), 'music', today)).toEqual(r)
+    for (const r of [{ preset: 'today' }, { preset: 'year' }, { preset: '30d' }, { from: '2026-10-28', to: '2026-11-03' }] as const) {
+      expect(rangeFromQuery(withRange({}, r), 'music', today)).toEqual(r)
     }
+  })
+})
+
+describe('landingQuery (what a page writes into its address on landing)', () => {
+  test('an address that already has a range is left alone', () => {
+    expect(landingQuery({ range: '7d' }, { music: { preset: 'year' } }, 'music', today)).toBeNull()
+    expect(landingQuery({ from: '2026-11-03', to: '2026-11-19' }, {}, 'music', today)).toBeNull()
+  })
+
+  test('a bare address gets the saved range', () => {
+    expect(landingQuery({ source: 'spotify' }, { music: { preset: 'year' } }, 'music', today)).toEqual({ source: 'spotify', range: 'year' })
+  })
+
+  test('a bare address with nothing saved gets the default, written out', () => {
+    expect(landingQuery({}, {}, 'music', today)).toEqual({ range: '30d' })
+    expect(landingQuery({}, { places: { preset: '7d' } }, 'places', today)).toEqual({ range: '7d' })
+  })
+
+  test('a preset the page does not offer counts as no range', () => {
+    expect(landingQuery({ range: 'all' }, {}, 'music', today)).toEqual({ range: '30d' })
   })
 })
 

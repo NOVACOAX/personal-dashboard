@@ -68,6 +68,12 @@ const heatCols = computed(() => {
   for (let i = 0; i < cells.length; i += 7) cols.push(cells.slice(i, i + 7))
   return cols
 })
+// A long range has more weeks than the card shows: open on the latest ones (the oldest are a scroll away).
+const heatEl = ref<HTMLElement | null>(null)
+watch(heatCols, async () => {
+  await nextTick()
+  if (heatEl.value) heatEl.value.scrollLeft = heatEl.value.scrollWidth
+}, { flush: 'post' })
 const heatMax = computed(() => Math.max(1, ...(s.value?.trainingDays ?? []).map(d => d.volume)))
 const heatBg = (v: number) => (v ? `color-mix(in srgb, var(--c-workout) ${Math.round(35 + (v / heatMax.value) * 65)}%, var(--panel2))` : 'var(--panel2)')
 const muscleMax = computed(() => Math.max(1, ...(s.value?.muscles ?? []).map(m => m.sets)))
@@ -97,7 +103,7 @@ const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(is
     </section>
 
     <div class="grid">
-      <Card class="s8" title="Weight" color="var(--c-workout)" sub="Each dot is a weigh-in · line is the 7-day average">
+      <Card class="s8" title="Weight" color="var(--c-workout)" :sub="`Each dot is a weigh-in · line is the 7-day average${dates.days < 90 ? ' · always at least the last 90 days' : ''}`">
         <LoadState :ready="!!weight" :failed="!!weightError && !weight" what="weight">
           <EmptyState v-if="weight && !weight.points.length" title="No weigh-ins in this range" text="Weigh-ins logged in openGym appear here." />
           <Echart v-else :option="weightOption" :height="230" />
@@ -105,7 +111,7 @@ const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(is
       </Card>
       <Card class="s4" title="Training days" :more="heatPhrase">
         <LoadState :ready="!!s" :failed="false" what="training days">
-          <div class="heat" role="img" :aria-label="`${(s?.trainingDays ?? []).filter(d => d.volume).length} training days ${heatPhrase === 'last 13 weeks' ? 'in the last 13 weeks' : heatPhrase}`">
+          <div ref="heatEl" class="heat" role="img" :aria-label="`${(s?.trainingDays ?? []).filter(d => d.volume).length} training days ${heatPhrase === 'last 13 weeks' ? 'in the last 13 weeks' : heatPhrase}`">
             <div v-for="(col, i) in heatCols" :key="i" class="col">
               <span v-for="(c, j) in col" :key="j" class="cell" :style="{ background: c ? heatBg(c.volume) : 'transparent' }" :title="c ? `${fmtShortDate(c.date)}${c.volume ? ` · ${c.volume.toLocaleString('en')} kg` : ''}` : ''" />
             </div>

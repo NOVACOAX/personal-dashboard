@@ -28,12 +28,14 @@ export function rangeFromQuery(q: Record<string, unknown>, page: RangePage, toda
   return null
 }
 
-/** The page's address for a range: its other keys kept, range/from/to replaced, its default preset left out. */
-export function withRange(q: Record<string, unknown>, r: PickedRange, page: RangePage): Record<string, string> {
+/**
+ * The page's address for a range: its other keys kept, range/from/to replaced. The default preset is written out
+ * too: a bare address means "the saved range", so a history entry without a range would not come back as it was.
+ */
+export function withRange(q: Record<string, unknown>, r: PickedRange): Record<string, string> {
   const out: Record<string, string> = {}
   for (const [k, v] of Object.entries(q)) if (k !== 'range' && k !== 'from' && k !== 'to' && typeof v === 'string') out[k] = v
-  if (!('preset' in r)) return { ...out, from: r.from, to: r.to }
-  return r.preset === RANGE_PAGES[page].default ? out : { ...out, range: r.preset }
+  return 'preset' in r ? { ...out, range: r.preset } : { ...out, from: r.from, to: r.to }
 }
 
 /** The page's address with one other choice changed (Music's source, Reading's sort, …); the range stays. */
@@ -98,6 +100,12 @@ export function initialRange(q: Record<string, unknown>, saved: SavedRanges, pag
   const s = saved[page]
   if (isRangeFor(page, s)) return { range: 'preset' in s ? { preset: s.preset } : clampRange(s.from, s.to, today), from: 'saved' }
   return { range: { preset: RANGE_PAGES[page].default }, from: 'default' }
+}
+
+/** On landing: the address to replace a range-less one with (the saved range, else the default); null when it has one. */
+export function landingQuery(q: Record<string, unknown>, saved: SavedRanges, page: RangePage, today: string = todayLocal()): Record<string, string> | null {
+  const i = initialRange(q, saved, page, today)
+  return i.from === 'address' ? null : withRange(q, i.range)
 }
 
 /** The saved ranges, or nothing saved when the call fails, answers junk or takes longer than `timeoutMs`. */

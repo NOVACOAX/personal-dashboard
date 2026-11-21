@@ -1,12 +1,13 @@
 import type { Ref } from 'vue'
 import type { PickedRange, RangePage, SavedRanges } from '~/utils/range'
 import { RANGE_PAGES } from '~~/shared/ranges'
-import { initialRange, rangeDates, rangeKey, rangeLabel, rangePhrase, sameRange, withRange } from '~/utils/range'
+import { initialRange, landingQuery, rangeDates, rangeKey, rangeLabel, rangePhrase, withRange } from '~/utils/range'
 
 /**
  * A data page's date range. The address wins (?range=7d or ?from&to), then the page's saved range, then its
- * default. Opening a link is not a choice: only `set` (the picker) saves. A saved range is written into the
- * address once, so a reload or a copied link keeps it. `allFrom` is the first day "All" covers (Places: the
+ * default. Opening a link is not a choice: only `set` (the picker) saves. An address without a range is replaced
+ * by one with it (the saved range or the default, written out), so a reload, a copied link or Back keeps the range
+ * that was showing. `allFrom` is the first day "All" covers (Places: the
  * trail's first day; Coding: the first saved WakaTime day).
  */
 export function usePageRange(page: RangePage, opts: { allFrom?: Ref<string | null> } = {}) {
@@ -25,16 +26,19 @@ export function usePageRange(page: RangePage, opts: { allFrom?: Ref<string | nul
 
   if (import.meta.client) {
     onMounted(() => {
-      watch(initial, (i) => {
-        if (i.from === 'saved' && !sameRange(i.range, { preset: RANGE_PAGES[page].default })) {
-          void router.replace({ path: route.path, query: withRange(route.query, i.range, page), hash: route.hash })
-        }
+      // On landing, and whenever the address loses its range (a nav link to the bare page). Only for this page's
+      // own route: while leaving it, the next page's address is not ours to touch.
+      const own = route.name
+      watch(() => route.query, (q) => {
+        if (route.name !== own) return
+        const next = landingQuery(q, saved.value ?? {}, page, today.value)
+        if (next) void router.replace({ path: route.path, query: next, hash: route.hash })
       }, { immediate: true })
     })
   }
 
-  function set(r: PickedRange) {
-    void router.push({ path: route.path, query: withRange(route.query, r, page) })
+  async function set(r: PickedRange) {
+    await router.push({ path: route.path, query: withRange(route.query, r) })
     saved.value = { ...(saved.value ?? {}), [page]: r }
     $fetch('/api/settings/page-ranges', { method: 'PUT', body: { page, range: r } })
       .catch(() => notify('error', 'Couldn\'t save this range for next time'))

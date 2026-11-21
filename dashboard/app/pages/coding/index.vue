@@ -18,7 +18,7 @@ const { range, key: rangeK, presets, set: setRange } = usePageRange('coding')
 const phrase = computed(() => codingPhrase(range.value))
 const isAll = computed(() => 'preset' in range.value && range.value.preset === 'all')
 // Project links carry this range, so a project opens on the same days.
-const projectQuery = computed(() => withRange({}, range.value, 'coding'))
+const projectQuery = computed(() => withRange({}, range.value))
 const today = todayLocal()
 const opts = { server: false, lazy: true } as const
 

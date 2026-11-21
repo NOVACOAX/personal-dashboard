@@ -15,7 +15,7 @@ const name = computed(() => String(route.params.name ?? ''))
 // The same range as the Coding overview (one saved range for both).
 const { range, key: rangeK, presets, set: setRange } = usePageRange('coding')
 const phrase = computed(() => codingPhrase(range.value))
-const backQuery = computed(() => withRange({}, range.value, 'coding'))
+const backQuery = computed(() => withRange({}, range.value))
 useHead({ title: () => `${name.value} · Coding` })
 
 const { data: raw, error } = useAsyncData(
