@@ -1,29 +1,7 @@
-import { chunkDays, groupPhotosByArea, groupUnnamedStays, parsePlacesRange, stepDay } from '../../app/utils/placesPage'
+import { chunkDays, groupPhotosByArea, groupUnnamedStays, stepDay } from '../../app/utils/placesPage'
 import type { StayView } from '../../shared/types/insights'
 
 const TODAY = '2026-11-19'
-
-test('range presets end today', () => {
-  expect(parsePlacesRange({}, TODAY, null)).toEqual({ preset: '7d', from: '2026-11-13', to: TODAY })
-  expect(parsePlacesRange({ range: 'today' }, TODAY, null)).toEqual({ preset: 'today', from: TODAY, to: TODAY })
-  expect(parsePlacesRange({ range: '30d' }, TODAY, null)).toEqual({ preset: '30d', from: '2026-10-21', to: TODAY })
-  expect(parsePlacesRange({ range: 'year' }, TODAY, null)).toEqual({ preset: 'year', from: '2026-01-01', to: TODAY })
-})
-
-test('All starts at the first trail day, and never asks for more than 400 days', () => {
-  expect(parsePlacesRange({ range: 'all' }, TODAY, '2026-11-18T03:00:00.000Z')).toEqual({ preset: 'all', from: '2026-11-18', to: TODAY })
-  expect(parsePlacesRange({ range: 'all' }, TODAY, null)).toEqual({ preset: 'all', from: '2025-10-16', to: TODAY })
-  expect(parsePlacesRange({ range: 'all' }, TODAY, '2020-01-01T00:00:00.000Z').from).toBe('2025-10-16')
-})
-
-test('?from&to from an Enlarge button is used as given, clamped to today and to 400 days', () => {
-  expect(parsePlacesRange({ from: '2026-11-14', to: '2026-11-14' }, TODAY, null)).toEqual({ preset: null, from: '2026-11-14', to: '2026-11-14' })
-  expect(parsePlacesRange({ from: '2026-11-09', to: '2026-11-30' }, TODAY, null)).toEqual({ preset: null, from: '2026-11-09', to: TODAY })
-  expect(parsePlacesRange({ from: '2020-01-01', to: '2026-11-19' }, TODAY, null).from).toBe('2025-10-16')
-  // backwards or broken: the default
-  expect(parsePlacesRange({ from: '2026-11-15', to: '2026-11-10' }, TODAY, null).preset).toBe('7d')
-  expect(parsePlacesRange({ from: 'x', to: '2026-11-10' }, TODAY, null).preset).toBe('7d')
-})
 
 test('chunkDays splits a range into pieces of at most n days, in order, covering every day once', () => {
   expect(chunkDays('2026-11-01', '2026-11-05', 31)).toEqual([{ from: '2026-11-01', to: '2026-11-05' }])

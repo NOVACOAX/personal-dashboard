@@ -76,7 +76,8 @@ export async function buildWorkouts(db: Db, from: string, to: string): Promise<W
   const prev = previousRange({ from, to })
   const w = rangeWindow({ from, to })
   const pw = rangeWindow(prev)
-  const heatFrom = addDays(to, -90)
+  // Training days cover the range, but never less than the 13 weeks ending on its last day.
+  const heatFrom = from < addDays(to, -90) ? from : addDays(to, -90)
   const [cur, before, heat, wNow, wPrev, any] = await Promise.all([
     load(db, 'workout', w.from, w.to).then(workoutsOf),
     load(db, 'workout', pw.from, pw.to).then(workoutsOf),

@@ -35,7 +35,7 @@ test('audio is excluded from watching', async () => {
   expect(h.total).toBe(1)
 })
 
-test('films group by month with stopped-partway marked', async () => {
+test('films group by calendar month, newest first, with stopped-partway marked', async () => {
   const db = await createTestDb()
   await upsertEvents(db, [
     watch('2026-01-14T17:00:00Z', 106, { type: 'Movie', name: 'Past Lives', itemId: 'f1' }),
@@ -44,13 +44,35 @@ test('films group by month with stopped-partway marked', async () => {
     watch('2025-12-20T17:00:00Z', 100, { type: 'Movie', name: 'Last year' }),
     watch('2026-11-14T20:00:00Z', 50, { series: 'Severance' }),
   ])
-  const months = await buildFilms(db, 2026)
-  expect(months).toHaveLength(12)
-  expect(months[0]).toMatchObject({ month: 1, minutes: 106, films: [{ itemId: 'f1', title: 'Past Lives', date: '2026-01-14', runtimeMin: 106, stoppedAtMin: null }] })
-  expect(months[10]!.films.map(f => f.title)).toEqual(['Dune: Part Two', 'The Holdovers'])
-  expect(months[10]!.films[1]).toMatchObject({ stoppedAtMin: 72, runtimeMin: 133 })
-  expect(months[10]!.minutes).toBe(238)
-  expect(months[5]).toEqual({ month: 6, films: [], minutes: 0 })
+  const months = await buildFilms(db, '2026-01-01', '2026-11-21')
+  expect(months).toHaveLength(11)
+  expect(months.map(m => m.month)[0]).toBe('2026-11')
+  expect(months[10]).toMatchObject({ month: '2026-01', minutes: 106, films: [{ itemId: 'f1', title: 'Past Lives', date: '2026-01-14', runtimeMin: 106, stoppedAtMin: null }] })
+  expect(months[0]!.films.map(f => f.title)).toEqual(['Dune: Part Two', 'The Holdovers'])
+  expect(months[0]!.films[1]).toMatchObject({ stoppedAtMin: 72, runtimeMin: 133 })
+  expect(months[0]!.minutes).toBe(238)
+  expect(months[5]).toEqual({ month: '2026-06', films: [], minutes: 0 })
+})
+
+test('films follow the range: only watches inside it, one row per month it touches', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [
+    watch('2026-10-10T17:00:00Z', 100, { type: 'Movie', name: 'Too early', itemId: 'e' }),
+    watch('2026-10-20T17:00:00Z', 100, { type: 'Movie', name: 'In October', itemId: 'o' }),
+    watch('2026-11-02T17:00:00Z', 100, { type: 'Movie', name: 'In November', itemId: 'n' }),
+  ])
+  const months = await buildFilms(db, '2026-10-15', '2026-11-21')
+  expect(months.map(m => m.month)).toEqual(['2026-11', '2026-10'])
+  expect(months[1]!.films.map(f => f.title)).toEqual(['In October'])
+  expect(months[0]!.films.map(f => f.title)).toEqual(['In November'])
+})
+
+test('a range with no films still lists its months, empty', async () => {
+  const db = await createTestDb()
+  expect(await buildFilms(db, '2026-10-15', '2026-11-21')).toEqual([
+    { month: '2026-11', films: [], minutes: 0 },
+    { month: '2026-10', films: [], minutes: 0 },
+  ])
 })
 
 test('marked-as-watched rows have no time and say so', async () => {
@@ -100,7 +122,7 @@ test('a film watched in several sittings in a month is one entry with the sittin
     watch('2026-11-19T11:00:00Z', 12, { type: 'Movie', name: 'Now You See Me 2', runtimeMin: 129, itemId: 'nys' }),
     watch('2026-11-20T18:00:00Z', 120, { type: 'Movie', name: 'Now You See Me 2', runtimeMin: 129, itemId: 'nys' }),
   ])
-  const nov = (await buildFilms(db, 2026))[10]!
+  const nov = (await buildFilms(db, '2026-11-01', '2026-11-21'))[0]!
   expect(nov.films).toEqual([{ itemId: 'nys', title: 'Now You See Me 2', date: '2026-11-20', runtimeMin: 129, stoppedAtMin: null }])
   expect(nov.minutes).toBe(145)
 })

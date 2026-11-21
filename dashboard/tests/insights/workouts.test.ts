@@ -64,3 +64,13 @@ test('best set compares with the period before', async () => {
   ])
   expect(s.tiles.workouts).toEqual({ value: 2, previous: 1 })
 })
+
+test('training days cover the range, but at least the 13 weeks ending on its last day', async () => {
+  const db = await createTestDb()
+  const week = await buildWorkouts(db, '2026-11-15', '2026-11-21')
+  expect(week.trainingDays).toHaveLength(91)
+  expect(week.trainingDays.at(-1)!.date).toBe('2026-11-21')
+  const long = await buildWorkouts(db, '2026-05-06', '2026-11-21')
+  expect(long.trainingDays).toHaveLength(200)
+  expect(long.trainingDays[0]!.date).toBe('2026-05-06')
+})

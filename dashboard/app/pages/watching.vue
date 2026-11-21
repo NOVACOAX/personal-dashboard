@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import type { RangePreset } from '~/utils/range'
-import { presetOf, presetOptions, rangeDates, rangePhrase } from '~/utils/range'
 import type { EChartsOption } from 'echarts'
 type SourceLinks = { jellyfin: string | null; immich: string | null; kavita: string | null }
 import type { ContinueItem, FilmMonth, HistoryRow, WatchingSummary } from '~~/shared/types/watching'
@@ -12,27 +10,24 @@ const router = useRouter()
 const { axis, css } = useChartTheme()
 const { rank } = useSlotColors()
 
-const range = computed(() => presetOf(route.query, 'watching'))
-const RANGE_OPTIONS = presetOptions('watching')
-const dates = computed(() => rangeDates({ preset: range.value }))
-const phrase = computed(() => rangePhrase({ preset: range.value }))
-const year = Number(todayLocal().slice(0, 4))
-function setRange(r: string) { void router.push({ path: '/watching', query: r === '30d' ? {} : { range: r } }) }
+const { range, dates, phrase, key: rangeK, presets, set: setRange } = usePageRange('watching')
 
 const opts = { server: false, lazy: true } as const
 const q = computed(() => ({ from: dates.value.from, to: dates.value.to }))
-const { data: sumRaw, error: sumError } = useAsyncData(() => `watch-sum-${range.value}`,
-  () => $fetch<WatchingSummary>('/api/watching/summary', { query: q.value }).then(v => ({ v, r: range.value })), opts)
-const s = computed(() => (sumRaw.value?.r === range.value ? sumRaw.value.v : null))
+const { data: sumRaw, error: sumError } = useAsyncData(() => `watch-sum-${rangeK.value}`,
+  () => $fetch<WatchingSummary>('/api/watching/summary', { query: q.value }).then(v => ({ v, r: rangeK.value })), opts)
+const s = computed(() => (sumRaw.value?.r === rangeK.value ? sumRaw.value.v : null))
 const { data: cont, error: contError } = useFetch<ContinueItem[]>('/api/watching/continue', opts)
-const { data: films, error: filmsError } = useFetch<FilmMonth[]>('/api/watching/films', { query: { year }, ...opts })
+const { data: filmsRaw, error: filmsError } = useAsyncData(() => `watch-films-${rangeK.value}`,
+  () => $fetch<FilmMonth[]>('/api/watching/films', { query: q.value }).then(v => ({ v, r: rangeK.value })), opts)
+const films = computed(() => (filmsRaw.value?.r === rangeK.value ? filmsRaw.value.v : null))
 const { data: links } = useFetch<SourceLinks>('/api/sources/links', opts)
 
 const page = ref(1)
-watch(range, () => { page.value = 1 })
-const { data: histRaw, error: histError } = useAsyncData(() => `watch-hist-${range.value}-${page.value}`,
-  () => $fetch<{ rows: HistoryRow[]; total: number }>('/api/watching/history', { query: { ...q.value, page: page.value } }).then(v => ({ v, k: `${range.value}-${page.value}` })), opts)
-const hist = computed(() => (histRaw.value?.k === `${range.value}-${page.value}` ? histRaw.value.v : null))
+watch(rangeK, () => { page.value = 1 })
+const { data: histRaw, error: histError } = useAsyncData(() => `watch-hist-${rangeK.value}-${page.value}`,
+  () => $fetch<{ rows: HistoryRow[]; total: number }>('/api/watching/history', { query: { ...q.value, page: page.value } }).then(v => ({ v, k: `${rangeK.value}-${page.value}` })), opts)
+const hist = computed(() => (histRaw.value?.k === `${rangeK.value}-${page.value}` ? histRaw.value.v : null))
 const pages = computed(() => Math.max(1, Math.ceil((hist.value?.total ?? 0) / 25)))
 
 const minutesBetween = (a: string | null, b: string | null) => {
@@ -100,7 +95,7 @@ const filmMinutes = computed(() => (films.value ?? []).reduce((a, m) => a + m.mi
         <h1><i class="dot" style="background: var(--c-watch)" aria-hidden="true" />Watching</h1>
         <p>From Jellyfin · only your own account · {{ comparedPhrase(dates.days) }}</p>
       </div>
-      <Segmented :model-value="range" :options="RANGE_OPTIONS" aria-label="Range" @update:model-value="setRange($event as RangePreset)" />
+      <RangePicker :model-value="range" :presets="presets" @update:model-value="setRange" />
     </div>
     <SourceWarning :sources="{ 'jellyfin-plays': 'Jellyfin' }" />
 
@@ -115,7 +110,7 @@ const filmMinutes = computed(() => (films.value ?? []).reduce((a, m) => a + m.mi
     </section>
 
     <div class="grid">
-      <Card class="s12" title="Continue watching" color="var(--c-watch)" sub="Click to open it in Jellyfin, where you left off">
+      <Card class="s12" title="Continue watching" color="var(--c-watch)" sub="Not tied to the range · click to open it in Jellyfin, where you left off">
         <LoadState :ready="!!cont" :failed="!!contError && !cont" what="continue watching">
           <WatchingContinuePosters :items="cont ?? []" :jellyfin="links?.jellyfin ?? null" />
         </LoadState>
@@ -136,9 +131,9 @@ const filmMinutes = computed(() => (films.value ?? []).reduce((a, m) => a + m.mi
         </LoadState>
       </Card>
 
-      <Card class="s12" title="Films this year" :sub="films ? `${filmCount} ${filmCount === 1 ? 'film' : 'films'} · ${fmtMinutes(filmMinutes)} · grouped by the month you watched them · click one to open it in Jellyfin` : undefined">
+      <Card class="s12" title="Films by month" :sub="films ? `${filmCount} ${filmCount === 1 ? 'film' : 'films'} · ${fmtMinutes(filmMinutes)} ${phrase} · click one to open it in Jellyfin` : undefined">
         <LoadState :ready="!!films" :failed="!!filmsError && !films" what="films">
-          <WatchingFilmsByMonth :months="films ?? []" :year="year" :jellyfin="links?.jellyfin ?? null" />
+          <WatchingFilmsByMonth :months="films ?? []" :jellyfin="links?.jellyfin ?? null" />
         </LoadState>
       </Card>
 

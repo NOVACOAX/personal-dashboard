@@ -1,43 +1,9 @@
 import type { PhotoCluster, StayView } from '../../shared/types/insights'
-import { isDateString, localDateOf, shiftDate } from './dates'
+import { shiftDate } from './dates'
 import { haversineM } from './timelineSelect'
 
-// Helpers for the Places page: which days it shows, how a long range is fetched, and the grouping of photos
+// Helpers for the Places page: how a long range is fetched, the day arrows, and the grouping of photos
 // and unnamed stays that the server only does per day.
-
-export type PlacesPreset = 'today' | '7d' | '30d' | 'year' | 'all'
-export type PlacesRange = { preset: PlacesPreset | null; from: string; to: string }
-
-export const PLACES_PRESETS: { id: PlacesPreset; label: string }[] = [
-  { id: 'today', label: 'Today' }, { id: '7d', label: '7 days' }, { id: '30d', label: '30 days' }, { id: 'year', label: 'This year' }, { id: 'all', label: 'All' },
-]
-
-/** The server answers at most 400 days per call (server/places/range.ts). */
-export const PLACES_MAX_DAYS = 400
-
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
-const clampFrom = (from: string, to: string) => (daysBetween(from, to) + 1 > PLACES_MAX_DAYS ? shiftDate(to, -(PLACES_MAX_DAYS - 1)) : from)
-
-/**
- * `?range=today|7d|30d|year|all`, or `?from&to` (both days included) from an Enlarge button. Nothing, or anything
- * unreadable, is the last 7 days. "All" starts on the first trail day; every range ends by today and spans at most 400 days.
- */
-export function parsePlacesRange(q: Record<string, string | undefined>, today: string, trailStart: string | null): PlacesRange {
-  if (isDateString(q.from) && isDateString(q.to) && q.from <= q.to) {
-    const to = q.to > today ? today : q.to
-    const from = q.from > to ? to : q.from
-    return { preset: null, from: clampFrom(from, to), to }
-  }
-  const preset = (PLACES_PRESETS.some(p => p.id === q.range) ? q.range : '7d') as PlacesPreset
-  const from = {
-    today: today,
-    '7d': shiftDate(today, -6),
-    '30d': shiftDate(today, -29),
-    year: `${today.slice(0, 4)}-01-01`,
-    all: trailStart ? localDateOf(trailStart) : shiftDate(today, -(PLACES_MAX_DAYS - 1)),
-  }[preset]
-  return { preset, from: clampFrom(from, today), to: today }
-}
 
 /** [from, to] (days, both included) cut into consecutive pieces of at most `n` days. */
 export function chunkDays(from: string, to: string, n: number): { from: string; to: string }[] {

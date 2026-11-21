@@ -45,4 +45,5 @@ export type HistoryRow = {
   kind: 'episode' | 'film'
 }
 
-export type FilmMonth = { month: number; films: { itemId: string; title: string; date: string; runtimeMin: number | null; stoppedAtMin: number | null }[]; minutes: number }
+/** `month` is 'YYYY-MM'. */
+export type FilmMonth = { month: string; films: { itemId: string; title: string; date: string; runtimeMin: number | null; stoppedAtMin: number | null }[]; minutes: number }

@@ -246,16 +246,21 @@ export async function buildHistory(db: Db, from: string, to: string, page: numbe
   return { rows, total: ws.length }
 }
 
-/** Films watched in `year`, by the local month watched; a film stopped before 90% shows where. */
-export async function buildFilms(db: Db, year: number): Promise<FilmMonth[]> {
-  const ws = await loadWatches(db, startOfLocalDay(`${year}-01-01`), startOfLocalDay(`${year + 1}-01-01`))
-  const months: FilmMonth[] = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, films: [], minutes: 0 }))
+/** Films watched from `from` to `to`, by the local month watched (newest month first); a film stopped before 90% shows where. */
+export async function buildFilms(db: Db, from: string, to: string): Promise<FilmMonth[]> {
+  const w = rangeWindow({ from, to })
+  const ws = await loadWatches(db, w.from, w.to)
+  // One row per calendar month the range touches, newest first; months without films included.
+  const months: FilmMonth[] = []
+  for (let m = to.slice(0, 7); m >= from.slice(0, 7); m = addMonths(m, -1)) months.push({ month: m, films: [], minutes: 0 })
+  const row = new Map(months.map(m => [m.month, m]))
   // One entry per film per month: sittings add up, and the film counts as stopped only if they come to less than 90%.
-  const byFilm = new Map<string, { month: number; itemId: string; title: string; date: string; rt: number | null; min: number; played: boolean }>()
+  const byFilm = new Map<string, { month: string; itemId: string; title: string; date: string; rt: number | null; min: number; played: boolean }>()
   for (const x of ws) {
     if (!x.film) continue
     const date = localDate(x.start)
-    const month = Number(date.slice(5, 7))
+    if (date < from || date > to) continue
+    const month = date.slice(0, 7)
     const itemId = str(x.d.itemId) ?? ''
     const key = `${month}:${itemId || str(x.d.name)}`
     const f = byFilm.get(key) ?? { month, itemId, title: str(x.d.name) ?? 'Unknown', date, rt: num(x.d.runtimeSec), min: 0, played: false }
@@ -263,12 +268,18 @@ export async function buildFilms(db: Db, year: number): Promise<FilmMonth[]> {
     f.date = date
     f.played ||= x.played
     byFilm.set(key, f)
-    months[month - 1]!.minutes += x.min
+    row.get(month)!.minutes += x.min
   }
   for (const f of byFilm.values()) {
     const stopped = !f.played && f.rt && f.min * 60 < f.rt * FINISHED
-    months[f.month - 1]!.films.push({ itemId: f.itemId, title: f.title, date: f.date, runtimeMin: f.rt === null ? null : Math.round(f.rt / 60), stoppedAtMin: stopped ? Math.round(f.min) : null })
+    row.get(f.month)!.films.push({ itemId: f.itemId, title: f.title, date: f.date, runtimeMin: f.rt === null ? null : Math.round(f.rt / 60), stoppedAtMin: stopped ? Math.round(f.min) : null })
   }
   for (const m of months) m.films.sort((a, b) => a.date.localeCompare(b.date))
   return months.map(m => ({ ...m, minutes: Math.round(m.minutes) }))
+}
+
+/** 'YYYY-MM' moved by n months. */
+function addMonths(ym: string, n: number): string {
+  const i = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1 + n
+  return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`
 }

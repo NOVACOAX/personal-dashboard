@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import type { RangePreset } from '~/utils/range'
-import { presetOf, presetOptions, rangeDates, rangePhrase } from '~/utils/range'
 import type { EChartsOption } from 'echarts'
 import type { WeightSeries, WorkoutsSummary } from '~~/shared/types/workouts'
 
@@ -10,19 +8,17 @@ const route = useRoute()
 const router = useRouter()
 const { axis, css } = useChartTheme()
 
-const range = computed(() => presetOf(route.query, 'workouts'))
-const RANGE_OPTIONS = presetOptions('workouts')
-const dates = computed(() => rangeDates({ preset: range.value }))
-const phrase = computed(() => rangePhrase({ preset: range.value }))
-function setRange(r: string) { void router.push({ path: '/workouts', query: r === '30d' ? {} : { range: r } }) }
+const { range, dates, phrase, key: rangeK, presets, set: setRange } = usePageRange('workouts')
+// Training days cover the range, but never less than 13 weeks.
+const heatPhrase = computed(() => (dates.value.days > 91 ? phrase.value : 'last 13 weeks'))
 
 const opts = { server: false, lazy: true } as const
 const q = computed(() => ({ from: dates.value.from, to: dates.value.to }))
-const { data: raw, error } = useAsyncData(() => `workouts-${range.value}`, () => $fetch<WorkoutsSummary>('/api/workouts/summary', { query: q.value }).then(v => ({ v, r: range.value })), opts)
-const s = computed(() => (raw.value?.r === range.value ? raw.value.v : null))
+const { data: raw, error } = useAsyncData(() => `workouts-${rangeK.value}`, () => $fetch<WorkoutsSummary>('/api/workouts/summary', { query: q.value }).then(v => ({ v, r: rangeK.value })), opts)
+const s = computed(() => (raw.value?.r === rangeK.value ? raw.value.v : null))
 // The weight chart always shows at least 90 days, so a few weigh-ins still make a line.
 const weightFrom = computed(() => (dates.value.days < 90 ? shiftDate(dates.value.to, -89) : dates.value.from))
-const { data: weight, error: weightError } = useAsyncData(() => `weight-${weightFrom.value}`, () => $fetch<WeightSeries>('/api/weight', { query: { from: weightFrom.value, to: dates.value.to } }), opts)
+const { data: weight, error: weightError } = useAsyncData(() => `weight-${weightFrom.value}-${dates.value.to}`, () => $fetch<WeightSeries>('/api/weight', { query: { from: weightFrom.value, to: dates.value.to } }), opts)
 
 const tonnes = (kg: number) => (kg >= 10_000 ? `${Math.round(kg / 100) / 10} t` : `${kg.toLocaleString('en')} kg`)
 const tiles = computed(() => {
@@ -62,7 +58,7 @@ const weightOption = computed<EChartsOption>(() => {
   }
 })
 
-// Thirteen weeks, Monday at the top, one column per week.
+// At least thirteen weeks, Monday at the top, one column per week.
 const heatCols = computed(() => {
   const days = s.value?.trainingDays ?? []
   if (!days.length) return []
@@ -86,7 +82,7 @@ const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(is
         <h1><i class="dot" style="background: var(--c-workout)" aria-hidden="true" />Workouts and weight</h1>
         <p>From openGym on your server · {{ comparedPhrase(dates.days) }}</p>
       </div>
-      <Segmented :model-value="range" :options="RANGE_OPTIONS" aria-label="Range" @update:model-value="setRange($event as RangePreset)" />
+      <RangePicker :model-value="range" :presets="presets" @update:model-value="setRange" />
     </div>
     <SourceWarning :sources="{ 'opengym-sync': 'openGym' }" />
 
@@ -107,9 +103,9 @@ const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(is
           <Echart v-else :option="weightOption" :height="230" />
         </LoadState>
       </Card>
-      <Card class="s4" title="Training days" more="last 13 weeks">
+      <Card class="s4" title="Training days" :more="heatPhrase">
         <LoadState :ready="!!s" :failed="false" what="training days">
-          <div class="heat" role="img" :aria-label="`${(s?.trainingDays ?? []).filter(d => d.volume).length} training days in the last 13 weeks`">
+          <div class="heat" role="img" :aria-label="`${(s?.trainingDays ?? []).filter(d => d.volume).length} training days ${heatPhrase === 'last 13 weeks' ? 'in the last 13 weeks' : heatPhrase}`">
             <div v-for="(col, i) in heatCols" :key="i" class="col">
               <span v-for="(c, j) in col" :key="j" class="cell" :style="{ background: c ? heatBg(c.volume) : 'transparent' }" :title="c ? `${fmtShortDate(c.date)}${c.volume ? ` · ${c.volume.toLocaleString('en')} kg` : ''}` : ''" />
             </div>

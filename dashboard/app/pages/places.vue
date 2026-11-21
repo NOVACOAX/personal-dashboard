@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import type { StayView } from '~~/shared/types/insights'
 import type { TrailPoint } from '~/utils/mapTrail'
-import type { ListedPhoto, PlacesRange } from '~/utils/placesPage'
-import type { PickedRange } from '~/utils/range'
+import type { ListedPhoto } from '~/utils/placesPage'
+import type { RangePreset } from '~/utils/range'
 import { stepDay } from '~/utils/placesPage'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
-import { RANGE_PAGES } from '~~/shared/ranges'
-import { rangeDates, rangeFromQuery, withRange } from '~/utils/range'
 
 // Places (spec §8.8), which is also the enlarged map: every map's Enlarge button lands here with ?from&to.
 // The range lives in the address. The trail and photos are fetched in 31-day pieces (their endpoints' limit).
@@ -27,31 +25,15 @@ type Countries = { trailStart: string | null; trail: CountryGroup[]; photosBefor
 
 const opts = { server: false, lazy: true } as const
 const today = computed(() => todayLocal())
-const q = (k: string) => (typeof route.query[k] === 'string' ? route.query[k] as string : undefined)
 
 const { data: countries, status: countriesStatus, error: countriesError } = useFetch<Countries>('/api/places/countries', opts)
-// The range picker's choice (?range / ?from&to, 7 days by default). "All" (?range=all) is Places' own: it starts on
-// the first trail day, so it moves with the trail rather than being a fixed pair of dates.
-const PLACES_DEFAULT: PickedRange = { preset: '7d' }
-const picked = computed(() => rangeFromQuery(route.query, 'places', today.value) ?? PLACES_DEFAULT)
-const isAll = computed(() => q('range') === 'all' && !(isDateString(q('from')) && isDateString(q('to'))))
-const allRange = computed(() => {
-  const r = parsePlacesRange({ range: 'all' }, today.value, countries.value?.trailStart ?? null)
-  return { from: r.from, to: r.to }
-})
-const range = computed<PlacesRange>(() => {
-  if (isAll.value) return { preset: 'all', ...allRange.value }
-  const p = picked.value
-  if ('preset' in p) {
-    const d = rangeDates(p, today.value)
-    return { preset: p.preset, from: d.from, to: d.to }
-  }
-  return { preset: null, from: p.from, to: p.to }
-})
-const allFrom = computed(() => allRange.value.from)
-function setRange(r: PickedRange) {
-  void router.push({ path: '/places', query: withRange({}, r, 'places') })
-}
+const trailStartDate = computed(() => (countries.value?.trailStart ? localDateOf(countries.value.trailStart) : null))
+// The page's range (?range / ?from&to, else the saved one, else 7 days). "All" starts on the first trail day, so it
+// moves with the trail rather than being a fixed pair of dates (at most 400 days).
+const { range: picked, dates, phrase, presets, set: setRange } = usePageRange('places', { allFrom: trailStartDate })
+const range = computed<{ preset: RangePreset | null; from: string; to: string }>(() => ({
+  preset: 'preset' in picked.value ? picked.value.preset : null, from: dates.value.from, to: dates.value.to,
+}))
 // "All" starts on the first trail day, so it waits for that before asking for anything.
 const waiting = computed(() => range.value.preset === 'all' && countriesStatus.value !== 'success' && countriesStatus.value !== 'error')
 const key = computed(() => (waiting.value ? 'wait' : `${range.value.from}-${range.value.to}`))
@@ -98,23 +80,13 @@ const trail = computed(() => (same(trailRaw.value) ? trailRaw.value!.list : []))
 const photos = computed(() => (same(photosRaw.value) ? photosRaw.value!.list : null))
 const summaryFailed = computed(() => !!summaryError.value && !summary.value)
 
-function showDays(from: string, to: string) { void router.push({ path: '/places', query: { from, to } }) }
+function showDays(from: string, to: string) { setRange({ from, to }) }
 
 // ---- one day picked: arrows step to the day before or after ----
 const oneDay = computed(() => range.value.from === range.value.to)
 const prevDay = computed(() => (oneDay.value ? stepDay(range.value.from, -1, today.value) : null))
 const nextDay = computed(() => (oneDay.value ? stepDay(range.value.from, 1, today.value) : null))
 
-// ---- titles ----
-const periodName = computed(() => {
-  const r = range.value
-  if (r.preset === 'today') return 'today'
-  if (r.preset === '7d') return 'the last 7 days'
-  if (r.preset === '30d') return 'the last 30 days'
-  if (r.preset === 'year') return 'this year'
-  if (r.preset === 'all') return 'all time'
-  return r.from === r.to ? fmtShortDate(r.from) : `${fmtShortDate(r.from)} – ${fmtShortDate(r.to)}`
-})
 useHead({ title: 'Places' })
 
 // ---- tiles ----
@@ -172,7 +144,6 @@ const mapHeight = computed(() => (narrow.value ? Math.max(320, viewportH.value -
 const mapFailed = computed(() => !!trailError.value && !trailRaw.value)
 
 // ---- notices ----
-const trailStartDate = computed(() => (countries.value?.trailStart ? localDateOf(countries.value.trailStart) : null))
 const trailNotice = computed(() => {
   if (!countries.value) return null
   if (!trailStartDate.value) return 'No location trail yet: places appear once a phone sends its location. Older places come from photo locations.'
@@ -203,7 +174,7 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
         <p>From OwnTracks on both phones · map tiles and place names come from a map file on your server</p>
       </div>
       <div class="tools">
-        <RangePicker :model-value="picked" :presets="RANGE_PAGES.places.presets" :all-from="allFrom" @update:model-value="setRange" />
+        <RangePicker :model-value="picked" :presets="presets" :all-from="trailStartDate" @update:model-value="setRange" />
         <div v-if="oneDay" class="steps" role="group" aria-label="Step a day">
           <UiButton variant="outline" size="icon" class="step-btn" :disabled="!prevDay" aria-label="Day before" @click="prevDay && showDays(prevDay, prevDay)"><ChevronLeft /></UiButton>
           <UiButton variant="outline" size="icon" class="step-btn" :disabled="!nextDay" aria-label="Day after" @click="nextDay && showDays(nextDay, nextDay)"><ChevronRight /></UiButton>
@@ -224,14 +195,14 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
     </section>
 
     <div class="grid">
-      <Card class="s8 map-card" title="Map" color="var(--c-place)" :more="periodName">
+      <Card class="s8 map-card" title="Map" color="var(--c-place)" :more="phrase">
         <p v-if="mapFailed" class="map-note m-0 text-[13px] text-destructive" role="alert">Couldn't load the trail. Try refreshing the page.</p>
         <MapView v-else :trail="trail" :stays="mapStays" :clusters="clusters" :color-trail-by-time="range.from === range.to" :videos="mapVideos" :height="mapHeight" />
         <p v-if="photosError" class="map-note m-0 text-[13px] text-destructive" role="alert">Couldn't load photo pins.</p>
         <p class="map-note m-0 text-[13px] text-muted-foreground">Satellite is the one view that can't come from your server: it loads imagery from Esri, which then sees the area you're looking at. It stays off until you pick it.</p>
       </Card>
       <div class="s4 col">
-        <Card title="Places you went" color="var(--c-place)" :more="periodName">
+        <Card title="Places you went" color="var(--c-place)" :more="phrase">
           <LoadState :ready="!!summary && !!stays" :failed="summaryFailed || (!!staysError && !stays)" what="places">
             <PlacesPlaceList v-if="summary" :named="summary.places" :unnamed="unnamed" @changed="changed" />
           </LoadState>

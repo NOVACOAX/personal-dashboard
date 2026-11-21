@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import type { FilmMonth } from '~~/shared/types/watching'
 
-// Films this year as twelve month boxes; months without films are faded, months still to come say so.
-const props = defineProps<{ months: FilmMonth[]; year: number; jellyfin: string | null }>()
+// The range's films, one box per calendar month it touches (newest first); months without films are faded.
+// The year shows when the months span more than one.
+const props = defineProps<{ months: FilmMonth[]; jellyfin: string | null }>()
 const NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const thisMonth = Number(todayLocal().slice(5, 7))
-const thisYear = Number(todayLocal().slice(0, 4))
+const name = (ym: string) => NAMES[Number(ym.slice(5, 7)) - 1]!
+const manyYears = computed(() => new Set(props.months.map(m => m.month.slice(0, 4))).size > 1)
 const href = (id: string) => (props.jellyfin ? `${props.jellyfin}/web/#/details?id=${encodeURIComponent(id)}` : null)
-const total = (m: FilmMonth) => (m.films.length ? fmtMinutes(m.minutes) : props.year === thisYear && m.month > thisMonth ? 'not yet' : 'none')
+const total = (m: FilmMonth) => (m.films.length ? fmtMinutes(m.minutes) : 'No films')
 </script>
 
 <template>
   <div class="months">
     <div v-for="m in months" :key="m.month" class="month" :class="{ none: !m.films.length }">
-      <div class="mh"><b>{{ NAMES[m.month - 1] }}</b><span>{{ total(m) }}</span></div>
+      <div class="mh"><b>{{ name(m.month) }}{{ manyYears ? ` ${m.month.slice(0, 4)}` : '' }}</b><span>{{ total(m) }}</span></div>
       <component
         :is="href(f.itemId) ? 'a' : 'div'" v-for="(f, i) in m.films" :key="`${f.itemId}-${i}`" class="film"
         v-bind="href(f.itemId) ? { href: href(f.itemId), target: '_blank', rel: 'noopener noreferrer' } : {}"
@@ -21,7 +22,7 @@ const total = (m: FilmMonth) => (m.films.length ? fmtMinutes(m.minutes) : props.
         <span class="cv"><ImgTile :src="`/api/images/jellyfin/${f.itemId}`" :letter="f.title" /></span>
         <span class="t">
           <span>{{ f.title }}</span>
-          <small>{{ Number(f.date.slice(8)) }} {{ NAMES[m.month - 1] }} · {{ f.stoppedAtMin !== null ? `stopped at ${fmtMinutes(f.stoppedAtMin)}` : f.runtimeMin !== null ? fmtMinutes(f.runtimeMin) : '' }}</small>
+          <small>{{ Number(f.date.slice(8)) }} {{ name(m.month) }} · {{ f.stoppedAtMin !== null ? `stopped at ${fmtMinutes(f.stoppedAtMin)}` : f.runtimeMin !== null ? fmtMinutes(f.runtimeMin) : '' }}</small>
         </span>
       </component>
     </div>
