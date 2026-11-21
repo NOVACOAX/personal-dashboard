@@ -23,7 +23,9 @@ const props = withDefaults(defineProps<{
   height: number
   /** A route showing the same date range on a larger map. No link when unset. */
   enlargeTo?: string
-}>(), { trail: () => [], stays: () => [], clusters: () => [], colorTrailByTime: false, showTrail: true })
+  /** A spot to ring and pan to (Places: the row being hovered or named). */
+  highlight?: { lat: number; lon: number } | null
+}>(), { trail: () => [], stays: () => [], clusters: () => [], colorTrailByTime: false, showTrail: true, highlight: null })
 const emit = defineEmits<{ select: [ref: { kind: 'stay' | 'cluster'; id: number | string }] }>()
 const { open: openViewer } = useMediaViewer()
 
@@ -76,6 +78,10 @@ const onDarkBase = () => view.value === 'dark' || view.value === 'satellite'
 // ---- data ----
 const trailData = (): GeoJSONSourceSpecification['data'] => ({ type: 'FeatureCollection', features: trailFeatures(props.trail, props.colorTrailByTime) })
 const staysData = (): GeoJSONSourceSpecification['data'] => ({ type: 'FeatureCollection', features: stayFeatures(props.stays, props.colorTrailByTime) })
+const highlightData = (): GeoJSONSourceSpecification['data'] => ({
+  type: 'FeatureCollection',
+  features: props.highlight ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [props.highlight.lon, props.highlight.lat] } }] : [],
+})
 
 function addOverlays() {
   const m = map
@@ -92,7 +98,33 @@ function addOverlays() {
     layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Medium'], 'text-size': 12, 'text-anchor': 'top', 'text-offset': [0, 0.9], 'text-optional': true },
     paint: { 'text-color': light ? '#ffffff' : '#151922', 'text-halo-color': light ? '#0d0f15' : '#ffffff', 'text-halo-width': 1.6 },
   })
+  m.addSource('highlight', { type: 'geojson', data: highlightData() })
+  m.addLayer({
+    id: 'highlight-ring', type: 'circle', source: 'highlight',
+    paint: { 'circle-radius': 14, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 3, 'circle-stroke-color': css('--brand') || '#3c55e4', 'circle-stroke-opacity': 1, 'circle-stroke-opacity-transition': { duration: 600, delay: 0 } },
+  })
   applyVisibility()
+}
+
+// The ring pulses (1.2 s) unless the viewer asked for less motion.
+let pulse: ReturnType<typeof setInterval> | undefined
+function setPulse(on: boolean) {
+  clearInterval(pulse)
+  pulse = undefined
+  map?.getLayer('highlight-ring') && map.setPaintProperty('highlight-ring', 'circle-stroke-opacity', 1)
+  if (!on || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  let dim = false
+  pulse = setInterval(() => {
+    dim = !dim
+    if (map?.getLayer('highlight-ring')) map.setPaintProperty('highlight-ring', 'circle-stroke-opacity', dim ? 0.3 : 1)
+  }, 600)
+}
+function showHighlight() {
+  const m = map
+  if (!m) return
+  ;(m.getSource('highlight') as GeoJSONSource | undefined)?.setData(highlightData())
+  setPulse(!!props.highlight)
+  if (props.highlight) m.easeTo({ center: [props.highlight.lon, props.highlight.lat], duration: 500 })
 }
 
 function applyVisibility() {
@@ -258,8 +290,10 @@ watch(() => [props.trail, props.stays, props.clusters], fit)
 watch(() => props.clusters, () => { void drawMarkers() })
 watch(show, applyVisibility)
 watch(() => props.height, () => nextTick(() => map?.resize()))
+watch(() => props.highlight, showHighlight)
 
 onBeforeUnmount(() => {
+  clearInterval(pulse)
   disposed = true
   resizeObserver?.disconnect()
   themeObserver?.disconnect()

@@ -5,11 +5,32 @@ import type { UnnamedPlace } from '~/utils/placesPage'
 // "Places you went": saved places by time spent (with "This is home"), then spots with no name yet, each with a
 // box to name it. Unnamed spots come from the stays, grouped by 150 m, so a name covers exactly what it lists.
 type Named = { placeId: number | null; name: string; minutes: number; visits: number; lastAt: string; isHome: boolean }
-const props = defineProps<{ named: Named[]; unnamed: UnnamedPlace[]; stays: StayView[] }>()
-const emit = defineEmits<{ changed: [] }>()
+const props = defineProps<{ named: Named[]; unnamed: UnnamedPlace[]; stays: StayView[]; picked?: string | null }>()
+const emit = defineEmits<{ changed: []; focus: [spot: { lat: number; lon: number } | null] }>()
+const openRow = ref<string | null>(null)
+
+// Which spot the map rings: the row under the pointer, else the row being named (focus inside it), else the open one.
+type Spot = { lat: number; lon: number }
+const spotOfPlace = (id: number): Spot | null => { const s = props.stays.find(x => x.placeId === id); return s ? { lat: s.lat, lon: s.lon } : null }
+const hovered = ref<Spot | null>(null)
+const focused = ref<Spot | null>(null)
+const opened = computed<Spot | null>(() => {
+  const k = openRow.value
+  if (!k) return null
+  if (k.startsWith('p')) return spotOfPlace(Number(k.slice(1)))
+  const u = props.unnamed.find(x => `u${x.lat},${x.lon}` === k)
+  return u ? { lat: u.lat, lon: u.lon } : null
+})
+watch(() => hovered.value ?? focused.value ?? opened.value, s => emit('focus', s))
+// A dot clicked on the map opens its row and scrolls it into view.
+const listEl = ref<HTMLElement | null>(null)
+watch(() => props.picked, (k) => {
+  if (!k) return
+  openRow.value = k
+  nextTick(() => listEl.value?.querySelector(`[data-row="${CSS.escape(k)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
+})
 
 // Each row's visits in the range, behind a "Visits" toggle, each with "Hide this visit".
-const openRow = ref<string | null>(null)
 const visitsOfPlace = (id: number) => props.stays.filter(s => s.placeId === id).sort((a, b) => b.start.localeCompare(a.start))
 const visitsOfSpot = (u: UnnamedPlace) => props.stays.filter(s => u.stayIds.includes(s.id)).sort((a, b) => b.start.localeCompare(a.start))
 const when = (s: StayView) => `${fmtShortDate(localDateOf(s.start))} ${fmtClock(s.start)}–${fmtClock(s.end)}`
@@ -52,8 +73,11 @@ async function makeHome(id: number) {
 <template>
   <div>
     <EmptyState v-if="!saved.length && !unnamed.length" title="No places in this range" text="Places appear once a phone has sent its location and stayed somewhere a while." />
-    <ul v-else class="pl">
-      <li v-for="p in saved.slice(0, SHOWN)" :key="`p${p.placeId}`" class="pl-row">
+    <ul v-else ref="listEl" class="pl">
+      <li
+        v-for="p in saved.slice(0, SHOWN)" :key="`p${p.placeId}`" class="pl-row" :class="{ 'pl-open': openRow === `p${p.placeId}` }" :data-row="`p${p.placeId}`"
+        @mouseenter="hovered = spotOfPlace(p.placeId!)" @mouseleave="hovered = null" @focusin="focused = spotOfPlace(p.placeId!)" @focusout="focused = null"
+      >
         <div class="l">
           <span class="n">{{ p.name }} <span v-if="p.isHome" class="tag">Home</span></span>
           <span class="s">{{ last(p.lastAt) }}</span>
@@ -70,7 +94,10 @@ async function makeHome(id: number) {
           <li v-for="v in visitsOfPlace(p.placeId!)" :key="v.id"><span>{{ when(v) }}</span><small>{{ fmtMinutes(v.minutes) }}</small><IconButton label="Hide this visit" icon="EyeOff" variant="ghost" class="pl-hide" @click="hide(v)" /></li>
         </ul>
       </li>
-      <li v-for="u in unnamed.slice(0, SHOWN)" :key="`u${u.lat},${u.lon}`" class="pl-row un">
+      <li
+        v-for="u in unnamed.slice(0, SHOWN)" :key="`u${u.lat},${u.lon}`" class="pl-row un" :class="{ 'pl-open': openRow === `u${u.lat},${u.lon}` }" :data-row="`u${u.lat},${u.lon}`"
+        @mouseenter="hovered = { lat: u.lat, lon: u.lon }" @mouseleave="hovered = null" @focusin="focused = { lat: u.lat, lon: u.lon }" @focusout="focused = null"
+      >
         <div class="l">
           <span class="n">Unnamed place</span>
           <span class="s">Near {{ u.town }} · {{ visits(u.visits) }}</span>
@@ -94,6 +121,7 @@ async function makeHome(id: number) {
 .pl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .pl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .pl-row:last-child { border-bottom: 0; }
+.pl-row.pl-open { background: var(--panel2); margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 6px; }
 .l { display: flex; flex-direction: column; min-width: 0; }
 .n { font-weight: 500; overflow-wrap: anywhere; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .un .n { color: var(--text-muted); font-style: italic; font-weight: 400; }

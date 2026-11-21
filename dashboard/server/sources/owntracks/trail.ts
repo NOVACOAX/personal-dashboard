@@ -14,6 +14,30 @@ export function mergeTrail(points: TrailPoint[]): TrailPoint[] {
   return [...byMinute.entries()].sort((a, b) => a[0] - b[0]).map(([, p]) => p)
 }
 
+/**
+ * A stay draws as one dot: every point from its start to its end becomes one point at the stay's centre, timed at
+ * its first point. A phone lying at home for hours still jumps 40–150 m now and then; inside a stay that is never
+ * travel. Points outside stays are unchanged and stay in time order.
+ */
+export function collapseStays(points: TrailPoint[], stays: { start: Date; end: Date; lat: number; lon: number }[]): TrailPoint[] {
+  if (!stays.length) return points
+  const sorted = [...stays].sort((a, b) => a.start.getTime() - b.start.getTime())
+  const done = new Set<number>()
+  const out: TrailPoint[] = []
+  for (const p of points) {
+    const t = p.at.getTime()
+    const i = sorted.findIndex(s => s.start.getTime() <= t && t <= s.end.getTime())
+    if (i < 0) {
+      out.push(p)
+      continue
+    }
+    if (done.has(i)) continue
+    done.add(i)
+    out.push({ device: p.device, at: p.at, lat: sorted[i]!.lat, lon: sorted[i]!.lon, acc: null })
+  }
+  return out
+}
+
 const MAX_ACC_M = 100 // a cell-tower or Wi-Fi guess, not a GPS fix
 const MAX_SPEED_MS = 70 // ~250 km/h: faster than that, the fix is wrong
 const STEP_M = 40 // closer than this to the last kept point is the phone wobbling, not you moving
