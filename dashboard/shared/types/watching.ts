@@ -20,6 +20,8 @@ export type WatchingSummary = {
   perHour: number[]
   /** The newest film watched in the range, for the Films tile note. */
   latestFilm: string | null
+  /** TV YouTube in the range not yet matched to the user's account (shown, not counted). */
+  youtubeUnmatchedMinutes: number
 }
 
 export type ContinueItem = {
@@ -44,9 +46,11 @@ export type HistoryRow = {
   genres: string[]
   watchedMin: number | null
   runtimeMin: number | null
-  recordedBy: 'Playback Reporting' | 'Marked as watched'
-  image: string
+  recordedBy: 'Playback Reporting' | 'Marked as watched' | 'TV over ADB' | 'Browser extension' | 'Google Takeout'
+  image: string | null
   kind: 'episode' | 'film' | 'tv' | 'youtube'
+  /** Where it opens: YouTube for a YouTube row; Jellyfin rows link by item id. */
+  link?: string | null
 }
 
 /** `month` is 'YYYY-MM'. */

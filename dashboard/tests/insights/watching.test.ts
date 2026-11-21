@@ -142,3 +142,33 @@ test('trailers are left out of summary and history', async () => {
   expect((await buildHistory(db, '2026-11-09', '2026-11-15', 1)).rows.map(r => r.itemId)).toEqual(['film1'])
   expect((await buildFilms(db, '2026-11-09', '2026-11-15'))[0]!.films.map(f => f.itemId)).toEqual(['film1'])
 })
+
+describe('YouTube on the Watching page', () => {
+  const yt = (id: string, at: string, sec: number, d: Record<string, unknown>): NewEvent => ({
+    source: 'youtube', kind: 'watch', startAt: new Date(at), endAt: new Date(Date.parse(at) + sec * 1000), externalId: id, data: { seconds: sec, ...d },
+  })
+  const seed = () => [
+    yt('mac1', '2026-11-10T18:00:00Z', 600, { videoId: 'dQw4w9WgXcQ', title: 'Never Gonna Give You Up', channel: 'Rick Astley', device: 'mac', origin: 'extension', owner: 'mine' }),
+    yt('tv1', '2026-11-11T18:00:00Z', 1200, { title: 'Someone else', channel: 'Kids TV', device: 'tv', origin: 'tv', owner: null }),
+  ]
+
+  test('owned YouTube counts; unowned TV YouTube is shown as unmatched, not counted', async () => {
+    const db = await createTestDb()
+    await upsertEvents(db, seed())
+    const s = await buildWatchingSummary(db, '2026-11-09', '2026-11-15')
+    expect(s.tiles.youtubeMinutes.value).toBe(10)
+    expect(s.youtubeUnmatchedMinutes).toBe(20)
+    expect(s.tiles.minutes.value).toBe(10)
+  })
+
+  test('a history row for the Mac video', async () => {
+    const db = await createTestDb()
+    await upsertEvents(db, seed())
+    const h = await buildHistory(db, '2026-11-09', '2026-11-15', 1)
+    expect(h.total).toBe(1)
+    expect(h.rows[0]).toMatchObject({
+      kind: 'youtube', title: 'Never Gonna Give You Up', episodeTitle: 'Rick Astley · Mac', itemId: 'dQw4w9WgXcQ', watchedMin: 10,
+      image: '/api/images/youtube-thumb/dQw4w9WgXcQ', recordedBy: 'Browser extension', link: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    })
+  })
+})

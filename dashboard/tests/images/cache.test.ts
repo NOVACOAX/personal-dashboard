@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import sharp from 'sharp'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCachedImage, ImageFetchError, imageErrorStatus, pruneImageCache } from '../../server/images/cache'
-import { imageFetcher } from '../../server/images/sources'
+import { IMAGE_ID, imageFetcher } from '../../server/images/sources'
 import { putSnapshot } from '../../server/snapshots/store'
 import { upsertEvents } from '../../server/events/store'
 import { setSourceConfig } from '../../server/lib/sourceConfig'
@@ -237,6 +237,16 @@ describe('imageFetcher', () => {
       if (prev === undefined) delete process.env.IMPORT_DIR
       else process.env.IMPORT_DIR = prev
     }
+  })
+
+  it('youtube-thumb asks i.ytimg.com for the medium thumbnail; ids may hold _ and -', async () => {
+    const db = await createTestDb()
+    const seen: string[] = []
+    const fetchFn = (async (url: string) => { seen.push(url); return new Response('x') }) as unknown as typeof fetch
+    expect(IMAGE_ID.test('a_b-c123456')).toBe(true)
+    await (await imageFetcher(db, 'youtube-thumb', 'a_b-c123456', fetchFn))()
+    expect(seen).toEqual(['https://i.ytimg.com/vi/a_b-c123456/mqdefault.jpg'])
+    await expect(imageFetcher(db, 'youtube-thumb', 'short')).rejects.toMatchObject({ status: 404 })
   })
 
   it('jellyfin sends the API key and asks for 512 px', async () => {

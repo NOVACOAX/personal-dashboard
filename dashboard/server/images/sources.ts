@@ -13,11 +13,12 @@ import { join } from 'node:path'
 import { ImageFetchError } from './cache'
 import { hostIn, safeFetch } from '../lib/safeFetch'
 
-export const IMAGE_KINDS = ['spotify-artist', 'spotify-album', 'spotify-playlist', 'jellyfin', 'jellyfin-series', 'kavita-series', 'kavita-volume', 'book-file', 'openlibrary', 'immich-person'] as const
+export const IMAGE_KINDS = ['spotify-artist', 'spotify-album', 'spotify-playlist', 'jellyfin', 'jellyfin-series', 'kavita-series', 'kavita-volume', 'book-file', 'youtube-thumb', 'openlibrary', 'immich-person'] as const
 export type ImageKind = typeof IMAGE_KINDS[number]
 
 export const isImageKind = (v: string): v is ImageKind => (IMAGE_KINDS as readonly string[]).includes(v)
-export const IMAGE_ID = /^[A-Za-z0-9-]{1,64}$/
+/** Ids are safe as a path part; `_` is for YouTube video ids. */
+export const IMAGE_ID = /^[A-Za-z0-9_-]{1,64}$/
 
 const TIMEOUT_MS = 15_000
 
@@ -117,6 +118,11 @@ export async function imageFetcher(db: Db, kind: ImageKind, id: string, fetchFn:
         if (!bytes || !type) throw new ImageFetchError(404, 'No such cover')
         return new Response(new Uint8Array(bytes), { status: 200, headers: { 'content-type': type } })
       }
+    }
+    case 'youtube-thumb': {
+      // A YouTube video's thumbnail, through the proxy (pages never load third-party images directly).
+      if (!/^[A-Za-z0-9_-]{11}$/.test(id)) throw new ImageFetchError(404, 'Not a YouTube video id')
+      return () => safeFetch(`https://i.ytimg.com/vi/${id}/mqdefault.jpg`, hostIn(['i.ytimg.com']), fetchFn, { signal: AbortSignal.timeout(TIMEOUT_MS) })
     }
     case 'openlibrary': {
       if (!/^\d{1,12}$/.test(id)) throw new ImageFetchError(404, 'Not an Open Library cover id')

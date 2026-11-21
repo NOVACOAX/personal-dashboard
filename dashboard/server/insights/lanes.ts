@@ -33,7 +33,8 @@ export function laneOf(e: EventRow): LaneKey | null {
     case 'youtube/play': return 'music'
     // Watching is what watchKind says it is (film, series, Live TV, YouTube); music on either goes to Music.
     case 'jellyfin/watch': return data.itemType === 'Audio' ? 'music' : watchKind(e) ? 'watching' : null
-    case 'youtube/watch': return data.music === true ? 'music' : 'watching'
+    // TV YouTube nobody has matched to the user's account yet counts nowhere.
+    case 'youtube/watch': return data.music === true ? 'music' : data.owner === 'mine' ? 'watching' : null
     case 'kavita/reading':
     case 'book/reading': return 'reading'
     case 'opengym/workout': return 'workout'

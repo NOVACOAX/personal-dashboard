@@ -115,7 +115,7 @@ const filmMinutes = computed(() => (films.value ?? []).reduce((a, m) => a + m.mi
     <div class="head">
       <div>
         <h1><i class="dot" style="background: var(--c-watch)" aria-hidden="true" />Watching</h1>
-        <p>From Jellyfin · only your own account · {{ comparedPhrase(dates.days) }}</p>
+        <p>From Jellyfin and YouTube · only your own account · {{ comparedPhrase(dates.days) }}</p>
       </div>
       <RangePicker :model-value="range" :presets="presets" @update:model-value="setRange" />
     </div>
@@ -132,6 +132,10 @@ const filmMinutes = computed(() => (films.value ?? []).reduce((a, m) => a + m.mi
         <UiSkeleton v-for="i in 6" :key="i" class="h-[104px] rounded-[10px] bg-muted-foreground/10" />
       </template>
     </section>
+
+    <p v-if="s && s.youtubeUnmatchedMinutes > 0" class="yt-note">
+      {{ fmtMinutes(s.youtubeUnmatchedMinutes) }} of YouTube on the TV isn't matched to your account yet: it counts once your next Google Takeout includes it.
+    </p>
 
     <div class="grid">
       <Card class="s12" title="Continue watching" color="var(--c-watch)" sub="Not tied to the range · click to open it in Jellyfin, where you left off">
@@ -190,7 +194,7 @@ const filmMinutes = computed(() => (films.value ?? []).reduce((a, m) => a + m.mi
             <span class="muted">Page {{ page }} of {{ pages }}</span>
             <UiButton type="button" variant="outline" size="sm" :disabled="page >= pages" @click="page++">Older</UiButton>
           </div>
-          <p class="note">Episodes show the episode's own still; films show the poster. "Marked as watched" rows come from Jellyfin's played flag before Playback Reporting was installed: they have a date but no time of day, so they stay off the timeline.</p>
+          <p class="note">Episodes show the episode's own still; films show the poster; YouTube rows say where you watched (the TV, the Mac, or your phone and other browsers from Google Takeout). "Marked as watched" rows come from Jellyfin's played flag before Playback Reporting was installed: they have a date but no time of day, so they stay off the timeline.</p>
         </LoadState>
       </Card>
     </div>
@@ -205,4 +209,5 @@ h1 { display: flex; align-items: center; gap: 10px; }
 .pager { display: flex; gap: 10px; align-items: center; justify-content: flex-end; }
 .muted { color: var(--text-muted); font-size: 12px; }
 .note { color: var(--text-muted); font-size: 12px; margin: 0; }
+.yt-note { color: var(--text-muted); font-size: 12.5px; margin: 0; }
 </style>

@@ -50,6 +50,8 @@ async function loadWatches(db: Db, from: Date, to: Date): Promise<W[]> {
       where e.kind = 'watch' and e.source in ('jellyfin', 'youtube')
         and e.start_at >= ${from.toISOString()} and e.start_at < ${to.toISOString()}
         and (e.source <> 'jellyfin' or ${notExcludedSql(excluded)})
+        -- YouTube counts once it's the user's (the Mac, Takeout, or a TV span matched to his Takeout).
+        and (e.source <> 'youtube' or e.data->>'owner' = 'mine')
     ) w where k is not null
     order by start_at`)
   return rows.map((r) => {
@@ -138,6 +140,11 @@ export async function buildWatchingSummary(db: Db, from: string, to: string): Pr
     if (!x.played) perHour[startMinute(x.start) % (24 * 60) / 60 | 0] += x.min
   }
   const latestFilm = [...cur].reverse().find(x => x.film)
+  const [unmatched] = await queryRows<{ min: number }>(db, sql`
+    select coalesce(sum(extract(epoch from (coalesce(end_at, start_at) - start_at))), 0)::float8 / 60 as min from event
+    where source = 'youtube' and kind = 'watch' and data->>'origin' = 'tv' and data->>'owner' is null
+      and coalesce(data->>'music', '') <> 'true'
+      and start_at >= ${w.from.toISOString()} and start_at < ${w.to.toISOString()}`)
   const c = <T>(value: T, previous: T) => ({ value, previous })
   return {
     tiles: {
@@ -156,6 +163,7 @@ export async function buildWatchingSummary(db: Db, from: string, to: string): Pr
     series: [...series.entries()].map(([name, eps]) => ({ name, episodes: eps.size })).sort((x, y) => y.episodes - x.episodes || x.name.localeCompare(y.name)).slice(0, 8),
     perHour: perHour.map(round1),
     latestFilm: latestFilm ? str(latestFilm.d.name) : null,
+    youtubeUnmatchedMinutes: round1(Number(unmatched?.min ?? 0)),
   }
 }
 
@@ -220,6 +228,7 @@ export async function buildHistory(db: Db, from: string, to: string, page: numbe
   const w = rangeWindow({ from, to })
   const ws = (await loadWatches(db, w.from, w.to)).reverse()
   const rows = ws.slice((page - 1) * PAGE, page * PAGE).map((x): HistoryRow => {
+    if (x.kind === 'youtube') return youtubeRow(x)
     const itemId = str(x.d.itemId) ?? ''
     const series = str(x.d.series)
     const rt = num(x.d.runtimeSec)
@@ -240,6 +249,24 @@ export async function buildHistory(db: Db, from: string, to: string, page: numbe
     }
   })
   return { rows, total: ws.length }
+}
+
+const YT_DEVICE = { tv: 'TV', mac: 'Mac', other: 'Phone or other' } as Record<string, string>
+const YT_RECORDED = { tv: 'TV over ADB', extension: 'Browser extension', takeout: 'Google Takeout' } as Record<string, HistoryRow['recordedBy']>
+
+/** A YouTube watch in History: title, channel and device, the thumbnail through the image proxy. */
+function youtubeRow(x: W): HistoryRow {
+  const videoId = str(x.d.videoId)
+  return {
+    at: x.start.toISOString(), date: localDate(x.start), itemId: videoId ?? '',
+    title: str(x.d.title) ?? 'YouTube video',
+    episodeTitle: [str(x.d.channel), YT_DEVICE[str(x.d.device) ?? 'other'] ?? 'Phone or other'].filter(Boolean).join(' · '),
+    season: null, episode: null, genres: [], watchedMin: round1(x.min), runtimeMin: null,
+    recordedBy: YT_RECORDED[str(x.d.origin) ?? 'takeout'] ?? 'Google Takeout',
+    image: videoId ? `/api/images/youtube-thumb/${videoId}` : null,
+    kind: 'youtube',
+    link: videoId ? `https://www.youtube.com/watch?v=${videoId}` : null,
+  }
 }
 
 /** Films watched from `from` to `to`, by the local month watched (newest month first); a film stopped before 90% shows where. */

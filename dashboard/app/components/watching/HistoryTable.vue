@@ -12,6 +12,7 @@ const when = (r: HistoryRow) => {
 const sub = (r: HistoryRow) => (r.kind === 'film'
   ? 'Film'
   : r.kind === 'tv' ? 'Live TV'
+  : r.kind === 'youtube' ? (r.episodeTitle ?? 'YouTube')
   : [r.season !== null ? `S${r.season}` : null, r.episode !== null ? `E${r.episode}` : null, r.episodeTitle].filter(Boolean).join(' · '))
 const watched = (r: HistoryRow) => {
   if (r.watchedMin === null) return '—'
@@ -37,7 +38,10 @@ const watched = (r: HistoryRow) => {
           <UiTableCell class="hide-sm muted">{{ r.genres.join(', ') }}</UiTableCell>
           <UiTableCell>{{ watched(r) }}</UiTableCell>
           <UiTableCell class="hide-sm muted">{{ r.recordedBy }}</UiTableCell>
-          <UiTableCell><a v-if="href(r.itemId)" :href="href(r.itemId)!" target="_blank" rel="noopener noreferrer" class="lnk">Jellyfin ↗</a></UiTableCell>
+          <UiTableCell>
+            <a v-if="r.kind === 'youtube' && r.link" :href="r.link" target="_blank" rel="noopener noreferrer" class="lnk">YouTube ↗</a>
+            <a v-else-if="r.kind !== 'youtube' && href(r.itemId)" :href="href(r.itemId)!" target="_blank" rel="noopener noreferrer" class="lnk">Jellyfin ↗</a>
+          </UiTableCell>
         </UiTableRow>
       </UiTableBody>
     </UiTable>
@@ -50,6 +54,7 @@ const watched = (r: HistoryRow) => {
 .img { height: 40px; flex: none; display: block; }
 .img.episode { width: 70px; }
 .img.tv { width: 40px; }
+.img.youtube { width: 70px; }
 .img.film { width: 28px; }
 .nm { display: flex; flex-direction: column; min-width: 0; }
 .nm small, .muted { color: var(--text-muted); }

@@ -8,6 +8,8 @@ test('watching lanes follow watchKind: TV counts, trailers and other types do no
   expect(laneOf(ev('jellyfin', 'watch', { itemType: 'Movie' }))).toBe('watching')
   expect(laneOf(ev('jellyfin', 'watch', { itemType: 'Audio' }))).toBe('music')
   expect(laneOf(ev('jellyfin', 'watch', { itemType: 'Trailer' }))).toBeNull()
-  expect(laneOf(ev('youtube', 'watch', { videoId: 'x' }))).toBe('watching')
+  expect(laneOf(ev('youtube', 'watch', { videoId: 'x', owner: 'mine' }))).toBe('watching')
+  // TV YouTube nobody has matched to the user's account yet doesn't count.
+  expect(laneOf(ev('youtube', 'watch', { title: 'x', owner: null }))).toBeNull()
   expect(laneOf(ev('youtube', 'watch', { videoId: 'x', music: true }))).toBe('music')
 })
