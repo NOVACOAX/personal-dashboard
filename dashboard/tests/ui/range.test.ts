@@ -1,65 +1,67 @@
-import { clampRange, rangeDates, rangeFromQuery, rangeLabel, rangeToQuery, sameRange } from '../../app/utils/range'
+import { clampRange, rangeDates, rangeFromQuery, rangeKey, rangeLabel, rangePhrase, sameRange, withRange } from '../../app/utils/range'
+import { isRangeFor } from '../../shared/ranges'
 
-const today = '2026-11-20'
-const fallback = { preset: '30d' } as const
+const today = '2026-11-21'
 
 describe('rangeFromQuery', () => {
-  test('a preset in ?range', () => {
-    expect(rangeFromQuery({ range: '7d' }, fallback, today)).toEqual({ preset: '7d' })
-    expect(rangeFromQuery({ range: 'year' }, fallback, today)).toEqual({ preset: 'year' })
+  test('a preset the page offers', () => {
+    expect(rangeFromQuery({ range: '7d' }, 'music', today)).toEqual({ preset: '7d' })
+    expect(rangeFromQuery({ range: 'year' }, 'music', today)).toEqual({ preset: 'year' })
+    expect(rangeFromQuery({ range: 'all' }, 'places', today)).toEqual({ preset: 'all' })
+    expect(rangeFromQuery({ range: '180d' }, 'codingInsights', today)).toEqual({ preset: '180d' })
   })
 
-  test('junk or nothing is the fallback', () => {
-    expect(rangeFromQuery({ range: 'nonsense' }, fallback, today)).toEqual(fallback)
-    expect(rangeFromQuery({}, { preset: '7d' }, today)).toEqual({ preset: '7d' })
-    expect(rangeFromQuery({ from: '2026-13-40', to: '2026-11-01' }, fallback, today)).toEqual(fallback)
-    expect(rangeFromQuery({ from: ['2026-11-01'], to: '2026-11-02' }, fallback, today)).toEqual(fallback)
+  test('a preset the page does not offer, junk or nothing is no range (null)', () => {
+    expect(rangeFromQuery({ range: 'all' }, 'music', today)).toBeNull()
+    expect(rangeFromQuery({}, 'music', today)).toBeNull()
+    expect(rangeFromQuery({ range: 'nonsense' }, 'music', today)).toBeNull()
+    expect(rangeFromQuery({ from: '2026-13-40', to: '2026-11-01' }, 'music', today)).toBeNull()
+    expect(rangeFromQuery({ from: ['2026-11-01'], to: '2026-11-02' }, 'music', today)).toBeNull()
+  })
+
+  test("Insights' old ?range=year link reads as 12 months", () => {
+    expect(rangeFromQuery({ range: 'year' }, 'codingInsights', today)).toEqual({ preset: '365d' })
   })
 
   test('?from&to wins over ?range', () => {
-    expect(rangeFromQuery({ range: '7d', from: '2026-11-03', to: '2026-11-19' }, fallback, today)).toEqual({ from: '2026-11-03', to: '2026-11-19' })
+    expect(rangeFromQuery({ from: '2026-11-03', to: '2026-11-19', range: '7d' }, 'music', today)).toEqual({ from: '2026-11-03', to: '2026-11-19' })
   })
 
   test('only one of from/to falls back to ?range', () => {
-    expect(rangeFromQuery({ range: '7d', from: '2026-11-03' }, fallback, today)).toEqual({ preset: '7d' })
+    expect(rangeFromQuery({ range: '7d', from: '2026-11-03' }, 'music', today)).toEqual({ preset: '7d' })
   })
 
   test('swapped dates are put in order', () => {
-    expect(rangeFromQuery({ from: '2026-11-19', to: '2026-11-03' }, fallback, today)).toEqual({ from: '2026-11-03', to: '2026-11-19' })
+    expect(rangeFromQuery({ from: '2026-11-19', to: '2026-11-03' }, 'music', today)).toEqual({ from: '2026-11-03', to: '2026-11-19' })
   })
 
-  test('a range ending after today ends today', () => {
-    expect(rangeFromQuery({ from: '2026-11-15', to: '2026-12-25' }, fallback, today)).toEqual({ from: '2026-11-15', to: today })
-  })
-
-  test('a range wholly in the future is today', () => {
-    expect(rangeFromQuery({ from: '2027-01-01', to: '2027-01-05' }, fallback, today)).toEqual({ from: today, to: today })
+  test('a range ending after today ends today; wholly in the future is today', () => {
+    expect(rangeFromQuery({ from: '2026-11-15', to: '2026-12-25' }, 'music', today)).toEqual({ from: '2026-11-15', to: today })
+    expect(rangeFromQuery({ from: '2027-01-01', to: '2027-01-05' }, 'music', today)).toEqual({ from: today, to: today })
   })
 
   test('more than 400 days keeps the end and moves the start', () => {
-    expect(rangeFromQuery({ from: '2024-01-01', to: '2026-11-20' }, fallback, today)).toEqual({ from: '2025-10-17', to: '2026-11-20' })
-    expect(rangeDates(rangeFromQuery({ from: '2020-01-01', to: '2026-11-20' }, fallback, today), today).days).toBe(400)
+    expect(rangeFromQuery({ from: '2024-01-01', to: '2026-11-21' }, 'music', today)).toEqual({ from: '2025-10-18', to: '2026-11-21' })
   })
 })
 
-describe('rangeToQuery', () => {
-  test('presets go in ?range; the default is left out', () => {
-    expect(rangeToQuery({ preset: '7d' })).toEqual({ range: '7d' })
-    expect(rangeToQuery({ preset: '30d' })).toEqual({})
+describe('withRange', () => {
+  test("keeps the page's other choices and replaces the range", () => {
+    expect(withRange({ source: 'spotify', range: '7d' }, { from: '2026-11-03', to: '2026-11-19' }, 'music')).toEqual({ source: 'spotify', from: '2026-11-03', to: '2026-11-19' })
   })
 
-  test('a page with another default leaves out that one instead', () => {
-    expect(rangeToQuery({ preset: '7d' }, { preset: '7d' })).toEqual({})
-    expect(rangeToQuery({ preset: '30d' }, { preset: '7d' })).toEqual({ range: '30d' })
+  test("custom → preset drops from/to; the page's default is left out", () => {
+    expect(withRange({ from: 'a', to: 'b', device: 'mac' }, { preset: '30d' }, 'screentime')).toEqual({ device: 'mac' })
   })
 
-  test('a custom range goes in ?from&to', () => {
-    expect(rangeToQuery({ from: '2026-11-03', to: '2026-11-19' })).toEqual({ from: '2026-11-03', to: '2026-11-19' })
+  test("each page leaves out its own default", () => {
+    expect(withRange({}, { preset: '30d' }, 'places')).toEqual({ range: '30d' })
+    expect(withRange({ range: '30d' }, { preset: '7d' }, 'places')).toEqual({})
   })
 
   test('round trip', () => {
     for (const r of [{ preset: 'today' }, { preset: 'year' }, { from: '2026-10-28', to: '2026-11-03' }] as const) {
-      expect(rangeFromQuery(rangeToQuery(r), fallback, today)).toEqual(r)
+      expect(rangeFromQuery(withRange({}, r, 'music'), 'music', today)).toEqual(r)
     }
   })
 })
@@ -67,9 +69,17 @@ describe('rangeToQuery', () => {
 describe('rangeDates', () => {
   test('presets', () => {
     expect(rangeDates({ preset: 'today' }, today)).toEqual({ from: today, to: today, days: 1 })
-    expect(rangeDates({ preset: '7d' }, today)).toEqual({ from: '2026-11-14', to: today, days: 7 })
-    expect(rangeDates({ preset: '30d' }, today)).toEqual({ from: '2026-10-22', to: today, days: 30 })
-    expect(rangeDates({ preset: 'year' }, today)).toEqual({ from: '2026-01-01', to: today, days: 324 })
+    expect(rangeDates({ preset: '7d' }, today)).toEqual({ from: '2026-11-15', to: today, days: 7 })
+    expect(rangeDates({ preset: '30d' }, today)).toEqual({ from: '2026-10-23', to: today, days: 30 })
+    expect(rangeDates({ preset: 'year' }, today)).toEqual({ from: '2026-01-01', to: today, days: 325 })
+    expect(rangeDates({ preset: '180d' }, today)).toEqual({ from: '2026-05-26', to: today, days: 180 })
+    expect(rangeDates({ preset: '365d' }, today)).toEqual({ from: '2025-11-22', to: today, days: 365 })
+  })
+
+  test('all: from the first day given, else 400 days', () => {
+    expect(rangeDates({ preset: 'all' }, today, '2026-10-01')).toEqual({ from: '2026-10-01', to: today, days: 52 })
+    expect(rangeDates({ preset: 'all' }, today, null).days).toBe(400)
+    expect(rangeDates({ preset: 'all' }, today, '2020-01-01').days).toBe(400)
   })
 
   test('a custom range counts both ends', () => {
@@ -80,15 +90,67 @@ describe('rangeDates', () => {
 
 describe('rangeLabel', () => {
   test('presets use their label', () => {
-    expect(rangeLabel({ preset: 'today' }, today)).toBe('Today')
-    expect(rangeLabel({ preset: '7d' }, today)).toBe('7 days')
-    expect(rangeLabel({ preset: 'year' }, today)).toBe('This year')
+    expect(rangeLabel({ preset: 'today' })).toBe('Today')
+    expect(rangeLabel({ preset: '7d' })).toBe('7 days')
+    expect(rangeLabel({ preset: 'year' })).toBe('This year')
+    expect(rangeLabel({ preset: '365d' })).toBe('12 months')
+    expect(rangeLabel({ preset: 'all' })).toBe('All')
   })
 
-  test('within a month', () => { expect(rangeLabel({ from: '2026-11-03', to: '2026-11-19' }, today)).toBe('3 – 19 Nov 2026') })
-  test('across months', () => { expect(rangeLabel({ from: '2026-10-28', to: '2026-11-03' }, today)).toBe('28 Oct – 3 Nov 2026') })
-  test('across years', () => { expect(rangeLabel({ from: '2025-12-28', to: '2026-01-03' }, today)).toBe('28 Dec 2025 – 3 Jan 2026') })
-  test('one day', () => { expect(rangeLabel({ from: '2026-11-19', to: '2026-11-19' }, today)).toBe('19 Nov 2026') })
+  test('within a month', () => { expect(rangeLabel({ from: '2026-11-03', to: '2026-11-19' })).toBe('3 – 19 Nov 2026') })
+  test('across months', () => { expect(rangeLabel({ from: '2026-10-28', to: '2026-11-03' })).toBe('28 Oct – 3 Nov 2026') })
+  test('across years', () => { expect(rangeLabel({ from: '2025-12-28', to: '2026-01-03' })).toBe('28 Dec 2025 – 3 Jan 2026') })
+  test('one day', () => { expect(rangeLabel({ from: '2026-11-19', to: '2026-11-19' })).toBe('19 Nov 2026') })
+})
+
+describe('rangePhrase', () => {
+  test('presets', () => {
+    expect(rangePhrase({ preset: '30d' })).toBe('the last 30 days')
+    expect(rangePhrase({ preset: '180d' })).toBe('the last 6 months')
+    expect(rangePhrase({ preset: 'all' })).toBe('all time')
+    expect(rangePhrase({ preset: 'all' }, '2026-01-28')).toBe('since 28 Jan 2026')
+  })
+
+  test('custom ranges', () => {
+    expect(rangePhrase({ from: '2026-11-19', to: '2026-11-19' })).toBe('on 19 Nov 2026')
+    expect(rangePhrase({ from: '2026-11-03', to: '2026-11-19' })).toBe('from 3 to 19 Nov 2026')
+    expect(rangePhrase({ from: '2026-10-28', to: '2026-11-03' })).toBe('from 28 Oct to 3 Nov 2026')
+    expect(rangePhrase({ from: '2025-12-28', to: '2026-01-03' })).toBe('from 28 Dec 2025 to 3 Jan 2026')
+  })
+})
+
+describe('rangeKey', () => {
+  test('a preset changes key at midnight', () => {
+    expect(rangeKey({ preset: 'today' }, '2026-11-21')).not.toBe(rangeKey({ preset: 'today' }, '2026-11-22'))
+    expect(rangeKey({ preset: '7d' }, today)).toBe('7d@2026-11-21')
+  })
+
+  test('a custom range on the same days as a preset has its own key', () => {
+    expect(rangeKey({ preset: '7d' }, today)).not.toBe(rangeKey({ from: '2026-11-15', to: '2026-11-21' }, today))
+    expect(rangeKey({ from: '2026-11-03', to: '2026-11-19' }, today)).toBe('2026-11-03..2026-11-19')
+  })
+})
+
+describe('isRangeFor', () => {
+  test('presets the page offers', () => {
+    expect(isRangeFor('music', { preset: '7d' })).toBe(true)
+    expect(isRangeFor('music', { preset: 'all' })).toBe(false)
+    expect(isRangeFor('places', { preset: 'all' })).toBe(true)
+    expect(isRangeFor('codingInsights', { preset: 'year' })).toBe(false)
+  })
+
+  test('custom ranges: real dates, in order, at most 400 days', () => {
+    expect(isRangeFor('music', { from: '2026-11-03', to: '2026-11-19' })).toBe(true)
+    expect(isRangeFor('music', { from: '2025-01-01', to: '2026-11-21' })).toBe(false)
+    expect(isRangeFor('music', { from: '2026-11-19', to: '2026-11-03' })).toBe(false)
+    expect(isRangeFor('music', { from: '2026-02-30', to: '2026-03-03' })).toBe(false)
+  })
+
+  test('junk', () => {
+    expect(isRangeFor('music', 'junk')).toBe(false)
+    expect(isRangeFor('music', null)).toBe(false)
+    expect(isRangeFor('music', { from: 1, to: 2 })).toBe(false)
+  })
 })
 
 describe('clampRange (the calendar’s Apply)', () => {

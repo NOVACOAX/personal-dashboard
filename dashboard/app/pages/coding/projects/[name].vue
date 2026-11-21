@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import type { RangePreset } from '~/utils/range'
+import { presetOf, presetOptions } from '~/utils/range'
+import { codingPhrase } from '~/utils/coding'
 import type { EChartsOption } from 'echarts'
-import type { CodingProject, CodingRangeKey } from '~~/shared/types/coding'
+import type { CodingProject } from '~~/shared/types/coding'
 
 // One project (spec §8.3 project page): AI card, hours per day, categories, languages, editors,
 // files bubbles, time per file and branches. The name in the address is encoded once.
@@ -10,8 +13,9 @@ const { axis } = useChartTheme()
 const { slot, rank } = useSlotColors()
 
 const name = computed(() => String(route.params.name ?? ''))
-const range = computed(() => codingRangeOf(route.query.range))
-const phrase = computed(() => CODING_RANGES.find(r => r.id === range.value)!.phrase)
+const range = computed(() => presetOf(route.query, 'coding'))
+const RANGE_OPTIONS = presetOptions('coding')
+const phrase = computed(() => codingPhrase({ preset: range.value }))
 useHead({ title: () => `${name.value} · Coding` })
 
 const { data: raw, error } = useAsyncData(
@@ -23,7 +27,7 @@ const { data: raw, error } = useAsyncData(
 const p = computed(() => (raw.value?.range === range.value && raw.value.name === name.value ? raw.value : null))
 const notFound = computed(() => (error.value as { statusCode?: number } | null)?.statusCode === 404)
 
-function setRange(r: CodingRangeKey) { void router.push({ path: route.path, query: r === '7d' ? {} : { range: r } }) }
+function setRange(r: RangePreset) { void router.push({ path: route.path, query: r === '7d' ? {} : { range: r } }) }
 
 const color = computed(() => slot(p.value?.slot ?? null))
 const perDayOption = computed<EChartsOption>(() => ({
@@ -50,7 +54,7 @@ const COLLECTING = 'Files and branches are being collected; they appear after th
         <h1><i class="dot" :style="{ background: color }" aria-hidden="true" />{{ name }}</h1>
         <p v-if="p">{{ fmtSec(p.totalSec) }} {{ phrase }}, on all branches</p>
       </div>
-      <Segmented :model-value="range" :options="CODING_RANGES" aria-label="Range" @update:model-value="setRange($event as CodingRangeKey)" />
+      <Segmented :model-value="range" :options="RANGE_OPTIONS" aria-label="Range" @update:model-value="setRange($event as RangePreset)" />
     </div>
 
     <EmptyState v-if="notFound" title="No coding on this project in this range" :text="`Try a longer range, or go back to Coding.`" />

@@ -1,18 +1,13 @@
-import type { PageRangeKey } from './pageRange'
+import type { PickedRange, RangePage, RangePreset } from '~~/shared/ranges'
+import { daysBetween, RANGE_MAX_DAYS, RANGE_PAGES, RANGE_PRESETS } from '~~/shared/ranges'
 import { isDateString, shiftDate, todayLocal } from './dates'
-import { PAGE_RANGES, pageRangeDates } from './pageRange'
 
-// One date range for a page: a preset ("30 days" moves with today) or two days picked on the calendar.
-// In the address as ?range=7d, or ?from=YYYY-MM-DD&to=YYYY-MM-DD. Ranges end by today and span at most 400 days
-// (the server's cap), so an address typed by hand is clamped rather than refused.
-export type PickedRange = { preset: PageRangeKey } | { from: string; to: string }
+// A page's range in the address: ?range=7d for a preset, ?from=YYYY-MM-DD&to=YYYY-MM-DD for picked days. Ranges end
+// by today and span at most 400 days (the server's cap), so an address typed by hand is clamped rather than refused.
+export type { PickedRange, RangePage, RangePreset } from '~~/shared/ranges'
+export { RANGE_MAX_DAYS } from '~~/shared/ranges'
 
-/** The server answers at most 400 days per call. */
-export const RANGE_MAX_DAYS = 400
-
-const DEFAULT: PickedRange = { preset: '30d' }
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
-const isPreset = (v: unknown): v is PageRangeKey => PAGE_RANGES.some(r => r.id === v)
+const offers = (page: RangePage, v: unknown): v is RangePreset => (RANGE_PAGES[page].presets as string[]).includes(v as string)
 
 /** Two days in either order, ending by today, at most 400 days (the end is kept, the start moves). */
 export function clampRange(a: string, b: string, today: string = todayLocal()): { from: string; to: string } {
@@ -24,37 +19,73 @@ export function clampRange(a: string, b: string, today: string = todayLocal()): 
   return { from, to }
 }
 
-/** The page's range from its address: ?from&to wins over ?range; anything unreadable is `fallback`. */
-export function rangeFromQuery(q: Record<string, unknown>, fallback: PickedRange, today: string = todayLocal()): PickedRange {
+/** The range in the address: ?from&to wins over ?range; null when there is none the page can show. */
+export function rangeFromQuery(q: Record<string, unknown>, page: RangePage, today: string = todayLocal()): PickedRange | null {
   if (isDateString(q.from) && isDateString(q.to)) return clampRange(q.from, q.to, today)
-  if (isPreset(q.range)) return { preset: q.range }
-  return fallback
+  // Insights' "This year" was the last 365 days; it is "12 months" now, and old links keep working.
+  if (page === 'codingInsights' && q.range === 'year') return { preset: '365d' }
+  if (offers(page, q.range)) return { preset: q.range }
+  return null
 }
 
-/** The address for a range. The page's default preset (30 days unless given) is left out. */
-export function rangeToQuery(r: PickedRange, fallback: PickedRange = DEFAULT): { range?: string; from?: string; to?: string } {
-  if ('preset' in r) return 'preset' in fallback && fallback.preset === r.preset ? {} : { range: r.preset }
-  return { from: r.from, to: r.to }
+/** The page's address for a range: its other keys kept, range/from/to replaced, its default preset left out. */
+export function withRange(q: Record<string, unknown>, r: PickedRange, page: RangePage): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [k, v] of Object.entries(q)) if (k !== 'range' && k !== 'from' && k !== 'to' && typeof v === 'string') out[k] = v
+  if (!('preset' in r)) return { ...out, from: r.from, to: r.to }
+  return r.preset === RANGE_PAGES[page].default ? out : { ...out, range: r.preset }
 }
 
-/** The first and last day (both included) and the number of days. */
-export function rangeDates(r: PickedRange, today: string = todayLocal()): { from: string; to: string; days: number } {
-  if ('preset' in r) return pageRangeDates(r.preset, today)
-  return { from: r.from, to: r.to, days: daysBetween(r.from, r.to) + 1 }
+/** The first and last day (both included) and the number of days. "All" starts at `allFrom` (at most 400 days). */
+export function rangeDates(r: PickedRange, today: string = todayLocal(), allFrom: string | null = null): { from: string; to: string; days: number } {
+  if (!('preset' in r)) return { from: r.from, to: r.to, days: daysBetween(r.from, r.to) + 1 }
+  const back: Record<Exclude<RangePreset, 'year' | 'all'>, number> = { 'today': 1, '7d': 7, '30d': 30, '180d': 180, '365d': 365 }
+  const from = r.preset === 'year'
+    ? `${today.slice(0, 4)}-01-01`
+    : r.preset === 'all'
+      ? clampRange(allFrom ?? '0000-01-01', today, today).from
+      : shiftDate(today, -(back[r.preset] - 1))
+  return { from, to: today, days: daysBetween(from, today) + 1 }
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const parts = (d: string) => ({ y: d.slice(0, 4), m: MONTHS[Number(d.slice(5, 7)) - 1]!, d: String(Number(d.slice(8, 10))) })
+const dayText = (d: string) => { const p = parts(d); return `${p.d} ${p.m} ${p.y}` }
 
 /** "30 days", or the dates: "3 – 19 Nov 2026", "28 Oct – 3 Nov 2026", "28 Dec 2025 – 3 Jan 2026", "19 Nov 2026". */
-export function rangeLabel(r: PickedRange, _today: string = todayLocal()): string {
-  if ('preset' in r) return PAGE_RANGES.find(p => p.id === r.preset)!.label
+export function rangeLabel(r: PickedRange): string {
+  if ('preset' in r) return RANGE_PRESETS[r.preset].label
   const a = parts(r.from)
   const b = parts(r.to)
-  if (r.from === r.to) return `${b.d} ${b.m} ${b.y}`
+  if (r.from === r.to) return dayText(r.to)
   if (a.y !== b.y) return `${a.d} ${a.m} ${a.y} – ${b.d} ${b.m} ${b.y}`
   if (a.m !== b.m) return `${a.d} ${a.m} – ${b.d} ${b.m} ${b.y}`
   return `${a.d} – ${b.d} ${b.m} ${b.y}`
+}
+
+/** The range in a sentence: "the last 30 days", "since 28 Jan 2026", "on 19 Nov 2026", "from 3 to 19 Nov 2026". */
+export function rangePhrase(r: PickedRange, allFrom: string | null = null): string {
+  if ('preset' in r) return r.preset === 'all' && allFrom ? `since ${dayText(allFrom)}` : RANGE_PRESETS[r.preset].phrase
+  const a = parts(r.from)
+  const b = parts(r.to)
+  if (r.from === r.to) return `on ${dayText(r.to)}`
+  if (a.y !== b.y) return `from ${a.d} ${a.m} ${a.y} to ${b.d} ${b.m} ${b.y}`
+  if (a.m !== b.m) return `from ${a.d} ${a.m} to ${b.d} ${b.m} ${b.y}`
+  return `from ${a.d} to ${b.d} ${b.m} ${b.y}`
+}
+
+/** A cache key that differs for every distinct range; a preset's key changes at midnight. */
+export function rangeKey(r: PickedRange, today: string = todayLocal()): string {
+  return 'preset' in r ? `${r.preset}@${today}` : `${r.from}..${r.to}`
+}
+
+/** The page's presets as switch options. */
+export const presetOptions = (page: RangePage) => RANGE_PAGES[page].presets.map(id => ({ id, label: RANGE_PRESETS[id].label }))
+
+/** The preset in the address, else the page's default (until the page moves to usePageRange). */
+export function presetOf(q: Record<string, unknown>, page: RangePage): RangePreset {
+  const r = rangeFromQuery(q, page)
+  return r && 'preset' in r ? r.preset : RANGE_PAGES[page].default
 }
 
 /** Same range? (A preset never equals a custom one, even on the same days.) */

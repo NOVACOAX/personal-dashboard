@@ -5,7 +5,7 @@ import type { ListedPhoto, PlacesRange } from '~/utils/placesPage'
 import type { PickedRange } from '~/utils/range'
 import { stepDay } from '~/utils/placesPage'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
-import { rangeDates, rangeFromQuery, rangeToQuery, sameRange } from '~/utils/range'
+import { rangeDates, rangeFromQuery, sameRange, withRange } from '~/utils/range'
 
 // Places (spec §8.8), which is also the enlarged map: every map's Enlarge button lands here with ?from&to.
 // The range lives in the address. The trail and photos are fetched in 31-day pieces (their endpoints' limit).
@@ -32,7 +32,7 @@ const { data: countries, status: countriesStatus, error: countriesError } = useF
 // The range picker's choice (?range / ?from&to, 7 days by default). "All" (?range=all) is Places' own: it starts on
 // the first trail day, so it moves with the trail rather than being a fixed pair of dates.
 const PLACES_DEFAULT: PickedRange = { preset: '7d' }
-const picked = computed(() => rangeFromQuery(route.query, PLACES_DEFAULT, today.value))
+const picked = computed(() => rangeFromQuery(route.query, 'places', today.value) ?? PLACES_DEFAULT)
 const isAll = computed(() => q('range') === 'all' && !(isDateString(q('from')) && isDateString(q('to'))))
 const allRange = computed(() => {
   const r = parsePlacesRange({ range: 'all' }, today.value, countries.value?.trailStart ?? null)
@@ -50,7 +50,7 @@ const range = computed<PlacesRange>(() => {
 const pickerValue = computed<PickedRange>(() => (isAll.value ? allRange.value : picked.value))
 const pickerExtras = computed(() => [{ label: 'All', range: allRange.value }])
 function setRange(r: PickedRange) {
-  const query = !('preset' in r) && sameRange(r, allRange.value) ? { range: 'all' } : rangeToQuery(r, PLACES_DEFAULT)
+  const query = !('preset' in r) && sameRange(r, allRange.value) ? { range: 'all' } : withRange({}, r, 'places')
   void router.push({ path: '/places', query })
 }
 // "All" starts on the first trail day, so it waits for that before asking for anything.

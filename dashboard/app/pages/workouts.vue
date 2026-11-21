@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { RangePreset } from '~/utils/range'
+import { presetOf, presetOptions, rangeDates, rangePhrase } from '~/utils/range'
 import type { EChartsOption } from 'echarts'
 import type { WeightSeries, WorkoutsSummary } from '~~/shared/types/workouts'
 
@@ -8,9 +10,10 @@ const route = useRoute()
 const router = useRouter()
 const { axis, css } = useChartTheme()
 
-const range = computed(() => pageRangeOf(route.query.range))
-const dates = computed(() => pageRangeDates(range.value))
-const phrase = computed(() => PAGE_RANGES.find(r => r.id === range.value)!.phrase)
+const range = computed(() => presetOf(route.query, 'workouts'))
+const RANGE_OPTIONS = presetOptions('workouts')
+const dates = computed(() => rangeDates({ preset: range.value }))
+const phrase = computed(() => rangePhrase({ preset: range.value }))
 function setRange(r: string) { void router.push({ path: '/workouts', query: r === '30d' ? {} : { range: r } }) }
 
 const opts = { server: false, lazy: true } as const
@@ -83,7 +86,7 @@ const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(is
         <h1><i class="dot" style="background: var(--c-workout)" aria-hidden="true" />Workouts and weight</h1>
         <p>From openGym on your server · {{ comparedPhrase(dates.days) }}</p>
       </div>
-      <Segmented :model-value="range" :options="PAGE_RANGES" aria-label="Range" @update:model-value="setRange($event as PageRangeKey)" />
+      <Segmented :model-value="range" :options="RANGE_OPTIONS" aria-label="Range" @update:model-value="setRange($event as RangePreset)" />
     </div>
     <SourceWarning :sources="{ 'opengym-sync': 'openGym' }" />
 

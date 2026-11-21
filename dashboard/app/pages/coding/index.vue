@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import type { RangePreset } from '~/utils/range'
+import { presetOf, presetOptions, withRange } from '~/utils/range'
+import { codingPhrase } from '~/utils/coding'
 import type { EChartsOption } from 'echarts'
-import type { CodingDay, CodingOverview, CodingRangeKey } from '~~/shared/types/coding'
+import type { CodingDay, CodingOverview } from '~~/shared/types/coding'
 import { CODING_PAGES } from '~/utils/coding'
 
 // Coding overview (spec §8.3): everything on WakaTime's dashboard, from the history kept on the server.
@@ -11,8 +14,9 @@ const router = useRouter()
 const { axis, css } = useChartTheme()
 const { rank } = useSlotColors()
 
-const range = computed(() => codingRangeOf(route.query.range))
-const phrase = computed(() => CODING_RANGES.find(r => r.id === range.value)!.phrase)
+const range = computed(() => presetOf(route.query, 'coding'))
+const RANGE_OPTIONS = presetOptions('coding')
+const phrase = computed(() => codingPhrase({ preset: range.value }))
 const today = todayLocal()
 const opts = { server: false, lazy: true } as const
 
@@ -26,7 +30,7 @@ const ov = computed(() => (ovRaw.value?.range === range.value ? ovRaw.value : nu
 const ovFailed = computed(() => !!ovError.value && !ov.value)
 const { data: day, error: dayError } = useFetch<CodingDay>('/api/coding/day', { query: { date: today }, ...opts })
 
-function setRange(r: CodingRangeKey) { void router.push({ path: '/coding', query: r === '7d' ? {} : { range: r } }) }
+function setRange(r: RangePreset) { void router.push({ path: '/coding', query: r === '7d' ? {} : { range: r } }) }
 
 const headDelta = computed(() => (ov.value && range.value !== 'all' ? delta(ov.value.totalSec, ov.value.prevTotalSec, 'more') : undefined))
 const minis = computed(() => {
@@ -76,7 +80,7 @@ const weekdayOption = computed<EChartsOption>(() => ({
       </div>
       <div class="tools">
         <NavTabs :tabs="CODING_PAGES" current="overview" aria-label="Coding pages" />
-        <Segmented :model-value="range" :options="CODING_RANGES" aria-label="Range" @update:model-value="setRange($event as CodingRangeKey)" />
+        <Segmented :model-value="range" :options="RANGE_OPTIONS" aria-label="Range" @update:model-value="setRange($event as RangePreset)" />
       </div>
     </div>
 
@@ -144,7 +148,7 @@ const weekdayOption = computed<EChartsOption>(() => ({
             <div class="flex items-center justify-between gap-2"><h2 class="m-0 text-[15px] font-semibold">Projects</h2><span class="text-[13px] text-muted-foreground">{{ ov.projects.length }} {{ ov.projects.length === 1 ? 'project' : 'projects' }} {{ phrase }} · open one for files and branches</span></div>
             <p v-if="!ov.projects.length" class="m-0 text-[13px] text-muted-foreground">No projects in this range.</p>
             <div v-else class="pgrid">
-              <CodingProjectCard v-for="p in ov.projects" :key="p.name" :project="p" :slot="ov.colors.projects[p.name] ?? null" :range="range" />
+              <CodingProjectCard v-for="p in ov.projects" :key="p.name" :project="p" :slot="ov.colors.projects[p.name] ?? null" :query="withRange({}, { preset: range }, 'coding')" />
             </div>
           </UiCard>
         </div>

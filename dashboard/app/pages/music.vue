@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { RangePreset } from '~/utils/range'
+import { presetOf, presetOptions, rangeDates, rangePhrase } from '~/utils/range'
 import type { EChartsOption } from 'echarts'
 import type { MusicSource, MusicSummary, Play, PlaylistCard, SpotifyTerm, SpotifyTopRow, TopKind, TopRow } from '~~/shared/types/music'
 import type { RankRow } from '~/utils/music'
@@ -9,10 +11,11 @@ const route = useRoute()
 const router = useRouter()
 const { axis, css } = useChartTheme()
 
-const range = computed(() => pageRangeOf(route.query.range))
+const range = computed(() => presetOf(route.query, 'music'))
+const RANGE_OPTIONS = presetOptions('music')
 const source = computed(() => (MUSIC_FILTERS.some(f => f.id === route.query.source) ? route.query.source as 'all' | MusicSource : 'all'))
-const dates = computed(() => pageRangeDates(range.value))
-const phrase = computed(() => PAGE_RANGES.find(r => r.id === range.value)!.phrase)
+const dates = computed(() => rangeDates({ preset: range.value }))
+const phrase = computed(() => rangePhrase({ preset: range.value }))
 const sources = computed<MusicSource[]>(() => (source.value === 'all' ? ['spotify', 'jellyfin', 'youtube'] : [source.value]))
 const query = computed(() => ({ from: dates.value.from, to: dates.value.to, source: source.value }))
 const key = computed(() => `${range.value}-${source.value}`)
@@ -119,7 +122,7 @@ const showsYoutube = computed(() => sources.value.includes('youtube') && (s.valu
       </div>
       <div class="tools">
         <Segmented :model-value="source" :options="MUSIC_FILTERS" aria-label="Source" @update:model-value="go({ source: $event as typeof source })" />
-        <Segmented :model-value="range" :options="PAGE_RANGES" aria-label="Range" @update:model-value="go({ range: $event as PageRangeKey })" />
+        <Segmented :model-value="range" :options="RANGE_OPTIONS" aria-label="Range" @update:model-value="go({ range: $event as RangePreset })" />
       </div>
     </div>
     <SourceWarning :sources="{ 'spotify-recent': 'Spotify', 'jellyfin-plays': 'Jellyfin', 'youtube-lengths': 'YouTube song lengths', 'musicbrainz-genres': 'MusicBrainz genres' }" />

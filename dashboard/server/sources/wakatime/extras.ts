@@ -6,13 +6,14 @@ import { defineJob } from '../../jobs/runner'
 import { getSetting, setSetting } from '../../settings/store'
 import { putSnapshot } from '../../snapshots/store'
 import { WakaTimeError, wakatimeClient } from './client'
+import { CODING_FIRST_DAY } from '../../../shared/ranges'
 
 // Review fields: none in the API (probed 2026-11-19: stats/last_7_days, summaries, durations?slice_by=language
 // and summaries?project= carry no human_review / review_sessions / follow_up field), so the Coding page says
 // "Not available from WakaTime" for Human review and Human follow-up.
 
 /** Days before this were never saved by the dashboard; extras never go further back. */
-export const FIRST_SAVED_DAY = '2026-01-28'
+export const FIRST_SAVED_DAY = CODING_FIRST_DAY
 const MAX_CALLS = 40
 
 /** Projects with coding events on each local day in [from, to], both included. */

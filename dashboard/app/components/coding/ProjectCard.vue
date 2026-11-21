@@ -3,7 +3,7 @@ import { Coins, DollarSign, Layers, MessageSquare, Sparkles, User } from 'lucide
 import type { CodingProjectCard } from '~~/shared/types/coding'
 
 // One project in the grid, linking to its page: colour stripe, time, AI share ring and six figures.
-const props = defineProps<{ project: CodingProjectCard; slot: number | null; range: string }>()
+const props = defineProps<{ project: CodingProjectCard; slot: number | null; query: Record<string, string> }>()
 const { slot: color } = useSlotColors()
 const ring = computed(() => `conic-gradient(var(--c-coding) 0 ${props.project.aiPct}%, var(--line) ${props.project.aiPct}% 100%)`)
 const stats = computed(() => [
@@ -17,7 +17,7 @@ const stats = computed(() => [
 </script>
 
 <template>
-  <NuxtLink class="pcard" :to="projectPath(project.name, range)" :style="{ '--stripe': color(slot) }">
+  <NuxtLink class="pcard" :to="projectPath(project.name, query)" :style="{ '--stripe': color(slot) }">
     <div class="top">
       <b class="name" :title="project.name">{{ project.name }}</b>
       <span class="time">{{ fmtSec(project.seconds) }}</span>

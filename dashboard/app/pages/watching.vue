@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { RangePreset } from '~/utils/range'
+import { presetOf, presetOptions, rangeDates, rangePhrase } from '~/utils/range'
 import type { EChartsOption } from 'echarts'
 type SourceLinks = { jellyfin: string | null; immich: string | null; kavita: string | null }
 import type { ContinueItem, FilmMonth, HistoryRow, WatchingSummary } from '~~/shared/types/watching'
@@ -10,9 +12,10 @@ const router = useRouter()
 const { axis, css } = useChartTheme()
 const { rank } = useSlotColors()
 
-const range = computed(() => pageRangeOf(route.query.range))
-const dates = computed(() => pageRangeDates(range.value))
-const phrase = computed(() => PAGE_RANGES.find(r => r.id === range.value)!.phrase)
+const range = computed(() => presetOf(route.query, 'watching'))
+const RANGE_OPTIONS = presetOptions('watching')
+const dates = computed(() => rangeDates({ preset: range.value }))
+const phrase = computed(() => rangePhrase({ preset: range.value }))
 const year = Number(todayLocal().slice(0, 4))
 function setRange(r: string) { void router.push({ path: '/watching', query: r === '30d' ? {} : { range: r } }) }
 
@@ -97,7 +100,7 @@ const filmMinutes = computed(() => (films.value ?? []).reduce((a, m) => a + m.mi
         <h1><i class="dot" style="background: var(--c-watch)" aria-hidden="true" />Watching</h1>
         <p>From Jellyfin · only your own account · {{ comparedPhrase(dates.days) }}</p>
       </div>
-      <Segmented :model-value="range" :options="PAGE_RANGES" aria-label="Range" @update:model-value="setRange($event as PageRangeKey)" />
+      <Segmented :model-value="range" :options="RANGE_OPTIONS" aria-label="Range" @update:model-value="setRange($event as RangePreset)" />
     </div>
     <SourceWarning :sources="{ 'jellyfin-plays': 'Jellyfin' }" />
 

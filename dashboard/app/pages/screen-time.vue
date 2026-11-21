@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { RangePreset } from '~/utils/range'
+import { presetOf, presetOptions, rangeDates, rangePhrase } from '~/utils/range'
 import type { AppRow, DoomRow, HeatCell, ScreenDevice, ScreenSummary, SiteRow } from '~~/shared/types/screentime'
 
 // Screen time (spec §8.9): Mac and iPhone apps, Chrome websites, the TV, and doom-scrolling across all of them.
@@ -10,9 +12,10 @@ const DEVICES: { id: ScreenDevice; label: string }[] = [{ id: 'all', label: 'All
 // Android is shown but not pickable until the phone app exists.
 const DEVICE_OPTIONS = [...DEVICES, { id: 'android', label: 'Android', disabled: true, title: 'Arrives with the Android phone app (stage 2)', tag: 'Stage 2' }]
 const device = computed<ScreenDevice>(() => (DEVICES.some(d => d.id === route.query.device) ? route.query.device as ScreenDevice : 'all'))
-const range = computed(() => pageRangeOf(route.query.range))
-const dates = computed(() => pageRangeDates(range.value))
-const phrase = computed(() => PAGE_RANGES.find(r => r.id === range.value)!.phrase)
+const range = computed(() => presetOf(route.query, 'screentime'))
+const RANGE_OPTIONS = presetOptions('screentime')
+const dates = computed(() => rangeDates({ preset: range.value }))
+const phrase = computed(() => rangePhrase({ preset: range.value }))
 function go(q: { range?: string; device?: string }) {
   const next = { range: q.range ?? range.value, device: q.device ?? device.value }
   void router.push({ path: '/screen-time', query: { ...(next.range === '30d' ? {} : { range: next.range }), ...(next.device === 'all' ? {} : { device: next.device }) } })
@@ -65,7 +68,7 @@ const deviceMax = computed(() => Math.max(1, ...(s.value?.devices ?? []).map(d =
       </div>
       <div class="tools">
         <Segmented :model-value="device" :options="DEVICE_OPTIONS" aria-label="Device" @update:model-value="go({ device: $event as typeof device })" />
-        <Segmented :model-value="range" :options="PAGE_RANGES" aria-label="Range" @update:model-value="go({ range: $event as PageRangeKey })" />
+        <Segmented :model-value="range" :options="RANGE_OPTIONS" aria-label="Range" @update:model-value="go({ range: $event as RangePreset })" />
       </div>
     </div>
     <SourceWarning :sources="{ 'screentime-app-names': 'App names' }" />

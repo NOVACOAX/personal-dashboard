@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { RangePreset } from '~/utils/range'
+import { presetOf, presetOptions, rangeDates, rangePhrase } from '~/utils/range'
 import type { Book, BookSort } from '~~/shared/types/books'
 import type { CodingInsightsDay } from '~~/shared/types/coding'
 import type { ReadingSummary } from '~~/shared/types/reading'
@@ -12,9 +14,10 @@ const { rank } = useSlotColors()
 type Filter = 'all' | 'kavita' | 'physical' | 'want'
 const filter = computed<Filter>(() => (['kavita', 'physical', 'want'].includes(route.query.show as string) ? route.query.show as Filter : 'all'))
 const sort = computed<BookSort>(() => (['title', 'author', 'rating'].includes(route.query.sort as string) ? route.query.sort as BookSort : 'recent'))
-const range = computed(() => pageRangeOf(route.query.range))
-const dates = computed(() => pageRangeDates(range.value))
-const phrase = computed(() => PAGE_RANGES.find(r => r.id === range.value)!.phrase)
+const range = computed(() => presetOf(route.query, 'reading'))
+const RANGE_OPTIONS = presetOptions('reading')
+const dates = computed(() => rangeDates({ preset: range.value }))
+const phrase = computed(() => rangePhrase({ preset: range.value }))
 function go(q: { show?: Filter; sort?: BookSort; range?: string }) {
   const next = { show: q.show ?? filter.value, sort: q.sort ?? sort.value, range: q.range ?? range.value }
   void router.push({ path: '/reading', query: {
@@ -72,7 +75,7 @@ const splitPct = (a: number, b: number) => (a + b ? Math.round((a / (a + b)) * 1
         <p>Every book you own or want: Kavita on screen, physical books on the shelf · {{ comparedPhrase(dates.days) }}</p>
       </div>
       <div class="tools">
-        <Segmented :model-value="range" :options="PAGE_RANGES" aria-label="Range" @update:model-value="go({ range: $event as PageRangeKey })" />
+        <Segmented :model-value="range" :options="RANGE_OPTIONS" aria-label="Range" @update:model-value="go({ range: $event as RangePreset })" />
         <UiButton as="a" href="#add-book" variant="outline">Add a book</UiButton>
       </div>
     </div>

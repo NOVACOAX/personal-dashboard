@@ -3,8 +3,9 @@ import type { DateValue } from '@internationalized/date'
 import type { PickedRange } from '~/utils/range'
 import { parseDate } from '@internationalized/date'
 import { CalendarRange, ChevronDown } from 'lucide-vue-next'
-import { clampRange, RANGE_MAX_DAYS, rangeDates, rangeLabel, sameRange } from '~/utils/range'
-import { PAGE_RANGES } from '~/utils/pageRange'
+import { clampRange, presetOptions, RANGE_MAX_DAYS, rangeDates, rangeLabel, sameRange } from '~/utils/range'
+
+const PAGE_RANGES = presetOptions('music')
 
 // The page's date range: presets (Today, 7 days, 30 days, This year) apply at once; the calendar picks a custom
 // range (or one day) and applies on Apply. Future days can't be picked and a range spans at most 400 days.
@@ -28,7 +29,7 @@ watch(open, (isOpen) => {
 })
 
 const activeExtra = computed(() => props.extras?.find(e => sameRange(e.range, props.modelValue)) ?? null)
-const label = computed(() => activeExtra.value?.label ?? rangeLabel(props.modelValue, today.value))
+const label = computed(() => activeExtra.value?.label ?? rangeLabel(props.modelValue))
 const presetValue = computed(() => ('preset' in props.modelValue && !activeExtra.value ? props.modelValue.preset : ''))
 
 function choose(r: PickedRange) {
@@ -46,7 +47,7 @@ const draftRange = computed(() => {
   if (!start) return null
   return clampRange(start.toString(), (end ?? start).toString(), today.value)
 })
-const draftLabel = computed(() => (draftRange.value ? rangeLabel(draftRange.value, today.value) : 'Pick a start day'))
+const draftLabel = computed(() => (draftRange.value ? rangeLabel(draftRange.value) : 'Pick a start day'))
 function apply() {
   if (draftRange.value) choose(draftRange.value)
 }
