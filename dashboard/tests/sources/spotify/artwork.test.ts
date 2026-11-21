@@ -27,9 +27,9 @@ test('live plays keep album art, artist ids and the playlist context', async () 
       album: { id: 'AL1', name: 'Album', images },
     },
   })
-  await runJob(db, spotifyLive, { fetch: fakeFetch({ 'currently-playing': playing(10 * S) }), now: () => new Date(T0) })
-  await runJob(db, spotifyLive, { fetch: fakeFetch({ 'currently-playing': playing(70 * S) }), now: () => new Date(T0 + 60 * S) })
-  await runJob(db, spotifyLive, { fetch: fakeFetch({ 'currently-playing': { status: 204 } }), now: () => new Date(T0 + 120 * S) })
+  await runJob(db, spotifyLive, { fetch: fakeFetch({ '/me/player?': playing(10 * S) }), now: () => new Date(T0) })
+  await runJob(db, spotifyLive, { fetch: fakeFetch({ '/me/player?': playing(70 * S) }), now: () => new Date(T0 + 60 * S) })
+  await runJob(db, spotifyLive, { fetch: fakeFetch({ '/me/player?': { status: 204 } }), now: () => new Date(T0 + 120 * S) })
   const [ev] = await listEvents(db, { from: new Date('2026-11-17Z'), to: new Date('2026-11-18Z') })
   expect(ev.data).toMatchObject({
     albumId: 'AL1',

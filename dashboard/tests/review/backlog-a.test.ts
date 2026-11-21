@@ -35,7 +35,7 @@ test('#2 a short song replayed back to back is two plays, not one', () => {
 })
 
 test('#3 local files get the same id live, in recently-played and in the export', async () => {
-  const fetch = fakeFetch({ 'currently-playing': { is_playing: true, progress_ms: 1000, item: { uri: 'spotify:local:Local+Artist:Album:My+Local+Song:200', type: 'track', name: 'My Local Song', duration_ms: 200000, artists: [{ uri: '', name: 'Local Artist' }], album: { name: 'Album' } } } })
+  const fetch = fakeFetch({ '/me/player?': { is_playing: true, progress_ms: 1000, item: { uri: 'spotify:local:Local+Artist:Album:My+Local+Song:200', type: 'track', name: 'My Local Song', duration_ms: 200000, artists: [{ uri: '', name: 'Local Artist' }], album: { name: 'Album' } } } })
   const live = await spotifyClient('tok', fetch).currentlyPlaying()
   expect(live!.uri).toBe('local:My Local Song:Local Artist')
   const [recent] = recentToPlays([{ played_at: '2026-11-17T10:00:00Z', track: { uri: 'spotify:local:Local+Artist:Album:My+Local+Song:200', name: 'My Local Song', duration_ms: 200000, artists: [{ uri: '', name: 'Local Artist' }] } }])

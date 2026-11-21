@@ -6,6 +6,7 @@ import { getSetting } from '../../../server/settings/store'
 import { runJob } from '../../../server/jobs/runner'
 import { type Sample, advancePlayback } from '../../../server/sources/spotify/live'
 import { spotifyLive } from '../../../server/sources/spotify/jobs'
+import { spotifyClient } from '../../../server/sources/spotify/client'
 
 const T0 = Date.parse('2026-11-17T10:00:00Z')
 const S = 1000
@@ -81,13 +82,44 @@ test('live job persists state across runs and saves the closed play', async () =
   await connectSpotify(db)
   const playing = (progress: number) => ({ is_playing: true, progress_ms: progress, currently_playing_type: 'track',
     item: { uri: 'spotify:track:A', type: 'track', name: 'Song A', duration_ms: 150 * S, artists: [{ uri: 'spotify:artist:X', name: 'X' }], album: { name: 'Album' } } })
-  await runJob(db, spotifyLive, { fetch: fakeFetch({ 'currently-playing': playing(10 * S) }), now: () => new Date(T0) })
-  await runJob(db, spotifyLive, { fetch: fakeFetch({ 'currently-playing': playing(70 * S) }), now: () => new Date(T0 + 60 * S) })
+  await runJob(db, spotifyLive, { fetch: fakeFetch({ '/me/player?': playing(10 * S) }), now: () => new Date(T0) })
+  await runJob(db, spotifyLive, { fetch: fakeFetch({ '/me/player?': playing(70 * S) }), now: () => new Date(T0 + 60 * S) })
   expect(await getSetting(db, 'spotify.live')).toMatchObject({ uri: 'spotify:track:A', playedMs: 70 * S })
-  const res = await runJob(db, spotifyLive, { fetch: fakeFetch({ 'currently-playing': { status: 204 } }), now: () => new Date(T0 + 120 * S) })
+  const res = await runJob(db, spotifyLive, { fetch: fakeFetch({ '/me/player?': { status: 204 } }), now: () => new Date(T0 + 120 * S) })
   expect(res.stats).toMatchObject({ closed: 1 })
   expect(await getSetting(db, 'spotify.live')).toBeNull()
   const ev = await listEvents(db, { from: new Date('2026-11-17Z'), to: new Date('2026-11-18Z') })
   expect(ev).toHaveLength(1)
   expect(ev[0].data).toMatchObject({ origin: 'live', uri: 'spotify:track:A', msPlayed: 70 * S })
+})
+
+describe('the player sample (GET /me/player)', () => {
+  const player = {
+    is_playing: true, progress_ms: 42_000, currently_playing_type: 'track',
+    device: { id: 'd1', name: 'The user’s MacBook', type: 'Computer' },
+    item: { uri: 'spotify:track:A', type: 'track', name: 'Song A', duration_ms: 150 * S, artists: [{ uri: 'spotify:artist:X', name: 'X' }], album: { id: 'AL1', name: 'Album' } },
+  }
+
+  test('keeps the device name and type', async () => {
+    const fetch = fakeFetch({ '/me/player?': player })
+    const s = await spotifyClient('tok', fetch).currentlyPlaying()
+    expect(s).toMatchObject({ deviceName: 'The user’s MacBook', deviceType: 'Computer', progressMs: 42_000 })
+    expect(fetch.calls[0].url).toBe('https://api.spotify.com/v1/me/player?additional_types=episode')
+  })
+
+  test('a 204 means nothing plays', async () => {
+    expect(await spotifyClient('tok', fakeFetch({ '/me/player?': { status: 204 } })).currentlyPlaying()).toBeNull()
+  })
+
+  test('each live run saves the latest sample in spotify.now, also when nothing plays', async () => {
+    const db = await createTestDb()
+    await connectSpotify(db)
+    await runJob(db, spotifyLive, { fetch: fakeFetch({ '/me/player?': player }), now: () => new Date(T0) })
+    expect(await getSetting(db, 'spotify.now')).toMatchObject({
+      at: new Date(T0).toISOString(),
+      sample: { uri: 'spotify:track:A', deviceName: 'The user’s MacBook', isPlaying: true, progressMs: 42_000 },
+    })
+    await runJob(db, spotifyLive, { fetch: fakeFetch({ '/me/player?': { status: 204 } }), now: () => new Date(T0 + 60 * S) })
+    expect(await getSetting(db, 'spotify.now')).toEqual({ sample: null, at: new Date(T0 + 60 * S).toISOString() })
+  })
 })
