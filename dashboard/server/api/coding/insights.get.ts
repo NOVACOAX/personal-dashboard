@@ -1,10 +1,10 @@
 import { getDb } from '../../db/client'
 import { localDate } from '../../lib/dates'
-import { CodingInsightsQuery, buildCodingInsights, insightsRange } from '../../insights/coding/insights'
+import { CodingInsightsQuery, buildCodingInsights, insightsSpan } from '../../insights/coding/insights'
 
-/** The Coding Insights page for `?range=30d|180d|year|all` (default year: the last 365 days). */
+/** The Coding Insights page for `?range=30d|180d|365d|all` (default 365d; `year` is an old name for it) or `?from&to`. */
 export default defineEventHandler(async (event) => {
-  const { range } = await getValidatedQuery(event, CodingInsightsQuery.parse)
-  const r = insightsRange(range, localDate(new Date()))
+  const q = await getValidatedQuery(event, CodingInsightsQuery.parse)
+  const r = insightsSpan(q, localDate(new Date()))
   return buildCodingInsights(getDb(), r.from, r.to)
 })

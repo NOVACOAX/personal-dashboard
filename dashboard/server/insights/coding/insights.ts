@@ -5,17 +5,19 @@ import { snapshot } from '../../db/schema'
 import { addDays } from '../../lib/dates'
 import { FIRST_SAVED_DAY } from '../../sources/wakatime/extras'
 import { weekdayAverages } from './overview'
-import { datesBetween } from './range'
+import { datesBetween, spanQuery } from './range'
 import { readDaySummaries, sumModels, sumNamed } from './summaries'
 import type { CodingInsights, CodingInsightsDay, DaySummary } from '../../../shared/types/coding'
 
-export const CodingInsightsQuery = z.object({ range: z.enum(['30d', '180d', 'year', 'all']).default('year') })
-export type InsightsRangeKey = z.infer<typeof CodingInsightsQuery>['range']
+// "year" was the last 365 days before it was renamed 365d; old links keep working.
+const InsightsPreset = z.enum(['30d', '180d', '365d', 'year', 'all']).transform(r => (r === 'year' ? '365d' : r))
+export const CodingInsightsQuery = spanQuery(InsightsPreset, '365d')
 
-/** year = the last 365 days; all = from the first day the dashboard saved. */
-export function insightsRange(range: InsightsRangeKey, today: string): { from: string; to: string } {
-  const back = { '30d': 30, '180d': 180, year: 365 } as const
-  return { from: range === 'all' ? FIRST_SAVED_DAY : addDays(today, -(back[range] - 1)), to: today }
+/** 365d = the last 365 days; all = from the first day the dashboard saved; or the days asked for. */
+export function insightsSpan(q: z.infer<typeof CodingInsightsQuery>, today: string): { from: string; to: string } {
+  if (!('range' in q)) return { from: q.from, to: q.to }
+  const back = { '30d': 30, '180d': 180, '365d': 365 } as const
+  return { from: q.range === 'all' ? FIRST_SAVED_DAY : addDays(today, -(back[q.range] - 1)), to: today }
 }
 
 const AI_CATEGORY = 'AI Coding'

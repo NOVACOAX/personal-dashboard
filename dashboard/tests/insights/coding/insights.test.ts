@@ -1,6 +1,6 @@
 import { createTestDb } from '../../helpers/db'
 import { putSnapshot } from '../../../server/snapshots/store'
-import { buildCodingInsights, insightsRange } from '../../../server/insights/coding/insights'
+import { buildCodingInsights, CodingInsightsQuery, insightsSpan } from '../../../server/insights/coding/insights'
 
 type Db = Awaited<ReturnType<typeof createTestDb>>
 
@@ -12,11 +12,24 @@ const day = (date: string, cats: Record<string, number>, ai: Record<string, unkn
 })
 const put = (db: Db, d: { range: { date: string } }) => putSnapshot(db, { source: 'wakatime', kind: 'summary', takenOn: d.range.date, data: d })
 
-test('insightsRange: year is the last 365 days; all starts at the first saved day', () => {
-  expect(insightsRange('year', '2026-11-19')).toEqual({ from: '2025-11-20', to: '2026-11-19' })
-  expect(insightsRange('30d', '2026-11-19')).toEqual({ from: '2026-10-21', to: '2026-11-19' })
-  expect(insightsRange('180d', '2026-11-19').from).toBe('2026-05-24')
-  expect(insightsRange('all', '2026-11-19').from).toBe('2026-01-28')
+const span = (q: Record<string, string>, today: string) => insightsSpan(CodingInsightsQuery.parse(q), today)
+
+test('insightsSpan: 365d is the last 365 days (the default); all starts at the first saved day', () => {
+  expect(span({ range: '365d' }, '2026-11-19')).toEqual({ from: '2025-11-20', to: '2026-11-19' })
+  expect(span({}, '2026-11-19')).toEqual({ from: '2025-11-20', to: '2026-11-19' })
+  expect(span({ range: '30d' }, '2026-11-19')).toEqual({ from: '2026-10-21', to: '2026-11-19' })
+  expect(span({ range: '180d' }, '2026-11-19').from).toBe('2026-05-24')
+  expect(span({ range: 'all' }, '2026-11-19').from).toBe('2026-01-28')
+})
+
+test("an old ?range=year link still means the last 365 days", () => {
+  expect(span({ range: 'year' }, '2026-11-21')).toEqual(span({ range: '365d' }, '2026-11-21'))
+})
+
+test('insights take ?from&to (it wins over ?range); at most 400 days, in order', () => {
+  expect(span({ from: '2026-11-03', to: '2026-11-19', range: '30d' }, '2026-11-21')).toEqual({ from: '2026-11-03', to: '2026-11-19' })
+  expect(CodingInsightsQuery.safeParse({ from: '2025-01-01', to: '2026-11-21' }).success).toBe(false)
+  expect(CodingInsightsQuery.safeParse({ from: '2026-11-19', to: '2026-11-03' }).success).toBe(false)
 })
 
 test('days before the first snapshot are marked unsaved', async () => {

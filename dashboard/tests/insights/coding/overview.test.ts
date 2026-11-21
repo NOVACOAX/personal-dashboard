@@ -1,7 +1,7 @@
 import { createTestDb } from '../../helpers/db'
 import { type NewEvent, upsertEvents } from '../../../server/events/store'
 import { putSnapshot } from '../../../server/snapshots/store'
-import { codingRange } from '../../../server/insights/coding/range'
+import { codingSpan } from '../../../server/insights/coding/range'
 import { readDaySummaries } from '../../../server/insights/coding/summaries'
 import { buildCodingOverview } from '../../../server/insights/coding/overview'
 import summaries from '../../fixtures/wakatime/summaries.json'
@@ -36,11 +36,11 @@ const dur = (date: string, s: string, e: string, project: string, extra: Record<
   source: 'wakatime', kind: 'coding', startAt: at(date, s), endAt: at(date, e), externalId: `${date}:${project}:${s}`, data: { project, ...extra },
 })
 
-test('codingRange 7d covers the last seven days and the seven before', () => {
-  expect(codingRange('7d', '2026-11-19')).toEqual({ from: '2026-11-13', to: '2026-11-19', prevFrom: '2026-11-06', prevTo: '2026-11-12' })
-  expect(codingRange('today', '2026-11-19')).toEqual({ from: '2026-11-19', to: '2026-11-19', prevFrom: '2026-11-18', prevTo: '2026-11-18' })
-  expect(codingRange('all', '2026-11-19').from).toBe('2026-01-28')
-  expect(codingRange('year', '2026-11-19').from).toBe('2026-01-01')
+test('codingSpan 7d covers the last seven days and the seven before', () => {
+  expect(codingSpan({ range: '7d' }, '2026-11-19')).toEqual({ from: '2026-11-13', to: '2026-11-19', prevFrom: '2026-11-06', prevTo: '2026-11-12', all: false })
+  expect(codingSpan({ range: 'today' }, '2026-11-19')).toEqual({ from: '2026-11-19', to: '2026-11-19', prevFrom: '2026-11-18', prevTo: '2026-11-18', all: false })
+  expect(codingSpan({ range: 'all' }, '2026-11-19')).toMatchObject({ from: '2026-01-28', all: true })
+  expect(codingSpan({ range: 'year' }, '2026-11-19').from).toBe('2026-01-01')
 })
 
 test('readDaySummaries reads the fixture day with missing AI fields as 0', async () => {
@@ -59,7 +59,7 @@ test('overview sums projects and AI fields over the range', async () => {
     dur('2026-11-18', '09:00', '10:00', 'dash', { ai_additions: 10, ai_deletions: 2, human_additions: 4, human_deletions: 0, ai_model_costs: { Opus: 1.5 }, ai_sessions: 1, ai_prompt_events_total: 3, ai_input_tokens: 5, ai_output_tokens: 7 }),
     dur('2026-11-19', '09:00', '09:30', 'dash', { ai_model_costs: { Opus: 0.5 } }),
   ])
-  const r = codingRange('7d', '2026-11-19')
+  const r = codingSpan({ range: '7d' }, '2026-11-19')
   const o = await buildCodingOverview(db, r.from, r.to, r.prevFrom, r.prevTo, '2026-11-19')
   expect(o.totalSec).toBe(5400)
   expect(o.todaySec).toBe(1800)
@@ -114,7 +114,7 @@ test('overview tolerates days missing either source', async () => {
 test('previous period total compares with the equal span before', async () => {
   const db = await createTestDb()
   await putDay(db, aiDay('2026-11-10', { total_seconds: 600 }))
-  const r = codingRange('7d', '2026-11-19')
+  const r = codingSpan({ range: '7d' }, '2026-11-19')
   const o = await buildCodingOverview(db, r.from, r.to, r.prevFrom, r.prevTo, '2026-11-19')
   expect(o.prevTotalSec).toBe(600)
 })
