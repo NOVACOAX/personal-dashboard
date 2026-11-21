@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { RangePreset } from '~/utils/range'
-import { presetOf, presetOptions, rangeDates, rangePhrase } from '~/utils/range'
+import { withKey } from '~/utils/range'
 import type { EChartsOption } from 'echarts'
 import type { MusicSource, MusicSummary, Play, PlaylistCard, SpotifyTerm, SpotifyTopRow, TopKind, TopRow } from '~~/shared/types/music'
 import type { RankRow } from '~/utils/music'
@@ -11,19 +10,13 @@ const route = useRoute()
 const router = useRouter()
 const { axis, css } = useChartTheme()
 
-const range = computed(() => presetOf(route.query, 'music'))
-const RANGE_OPTIONS = presetOptions('music')
+const { range, dates, phrase, key: rangeK, presets, set: setRange } = usePageRange('music')
 const source = computed(() => (MUSIC_FILTERS.some(f => f.id === route.query.source) ? route.query.source as 'all' | MusicSource : 'all'))
-const dates = computed(() => rangeDates({ preset: range.value }))
-const phrase = computed(() => rangePhrase({ preset: range.value }))
 const sources = computed<MusicSource[]>(() => (source.value === 'all' ? ['spotify', 'jellyfin', 'youtube'] : [source.value]))
 const query = computed(() => ({ from: dates.value.from, to: dates.value.to, source: source.value }))
-const key = computed(() => `${range.value}-${source.value}`)
+const key = computed(() => `${rangeK.value}-${source.value}`)
 
-function go(q: { range?: string; source?: string }) {
-  const next = { range: q.range ?? range.value, source: q.source ?? source.value }
-  void router.push({ path: '/music', query: { ...(next.range === '30d' ? {} : { range: next.range }), ...(next.source === 'all' ? {} : { source: next.source }) } })
-}
+function setSource(v: string) { void router.push({ path: '/music', query: withKey(route.query, 'source', v, 'all') }) }
 
 const opts = { server: false, lazy: true } as const
 /** One API call per card; a result for another range or source is never shown under this one. */
@@ -121,8 +114,8 @@ const showsYoutube = computed(() => sources.value.includes('youtube') && (s.valu
         <p>Spotify, Jellyfin and YouTube Music together · {{ comparedPhrase(dates.days) }}</p>
       </div>
       <div class="tools">
-        <Segmented :model-value="source" :options="MUSIC_FILTERS" aria-label="Source" @update:model-value="go({ source: $event as typeof source })" />
-        <Segmented :model-value="range" :options="RANGE_OPTIONS" aria-label="Range" @update:model-value="go({ range: $event as RangePreset })" />
+        <Segmented :model-value="source" :options="MUSIC_FILTERS" aria-label="Source" @update:model-value="setSource($event as string)" />
+        <RangePicker :model-value="range" :presets="presets" @update:model-value="setRange" />
       </div>
     </div>
     <SourceWarning :sources="{ 'spotify-recent': 'Spotify', 'jellyfin-plays': 'Jellyfin', 'youtube-lengths': 'YouTube song lengths', 'musicbrainz-genres': 'MusicBrainz genres' }" />
@@ -181,7 +174,7 @@ const showsYoutube = computed(() => sources.value.includes('youtube') && (s.valu
             <MusicGenrePie v-if="s" :genres="s.genres" />
           </LoadState>
         </Card>
-        <Card class="s5" title="Spotify's top lists" sub="Saved every day, so you can see how they move">
+        <Card class="s5" title="Spotify's top lists" sub="Spotify's own periods, not this page's range · saved every day, so you can see how they move">
           <Segmented small class="self-start" :model-value="term" :options="TERMS" aria-label="Spotify term" @update:model-value="term = $event as typeof term" />
           <LoadState :ready="!!spotTop" :failed="!!spotTopError && !spotTop" what="Spotify's top lists">
             <MusicRankList :rows="spotRows.slice(0, 5)" round empty="No top list saved yet. Spotify's lists are saved each night." />

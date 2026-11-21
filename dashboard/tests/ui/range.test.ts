@@ -1,4 +1,4 @@
-import { clampRange, initialRange, loadSavedRanges, rangeDates, rangeFromQuery, rangeKey, rangeLabel, rangePhrase, sameRange, withRange } from '../../app/utils/range'
+import { clampRange, initialRange, loadSavedRanges, rangeDates, rangeFromQuery, rangeKey, rangeLabel, rangePhrase, sameRange, withKey, withRange } from '../../app/utils/range'
 import { isRangeFor } from '../../shared/ranges'
 
 const today = '2026-11-21'
@@ -214,5 +214,15 @@ describe('loadSavedRanges', () => {
 
   test('the saved map', async () => {
     expect(await loadSavedRanges(async () => ({ music: { preset: '7d' } }))).toEqual({ music: { preset: '7d' } })
+  })
+})
+
+describe('withKey (another choice on the page)', () => {
+  test('keeps the range and the other keys', () => {
+    expect(withKey({ from: '2026-11-03', to: '2026-11-19', show: 'reading' }, 'source', 'spotify', 'all')).toEqual({ from: '2026-11-03', to: '2026-11-19', show: 'reading', source: 'spotify' })
+  })
+
+  test('its default is left out', () => {
+    expect(withKey({ range: '7d', source: 'spotify' }, 'source', 'all', 'all')).toEqual({ range: '7d' })
   })
 })

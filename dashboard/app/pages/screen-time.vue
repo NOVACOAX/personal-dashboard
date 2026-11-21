@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { RangePreset } from '~/utils/range'
-import { presetOf, presetOptions, rangeDates, rangePhrase } from '~/utils/range'
+import { withKey } from '~/utils/range'
 import type { AppRow, DoomRow, HeatCell, ScreenDevice, ScreenSummary, SiteRow } from '~~/shared/types/screentime'
 
 // Screen time (spec §8.9): Mac and iPhone apps, Chrome websites, the TV, and doom-scrolling across all of them.
@@ -12,17 +11,11 @@ const DEVICES: { id: ScreenDevice; label: string }[] = [{ id: 'all', label: 'All
 // Android is shown but not pickable until the phone app exists.
 const DEVICE_OPTIONS = [...DEVICES, { id: 'android', label: 'Android', disabled: true, title: 'Arrives with the Android phone app (stage 2)', tag: 'Stage 2' }]
 const device = computed<ScreenDevice>(() => (DEVICES.some(d => d.id === route.query.device) ? route.query.device as ScreenDevice : 'all'))
-const range = computed(() => presetOf(route.query, 'screentime'))
-const RANGE_OPTIONS = presetOptions('screentime')
-const dates = computed(() => rangeDates({ preset: range.value }))
-const phrase = computed(() => rangePhrase({ preset: range.value }))
-function go(q: { range?: string; device?: string }) {
-  const next = { range: q.range ?? range.value, device: q.device ?? device.value }
-  void router.push({ path: '/screen-time', query: { ...(next.range === '30d' ? {} : { range: next.range }), ...(next.device === 'all' ? {} : { device: next.device }) } })
-}
+const { range, dates, phrase, key: rangeK, presets, set: setRange } = usePageRange('screentime')
+function setDevice(v: string) { void router.push({ path: '/screen-time', query: withKey(route.query, 'device', v, 'all') }) }
 
 const opts = { server: false, lazy: true } as const
-const key = computed(() => `${range.value}-${device.value}`)
+const key = computed(() => `${rangeK.value}-${device.value}`)
 function load<T>(name: string, url: string, withDevice = false) {
   const { data, error } = useAsyncData(() => `screen-${name}-${key.value}`,
     () => $fetch<T>(url, { query: { from: dates.value.from, to: dates.value.to, ...(withDevice ? { device: device.value } : {}) } }).then(v => ({ v, k: key.value })), opts)
@@ -67,8 +60,8 @@ const deviceMax = computed(() => Math.max(1, ...(s.value?.devices ?? []).map(d =
         <p>Apps on the Mac and iPhone, websites in Chrome, and the TV · {{ comparedPhrase(dates.days) }}</p>
       </div>
       <div class="tools">
-        <Segmented :model-value="device" :options="DEVICE_OPTIONS" aria-label="Device" @update:model-value="go({ device: $event as typeof device })" />
-        <Segmented :model-value="range" :options="RANGE_OPTIONS" aria-label="Range" @update:model-value="go({ range: $event as RangePreset })" />
+        <Segmented :model-value="device" :options="DEVICE_OPTIONS" aria-label="Device" @update:model-value="setDevice($event as string)" />
+        <RangePicker :model-value="range" :presets="presets" @update:model-value="setRange" />
       </div>
     </div>
     <SourceWarning :sources="{ 'screentime-app-names': 'App names' }" />

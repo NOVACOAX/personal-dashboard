@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { RangePreset } from '~/utils/range'
-import { presetOf, presetOptions, rangeDates, rangePhrase } from '~/utils/range'
+import { withKey } from '~/utils/range'
 import type { Book, BookSort } from '~~/shared/types/books'
 import type { CodingInsightsDay } from '~~/shared/types/coding'
 import type { ReadingSummary } from '~~/shared/types/reading'
@@ -14,24 +13,18 @@ const { rank } = useSlotColors()
 type Filter = 'all' | 'kavita' | 'physical' | 'want'
 const filter = computed<Filter>(() => (['kavita', 'physical', 'want'].includes(route.query.show as string) ? route.query.show as Filter : 'all'))
 const sort = computed<BookSort>(() => (['title', 'author', 'rating'].includes(route.query.sort as string) ? route.query.sort as BookSort : 'recent'))
-const range = computed(() => presetOf(route.query, 'reading'))
-const RANGE_OPTIONS = presetOptions('reading')
-const dates = computed(() => rangeDates({ preset: range.value }))
-const phrase = computed(() => rangePhrase({ preset: range.value }))
-function go(q: { show?: Filter; sort?: BookSort; range?: string }) {
-  const next = { show: q.show ?? filter.value, sort: q.sort ?? sort.value, range: q.range ?? range.value }
-  void router.push({ path: '/reading', query: {
-    ...(next.show === 'all' ? {} : { show: next.show }), ...(next.sort === 'recent' ? {} : { sort: next.sort }), ...(next.range === '30d' ? {} : { range: next.range }),
-  } })
+const { range, dates, phrase, key: rangeK, presets, set: setRange } = usePageRange('reading')
+function go(key: 'show' | 'sort', v: string) {
+  void router.push({ path: '/reading', query: withKey(route.query, key, v, key === 'show' ? 'all' : 'recent') })
 }
 
 const opts = { server: false, lazy: true } as const
 const libQuery = computed(() => ({ sort: sort.value, ...(filter.value === 'kavita' || filter.value === 'physical' ? { format: filter.value } : {}), ...(filter.value === 'want' ? { status: 'want' } : {}) }))
 const { data: lib, error: libError, refresh: refreshLib } = useFetch<{ books: Book[]; counts: { all: number; kavita: number; physical: number; want: number } }>('/api/books', { query: libQuery, ...opts })
 const { data: want, refresh: refreshWant } = useFetch<{ books: Book[] }>('/api/books', { query: { status: 'want', sort: 'title' }, ...opts })
-const { data: sumRaw, error: sumError, refresh: refreshSum } = useAsyncData(() => `reading-sum-${range.value}`,
-  () => $fetch<ReadingSummary>('/api/reading/summary', { query: { from: dates.value.from, to: dates.value.to } }).then(v => ({ v, r: range.value })), opts)
-const s = computed(() => (sumRaw.value?.r === range.value ? sumRaw.value.v : null))
+const { data: sumRaw, error: sumError, refresh: refreshSum } = useAsyncData(() => `reading-sum-${rangeK.value}`,
+  () => $fetch<ReadingSummary>('/api/reading/summary', { query: { from: dates.value.from, to: dates.value.to } }).then(v => ({ v, r: rangeK.value })), opts)
+const s = computed(() => (sumRaw.value?.r === rangeK.value ? sumRaw.value.v : null))
 const { timer, refresh: refreshTimer } = useReadingTimer()
 onMounted(refreshTimer)
 
@@ -75,7 +68,7 @@ const splitPct = (a: number, b: number) => (a + b ? Math.round((a / (a + b)) * 1
         <p>Every book you own or want: Kavita on screen, physical books on the shelf · {{ comparedPhrase(dates.days) }}</p>
       </div>
       <div class="tools">
-        <Segmented :model-value="range" :options="RANGE_OPTIONS" aria-label="Range" @update:model-value="go({ range: $event as RangePreset })" />
+        <RangePicker :model-value="range" :presets="presets" @update:model-value="setRange" />
         <UiButton as="a" href="#add-book" variant="outline">Add a book</UiButton>
       </div>
     </div>
@@ -102,16 +95,16 @@ const splitPct = (a: number, b: number) => (a + b ? Math.round((a / (a + b)) * 1
           />
           <template v-else-if="s">
             <ReadingByDate :days="s.byDate" />
-            <div class="heat-h">Every day of the last 12 months · darker = more minutes</div>
+            <div class="heat-h">Every day of the 12 months to {{ fmtDayMonth(dates.to) }} · darker = more minutes</div>
             <CodingYearHeat :days="heatDays" :value="d => d.seconds / 60" :format="v => fmtMinutes(v)" hue="--c-read" />
           </template>
         </LoadState>
       </Card>
 
-      <Card class="s8" title="Library">
-        <Segmented class="self-start" :model-value="filter" :options="FILTERS" aria-label="Show" @update:model-value="go({ show: $event })" />
+      <Card class="s8" title="Library" sub="Your whole library, whatever the range">
+        <Segmented class="self-start" :model-value="filter" :options="FILTERS" aria-label="Show" @update:model-value="go('show', $event as string)" />
         <LoadState :ready="!!lib" :failed="!!libError && !lib" what="the library">
-          <ReadingLibrary :books="lib?.books ?? []" :sort="sort" @sort="go({ sort: $event })" />
+          <ReadingLibrary :books="lib?.books ?? []" :sort="sort" @sort="go('sort', $event)" />
         </LoadState>
       </Card>
       <div class="s4 stack">

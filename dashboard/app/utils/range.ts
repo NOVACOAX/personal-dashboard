@@ -36,6 +36,13 @@ export function withRange(q: Record<string, unknown>, r: PickedRange, page: Rang
   return r.preset === RANGE_PAGES[page].default ? out : { ...out, range: r.preset }
 }
 
+/** The page's address with one other choice changed (Music's source, Reading's sort, …); the range stays. */
+export function withKey(q: Record<string, unknown>, key: string, value: string, dflt: string): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [k, v] of Object.entries(q)) if (k !== key && typeof v === 'string') out[k] = v
+  return value === dflt ? out : { ...out, [key]: value }
+}
+
 /** The first and last day (both included) and the number of days. "All" starts at `allFrom` (at most 400 days). */
 export function rangeDates(r: PickedRange, today: string = todayLocal(), allFrom: string | null = null): { from: string; to: string; days: number } {
   if (!('preset' in r)) return { from: r.from, to: r.to, days: daysBetween(r.from, r.to) + 1 }
