@@ -87,6 +87,19 @@ export function jellyfinClient(cfg: Pick<JellyfinConfig, 'baseUrl' | 'apiKey'> &
     },
     /** Sessions active in the last 2 minutes (every user's: callers filter to the user's). */
     sessions: () => get<JellyfinSession[]>('/Sessions?activeWithinSeconds=120'),
+    /** The libraries (Shows, Movies, Trailers…), each with its top folder's id. */
+    libraries: () => get<{ Name: string; ItemId: string; CollectionType?: string }[]>('/Library/VirtualFolders'),
+    /** Every item id under a library, 500 a page. */
+    async libraryItemIds(parentId: string): Promise<string[]> {
+      const out: string[] = []
+      for (let start = 0; ; start += 500) {
+        const q = new URLSearchParams({ ParentId: parentId, Recursive: 'true', Fields: '', StartIndex: String(start), Limit: '500' })
+        const page = await get<{ Items?: { Id: string }[]; TotalRecordCount?: number }>(`/Items?${q}`)
+        const items = page.Items ?? []
+        out.push(...items.map(i => i.Id))
+        if (items.length < 500 || out.length >= (page.TotalRecordCount ?? 0)) return out
+      }
+    },
     installPlugin: (name: string) => post<unknown>(`/Packages/Installed/${encodeURIComponent(name)}`),
     restart: () => post<unknown>('/System/Restart'),
   }

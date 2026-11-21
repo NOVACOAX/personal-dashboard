@@ -9,6 +9,7 @@ import { type JellyfinConfig, jellyfinClient } from '../sources/jellyfin/client'
 import type { TodayView } from '../../shared/types/insights'
 import type { ContinueItem, FilmMonth, HistoryRow, WatchingSummary } from '../../shared/types/watching'
 import { WATCH_KINDS, type WatchKind, watchKindSql } from './watchKind'
+import { excludedItemIds, isExcluded, notExcludedSql } from '../sources/jellyfin/excluded'
 
 const DAY_MS = 86_400_000
 const WINDOW_DAYS = 7
@@ -25,12 +26,12 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
  * in the 7 days up to `until`, kept when less than 90% of the runtime was watched. Newest first.
  */
 export async function continueWatching(db: Db, until: Date): Promise<Continue[]> {
-  const events = await listEvents(db, { from: new Date(until.getTime() - WINDOW_DAYS * DAY_MS), to: until, sources: ['jellyfin'] })
+  const [events, excluded] = await Promise.all([listEvents(db, { from: new Date(until.getTime() - WINDOW_DAYS * DAY_MS), to: until, sources: ['jellyfin'] }), excludedItemIds(db)])
   // Oldest first, so the last write per key is the latest watch.
   const latest = new Map<string, (typeof events)[number]>()
   for (const e of events) {
     const d = e.data as Record<string, unknown>
-    if (e.kind !== 'watch' || d.itemType === 'Audio') continue
+    if (e.kind !== 'watch' || d.itemType === 'Audio' || isExcluded(excluded, d.itemId)) continue
     latest.set(str(d.series) ? `series:${d.series}` : `item:${str(d.itemId) ?? e.externalId}`, e)
   }
 
@@ -74,11 +75,13 @@ const minutesText = (min: number) => {
 
 /** Every watch (film, series, TV, YouTube; see `watchKind`) starting in [from, to). */
 async function loadWatches(db: Db, from: Date, to: Date): Promise<W[]> {
+  const excluded = await excludedItemIds(db)
   const rows = await queryRows<Row>(db, sql`
     select * from (
       select e.id, e.start_at, e.end_at, e.data, ${watchKindSql} as k from event e
       where e.kind = 'watch' and e.source in ('jellyfin', 'youtube')
         and e.start_at >= ${from.toISOString()} and e.start_at < ${to.toISOString()}
+        and (e.source <> 'jellyfin' or ${notExcludedSql(excluded)})
     ) w where k is not null
     order by start_at`)
   return rows.map((r) => {

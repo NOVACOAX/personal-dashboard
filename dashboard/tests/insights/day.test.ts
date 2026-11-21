@@ -1,6 +1,7 @@
 import { createTestDb } from '../helpers/db'
 import { type NewEvent, upsertEvents } from '../../server/events/store'
 import { setSetting } from '../../server/settings/store'
+import { forgetExcluded } from '../../server/sources/jellyfin/excluded'
 import { buildDay } from '../../server/insights/day'
 import { dayWindow } from '../../server/insights/window'
 import type { DayView, LaneKey } from '../../shared/types/insights'
@@ -252,4 +253,18 @@ describe('what is playing now shows in the lanes before it is saved', () => {
     await setSetting(db, 'spotify.now', { sample: { isPlaying: false }, at: iso('21:00'), pausedSince: iso('21:00') })
     expect(lane(await buildDay(db, D, NOW), 'music').blocks).toMatchObject([{ start: iso('20:57'), end: iso('20:59') }])
   })
+})
+
+test("a trailer is not in the watching lane", async () => {
+  const db = await createTestDb()
+  forgetExcluded()
+  await setSetting(db, 'jellyfin.excludedItemIds', { libraries: ['Trailers'], ids: ['tr1'], at: '2026-11-18T00:00:00Z' })
+  const w = (id: string, itemId: string, s: string, e: string): NewEvent => ({
+    source: 'jellyfin', kind: 'watch', startAt: at(D, s), endAt: at(D, e), externalId: id,
+    data: { itemId, name: itemId, itemType: 'Movie', client: 'Jellyfin Android TV', device: 'TV', durationSec: 600 },
+  })
+  await upsertEvents(db, [w('a', 'film1', '20:00', '21:00'), w('b', 'tr1', '21:10', '21:13')])
+  const v = await buildDay(db, D, at(D, '23:00'))
+  expect(lane(v, 'watching').blocks.map(b => b.refs.length)).toEqual([1])
+  expect(lane(v, 'watching').minutes).toBe(60)
 })

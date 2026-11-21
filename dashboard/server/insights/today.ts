@@ -1,3 +1,4 @@
+import { excludedItemIds, notExcludedSql } from '../sources/jellyfin/excluded'
 import { and, desc, eq, lt, sql } from 'drizzle-orm'
 import { loadAppNames } from '../settings/appNames'
 import type { Db } from '../db/client'
@@ -48,8 +49,9 @@ async function averages(db: Db, date: string, doomList: DoomEntry[], appsFrom: D
            data->>'bundleId' as bundle_id, data->>'domain' as domain, data->>'client' as client, data->>'device' as device, data->>'music' as music,
            start_at >= ${appsFromIso}::timestamptz as after,
            (coalesce(sum(extract(epoch from (coalesce(end_at, start_at) - start_at))), 0) / 60)::float8 as minutes
-    from event
+    from event e
     where start_at >= ${from}::timestamptz and start_at < ${to}::timestamptz
+      and (source <> 'jellyfin' or ${notExcludedSql(await excludedItemIds(db))})
       and ((source = 'wakatime' and kind = 'coding') or (source = 'spotify' and kind = 'play') or (source = 'jellyfin' and kind = 'watch')
         or (source = 'youtube' and kind = 'watch') or (source = 'screentime' and kind = 'app') or (source = 'web' and kind = 'visit'))
     group by 1, 2, 3, 4, 5, 6, 7, 8, 9, 10`)

@@ -1,3 +1,4 @@
+import { excludedItemIds, notExcludedSql } from '../sources/jellyfin/excluded'
 import { sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import type { EventRow } from '../events/store'
@@ -22,9 +23,10 @@ const isYoutubeSite = (d: string) => d === 'youtube.com' || d.endsWith('.youtube
 
 async function loadUse(db: Db, from: Date, to: Date, list: DoomEntry[], appsFrom: Date | null): Promise<U[]> {
   const rows = await queryRows<Row>(db, sql`
-    select source, kind, start_at, end_at, data from event
+    select source, kind, start_at, end_at, data from event e
     where start_at >= ${from.toISOString()} and start_at < ${to.toISOString()}
-      and ((source = 'screentime' and kind = 'app') or (source = 'web' and kind = 'visit') or (source = 'jellyfin' and kind = 'watch'))
+      and ((source = 'screentime' and kind = 'app') or (source = 'web' and kind = 'visit')
+        or (source = 'jellyfin' and kind = 'watch' and ${notExcludedSql(await excludedItemIds(db))}))
     order by start_at`)
   const out: U[] = []
   for (const r of rows) {

@@ -2,6 +2,8 @@ import { createTestDb } from '../helpers/db'
 import { fakeFetch } from '../helpers/fetch'
 import { type NewEvent, upsertEvents } from '../../server/events/store'
 import { setSourceConfig } from '../../server/lib/sourceConfig'
+import { setSetting } from '../../server/settings/store'
+import { forgetExcluded } from '../../server/sources/jellyfin/excluded'
 import { buildContinue, buildFilms, buildHistory, buildWatchingSummary } from '../../server/insights/watching'
 
 let n = 0
@@ -144,4 +146,27 @@ test('four watching types: film, series, TV from Playback Reporting, and no musi
   const h = await buildHistory(db, '2026-11-09', '2026-11-15', 1)
   expect(h.rows.map(r => r.kind)).toEqual(['tv', 'episode', 'film'])
   expect(h.rows[0]).toMatchObject({ title: 'KTN News' })
+})
+
+test('trailers are left out of summary and history', async () => {
+  const db = await createTestDb()
+  forgetExcluded()
+  await setSetting(db, 'jellyfin.excludedItemIds', { libraries: ['Trailers'], ids: ['trailer1'], at: '2026-11-21T00:00:00Z' })
+  await upsertEvents(db, [
+    watch('2026-11-10T17:00:00Z', 100, { type: 'Movie', name: 'Past Lives', itemId: 'film1' }),
+    watch('2026-11-10T20:00:00Z', 2, { type: 'Movie', name: 'Dune trailer', itemId: 'TRAILER-1' }),
+  ])
+  const s = await buildWatchingSummary(db, '2026-11-09', '2026-11-15')
+  expect(s.tiles.minutes.value).toBe(100)
+  expect(s.tiles.films.value).toBe(1)
+  expect((await buildHistory(db, '2026-11-09', '2026-11-15', 1)).rows.map(r => r.itemId)).toEqual(['film1'])
+  expect((await buildFilms(db, '2026-11-09', '2026-11-15'))[0]!.films.map(f => f.itemId)).toEqual(['film1'])
+})
+
+test('trailers are left out of continue watching', async () => {
+  const db = await createTestDb()
+  forgetExcluded()
+  await setSetting(db, 'jellyfin.excludedItemIds', { libraries: ['Trailers'], ids: ['trailer1'], at: '2026-11-21T00:00:00Z' })
+  await upsertEvents(db, [watch('2026-11-20T17:00:00Z', 1, { type: 'Movie', name: 'Half a trailer', itemId: 'trailer1', runtimeMin: 3 })])
+  expect(await buildContinue(db, new Date('2026-11-21T00:00:00Z'), fakeFetch({}))).toEqual([])
 })
