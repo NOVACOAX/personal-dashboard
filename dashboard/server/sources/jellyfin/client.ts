@@ -19,6 +19,30 @@ export type JellyfinItem = {
   UserData?: { Played?: boolean; PlayCount?: number; LastPlayedDate?: string }
 }
 
+/** One entry of `GET /Sessions`; only the fields "now watching" reads. */
+export type JellyfinSession = {
+  Id: string
+  UserId?: string
+  UserName?: string
+  Client?: string
+  DeviceName?: string
+  NowPlayingItem?: {
+    Id: string
+    Name: string
+    Type: string
+    SeriesName?: string
+    SeriesId?: string
+    ParentIndexNumber?: number
+    IndexNumber?: number
+    RunTimeTicks?: number
+    Artists?: string[]
+    AlbumId?: string
+    ChannelName?: string
+    CurrentProgram?: { Name?: string }
+  }
+  PlayState?: { PositionTicks?: number; IsPaused?: boolean }
+}
+
 const ITEM_FIELDS = 'Genres,Studios,ProductionYear,RunTimeTicks,SeriesName,ParentIndexNumber,IndexNumber'
 
 export function jellyfinClient(cfg: Pick<JellyfinConfig, 'baseUrl' | 'apiKey'> & { userId?: string }, fetchFn: typeof fetch) {
@@ -61,6 +85,8 @@ export function jellyfinClient(cfg: Pick<JellyfinConfig, 'baseUrl' | 'apiKey'> &
       const q = new URLSearchParams({ UserId: userId, SeriesId: seriesId, Limit: '1', Fields: ITEM_FIELDS })
       return (await get<{ Items?: JellyfinItem[] }>(`/Shows/NextUp?${q}`)).Items?.[0] ?? null
     },
+    /** Sessions active in the last 2 minutes (every user's: callers filter to the user's). */
+    sessions: () => get<JellyfinSession[]>('/Sessions?activeWithinSeconds=120'),
     installPlugin: (name: string) => post<unknown>(`/Packages/Installed/${encodeURIComponent(name)}`),
     restart: () => post<unknown>('/System/Restart'),
   }

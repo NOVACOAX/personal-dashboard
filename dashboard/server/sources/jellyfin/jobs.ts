@@ -7,6 +7,7 @@ import { defineJob } from '../../jobs/runner'
 import { getSetting, setSetting } from '../../settings/store'
 import { type JellyfinConfig, jellyfinClient } from './client'
 import { playedToEvents, reportingRowsToEvents } from './map'
+import { type JellyfinNow, nowFromSessions } from './now'
 
 const BATCH = 1000
 
@@ -14,6 +15,20 @@ async function configured(db: Db, fetchFn: typeof fetch) {
   const cfg = await getSourceConfig<JellyfinConfig>(db, 'jellyfin')
   return cfg?.apiKey && cfg.userId ? { cfg, client: jellyfinClient(cfg, fetchFn) } : null
 }
+
+/** What the user is playing in Jellyfin, sampled each minute into `jellyfin.now` (pages read that, never Jellyfin). */
+export const jellyfinNow = defineJob({
+  name: 'jellyfin-now',
+  cron: '* * * * *',
+  async run({ db, fetch, now }) {
+    const c = await configured(db, fetch)
+    if (!c) return NOT_CONFIGURED
+    const sessions = await c.client.sessions()
+    const items = nowFromSessions(sessions, c.cfg.userId, now(), c.cfg.baseUrl)
+    await setSetting(db, 'jellyfin.now', { items, at: now().toISOString() } satisfies JellyfinNow)
+    return { sessions: sessions.length, items: items.length }
+  },
+})
 
 export const jellyfinPlays = defineJob({
   name: 'jellyfin-plays',
