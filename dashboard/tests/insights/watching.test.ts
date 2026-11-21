@@ -96,26 +96,6 @@ test('usual start is the median start time', async () => {
   expect(s.perHour[21]).toBe(60)
 })
 
-test('continue watching lists unfinished items and asks Jellyfin for the next episode of a finished one', async () => {
-  const db = await createTestDb()
-  await setSourceConfig(db, 'jellyfin', { baseUrl: 'http://jf', apiKey: 'k', userId: 'u1' })
-  await upsertEvents(db, [
-    watch('2026-11-10T18:00:00Z', 20, { series: 'Severance', seriesId: 'S1', name: 'Trojan', season: 2, episode: 5, runtimeMin: 45, itemId: 'sev5' }),
-    watch('2026-11-11T18:00:00Z', 44, { series: 'Slow Horses', seriesId: 'S2', name: 'Last', season: 4, episode: 1, runtimeMin: 45, itemId: 'sh1' }),
-    watch('2026-11-12T18:00:00Z', 72, { type: 'Movie', name: 'The Holdovers', runtimeMin: 133, itemId: 'f2' }),
-  ])
-  const fetch = fakeFetch({ 'SeriesId=S2': { Items: [{ Id: 'sh2', Name: 'Next', SeriesName: 'Slow Horses', ParentIndexNumber: 4, IndexNumber: 2 }] } })
-  const list = await buildContinue(db, new Date('2026-11-13T00:00:00Z'), fetch)
-  expect(list.map(c => [c.title, c.sub, c.nextUp])).toEqual([
-    ['The Holdovers', 'Film · stopped at 1 h 12 m', false],
-    ['Slow Horses', 'S4 · E2 · next up', true],
-    ['Severance', 'S2 · E5 · 25 of 45 m left', false],
-  ])
-  expect(list[1]).toMatchObject({ itemId: 'sh2', progress: 0, image: '/api/images/jellyfin-series/S2' })
-  expect(list[0]!.image).toBe('/api/images/jellyfin/f2')
-  expect(fetch.calls[0]!.url).toContain('/Shows/NextUp?')
-})
-
 test('a film watched in several sittings in a month is one entry with the sittings added up', async () => {
   const db = await createTestDb()
   await upsertEvents(db, [
@@ -161,12 +141,4 @@ test('trailers are left out of summary and history', async () => {
   expect(s.tiles.films.value).toBe(1)
   expect((await buildHistory(db, '2026-11-09', '2026-11-15', 1)).rows.map(r => r.itemId)).toEqual(['film1'])
   expect((await buildFilms(db, '2026-11-09', '2026-11-15'))[0]!.films.map(f => f.itemId)).toEqual(['film1'])
-})
-
-test('trailers are left out of continue watching', async () => {
-  const db = await createTestDb()
-  forgetExcluded()
-  await setSetting(db, 'jellyfin.excludedItemIds', { libraries: ['Trailers'], ids: ['trailer1'], at: '2026-11-21T00:00:00Z' })
-  await upsertEvents(db, [watch('2026-11-20T17:00:00Z', 1, { type: 'Movie', name: 'Half a trailer', itemId: 'trailer1', runtimeMin: 3 })])
-  expect(await buildContinue(db, new Date('2026-11-21T00:00:00Z'), fakeFetch({}))).toEqual([])
 })

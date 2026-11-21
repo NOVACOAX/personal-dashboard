@@ -1,18 +1,17 @@
 import { sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
-import { listEvents } from '../events/store'
 import { addDays, localDate, startOfLocalDay, tzOffsetMinutes } from '../lib/dates'
 import { getSourceConfig } from '../lib/sourceConfig'
 import { queryRows } from '../lib/sql'
 import { previousRange, rangeWindow } from '../places/range'
 import { type JellyfinConfig, jellyfinClient } from '../sources/jellyfin/client'
+import { normId } from '../sources/jellyfin/map'
 import type { TodayView } from '../../shared/types/insights'
 import type { ContinueItem, FilmMonth, HistoryRow, WatchingSummary } from '../../shared/types/watching'
 import { WATCH_KINDS, type WatchKind, watchKindSql } from './watchKind'
 import { excludedItemIds, isExcluded, notExcludedSql } from '../sources/jellyfin/excluded'
 
 const DAY_MS = 86_400_000
-const WINDOW_DAYS = 7
 const FINISHED = 0.9
 const MAX_ITEMS = 3
 
@@ -21,39 +20,9 @@ type Continue = TodayView['watching'][number]
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
-/**
- * Unfinished things to pick up again: the latest watch per series (episodes) or per item (films)
- * in the 7 days up to `until`, kept when less than 90% of the runtime was watched. Newest first.
- */
-export async function continueWatching(db: Db, until: Date): Promise<Continue[]> {
-  const [events, excluded] = await Promise.all([listEvents(db, { from: new Date(until.getTime() - WINDOW_DAYS * DAY_MS), to: until, sources: ['jellyfin'] }), excludedItemIds(db)])
-  // Oldest first, so the last write per key is the latest watch.
-  const latest = new Map<string, (typeof events)[number]>()
-  for (const e of events) {
-    const d = e.data as Record<string, unknown>
-    if (e.kind !== 'watch' || d.itemType === 'Audio' || isExcluded(excluded, d.itemId)) continue
-    latest.set(str(d.series) ? `series:${d.series}` : `item:${str(d.itemId) ?? e.externalId}`, e)
-  }
-
-  const items: (Continue & { at: number })[] = []
-  for (const e of latest.values()) {
-    const d = e.data as Record<string, unknown>
-    const runtimeSec = num(d.runtimeSec)
-    const watchedSec = num(d.durationSec)
-    if (!runtimeSec || watchedSec === null) continue
-    const progress = watchedSec / runtimeSec
-    if (progress >= FINISHED) continue
-    const series = str(d.series)
-    const itemId = str(d.itemId) ?? e.externalId
-    const base = { itemId, progress: Math.round(progress * 100) / 100, at: e.startAt.getTime() }
-    if (series) {
-      const parts = [num(d.season) !== null ? `S${d.season}` : null, num(d.episode) !== null ? `E${d.episode}` : null, str(d.name)]
-      items.push({ ...base, title: series, sub: parts.filter(Boolean).join(' · '), kind: 'episode' })
-    } else {
-      items.push({ ...base, title: str(d.name) ?? 'Unknown', sub: `${Math.max(0, Math.round((runtimeSec - watchedSec) / 60))} m left`, kind: 'film' })
-    }
-  }
-  return items.sort((a, b) => b.at - a.at).slice(0, MAX_ITEMS).map(({ at, ...rest }) => rest)
+/** Today's card: Continue watching by the same rules as the Watching page, at most three. */
+export async function continueWatching(db: Db, until: Date, fetchFn: typeof fetch = fetch): Promise<Continue[]> {
+  return (await buildContinue(db, until, fetchFn, MAX_ITEMS)).map(({ itemId, title, sub, progress, kind }) => ({ itemId, title, sub, progress, kind: kind === 'film' ? 'film' : 'episode' }))
 }
 
 /* ---------- The Watching page (stage 1d-3) ---------- */
@@ -63,7 +32,6 @@ type W = { start: Date; min: number; d: Record<string, unknown>; kind: WatchKind
 
 const asDate = (v: Date | string) => (v instanceof Date ? v : new Date(v))
 const PAGE = 25
-const CONTINUE_DAYS = 30
 const CONTINUE_MAX = 6
 const LATE_NIGHT_MIN = 5 * 60
 const round1 = (n: number) => Math.round(n * 10) / 10
@@ -191,48 +159,60 @@ export async function buildWatchingSummary(db: Db, from: string, to: string): Pr
   }
 }
 
-const episodeLabel = (season: unknown, episode: unknown) =>
-  [num(season) !== null ? `S${season}` : null, num(episode) !== null ? `E${episode}` : null].filter(Boolean).join(' · ')
-const seriesImage = (d: Record<string, unknown>, itemId: string) =>
-  (str(d.seriesId) ? `/api/images/jellyfin-series/${str(d.seriesId)}` : `/api/images/jellyfin/${itemId}`)
+const TICKS_PER_SEC = 10_000_000
+/** Films barely started (a trailer-length peek, a wrong click) aren't worth picking up. */
+export const MIN_FILM_POSITION_SEC = 600
+export const NEXT_UP_DAYS = 7
 
 /**
- * Continue watching for the page: the unfinished series and films of the last 30 days (newest first), and for a
- * series whose latest episode was finished, the next episode Jellyfin offers ("next up"). At most six.
+ * Continue watching (the user, 2026-11-21), from Jellyfin's own per-user state, not Playback Reporting's rows:
+ * those keep only short pieces of each sitting, so a finished film read as "a few minutes in".
+ * - In progress: Jellyfin's resume list, without trailers, played items, films under 10 minutes in, or anything at
+ *   90% or more of its runtime.
+ * - Next up: for each series watched in the 7 days up to `now` without an episode in progress, Jellyfin's next episode.
+ * Newest activity first, at most `max`. Jellyfin not connected or not answering: nothing (never a guess).
  */
-export async function buildContinue(db: Db, now: Date, fetchFn: typeof fetch = fetch): Promise<ContinueItem[]> {
-  const ws = filmOrSeries(await loadWatches(db, new Date(now.getTime() - CONTINUE_DAYS * DAY_MS), now))
-  const latest = new Map<string, W>()
-  for (const w of ws) if (!w.played) latest.set(keyOf(w), w)
-  const ordered = [...latest.values()].sort((x, y) => y.start.getTime() - x.start.getTime())
-
+export async function buildContinue(db: Db, now: Date, fetchFn: typeof fetch = fetch, max = CONTINUE_MAX): Promise<ContinueItem[]> {
   const cfg = await getSourceConfig<JellyfinConfig>(db, 'jellyfin')
-  const client = cfg?.userId ? jellyfinClient(cfg, fetchFn) : null
-  const out: ContinueItem[] = []
-  for (const w of ordered) {
-    if (out.length >= CONTINUE_MAX) break
-    const itemId = str(w.d.itemId) ?? ''
-    const rt = num(w.d.runtimeSec)
-    const watched = num(w.d.durationSec)
-    if (!rt || watched === null) continue
-    const progress = watched / rt
-    const series = str(w.d.series)
-    if (progress < FINISHED) {
-      if (series) {
-        out.push({ itemId, title: series, sub: [episodeLabel(w.d.season, w.d.episode), `${Math.round((rt - watched) / 60)} of ${Math.round(rt / 60)} m left`].filter(Boolean).join(' · '),
-          progress: round1(progress * 100) / 100, kind: 'episode', nextUp: false, image: seriesImage(w.d, itemId) })
-      } else {
-        out.push({ itemId, title: str(w.d.name) ?? 'Unknown', sub: `Film · stopped at ${minutesText(watched / 60)}`, progress: round1(progress * 100) / 100, kind: 'film', nextUp: false, image: `/api/images/jellyfin/${itemId}` })
-      }
-      continue
+  if (!cfg?.userId || !cfg.apiKey) return []
+  const client = jellyfinClient(cfg, fetchFn)
+  const resume = await client.resumeItems(cfg.userId).catch(() => null)
+  if (!resume) return []
+  const excluded = await excludedItemIds(db)
+
+  const out: (ContinueItem & { at: number })[] = []
+  const inProgressSeries = new Set<string>()
+  for (const i of resume) {
+    if (isExcluded(excluded, i.Id) || i.UserData?.Played) continue
+    const rt = (i.RunTimeTicks ?? 0) / TICKS_PER_SEC
+    const pos = (i.UserData?.PlaybackPositionTicks ?? 0) / TICKS_PER_SEC
+    if (!rt || pos <= 0 || pos / rt >= FINISHED) continue
+    const episode = i.Type === 'Episode'
+    if (!episode && pos < MIN_FILM_POSITION_SEC) continue
+    const at = Date.parse(i.UserData?.LastPlayedDate ?? '') || 0
+    const progress = Math.round((pos / rt) * 100) / 100
+    if (episode) {
+      if (i.SeriesId) inProgressSeries.add(normId(i.SeriesId))
+      const label = [i.ParentIndexNumber != null ? `S${i.ParentIndexNumber}` : null, i.IndexNumber != null ? `E${i.IndexNumber}` : null].filter(Boolean).join(' ')
+      out.push({ at, itemId: i.Id, title: i.SeriesName ?? i.Name, sub: [label, `${Math.round((rt - pos) / 60)} of ${Math.round(rt / 60)} m left`].filter(Boolean).join(' · '),
+        progress, kind: 'episode', nextUp: false, image: i.SeriesId ? `/api/images/jellyfin-series/${i.SeriesId}` : `/api/images/jellyfin/${i.Id}` })
+    } else {
+      out.push({ at, itemId: i.Id, title: i.Name, sub: `stopped at ${minutesText(pos / 60)}`, progress, kind: 'film', nextUp: false, image: `/api/images/jellyfin/${i.Id}` })
     }
-    const seriesId = str(w.d.seriesId)
-    if (!series || !seriesId || !client) continue
-    const next = await client.nextUp(cfg!.userId!, seriesId).catch(() => null)
-    if (!next) continue
-    out.push({ itemId: next.Id, title: series, sub: `${episodeLabel(next.ParentIndexNumber, next.IndexNumber)} · next up`.replace(/^ · /, ''), progress: 0, kind: 'episode', nextUp: true, image: `/api/images/jellyfin-series/${seriesId}` })
   }
-  return out
+
+  // Series watched this week (any origin), newest first, each once.
+  const recent = (await loadWatches(db, new Date(now.getTime() - NEXT_UP_DAYS * DAY_MS), now)).filter(w => w.kind === 'series' && str(w.d.seriesId))
+  const lastBySeries = new Map<string, { id: string; name: string; at: number }>()
+  for (const w of recent) lastBySeries.set(normId(str(w.d.seriesId)!), { id: str(w.d.seriesId)!, name: str(w.d.series) ?? 'Unknown', at: w.start.getTime() })
+  for (const [key, x] of [...lastBySeries.entries()].sort((a, b) => b[1].at - a[1].at)) {
+    if (inProgressSeries.has(key)) continue
+    const next = await client.nextUp(cfg.userId, x.id).catch(() => null)
+    if (!next || isExcluded(excluded, next.Id)) continue
+    const label = [next.ParentIndexNumber != null ? `S${next.ParentIndexNumber}` : null, next.IndexNumber != null ? `E${next.IndexNumber}` : null].filter(Boolean).join(' ')
+    out.push({ at: x.at, itemId: next.Id, title: next.SeriesName ?? x.name, sub: [label, 'next up'].filter(Boolean).join(' · '), progress: 0, kind: 'episode', nextUp: true, image: `/api/images/jellyfin-series/${x.id}` })
+  }
+  return out.sort((a, b) => b.at - a.at).slice(0, max).map(({ at, ...rest }) => rest)
 }
 
 /** Every watch in the range, newest first, 25 a page (`page` from 1). */

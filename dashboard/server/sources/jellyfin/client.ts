@@ -16,7 +16,7 @@ export type JellyfinItem = {
   Album?: string
   SeriesId?: string
   SeriesPrimaryImageTag?: string
-  UserData?: { Played?: boolean; PlayCount?: number; LastPlayedDate?: string }
+  UserData?: { Played?: boolean; PlayCount?: number; LastPlayedDate?: string; PlaybackPositionTicks?: number }
 }
 
 /** One entry of `GET /Sessions`; only the fields "now watching" reads. */
@@ -81,6 +81,11 @@ export function jellyfinClient(cfg: Pick<JellyfinConfig, 'baseUrl' | 'apiKey'> &
       }
     },
     /** The next unwatched episode of a series for `userId`, or null. */
+    /** Jellyfin's own "Continue watching" for a user: items with a saved position. */
+    async resumeItems(userId: string): Promise<JellyfinItem[]> {
+      const q = new URLSearchParams({ Limit: '20', Fields: 'RunTimeTicks,SeriesName,ParentIndexNumber,IndexNumber,UserData', MediaTypes: 'Video' })
+      return (await get<{ Items?: JellyfinItem[] }>(`/Users/${encodeURIComponent(userId)}/Items/Resume?${q}`)).Items ?? []
+    },
     async nextUp(userId: string, seriesId: string): Promise<JellyfinItem | null> {
       const q = new URLSearchParams({ UserId: userId, SeriesId: seriesId, Limit: '1', Fields: ITEM_FIELDS })
       return (await get<{ Items?: JellyfinItem[] }>(`/Shows/NextUp?${q}`)).Items?.[0] ?? null
