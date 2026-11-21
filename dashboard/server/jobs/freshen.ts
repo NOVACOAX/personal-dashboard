@@ -5,7 +5,7 @@ import { jobs as registry } from './registry'
 import { type JobDef, runJob } from './runner'
 
 /** The minute jobs a page load may ask to run early when their last run is over a minute old. */
-export const LIVE_JOBS = ['spotify-live', 'jellyfin-now', 'jellyfin-plays', 'kavita-reading', 'immich-photos', 'opengym-sync']
+export const LIVE_JOBS = ['spotify-live', 'jellyfin-now', 'jellyfin-plays', 'kavita-reading', 'immich-photos', 'opengym-sync', 'tv-youtube']
 
 const sleep = (ms: number) => new Promise<void>((r) => { setTimeout(r, ms).unref?.() })
 

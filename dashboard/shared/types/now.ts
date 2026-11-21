@@ -1,8 +1,9 @@
 /** What's playing right now, as `/api/now` answers it. Pages read this; they never call a source. */
-export type NowKind = 'track' | 'episode' | 'film' | 'tv' | 'other'
+export type NowKind = 'track' | 'episode' | 'film' | 'tv' | 'youtube' | 'other'
 
 export type NowItem = {
-  source: 'spotify' | 'jellyfin'
+  /** 'youtube': the YouTube app on the TV, sampled over ADB. */
+  source: 'spotify' | 'jellyfin' | 'youtube'
   kind: NowKind
   title: string
   /** Artist(s), "Series · S2 E5", or a channel's programme. */

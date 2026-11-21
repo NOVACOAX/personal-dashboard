@@ -10,6 +10,7 @@ import { owntracksStays } from '../sources/owntracks/jobs'
 import { screentimeAppNames } from '../sources/screentime/names'
 import { spotifyArtwork } from '../sources/spotify/artwork'
 import { tvApps } from '../sources/tv/jobs'
+import { tvYoutube } from '../sources/tv/youtube'
 import { spotifyLive, spotifyRecent, spotifySnapshot } from '../sources/spotify/jobs'
 import { wakatimeExtras } from '../sources/wakatime/extras'
 import { wakatimeBackfill, wakatimeRecent } from '../sources/wakatime/jobs'
@@ -31,7 +32,7 @@ export const jobs: JobDef[] = [
   owntracksStays,
   placesHome,
   screentimeAppNames,
-  tvApps,
+  tvApps, tvYoutube,
   youtubeLengths, youtubeDerive, youtubeReread,
   musicbrainzGenres,
   jobRunPrune,

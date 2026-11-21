@@ -1,0 +1,32 @@
+MEDIA SESSION SERVICE (dumpsys media_session)
+  Hand-written 2026-11-21 in the shape the plan recorded from the TV (Spotify's session), since the TV was off at build time.
+  Media button session is com.google.android.youtube.tv/MediaSessionService (userId=0)
+  Sessions Stack - have 2 sessions:
+    MediaSession com.google.android.youtube.tv/YouTube (userId=0)
+      ownerPid=4120, ownerUid=10091, userId=0
+      package=com.google.android.youtube.tv
+      launchIntent=null
+      mediaButtonReceiver=null
+      active=true
+      flags=3
+      rating type=0
+      controller size=2
+      state=PlaybackState {state=PLAYING(3), position=95310, buffered position=180000, speed=1.0, updated=8411920, actions=3669967, custom actions=[], active item id=-1, error=null}
+      audioAttrs=AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MOVIE flags=0x800 tags= bundle=null
+      volumeType=LOCAL, controlType=ABSOLUTE, max=15, current=9
+      metadata: size=9, description=Why Kenya Is BOOMING, Part 2, Africa Explained, null
+      queueTitle=null, size=0
+    MediaSession com.spotify.tv.android/spotify-media-session (userId=0)
+      ownerPid=3311, ownerUid=10088, userId=0
+      package=com.spotify.tv.android
+      launchIntent=null
+      mediaButtonReceiver=null
+      active=false
+      flags=3
+      rating type=0
+      controller size=1
+      state=PlaybackState {state=PAUSED(2), position=12704, buffered position=0, speed=0.0, updated=8377713, actions=3669887, custom actions=[], active item id=-1, error=null}
+      audioAttrs=AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MUSIC flags=0x800 tags= bundle=null
+      volumeType=LOCAL, controlType=ABSOLUTE, max=15, current=9
+      metadata: size=22, description=Blame It on Me, George Ezra, null
+      queueTitle=null, size=0
