@@ -42,3 +42,15 @@ test('a waited job slower than waitMs lets freshen return after waitMs; unwaited
   expect([slow.calls, bg.calls]).toEqual([1, 1])
   release()
 })
+
+test('with the scheduler disabled (JOBS_DISABLED=1, as in dev), a page load runs nothing', async () => {
+  const db = await createTestDb()
+  const job = counting('t-off')
+  vi.stubEnv('JOBS_DISABLED', '1')
+  try {
+    await freshen(db, ['t-off'], { jobs: [job], wait: ['t-off'] })
+  } finally {
+    vi.unstubAllEnvs()
+  }
+  expect(job.calls).toBe(0)
+})

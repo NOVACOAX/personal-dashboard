@@ -20,6 +20,7 @@ export async function freshen(
   opts: { maxAgeMs?: number; wait?: string[]; waitMs?: number; jobs?: JobDef[] } = {},
 ): Promise<void> {
   const { maxAgeMs = 60_000, wait = [], waitMs = 4_000, jobs = registry } = opts
+  if (process.env.JOBS_DISABLED === '1') return // same switch as the scheduler (dev, tests of other parts)
   try {
     const rows = await db.select({ job: jobRun.job, last: max(jobRun.startedAt) }).from(jobRun)
       .where(inArray(jobRun.job, names)).groupBy(jobRun.job)

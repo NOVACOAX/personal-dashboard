@@ -39,6 +39,11 @@ const { data: jobs } = useFetch<SourceJob[]>('/api/jobs', { ...opts, default: ()
 // A card whose source is failing says when it last synced. Each Today card's root is a <Card>, so `warn` passes through.
 const warn = (job: string) => sourceSyncNote(jobs.value ?? [], job, clockNow.value)
 
+// What's playing right now: only under today's date (a past day's cards don't show "now").
+const { now: live, clock: liveClock } = useNow()
+const nowMusic = computed(() => (isToday.value ? live.value?.music ?? [] : []))
+const nowWatching = computed(() => (isToday.value ? live.value?.watching ?? [] : []))
+
 // While the next day loads, the old day's data is not shown under the new date.
 const today = computed(() => (todayRaw.value?.date === date.value ? todayRaw.value : null))
 const day = computed(() => (dayRaw.value?.date === date.value ? dayRaw.value : null))
@@ -127,8 +132,8 @@ const enlarge = computed(() => `/places?from=${date.value}&to=${date.value}`)
       <TodayBodyCard class="s4" :warn="warn('opengym-sync')" :today="today" :failed="todayFailed" />
       <TodayCodingCard class="s4" :warn="warn('wakatime-recent')" :today="today" :failed="todayFailed" />
       <TodayScreenCard class="s4" :today="today" :failed="todayFailed" />
-      <TodayMusicCard class="s4" :warn="warn('spotify-recent')" :today="today" :failed="todayFailed" />
-      <TodayWatchingCard class="s4" :warn="warn('jellyfin-plays')" :today="today" :failed="todayFailed" :jellyfin="links?.jellyfin ?? null" />
+      <TodayMusicCard class="s4" :warn="warn('spotify-recent')" :today="today" :failed="todayFailed" :now="nowMusic" :clock="liveClock" />
+      <TodayWatchingCard class="s4" :warn="warn('jellyfin-plays')" :today="today" :failed="todayFailed" :jellyfin="links?.jellyfin ?? null" :now="nowWatching" :clock="liveClock" />
     </div>
   </div>
 </template>
