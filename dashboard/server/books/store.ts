@@ -33,6 +33,9 @@ export function statusFromProgress(pagesRead: number, pages: number | null): Boo
 
 export type KavitaSeries = { seriesId: number; libraryId: number | null; title: string; authors: string[]; year: number | null; pages: number | null; genres: string[]; description: string | null; pagesRead: number }
 
+const KEEP_WHEN_EMPTY = new Set(['title', 'authors', 'year', 'pages', 'genres', 'description'])
+const isEmpty = (v: unknown) => v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0)
+
 /** Adds or refreshes a Kavita series as a book. A field the user edited (listed in `edited`) is never overwritten. */
 export async function upsertKavitaBook(db: Db, s: KavitaSeries): Promise<number> {
   const fromKavita = {
@@ -49,7 +52,10 @@ export async function upsertKavitaBook(db: Db, s: KavitaSeries): Promise<number>
   const edited = existing.edited ?? {}
   const patch: Partial<typeof book.$inferInsert> = { kavitaLibraryId: s.libraryId, updatedAt: new Date() }
   for (const [k, v] of Object.entries(fromKavita) as [keyof typeof fromKavita, unknown][]) {
-    if (!edited[k]) (patch as Record<string, unknown>)[k] = v
+    if (edited[k]) continue
+    // An empty value from Kavita never clears one the book has (e.g. filled from Open Library).
+    if (KEEP_WHEN_EMPTY.has(k) && isEmpty(v) && !isEmpty((existing as Record<string, unknown>)[k])) continue
+    ;(patch as Record<string, unknown>)[k] = v
   }
   await db.update(book).set(patch).where(eq(book.id, existing.id))
   return existing.id

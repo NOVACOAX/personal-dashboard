@@ -106,3 +106,11 @@ describe('deleting notes and highlights', () => {
     expect(await listNotes(db, id)).toHaveLength(1)
   })
 })
+
+test('kavita sync keeps a filled value when Kavita sends none', async () => {
+  const db = await createTestDb()
+  const id = await upsertKavitaBook(db, series({ description: null, genres: [] }))
+  await updateBook(db, id, { description: 'From Open Library', genres: ['Habit'] }, { markEdited: false })
+  await upsertKavitaBook(db, series({ description: null, genres: [], title: 'Atomic Habits' }))
+  expect((await getBook(db, id))!).toMatchObject({ description: 'From Open Library', genres: ['Habit'] })
+})

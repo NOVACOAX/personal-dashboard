@@ -52,7 +52,11 @@ async function saveEdit() {
 const filling = ref(false)
 async function fill() {
   filling.value = true
-  await patch({ fillFromOpenLibrary: true }, 'Filled the empty details from Open Library')
+  try {
+    const r = await $fetch<{ matched: boolean; filled: string[] }>(`/api/books/${id.value}`, { method: 'PATCH', body: { fillFromOpenLibrary: true } })
+    notify('ok', fillMessage(r))
+    await refresh()
+  } catch (e) { notify('error', errorText(e)) }
   filling.value = false
 }
 

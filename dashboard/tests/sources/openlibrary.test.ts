@@ -2,7 +2,7 @@ import { createTestDb } from '../helpers/db'
 import { fakeFetch } from '../helpers/fetch'
 import { addFromOpenLibrary, fillFromOpenLibrary } from '../../server/books/openLibrary'
 import { createPhysicalBook, getBook, upsertKavitaBook } from '../../server/books/store'
-import { search, workDescription } from '../../server/sources/openlibrary/client'
+import { search, searchBook, workDescription } from '../../server/sources/openlibrary/client'
 
 const searchBody = { docs: [{
   key: '/works/OL17930368W', title: 'Atomic Habits', author_name: ['James Clear'], first_publish_year: 2016,
@@ -41,14 +41,28 @@ test('fill from Open Library only fills empty fields', async () => {
   const db = await createTestDb()
   const id = await upsertKavitaBook(db, { seriesId: 9, libraryId: 1, title: 'Atomic Habits', authors: ['James Clear'], year: null, pages: 320, genres: [], description: null, pagesRead: 0 })
   const fetch = fakeFetch({ 'search.json': searchBody, '/works/OL17930368W.json': { description: 'From Open Library' } })
-  const b = await fillFromOpenLibrary(db, id, fetch)
-  expect(b).toMatchObject({ pages: 320, year: 2016, description: 'From Open Library', genres: searchBody.docs[0]!.subject.slice(0, 5), openLibraryKey: '/works/OL17930368W', coverRef: 'kavita:9' })
-  expect(fetch.calls[0]!.url).toContain('q=Atomic+Habits+James+Clear')
-  // The filled fields are kept by the nightly Kavita sync.
+  const r = (await fillFromOpenLibrary(db, id, fetch))!
+  expect(r.book).toMatchObject({ pages: 320, year: 2016, description: 'From Open Library', genres: searchBody.docs[0]!.subject.slice(0, 5), openLibraryKey: '/works/OL17930368W', coverRef: 'kavita:9' })
+  expect(fetch.calls[0]!.url).toContain('title=Atomic+Habits&author=James+Clear')
+  // The filled fields are kept by the nightly Kavita sync, which has nothing for them.
   await upsertKavitaBook(db, { seriesId: 9, libraryId: 1, title: 'Atomic Habits', authors: ['James Clear'], year: null, pages: 320, genres: [], description: null, pagesRead: 0 })
   expect((await getBook(db, id))!.description).toBe('From Open Library')
   const manual = await createPhysicalBook(db, { title: 'Nothing found' })
-  await expect(fillFromOpenLibrary(db, manual.id, fakeFetch({ 'search.json': { docs: [] } }))).resolves.toMatchObject({ description: null })
+  await expect(fillFromOpenLibrary(db, manual.id, fakeFetch({ 'search.json': { docs: [] } }))).resolves.toMatchObject({ matched: false, filled: [], book: { description: null } })
+})
+
+test('searchBook sends title and author, then title alone', async () => {
+  const urls: string[] = []
+  const f = (async (u: string) => {
+    urls.push(String(u))
+    return new Response(JSON.stringify({ docs: [] }), { status: 200 })
+  }) as unknown as typeof fetch
+  expect(await searchBook({ title: 'A Lie In Church', author: 'Juliet Ever' }, f)).toEqual([])
+  expect(urls).toHaveLength(2)
+  expect(urls[0]).toContain('title=A+Lie+In+Church&author=Juliet+Ever')
+  expect(urls[1]).toContain('title=A+Lie+In+Church')
+  expect(urls[1]).not.toContain('author=')
+  expect(urls[0]).toContain('limit=10')
 })
 
 test('a dropped connection is retried, an HTTP error is not', async () => {
