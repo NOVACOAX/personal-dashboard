@@ -4,7 +4,7 @@ import type { EChartsOption } from 'echarts'
 import type { MusicSource, MusicSummary, Play, PlaylistCard, SpotifyTerm, SpotifyTopRow, TopKind, TopRow } from '~~/shared/types/music'
 import type { RankRow } from '~/utils/music'
 
-// Music (spec §8.4): Spotify, Jellyfin songs and YouTube Music together. Range and source live in the address.
+// Music (spec §8.4): Spotify, Jellyfin songs and YouTube (music videos and mixes) together. Range and source live in the address.
 useHead({ title: 'Music' })
 const route = useRoute()
 const router = useRouter()
@@ -99,7 +99,7 @@ const callouts = computed(() => {
     out.push(`Your Spotify listening before ${x.imports.spotifyFirstPlay ? fmtDayMonth(x.imports.spotifyFirstPlay) : 'the connection'} isn't here yet. Request "Extended streaming history" from Spotify's privacy page, then upload the zip. It fills in every year back to when you joined.`)
   }
   if (!x.imports.youtube && sources.value.includes('youtube')) {
-    out.push('Upload your Google Takeout "YouTube and YouTube Music" history to add YouTube Music plays.')
+    out.push('Upload your Google Takeout "YouTube and YouTube Music" history to add YouTube music plays.')
   } else if (x.youtubeMissingKey && sources.value.includes('youtube')) {
     out.push('Add a YouTube API key in Settings to count YouTube listening time. Until then YouTube plays count as plays with no time.')
   }
@@ -113,7 +113,7 @@ const showsYoutube = computed(() => sources.value.includes('youtube') && (s.valu
     <div class="head">
       <div>
         <h1><i class="dot" style="background: var(--c-music)" aria-hidden="true" />Music</h1>
-        <p>Spotify, Jellyfin and YouTube Music together · {{ comparedPhrase(dates.days) }}</p>
+        <p>Spotify, Jellyfin and YouTube together · {{ comparedPhrase(dates.days) }}</p>
       </div>
       <div class="tools">
         <Segmented :model-value="source" :options="MUSIC_FILTERS" aria-label="Source" @update:model-value="setSource($event as string)" />

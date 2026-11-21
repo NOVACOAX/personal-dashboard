@@ -138,7 +138,7 @@ test('youtube plays without a length count as plays with zero minutes', async ()
   expect(s.tiles.minutes.value).toBe(3.1) // 185 s, rounded to a tenth of a minute
   expect(s.youtubeMissingKey).toBe(true)
   const top = await buildTop(db, 'artists', FROM, TO, ['youtube'])
-  expect(top[0]).toMatchObject({ name: 'Bien', sub: 'YouTube Music' })
+  expect(top[0]).toMatchObject({ name: 'Bien', sub: 'YouTube' })
 })
 
 test('a top artist without its own snapshot uses its image from a Spotify top list', async () => {

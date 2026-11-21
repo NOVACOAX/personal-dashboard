@@ -308,7 +308,7 @@ export async function buildPlays(db: Db, from: string, to: string, sources: Musi
     ({ at, minutes: round1x(minutes * 10) / 10, title, artists, album, source, skipped, image }))
 }
 
-const SOURCE_LABEL: Record<MusicSource, string> = { spotify: 'Spotify', jellyfin: 'Jellyfin', youtube: 'YouTube Music' }
+const SOURCE_LABEL: Record<MusicSource, string> = { spotify: 'Spotify', jellyfin: 'Jellyfin', youtube: 'YouTube' }
 
 type Agg = { name: string; artist: string; value: number; sources: Set<MusicSource>; image: string | null; artistId: string | null }
 

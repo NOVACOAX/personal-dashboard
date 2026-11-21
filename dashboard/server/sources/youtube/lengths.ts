@@ -6,7 +6,8 @@ import { queryRows } from '../../lib/sql'
 import { getSetting } from '../../settings/store'
 
 const BATCH = 50
-const MAX_CALLS = 20
+/** 100 calls of 50 ids a run, hourly: 5,000 ids and 100 quota units an hour (the daily quota is 10,000). */
+const MAX_CALLS = 100
 const RETRY_MISSING_MS = 7 * 86_400_000
 const TIMEOUT_MS = 15_000
 const API = 'https://www.googleapis.com/youtube/v3/videos'
@@ -25,7 +26,7 @@ export class YoutubeApiError extends Error {
   }
 }
 
-type VideoItem = { id: string; contentDetails?: { duration?: string }; snippet?: { title?: string; channelTitle?: string } }
+type VideoItem = { id: string; contentDetails?: { duration?: string }; snippet?: { title?: string; channelTitle?: string; categoryId?: string } }
 
 export async function listVideos(apiKey: string, ids: string[], fetchFn: typeof fetch): Promise<VideoItem[]> {
   const q = new URLSearchParams({ part: 'contentDetails,snippet', id: ids.join(','), key: apiKey, maxResults: String(BATCH) })
@@ -45,7 +46,7 @@ async function fillEnds(db: Db): Promise<void> {
 }
 
 /**
- * Looks up the length of each YouTube Music video once (`videos.list`, 50 ids a call, at most 20 calls a run).
+ * Looks up the length and category of each YouTube video once (`videos.list`, 50 ids a call, at most 20 calls a run).
  * A video that is deleted or private is remembered as missing and asked about again after a week.
  */
 export const youtubeLengths = defineJob({
@@ -55,11 +56,15 @@ export const youtubeLengths = defineJob({
     const apiKey = await getSetting<string>(db, 'youtube.apiKey')
     if (!apiKey) return { skipped: 'no-api-key' }
     const retryBefore = new Date(now().getTime() - RETRY_MISSING_MS).toISOString()
+    // Every video in the Takeout history, in plays, or in watches from the Mac: never looked up, missing a week
+    // ago, or found before categories were stored (asked once more).
     const rows = await queryRows<{ id: string }>(db, sql`
-      select distinct e.data->>'videoId' as id from event e
-      left join youtube_video v on v.id = e.data->>'videoId'
-      where e.source = 'youtube' and e.kind = 'play' and e.data->>'videoId' is not null
-        and (v.id is null or (v.missing and v.checked_at < ${retryBefore}))
+      with ids as (
+        select video_id as id from youtube_history
+        union select e.data->>'videoId' from event e where e.source = 'youtube' and e.kind in ('play', 'watch') and e.data->>'videoId' is not null
+      )
+      select ids.id from ids left join youtube_video v on v.id = ids.id
+      where v.id is null or (v.missing and v.checked_at < ${retryBefore}) or (not v.missing and v.category_id is null)
       order by 1
       limit ${BATCH * MAX_CALLS}`)
     const ids = rows.map(r => r.id)
@@ -75,11 +80,11 @@ export const youtubeLengths = defineJob({
         const durationSec = v?.contentDetails?.duration ? parseIsoDuration(v.contentDetails.duration) : null
         if (v) found++
         else missing++
-        return { id, title: v?.snippet?.title ?? null, channel: v?.snippet?.channelTitle ?? null, durationSec, checkedAt, missing: !v }
+        return { id, title: v?.snippet?.title ?? null, channel: v?.snippet?.channelTitle ?? null, durationSec, categoryId: v?.snippet?.categoryId ?? null, checkedAt, missing: !v }
       })
       await db.insert(youtubeVideo).values(values).onConflictDoUpdate({
         target: youtubeVideo.id,
-        set: { title: sql`excluded.title`, channel: sql`excluded.channel`, durationSec: sql`excluded.duration_sec`, checkedAt: sql`excluded.checked_at`, missing: sql`excluded.missing` },
+        set: { title: sql`excluded.title`, channel: sql`excluded.channel`, durationSec: sql`excluded.duration_sec`, categoryId: sql`excluded.category_id`, checkedAt: sql`excluded.checked_at`, missing: sql`excluded.missing` },
       })
     }
     if (found) await fillEnds(db)

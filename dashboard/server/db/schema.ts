@@ -91,9 +91,22 @@ export const youtubeVideo = pgTable('youtube_video', {
   title: text('title'),
   channel: text('channel'),
   durationSec: integer('duration_sec'),
+  /** YouTube's category ('10' is Music), from videos.list's snippet. */
+  categoryId: text('category_id'),
   checkedAt: tsz('checked_at').notNull(),
   missing: boolean('missing').notNull().default(false),
 })
+
+/** Every entry of the user's Google Takeout YouTube history, kept whole; `youtube-derive` turns them into plays or watches. */
+export const youtubeHistory = pgTable('youtube_history', {
+  id: serial('id').primaryKey(),
+  videoId: text('video_id').notNull(),
+  at: tsz('at').notNull(),
+  title: text('title'),
+  channel: text('channel'),
+  /** 'YouTube' | 'YouTube Music' */
+  header: text('header'),
+}, t => [uniqueIndex('youtube_history_video_at').on(t.videoId, t.at)])
 
 /** Every book: the Kavita library (synced nightly) and physical books the user adds. `edited` names fields the user changed. */
 /** A Kavita series that holds separate books (e.g. Goosebumps): each volume is its own `book`. */

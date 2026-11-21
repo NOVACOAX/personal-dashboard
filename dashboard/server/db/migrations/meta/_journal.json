@@ -57,6 +57,13 @@
       "when": 1795274889953,
       "tag": "0007_silent_toro",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795276759168,
+      "tag": "0008_empty_umar",
+      "breakpoints": true
     }
   ]
 }
