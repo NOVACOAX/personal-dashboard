@@ -174,7 +174,7 @@ h1 { display: flex; align-items: center; gap: 10px; }
 .mini .nt { color: var(--text-muted); font-size: 11.5px; }
 .rows { display: flex; flex-direction: column; gap: 10px; }
 .projects { display: flex; flex-direction: column; gap: 10px; }
-.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 @media (max-width: 859.98px) {
   .mini { flex: 1; min-width: 0; }
   .big { font-size: 28px; }

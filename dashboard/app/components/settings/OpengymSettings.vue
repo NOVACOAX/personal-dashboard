@@ -1,15 +1,19 @@
 <script setup lang="ts">
-const props = defineProps<{ files: string[]; file: string | null }>()
+const props = defineProps<{ files: string[]; file: string | null; webUrl: string | null }>()
 const emit = defineEmits<{ changed: [] }>()
 const chosen = ref(props.file ?? props.files[0] ?? '')
+// Where openGym's own web app is, for Workouts' "Open openGym" link (empty: http://opengym.home).
+const web = ref(props.webUrl ?? '')
 
-async function save() {
+async function put(done: string) {
   try {
-    await $fetch('/api/sources/opengym', { method: 'PUT', body: { file: chosen.value } })
-    notify('ok', 'openGym profile saved')
+    await $fetch('/api/sources/opengym', { method: 'PUT', body: { file: chosen.value, ...(web.value.trim() ? { webUrl: web.value.trim() } : {}) } })
+    notify('ok', done)
     emit('changed')
   } catch (e) { notify('error', errorText(e)) }
 }
+const save = () => put('openGym profile saved')
+const saveWeb = () => put('openGym web address saved')
 </script>
 
 <template>
@@ -22,6 +26,12 @@ async function save() {
         <select v-model="chosen"><option v-for="f in files" :key="f" :value="f">{{ f }}</option></select>
       </label>
       <button type="submit" :disabled="chosen === file">Use this profile</button>
+    </form>
+    <form v-if="files.length && chosen" class="row" @submit.prevent="saveWeb">
+      <label>Web address
+        <input v-model="web" type="url" placeholder="http://opengym.home" maxlength="300">
+      </label>
+      <button type="submit" :disabled="web.trim() === (webUrl ?? '')">Save address</button>
     </form>
   </section>
 </template>

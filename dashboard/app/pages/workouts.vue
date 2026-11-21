@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { EChartsOption } from 'echarts'
+import { ExternalLink } from 'lucide-vue-next'
 import type { WeightSeries, WorkoutsSummary } from '~~/shared/types/workouts'
 
 // Workouts and weight (spec §8.7): from openGym on the server.
@@ -9,6 +10,7 @@ const router = useRouter()
 const { axis, css } = useChartTheme()
 
 const { range, dates, phrase, key: rangeK, presets, set: setRange } = usePageRange('workouts')
+const { data: links } = useFetch<{ opengym: string | null }>('/api/sources/links', { server: false, lazy: true })
 // Training days cover the range, but never less than 13 weeks.
 const heatPhrase = computed(() => (dates.value.days > 91 ? phrase.value : 'last 13 weeks'))
 
@@ -88,7 +90,12 @@ const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(is
         <h1><i class="dot" style="background: var(--c-workout)" aria-hidden="true" />Workouts and weight</h1>
         <p>From openGym on your server · {{ comparedPhrase(dates.days) }}</p>
       </div>
-      <RangePicker :model-value="range" :presets="presets" @update:model-value="setRange" />
+      <div class="head-acts">
+        <UiButton v-if="links?.opengym" as="a" :href="links.opengym" target="_blank" rel="noopener noreferrer" variant="outline" size="sm">
+          Open openGym <ExternalLink aria-hidden="true" />
+        </UiButton>
+        <RangePicker :model-value="range" :presets="presets" @update:model-value="setRange" />
+      </div>
     </div>
     <SourceWarning :sources="{ 'opengym-sync': 'openGym' }" />
 
@@ -191,4 +198,5 @@ h1 { display: flex; align-items: center; gap: 10px; }
 .muted { color: var(--text-muted); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 859.98px) { .two { grid-template-columns: 1fr; } }
+.head-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 </style>

@@ -192,7 +192,7 @@ const origin = useRequestURL().origin
         <template #help>Your key is in Kavita → User settings → API key. Records reading sessions: time, pages and book.</template>
       </SettingsPullSource>
 
-      <SettingsOpengymSettings :files="status.opengym.files" :file="status.opengym.file" @changed="refreshAll" />
+      <SettingsOpengymSettings :files="status.opengym.files" :file="status.opengym.file" :web-url="status.opengym.webUrl ?? null" @changed="refreshAll" />
       <SettingsGoogleSettings :status="status.google.status" :client-id="status.google.clientId" :origin="origin" @changed="refreshAll" />
       <SettingsOwntracksSettings />
       <SettingsScreentimeSettings :last-ingest-at="status.screentime.lastIngestAt" :devices="status.screentime.devices" />
