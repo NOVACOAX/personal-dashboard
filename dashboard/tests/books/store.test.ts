@@ -1,5 +1,5 @@
 import { createTestDb } from '../helpers/db'
-import { addHighlight, addNote, deleteHighlight, getBook, listBooks, updateBook, updateHighlight, upsertKavitaBook } from '../../server/books/store'
+import { addHighlight, addNote, deleteHighlight, deleteNote, getBook, listBooks, listHighlights, listNotes, restoreHighlight, restoreNote, updateBook, updateHighlight, upsertKavitaBook } from '../../server/books/store'
 
 const series = (o: Partial<Parameters<typeof upsertKavitaBook>[1]> = {}) => ({
   seriesId: 7, libraryId: 1, title: 'Atomic Habits', authors: ['James Clear'], year: 2018, pages: 320,
@@ -51,4 +51,58 @@ test('books list filters by status and source and sorts by title or rating', asy
   expect((await listBooks(db, { sort: 'rating' })).map(b => b.title)).toEqual(['Zebra', 'Apple'])
   expect((await listBooks(db, { status: 'reading' })).map(b => b.title)).toEqual(['Apple'])
   expect(await listBooks(db, { source: 'physical' })).toEqual([])
+})
+
+describe('deleting notes and highlights', () => {
+  test('deleted notes and highlights leave the lists', async () => {
+    const db = await createTestDb()
+    const id = await upsertKavitaBook(db, series())
+    const n1 = await addNote(db, id, 'one')
+    await addNote(db, id, 'two')
+    expect(await deleteNote(db, id, n1.id)).toBe(true)
+    expect(await listNotes(db, id)).toHaveLength(1)
+    const h1 = await addHighlight(db, id, { quote: 'a', page: 1 })
+    await addHighlight(db, id, { quote: 'b', page: 2 })
+    expect(await deleteHighlight(db, id, h1.id)).toBe(true)
+    expect((await listHighlights(db, id)).map(h => h.quote)).toEqual(['b'])
+  })
+
+  test('restore brings back the same row', async () => {
+    const db = await createTestDb()
+    const id = await upsertKavitaBook(db, series())
+    await addHighlight(db, id, { quote: 'first', page: 1 })
+    const h = await addHighlight(db, id, { quote: 'middle', page: 5 })
+    await addHighlight(db, id, { quote: 'last', page: 9 })
+    await deleteHighlight(db, id, h.id)
+    const back = await restoreHighlight(db, id, h.id)
+    expect(back).toMatchObject({ id: h.id, createdAt: h.createdAt, quote: 'middle' })
+    expect((await listHighlights(db, id)).map(x => x.quote)).toEqual(['first', 'middle', 'last'])
+  })
+
+  test('restore twice is fine', async () => {
+    const db = await createTestDb()
+    const id = await upsertKavitaBook(db, series())
+    const n = await addNote(db, id, 'keep me')
+    await deleteNote(db, id, n.id)
+    expect(await restoreNote(db, id, n.id)).toMatchObject({ id: n.id, text: 'keep me' })
+    expect(await restoreNote(db, id, n.id)).toMatchObject({ id: n.id, text: 'keep me', createdAt: n.createdAt })
+    expect(await listNotes(db, id)).toHaveLength(1)
+  })
+
+  test('delete twice is false', async () => {
+    const db = await createTestDb()
+    const id = await upsertKavitaBook(db, series())
+    const n = await addNote(db, id, 'x')
+    expect(await deleteNote(db, id, n.id)).toBe(true)
+    expect(await deleteNote(db, id, n.id)).toBe(false)
+  })
+
+  test("a note of another book can't be deleted", async () => {
+    const db = await createTestDb()
+    const id = await upsertKavitaBook(db, series())
+    const other = await upsertKavitaBook(db, series({ seriesId: 8, title: 'Other' }))
+    const n = await addNote(db, id, 'x')
+    expect(await deleteNote(db, other, n.id)).toBe(false)
+    expect(await listNotes(db, id)).toHaveLength(1)
+  })
 })

@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import { book, bookHighlight, bookNote } from '../db/schema'
 import { queryRows } from '../lib/sql'
@@ -115,7 +115,18 @@ export async function addNote(db: Db, bookId: number, text: string): Promise<Boo
   return noteOf(row!)
 }
 export async function listNotes(db: Db, bookId: number): Promise<BookNote[]> {
-  return (await db.select().from(bookNote).where(eq(bookNote.bookId, bookId)).orderBy(sql`${bookNote.createdAt} desc`)).map(noteOf)
+  return (await db.select().from(bookNote).where(and(eq(bookNote.bookId, bookId), isNull(bookNote.deletedAt))).orderBy(sql`${bookNote.createdAt} desc`)).map(noteOf)
+}
+/** Soft-deletes a note. False when it's not this book's, or already deleted. */
+export async function deleteNote(db: Db, bookId: number, id: number): Promise<boolean> {
+  return (await db.update(bookNote).set({ deletedAt: new Date() })
+    .where(and(eq(bookNote.id, id), eq(bookNote.bookId, bookId), isNull(bookNote.deletedAt))).returning({ id: bookNote.id })).length > 0
+}
+/** Undoes a delete: the same row comes back. A note that isn't deleted comes back unchanged. */
+export async function restoreNote(db: Db, bookId: number, id: number): Promise<BookNote | null> {
+  await db.update(bookNote).set({ deletedAt: null }).where(and(eq(bookNote.id, id), eq(bookNote.bookId, bookId), isNotNull(bookNote.deletedAt)))
+  const [row] = await db.select().from(bookNote).where(and(eq(bookNote.id, id), eq(bookNote.bookId, bookId)))
+  return row ? noteOf(row) : null
 }
 
 export type HighlightInput = { quote: string; page?: number | null; chapter?: string | null; color?: HighlightColor | null; note?: string | null }
@@ -124,14 +135,21 @@ export async function addHighlight(db: Db, bookId: number, h: HighlightInput): P
   return hlOf(row!)
 }
 export async function listHighlights(db: Db, bookId: number): Promise<BookHighlight[]> {
-  return (await db.select().from(bookHighlight).where(eq(bookHighlight.bookId, bookId)).orderBy(sql`${bookHighlight.page} nulls last, ${bookHighlight.createdAt}`)).map(hlOf)
+  return (await db.select().from(bookHighlight).where(and(eq(bookHighlight.bookId, bookId), isNull(bookHighlight.deletedAt))).orderBy(sql`${bookHighlight.page} nulls last, ${bookHighlight.createdAt}`)).map(hlOf)
 }
 export async function updateHighlight(db: Db, bookId: number, id: number, h: Partial<HighlightInput>): Promise<BookHighlight | null> {
-  const [row] = await db.update(bookHighlight).set(h).where(and(eq(bookHighlight.id, id), eq(bookHighlight.bookId, bookId))).returning()
+  const [row] = await db.update(bookHighlight).set(h).where(and(eq(bookHighlight.id, id), eq(bookHighlight.bookId, bookId), isNull(bookHighlight.deletedAt))).returning()
   return row ? hlOf(row) : null
 }
+/** Soft-deletes a highlight. False when it's not this book's, or already deleted. */
 export async function deleteHighlight(db: Db, bookId: number, id: number): Promise<boolean> {
-  return (await db.delete(bookHighlight).where(and(eq(bookHighlight.id, id), eq(bookHighlight.bookId, bookId))).returning({ id: bookHighlight.id })).length > 0
+  return (await db.update(bookHighlight).set({ deletedAt: new Date() })
+    .where(and(eq(bookHighlight.id, id), eq(bookHighlight.bookId, bookId), isNull(bookHighlight.deletedAt))).returning({ id: bookHighlight.id })).length > 0
+}
+export async function restoreHighlight(db: Db, bookId: number, id: number): Promise<BookHighlight | null> {
+  await db.update(bookHighlight).set({ deletedAt: null }).where(and(eq(bookHighlight.id, id), eq(bookHighlight.bookId, bookId), isNotNull(bookHighlight.deletedAt)))
+  const [row] = await db.select().from(bookHighlight).where(and(eq(bookHighlight.id, id), eq(bookHighlight.bookId, bookId)))
+  return row ? hlOf(row) : null
 }
 
 /** Counts for the library filters. */

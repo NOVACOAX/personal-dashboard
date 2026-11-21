@@ -27,12 +27,19 @@ async function save() {
     emit('changed')
   } catch (e) { notify('error', errorText(e)) }
 }
-const confirming = ref<number | null>(null)
-async function remove(h: BookHighlight) {
+const confirming = ref<BookHighlight | null>(null)
+async function remove() {
+  const h = confirming.value
   confirming.value = null
+  if (!h) return
+  const url = `/api/books/${props.bookId}/highlights/${h.id}`
   try {
-    await $fetch(`/api/books/${props.bookId}/highlights/${h.id}`, { method: 'DELETE' })
-    notify('ok', 'Highlight deleted')
+    await $fetch(url, { method: 'DELETE' })
+    notify('ok', 'Highlight deleted', {
+      undo: async () => {
+        try { await $fetch(`${url}/restore`, { method: 'POST' }); emit('changed') } catch (e) { notify('error', errorText(e)) }
+      },
+    })
     emit('changed')
   } catch (e) { notify('error', errorText(e)) }
 }
@@ -65,10 +72,10 @@ const meta = (h: BookHighlight) => [h.page !== null ? `Page ${h.page}` : null, h
       <p v-if="h.note" class="note">{{ h.note }}</p>
       <div class="foot">
         <small>{{ meta(h) }}</small>
-        <span v-if="confirming === h.id" class="acts">Delete it? <UiButton type="button" variant="link" class="link bad h-auto p-0" @click="remove(h)">Delete</UiButton><UiButton type="button" variant="link" class="link h-auto p-0" @click="confirming = null">Keep</UiButton></span>
-        <span v-else class="acts"><UiButton type="button" variant="link" class="link h-auto p-0" @click="edit(h)">Edit</UiButton><UiButton type="button" variant="link" class="link h-auto p-0" @click="confirming = h.id">Delete</UiButton></span>
+        <span class="acts"><UiButton type="button" variant="link" class="link h-auto p-0" @click="edit(h)">Edit</UiButton><UiButton type="button" variant="link" class="link h-auto p-0" @click="confirming = h">Delete</UiButton></span>
       </div>
     </article>
+    <ReadingConfirmDelete :open="!!confirming" what="highlight" :preview="confirming?.quote ?? ''" @confirm="remove" @cancel="confirming = null" />
   </div>
 </template>
 
@@ -95,6 +102,5 @@ small { color: var(--text-muted); font-size: 12px; }
 .acts { display: flex; gap: 10px; }
 .link { background: none; border: 0; padding: 0; color: var(--text-muted); cursor: pointer; font: inherit; font-size: 12px; min-height: 0; }
 .link:hover { color: var(--text); }
-.link.bad { color: var(--bad); }
 .acts { font-size: 12px; color: var(--text-muted); }
 </style>

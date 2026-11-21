@@ -125,7 +125,14 @@ export const bookNote = pgTable('book_note', {
   bookId: integer('book_id').notNull().references(() => book.id, { onDelete: 'cascade' }),
   text: text('text').notNull(),
   createdAt: tsz('created_at').notNull().defaultNow(),
-}, t => [index('book_note_book_id').on(t.bookId)])
+  /** Soft delete, so Undo works and an importer never brings a deleted note back. */
+  deletedAt: tsz('deleted_at'),
+  /** Where an imported note came from (e.g. `notion:<block id>`), so a re-import skips it. */
+  sourceId: text('source_id'),
+}, t => [
+  index('book_note_book_id').on(t.bookId),
+  uniqueIndex('book_note_book_source').on(t.bookId, t.sourceId).where(sql`source_id is not null`),
+])
 
 export const bookHighlight = pgTable('book_highlight', {
   id: serial('id').primaryKey(),
@@ -137,7 +144,12 @@ export const bookHighlight = pgTable('book_highlight', {
   color: text('color'),
   note: text('note'),
   createdAt: tsz('created_at').notNull().defaultNow(),
-}, t => [index('book_highlight_book_id').on(t.bookId)])
+  deletedAt: tsz('deleted_at'),
+  sourceId: text('source_id'),
+}, t => [
+  index('book_highlight_book_id').on(t.bookId),
+  uniqueIndex('book_highlight_book_source').on(t.bookId, t.sourceId).where(sql`source_id is not null`),
+])
 
 /** Genres per artist from MusicBrainz (Spotify stopped sharing them). `key` is the lower-cased artist name. */
 export const artistGenre = pgTable('artist_genre', {

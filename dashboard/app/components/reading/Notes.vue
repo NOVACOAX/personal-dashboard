@@ -13,6 +13,22 @@ async function add() {
     await refresh()
   } catch (e) { notify('error', errorText(e)) }
 }
+const confirming = ref<BookNote | null>(null)
+async function remove() {
+  const n = confirming.value
+  confirming.value = null
+  if (!n) return
+  const url = `/api/books/${props.bookId}/notes/${n.id}`
+  try {
+    await $fetch(url, { method: 'DELETE' })
+    notify('ok', 'Note deleted', {
+      undo: async () => {
+        try { await $fetch(`${url}/restore`, { method: 'POST' }); await refresh() } catch (e) { notify('error', errorText(e)) }
+      },
+    })
+    await refresh()
+  } catch (e) { notify('error', errorText(e)) }
+}
 </script>
 
 <template>
@@ -24,9 +40,13 @@ async function add() {
     <LoadState :ready="!!notes" :failed="!!loadError && !notes" what="notes">
       <p v-if="!notes?.length" class="m-0 text-[13px] text-muted-foreground">No notes yet.</p>
       <ul v-else class="list">
-        <li v-for="n in notes" :key="n.id"><small>{{ fmtShortDate(localDateOf(n.createdAt)) }}</small><span>{{ n.text }}</span></li>
+        <li v-for="n in notes" :key="n.id">
+          <div class="note-head"><small>{{ fmtShortDate(localDateOf(n.createdAt)) }}</small><UiButton type="button" variant="link" class="note-del h-auto p-0" @click="confirming = n">Delete</UiButton></div>
+          <span>{{ n.text }}</span>
+        </li>
       </ul>
     </LoadState>
+    <ReadingConfirmDelete :open="!!confirming" what="note" :preview="confirming?.text ?? ''" @confirm="remove" @cancel="confirming = null" />
   </div>
 </template>
 
@@ -37,4 +57,7 @@ async function add() {
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .list li { display: flex; flex-direction: column; gap: 2px; white-space: pre-line; }
 small { color: var(--text-muted); font-size: 12px; }
+.note-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; white-space: normal; }
+.note-del { background: none; border: 0; padding: 0; color: var(--text-muted); cursor: pointer; font: inherit; font-size: 12px; min-height: 0; }
+.note-del:hover { color: var(--text); }
 </style>
