@@ -1,0 +1,1279 @@
+user=0 
+  Last 24 hour events (timeRange="11/20/2026, 13:34 – 11/21/2026, 13:34" )
+    time="2026-11-21 13:24:22" type=DEVICE_SHUTDOWN package=android flags=0x0 
+    time="2026-11-21 13:24:22" type=CONFIGURATION_CHANGE package=android config=en-rUS-ldltr-sw540dp-w960dp-h540dp-large-long-notround-nowidecg-lowdr-land-xhdpi-notouch-keysexposed-nokeys-navexposed-dpad-v34 flags=0x0 
+    time="2026-11-21 13:24:22" type=CONFIGURATION_CHANGE package=android config=television-notnight-v34 flags=0x0 
+    time="2026-11-21 13:24:22" type=SCREEN_INTERACTIVE package=android flags=0x0 
+    time="2026-11-21 13:24:22" type=CONFIGURATION_CHANGE package=android config=v34 flags=0x0 
+    time="2026-11-21 13:24:22" type=CONFIGURATION_CHANGE package=android config=v34 flags=0x0 
+    time="2026-11-21 13:24:22" type=ACTIVITY_RESUMED package=com.android.tv.settings class=com.android.tv.settings.system.FallbackHome instanceId=107080240 taskRootPackage=com.android.tv.settings taskRootClass=com.android.tv.settings.system.FallbackHome flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.cts.priv.ctsshim standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.uwb.resources standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.adservices.api standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.google.android.katniss standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.dynsystem standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.healthconnect.controller standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.tv.settings standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.providers.media standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.google.android.onetimeinitializer standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.health.connect.backuprestore standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.google.android.ext.shared standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.virtualmachine.res standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.externalstorage standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.xh.checkvpn standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.providers.downloads standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.providers.tv standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.federatedcompute.services standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.sv.tvcustomizer standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.safetycenter.resources standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.networkstack standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.connectivity.resources standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.modulemetadata standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.certinstaller standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.google.android.marvin.talkback standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.wifi.dialog standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=android standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.mtp standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.nfx standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.liajt.setkey standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.provision standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.statementservice standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.xhsx.agingcheckservice standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.swe.myapplication standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.settings.intelligence standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.providers.settings standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.sharedstoragebackup standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.webview standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.se standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.inputdevices standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.rkpdapp standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.tv.overlay.lowram standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.google.android.tvlauncher standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=android.ext.shared standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.example.urlindexshop standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.keychain standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.google.android.gsf standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.google.android.tts standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=android.ext.services standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.wifi.resources standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.localtransport standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.packageinstaller standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.proxyhandler standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.intentresolver standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.nearby.halfsheet standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.google.android.feedback standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.google.android.syncadapters.calendar standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.networkstack.tethering standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.soundpicker standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.ftest standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.cts.ctsshim standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.vpndialogs standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.shell standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.sdksandbox standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.providers.userdictionary standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.providers.media.module standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.hotspot2.osulogin standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.google.android.tv.remote.service standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.location.fused standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.systemui standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.permissioncontroller standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.applist.myapplication standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.ondevicepersonalization.services standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.bluetooth standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.captiveportallogin standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.devicelockcontroller standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=STANDBY_BUCKET_CHANGED package=com.android.ext.adservices.api standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:24:22" type=USER_UNLOCKED package=android flags=0x0 
+    time="2026-11-21 13:24:22" type=DEVICE_STARTUP package=android flags=0x0 
+    time="2026-11-21 13:24:45" type=ACTIVITY_PAUSED package=com.android.tv.settings class=com.android.tv.settings.system.FallbackHome instanceId=107080240 taskRootPackage=com.android.tv.settings taskRootClass=com.android.tv.settings.system.FallbackHome flags=0x0 
+    time="2026-11-21 13:24:45" type=NOTIFICATION_INTERRUPTION package=android channelId=DEVELOPER flags=0x0 
+    time="2026-11-21 13:24:45" type=FOREGROUND_SERVICE_START package=com.google.android.tv.remote.service class=com.google.android.tv.remote.service.RemoteService flags=0x0 
+    time="2026-11-21 13:24:45" type=ACTIVITY_RESUMED package=com.example.tvhome class=com.example.tvhome.MainActivity instanceId=150946700 taskRootPackage=com.example.tvhome taskRootClass=com.example.tvhome.MainActivity flags=0x0 
+    time="2026-11-21 13:24:45" type=FOREGROUND_SERVICE_START package=com.google.android.tv.remote.service class=com.google.android.tv.remote.service.DiscoveryService flags=0x0 
+    time="2026-11-21 13:24:45" type=ACTIVITY_STOPPED package=com.android.tv.settings class=com.android.tv.settings.system.FallbackHome instanceId=107080240 taskRootPackage=com.android.tv.settings taskRootClass=com.android.tv.settings.system.FallbackHome flags=0x0 
+    time="2026-11-21 13:24:45" type=NOTIFICATION_INTERRUPTION package=android channelId=NETWORK_STATUS flags=0x0 
+    time="2026-11-21 13:24:52" type=FOREGROUND_SERVICE_START package=com.spotify.tv.android class=com.spotify.androidtv.foregroundmediaservice.ForegroundMediaService flags=0x0 
+    time="2026-11-21 13:24:53" type=NOTIFICATION_INTERRUPTION package=com.spotify.tv.android channelId=spotify-media flags=0x0 
+    time="2026-11-21 13:25:09" type=FOREGROUND_SERVICE_START package=com.swe.myapplication class=com.swe.myapplication.DetectService flags=0x0 
+    time="2026-11-21 13:25:20" type=NOTIFICATION_INTERRUPTION package=com.swe.myapplication channelId=my_channel_01 flags=0x0 
+    time="2026-11-21 13:25:22" type=NOTIFICATION_INTERRUPTION package=com.google.android.gms channelId=com.google.android.gms.notifications::SECURITY_ALERTS flags=0x0 
+    time="2026-11-21 13:25:27" type=ACTIVITY_PAUSED package=com.example.tvhome class=com.example.tvhome.MainActivity instanceId=150946700 taskRootPackage=com.example.tvhome taskRootClass=com.example.tvhome.MainActivity flags=0x0 
+    time="2026-11-21 13:25:27" type=ACTIVITY_RESUMED package=com.google.android.youtube.tv class=com.google.android.apps.youtube.tv.activity.ShellActivity instanceId=267420588 taskRootPackage=com.google.android.youtube.tv taskRootClass=com.google.android.apps.youtube.tv.activity.ShellActivity flags=0x0 
+    time="2026-11-21 13:25:27" type=ACTIVITY_PAUSED package=com.google.android.youtube.tv class=com.google.android.apps.youtube.tv.activity.ShellActivity instanceId=267420588 taskRootPackage=com.google.android.youtube.tv taskRootClass=com.google.android.apps.youtube.tv.activity.ShellActivity flags=0x0 
+    time="2026-11-21 13:25:27" type=ACTIVITY_RESUMED package=com.google.android.youtube.tv class=com.google.android.apps.youtube.tv.activity.MainActivity instanceId=32649180 taskRootPackage=com.google.android.youtube.tv taskRootClass=com.google.android.apps.youtube.tv.activity.MainActivity flags=0x0 
+    time="2026-11-21 13:25:29" type=ACTIVITY_STOPPED package=com.google.android.youtube.tv class=com.google.android.apps.youtube.tv.activity.ShellActivity instanceId=267420588 taskRootPackage=com.google.android.youtube.tv taskRootClass=com.google.android.apps.youtube.tv.activity.ShellActivity flags=0x0 
+    time="2026-11-21 13:25:29" type=NOTIFICATION_INTERRUPTION package=com.google.android.gms channelId=com.google.android.gms.notifications::SECURITY_ALERTS flags=0x0 
+    time="2026-11-21 13:25:29" type=ACTIVITY_STOPPED package=com.example.tvhome class=com.example.tvhome.MainActivity instanceId=150946700 taskRootPackage=com.example.tvhome taskRootClass=com.example.tvhome.MainActivity flags=0x0 
+    time="2026-11-21 13:27:49" type=ACTIVITY_PAUSED package=com.google.android.youtube.tv class=com.google.android.apps.youtube.tv.activity.MainActivity instanceId=32649180 taskRootPackage=com.google.android.youtube.tv taskRootClass=com.google.android.apps.youtube.tv.activity.MainActivity flags=0x0 
+    time="2026-11-21 13:27:49" type=ACTIVITY_RESUMED package=com.example.tvhome class=com.example.tvhome.MainActivity instanceId=150946700 taskRootPackage=com.example.tvhome taskRootClass=com.example.tvhome.MainActivity flags=0x0 
+    time="2026-11-21 13:27:53" type=ACTIVITY_STOPPED package=com.google.android.youtube.tv class=com.google.android.apps.youtube.tv.activity.MainActivity instanceId=32649180 taskRootPackage=com.google.android.youtube.tv taskRootClass=com.google.android.apps.youtube.tv.activity.MainActivity flags=0x0 
+    time="2026-11-21 13:27:59" type=ACTIVITY_PAUSED package=com.example.tvhome class=com.example.tvhome.MainActivity instanceId=150946700 taskRootPackage=com.example.tvhome taskRootClass=com.example.tvhome.MainActivity flags=0x0 
+    time="2026-11-21 13:27:59" type=ACTIVITY_RESUMED package=org.jellyfin.androidtv class=org.jellyfin.androidtv.ui.startup.StartupActivity instanceId=6463585 taskRootPackage=org.jellyfin.androidtv taskRootClass=org.jellyfin.androidtv.ui.startup.StartupActivity flags=0x0 
+    time="2026-11-21 13:28:02" type=ACTIVITY_STOPPED package=com.example.tvhome class=com.example.tvhome.MainActivity instanceId=150946700 taskRootPackage=com.example.tvhome taskRootClass=com.example.tvhome.MainActivity flags=0x0 
+    time="2026-11-21 13:28:12" type=ACTIVITY_PAUSED package=org.jellyfin.androidtv class=org.jellyfin.androidtv.ui.startup.StartupActivity instanceId=6463585 taskRootPackage=org.jellyfin.androidtv taskRootClass=org.jellyfin.androidtv.ui.browsing.MainActivity flags=0x0 
+    time="2026-11-21 13:28:12" type=ACTIVITY_RESUMED package=org.jellyfin.androidtv class=org.jellyfin.androidtv.ui.browsing.MainActivity instanceId=183250838 taskRootPackage=org.jellyfin.androidtv taskRootClass=org.jellyfin.androidtv.ui.browsing.MainActivity flags=0x0 
+    time="2026-11-21 13:28:13" type=STANDBY_BUCKET_CHANGED package=org.jellyfin.androidtv standbyBucket=5 reason=d flags=0x0 
+    time="2026-11-21 13:28:13" type=ACTIVITY_STOPPED package=org.jellyfin.androidtv class=org.jellyfin.androidtv.ui.startup.StartupActivity instanceId=6463585 taskRootPackage=org.jellyfin.androidtv taskRootClass=org.jellyfin.androidtv.ui.browsing.MainActivity flags=0x0 
+    time="2026-11-21 13:28:41" type=ACTIVITY_PAUSED package=org.jellyfin.androidtv class=org.jellyfin.androidtv.ui.browsing.MainActivity instanceId=183250838 taskRootPackage=org.jellyfin.androidtv taskRootClass=org.jellyfin.androidtv.ui.browsing.MainActivity flags=0x0 
+    time="2026-11-21 13:28:41" type=ACTIVITY_RESUMED package=com.android.tv.settings class=com.android.tv.settings.MainSettings instanceId=200093751 taskRootPackage=com.android.tv.settings taskRootClass=com.android.tv.settings.MainSettings flags=0x0 
+    time="2026-11-21 13:29:52" type=ACTIVITY_PAUSED package=com.android.tv.settings class=com.android.tv.settings.MainSettings instanceId=200093751 taskRootPackage=com.android.tv.settings taskRootClass=com.android.tv.settings.MainSettings flags=0x0 
+    time="2026-11-21 13:29:52" type=ACTIVITY_RESUMED package=org.jellyfin.androidtv class=org.jellyfin.androidtv.ui.browsing.MainActivity instanceId=183250838 taskRootPackage=org.jellyfin.androidtv taskRootClass=org.jellyfin.androidtv.ui.browsing.MainActivity flags=0x0 
+    time="2026-11-21 13:29:52" type=ACTIVITY_STOPPED package=com.android.tv.settings class=com.android.tv.settings.MainSettings instanceId=200093751 taskRootPackage=com.android.tv.settings taskRootClass=com.android.tv.settings.MainSettings flags=0x0 
+  In-memory daily stats
+  timeRange="11/21/2026, 13:24 – 13:31" 
+    packages
+      package=com.android.cts.priv.ctsshim totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.uwb.resources totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.adservices.api totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.katniss totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:21" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.dynsystem totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.healthconnect.controller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.tv.settings totalTimeUsed="01:10" lastTimeUsed="2026-11-21 13:29:52" totalTimeVisible="01:11" lastTimeVisible="2026-11-21 13:29:52" lastTimeComponentUsed="2026-11-21 13:28:41" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=2 
+      package=com.android.providers.media totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.onetimeinitializer totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.health.connect.backuprestore totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.ext.shared totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.virtualmachine.res totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.externalstorage totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.xh.checkvpn totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.providers.downloads totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.providers.tv totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.federatedcompute.services totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.sv.tvcustomizer totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.spotify.tv.android totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="2026-11-21 13:24:52" appLaunchCount=0 
+      package=com.android.safetycenter.resources totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.vending totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:26:15" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.networkstack totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.connectivity.resources totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.modulemetadata totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.certinstaller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.marvin.talkback totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.wifi.dialog totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=android totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.mtp totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.nfx totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.liajt.setkey totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.provision totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.statementservice totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.xhsx.agingcheckservice totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.swe.myapplication totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="2026-11-21 13:25:09" appLaunchCount=0 
+      package=com.android.settings.intelligence totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:29:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.example.tvhome totalTimeUsed="00:52" lastTimeUsed="2026-11-21 13:27:59" totalTimeVisible="00:56" lastTimeVisible="2026-11-21 13:28:02" lastTimeComponentUsed="2026-11-21 13:27:49" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=2 
+      package=com.android.providers.settings totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.sharedstoragebackup totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.webview totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.se totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.inputdevices totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.rkpdapp totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:27:07" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.tv.overlay.lowram totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.tvlauncher totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=android.ext.shared totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.example.urlindexshop totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.keychain totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.gms totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:27:19" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.gsf totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.tts totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=android.ext.services totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:31:38" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.wifi.resources totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.localtransport totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.packageinstaller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.proxyhandler totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.intentresolver totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.nearby.halfsheet totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.feedback totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.syncadapters.calendar totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:25:39" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.networkstack.tethering totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.soundpicker totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.ftest totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.cts.ctsshim totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.youtube.tv totalTimeUsed="02:21" lastTimeUsed="2026-11-21 13:27:49" totalTimeVisible="02:26" lastTimeVisible="2026-11-21 13:27:53" lastTimeComponentUsed="2026-11-21 13:25:27" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=1 
+      package=com.android.vpndialogs totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.shell totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.sdksandbox totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.providers.userdictionary totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.providers.media.module totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:21" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.hotspot2.osulogin totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.tv.remote.service totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="2026-11-21 13:24:45" appLaunchCount=0 
+      package=com.android.location.fused totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:16" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.systemui totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.permissioncontroller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:28:13" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.applist.myapplication totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.ondevicepersonalization.services totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.bluetooth totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:16" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=org.jellyfin.androidtv totalTimeUsed="00:41" lastTimeUsed="2026-11-21 13:29:52" totalTimeVisible="01:52" lastTimeVisible="2026-11-21 13:29:52" lastTimeComponentUsed="2026-11-21 13:29:52" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=2 
+      package=com.android.captiveportallogin totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.devicelockcontroller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.ext.adservices.api totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+    
+    ChooserCounts
+      package=com.android.cts.priv.ctsshim 
+      package=com.android.uwb.resources 
+      package=com.android.adservices.api 
+      package=com.google.android.katniss 
+      package=com.android.dynsystem 
+      package=com.android.healthconnect.controller 
+      package=com.android.tv.settings 
+      package=com.android.providers.media 
+      package=com.google.android.onetimeinitializer 
+      package=com.android.health.connect.backuprestore 
+      package=com.google.android.ext.shared 
+      package=com.android.virtualmachine.res 
+      package=com.android.externalstorage 
+      package=com.xh.checkvpn 
+      package=com.android.providers.downloads 
+      package=com.android.providers.tv 
+      package=com.android.federatedcompute.services 
+      package=com.sv.tvcustomizer 
+      package=com.spotify.tv.android 
+      package=com.android.safetycenter.resources 
+      package=com.android.vending 
+      package=com.android.networkstack 
+      package=com.android.connectivity.resources 
+      package=com.android.modulemetadata 
+      package=com.android.certinstaller 
+      package=com.google.android.marvin.talkback 
+      package=com.android.wifi.dialog 
+      package=android 
+      package=com.android.mtp 
+      package=com.android.nfx 
+      package=com.liajt.setkey 
+      package=com.android.provision 
+      package=com.android.statementservice 
+      package=com.xhsx.agingcheckservice 
+      package=com.swe.myapplication 
+      package=com.android.settings.intelligence 
+      package=com.example.tvhome 
+      package=com.android.providers.settings 
+      package=com.android.sharedstoragebackup 
+      package=com.android.webview 
+      package=com.android.se 
+      package=com.android.inputdevices 
+      package=com.android.rkpdapp 
+      package=com.android.tv.overlay.lowram 
+      package=com.google.android.tvlauncher 
+      package=android.ext.shared 
+      package=com.example.urlindexshop 
+      package=com.android.keychain 
+      package=com.google.android.gms 
+      package=com.google.android.gsf 
+      package=com.google.android.tts 
+      package=android.ext.services 
+      package=com.android.wifi.resources 
+      package=com.android.localtransport 
+      package=com.android.packageinstaller 
+      package=com.android.proxyhandler 
+      package=com.android.intentresolver 
+      package=com.android.nearby.halfsheet 
+      package=com.google.android.feedback 
+      package=com.google.android.syncadapters.calendar 
+      package=com.android.networkstack.tethering 
+      package=com.android.soundpicker 
+      package=com.ftest 
+      package=com.android.cts.ctsshim 
+      package=com.google.android.youtube.tv 
+      package=com.android.vpndialogs 
+      package=com.android.shell 
+      package=com.android.sdksandbox 
+      package=com.android.providers.userdictionary 
+      package=com.android.providers.media.module 
+      package=com.android.hotspot2.osulogin 
+      package=com.google.android.tv.remote.service 
+      package=com.android.location.fused 
+      package=com.android.systemui 
+      package=com.android.permissioncontroller 
+      package=com.applist.myapplication 
+      package=com.android.ondevicepersonalization.services 
+      package=com.android.bluetooth 
+      package=org.jellyfin.androidtv 
+      package=com.android.captiveportallogin 
+      package=com.android.devicelockcontroller 
+      package=com.android.ext.adservices.api 
+    configurations
+      config=en-rUS-ldltr-sw540dp-w960dp-h540dp-large-long-notround-nowidecg-lowdr-land-xhdpi-notouch-keysexposed-nokeys-navexposed-dpad-v34 totalTime="00:00" lastTime="2026-11-21 13:24:22" count=1 
+      config=en-rUS-ldltr-sw540dp-w960dp-h540dp-large-long-notround-nowidecg-lowdr-land-television-notnight-xhdpi-notouch-keysexposed-nokeys-navexposed-dpad-v34 totalTime="00:00" lastTime="2026-11-21 13:24:22" count=1 
+      config=en-rUS-ldltr-sw540dp-w960dp-h540dp-large-long-notround-nowidecg-lowdr-land-television-notnight-xhdpi-notouch-keysexposed-nokeys-navexposed-dpad-v34 totalTime="00:00" lastTime="2026-11-21 13:24:22" count=1 
+    event aggregations
+      screen-interactive: 1x for "00:00"
+  In-memory weekly stats
+  timeRange="11/21/2026, 13:24 – 13:31" 
+    packages
+      package=com.android.cts.priv.ctsshim totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.uwb.resources totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.adservices.api totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.katniss totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:21" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.dynsystem totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.healthconnect.controller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.tv.settings totalTimeUsed="01:10" lastTimeUsed="2026-11-21 13:29:52" totalTimeVisible="01:11" lastTimeVisible="2026-11-21 13:29:52" lastTimeComponentUsed="2026-11-21 13:28:41" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=2 
+      package=com.android.providers.media totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.onetimeinitializer totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.health.connect.backuprestore totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.ext.shared totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.virtualmachine.res totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.externalstorage totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.xh.checkvpn totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.providers.downloads totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.providers.tv totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.federatedcompute.services totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.sv.tvcustomizer totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.spotify.tv.android totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="2026-11-21 13:24:52" appLaunchCount=0 
+      package=com.android.safetycenter.resources totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.vending totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:26:15" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.networkstack totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.connectivity.resources totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.modulemetadata totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.certinstaller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.marvin.talkback totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.wifi.dialog totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=android totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.mtp totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.nfx totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.liajt.setkey totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.provision totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.statementservice totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.xhsx.agingcheckservice totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.swe.myapplication totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="2026-11-21 13:25:09" appLaunchCount=0 
+      package=com.android.settings.intelligence totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:29:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.example.tvhome totalTimeUsed="00:52" lastTimeUsed="2026-11-21 13:27:59" totalTimeVisible="00:56" lastTimeVisible="2026-11-21 13:28:02" lastTimeComponentUsed="2026-11-21 13:27:49" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=2 
+      package=com.android.providers.settings totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.sharedstoragebackup totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.webview totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.se totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.inputdevices totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.rkpdapp totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:27:07" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.tv.overlay.lowram totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.tvlauncher totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=android.ext.shared totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.example.urlindexshop totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.keychain totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.gms totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:27:19" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.gsf totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.tts totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=android.ext.services totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:31:38" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.wifi.resources totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.localtransport totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.packageinstaller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.proxyhandler totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.intentresolver totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.nearby.halfsheet totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.feedback totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.syncadapters.calendar totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:25:39" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.networkstack.tethering totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.soundpicker totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.ftest totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.cts.ctsshim totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.youtube.tv totalTimeUsed="02:21" lastTimeUsed="2026-11-21 13:27:49" totalTimeVisible="02:26" lastTimeVisible="2026-11-21 13:27:53" lastTimeComponentUsed="2026-11-21 13:25:27" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=1 
+      package=com.android.vpndialogs totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.shell totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.sdksandbox totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.providers.userdictionary totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.providers.media.module totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:21" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.hotspot2.osulogin totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.tv.remote.service totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="2026-11-21 13:24:45" appLaunchCount=0 
+      package=com.android.location.fused totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:16" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.systemui totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.permissioncontroller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:28:13" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.applist.myapplication totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.ondevicepersonalization.services totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.bluetooth totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:16" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=org.jellyfin.androidtv totalTimeUsed="00:41" lastTimeUsed="2026-11-21 13:29:52" totalTimeVisible="01:52" lastTimeVisible="2026-11-21 13:29:52" lastTimeComponentUsed="2026-11-21 13:29:52" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=2 
+      package=com.android.captiveportallogin totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.devicelockcontroller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.ext.adservices.api totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+    
+    ChooserCounts
+      package=com.android.cts.priv.ctsshim 
+      package=com.android.uwb.resources 
+      package=com.android.adservices.api 
+      package=com.google.android.katniss 
+      package=com.android.dynsystem 
+      package=com.android.healthconnect.controller 
+      package=com.android.tv.settings 
+      package=com.android.providers.media 
+      package=com.google.android.onetimeinitializer 
+      package=com.android.health.connect.backuprestore 
+      package=com.google.android.ext.shared 
+      package=com.android.virtualmachine.res 
+      package=com.android.externalstorage 
+      package=com.xh.checkvpn 
+      package=com.android.providers.downloads 
+      package=com.android.providers.tv 
+      package=com.android.federatedcompute.services 
+      package=com.sv.tvcustomizer 
+      package=com.spotify.tv.android 
+      package=com.android.safetycenter.resources 
+      package=com.android.vending 
+      package=com.android.networkstack 
+      package=com.android.connectivity.resources 
+      package=com.android.modulemetadata 
+      package=com.android.certinstaller 
+      package=com.google.android.marvin.talkback 
+      package=com.android.wifi.dialog 
+      package=android 
+      package=com.android.mtp 
+      package=com.android.nfx 
+      package=com.liajt.setkey 
+      package=com.android.provision 
+      package=com.android.statementservice 
+      package=com.xhsx.agingcheckservice 
+      package=com.swe.myapplication 
+      package=com.android.settings.intelligence 
+      package=com.example.tvhome 
+      package=com.android.providers.settings 
+      package=com.android.sharedstoragebackup 
+      package=com.android.webview 
+      package=com.android.se 
+      package=com.android.inputdevices 
+      package=com.android.rkpdapp 
+      package=com.android.tv.overlay.lowram 
+      package=com.google.android.tvlauncher 
+      package=android.ext.shared 
+      package=com.example.urlindexshop 
+      package=com.android.keychain 
+      package=com.google.android.gms 
+      package=com.google.android.gsf 
+      package=com.google.android.tts 
+      package=android.ext.services 
+      package=com.android.wifi.resources 
+      package=com.android.localtransport 
+      package=com.android.packageinstaller 
+      package=com.android.proxyhandler 
+      package=com.android.intentresolver 
+      package=com.android.nearby.halfsheet 
+      package=com.google.android.feedback 
+      package=com.google.android.syncadapters.calendar 
+      package=com.android.networkstack.tethering 
+      package=com.android.soundpicker 
+      package=com.ftest 
+      package=com.android.cts.ctsshim 
+      package=com.google.android.youtube.tv 
+      package=com.android.vpndialogs 
+      package=com.android.shell 
+      package=com.android.sdksandbox 
+      package=com.android.providers.userdictionary 
+      package=com.android.providers.media.module 
+      package=com.android.hotspot2.osulogin 
+      package=com.google.android.tv.remote.service 
+      package=com.android.location.fused 
+      package=com.android.systemui 
+      package=com.android.permissioncontroller 
+      package=com.applist.myapplication 
+      package=com.android.ondevicepersonalization.services 
+      package=com.android.bluetooth 
+      package=org.jellyfin.androidtv 
+      package=com.android.captiveportallogin 
+      package=com.android.devicelockcontroller 
+      package=com.android.ext.adservices.api 
+    configurations
+      config=en-rUS-ldltr-sw540dp-w960dp-h540dp-large-long-notround-nowidecg-lowdr-land-xhdpi-notouch-keysexposed-nokeys-navexposed-dpad-v34 totalTime="00:00" lastTime="2026-11-21 13:24:22" count=1 
+      config=en-rUS-ldltr-sw540dp-w960dp-h540dp-large-long-notround-nowidecg-lowdr-land-television-notnight-xhdpi-notouch-keysexposed-nokeys-navexposed-dpad-v34 totalTime="00:00" lastTime="2026-11-21 13:24:22" count=1 
+      config=en-rUS-ldltr-sw540dp-w960dp-h540dp-large-long-notround-nowidecg-lowdr-land-television-notnight-xhdpi-notouch-keysexposed-nokeys-navexposed-dpad-v34 totalTime="00:00" lastTime="2026-11-21 13:24:22" count=1 
+    event aggregations
+      screen-interactive: 1x for "00:00"
+  In-memory monthly stats
+  timeRange="11/21/2026, 13:24 – 13:31" 
+    packages
+      package=com.android.cts.priv.ctsshim totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.uwb.resources totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.adservices.api totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.katniss totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:21" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.dynsystem totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.healthconnect.controller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.tv.settings totalTimeUsed="01:10" lastTimeUsed="2026-11-21 13:29:52" totalTimeVisible="01:11" lastTimeVisible="2026-11-21 13:29:52" lastTimeComponentUsed="2026-11-21 13:28:41" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=2 
+      package=com.android.providers.media totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.onetimeinitializer totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.health.connect.backuprestore totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.ext.shared totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.virtualmachine.res totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.externalstorage totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.xh.checkvpn totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.providers.downloads totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.providers.tv totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.federatedcompute.services totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.sv.tvcustomizer totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.spotify.tv.android totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="2026-11-21 13:24:52" appLaunchCount=0 
+      package=com.android.safetycenter.resources totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.vending totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:26:15" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.networkstack totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.connectivity.resources totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.modulemetadata totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.certinstaller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.marvin.talkback totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.wifi.dialog totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=android totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.mtp totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.nfx totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.liajt.setkey totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.provision totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.statementservice totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.xhsx.agingcheckservice totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.swe.myapplication totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="2026-11-21 13:25:09" appLaunchCount=0 
+      package=com.android.settings.intelligence totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:29:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.example.tvhome totalTimeUsed="00:52" lastTimeUsed="2026-11-21 13:27:59" totalTimeVisible="00:56" lastTimeVisible="2026-11-21 13:28:02" lastTimeComponentUsed="2026-11-21 13:27:49" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=2 
+      package=com.android.providers.settings totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.sharedstoragebackup totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.webview totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.se totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.inputdevices totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.rkpdapp totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:27:07" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.tv.overlay.lowram totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.tvlauncher totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=android.ext.shared totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.example.urlindexshop totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.keychain totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.gms totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:27:19" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.gsf totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.tts totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=android.ext.services totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:31:38" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.wifi.resources totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.localtransport totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.packageinstaller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.proxyhandler totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.intentresolver totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.nearby.halfsheet totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.feedback totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.syncadapters.calendar totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:25:39" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.networkstack.tethering totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.soundpicker totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.ftest totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.cts.ctsshim totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.youtube.tv totalTimeUsed="02:21" lastTimeUsed="2026-11-21 13:27:49" totalTimeVisible="02:26" lastTimeVisible="2026-11-21 13:27:53" lastTimeComponentUsed="2026-11-21 13:25:27" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=1 
+      package=com.android.vpndialogs totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.shell totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.sdksandbox totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.providers.userdictionary totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.providers.media.module totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:21" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.hotspot2.osulogin totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.tv.remote.service totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="2026-11-21 13:24:45" appLaunchCount=0 
+      package=com.android.location.fused totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:16" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.systemui totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.permissioncontroller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:28:13" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.applist.myapplication totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.ondevicepersonalization.services totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.bluetooth totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:16" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=org.jellyfin.androidtv totalTimeUsed="00:41" lastTimeUsed="2026-11-21 13:29:52" totalTimeVisible="01:52" lastTimeVisible="2026-11-21 13:29:52" lastTimeComponentUsed="2026-11-21 13:29:52" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=2 
+      package=com.android.captiveportallogin totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.devicelockcontroller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.ext.adservices.api totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+    
+    ChooserCounts
+      package=com.android.cts.priv.ctsshim 
+      package=com.android.uwb.resources 
+      package=com.android.adservices.api 
+      package=com.google.android.katniss 
+      package=com.android.dynsystem 
+      package=com.android.healthconnect.controller 
+      package=com.android.tv.settings 
+      package=com.android.providers.media 
+      package=com.google.android.onetimeinitializer 
+      package=com.android.health.connect.backuprestore 
+      package=com.google.android.ext.shared 
+      package=com.android.virtualmachine.res 
+      package=com.android.externalstorage 
+      package=com.xh.checkvpn 
+      package=com.android.providers.downloads 
+      package=com.android.providers.tv 
+      package=com.android.federatedcompute.services 
+      package=com.sv.tvcustomizer 
+      package=com.spotify.tv.android 
+      package=com.android.safetycenter.resources 
+      package=com.android.vending 
+      package=com.android.networkstack 
+      package=com.android.connectivity.resources 
+      package=com.android.modulemetadata 
+      package=com.android.certinstaller 
+      package=com.google.android.marvin.talkback 
+      package=com.android.wifi.dialog 
+      package=android 
+      package=com.android.mtp 
+      package=com.android.nfx 
+      package=com.liajt.setkey 
+      package=com.android.provision 
+      package=com.android.statementservice 
+      package=com.xhsx.agingcheckservice 
+      package=com.swe.myapplication 
+      package=com.android.settings.intelligence 
+      package=com.example.tvhome 
+      package=com.android.providers.settings 
+      package=com.android.sharedstoragebackup 
+      package=com.android.webview 
+      package=com.android.se 
+      package=com.android.inputdevices 
+      package=com.android.rkpdapp 
+      package=com.android.tv.overlay.lowram 
+      package=com.google.android.tvlauncher 
+      package=android.ext.shared 
+      package=com.example.urlindexshop 
+      package=com.android.keychain 
+      package=com.google.android.gms 
+      package=com.google.android.gsf 
+      package=com.google.android.tts 
+      package=android.ext.services 
+      package=com.android.wifi.resources 
+      package=com.android.localtransport 
+      package=com.android.packageinstaller 
+      package=com.android.proxyhandler 
+      package=com.android.intentresolver 
+      package=com.android.nearby.halfsheet 
+      package=com.google.android.feedback 
+      package=com.google.android.syncadapters.calendar 
+      package=com.android.networkstack.tethering 
+      package=com.android.soundpicker 
+      package=com.ftest 
+      package=com.android.cts.ctsshim 
+      package=com.google.android.youtube.tv 
+      package=com.android.vpndialogs 
+      package=com.android.shell 
+      package=com.android.sdksandbox 
+      package=com.android.providers.userdictionary 
+      package=com.android.providers.media.module 
+      package=com.android.hotspot2.osulogin 
+      package=com.google.android.tv.remote.service 
+      package=com.android.location.fused 
+      package=com.android.systemui 
+      package=com.android.permissioncontroller 
+      package=com.applist.myapplication 
+      package=com.android.ondevicepersonalization.services 
+      package=com.android.bluetooth 
+      package=org.jellyfin.androidtv 
+      package=com.android.captiveportallogin 
+      package=com.android.devicelockcontroller 
+      package=com.android.ext.adservices.api 
+    configurations
+      config=en-rUS-ldltr-sw540dp-w960dp-h540dp-large-long-notround-nowidecg-lowdr-land-xhdpi-notouch-keysexposed-nokeys-navexposed-dpad-v34 totalTime="00:00" lastTime="2026-11-21 13:24:22" count=1 
+      config=en-rUS-ldltr-sw540dp-w960dp-h540dp-large-long-notround-nowidecg-lowdr-land-television-notnight-xhdpi-notouch-keysexposed-nokeys-navexposed-dpad-v34 totalTime="00:00" lastTime="2026-11-21 13:24:22" count=1 
+      config=en-rUS-ldltr-sw540dp-w960dp-h540dp-large-long-notround-nowidecg-lowdr-land-television-notnight-xhdpi-notouch-keysexposed-nokeys-navexposed-dpad-v34 totalTime="00:00" lastTime="2026-11-21 13:24:22" count=1 
+    event aggregations
+      screen-interactive: 1x for "00:00"
+  In-memory yearly stats
+  timeRange="11/21/2026, 13:24 – 13:31" 
+    packages
+      package=com.android.cts.priv.ctsshim totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.uwb.resources totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.adservices.api totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.katniss totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:21" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.dynsystem totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.healthconnect.controller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.tv.settings totalTimeUsed="01:10" lastTimeUsed="2026-11-21 13:29:52" totalTimeVisible="01:11" lastTimeVisible="2026-11-21 13:29:52" lastTimeComponentUsed="2026-11-21 13:28:41" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=2 
+      package=com.android.providers.media totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.onetimeinitializer totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.health.connect.backuprestore totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.ext.shared totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.virtualmachine.res totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.externalstorage totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.xh.checkvpn totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.providers.downloads totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.providers.tv totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.federatedcompute.services totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.sv.tvcustomizer totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.spotify.tv.android totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="2026-11-21 13:24:52" appLaunchCount=0 
+      package=com.android.safetycenter.resources totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.vending totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:26:15" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.networkstack totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.connectivity.resources totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.modulemetadata totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.certinstaller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.marvin.talkback totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.wifi.dialog totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=android totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.mtp totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.nfx totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.liajt.setkey totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.provision totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.statementservice totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.xhsx.agingcheckservice totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.swe.myapplication totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="2026-11-21 13:25:09" appLaunchCount=0 
+      package=com.android.settings.intelligence totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:29:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.example.tvhome totalTimeUsed="00:52" lastTimeUsed="2026-11-21 13:27:59" totalTimeVisible="00:56" lastTimeVisible="2026-11-21 13:28:02" lastTimeComponentUsed="2026-11-21 13:27:49" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=2 
+      package=com.android.providers.settings totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.sharedstoragebackup totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.webview totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.se totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.inputdevices totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.rkpdapp totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:27:07" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.tv.overlay.lowram totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.tvlauncher totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=android.ext.shared totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.example.urlindexshop totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.keychain totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.gms totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:27:19" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.gsf totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.tts totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=android.ext.services totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:31:38" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.wifi.resources totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.localtransport totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.packageinstaller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.proxyhandler totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.intentresolver totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.nearby.halfsheet totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.feedback totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.syncadapters.calendar totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:25:39" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.networkstack.tethering totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.soundpicker totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.ftest totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:50" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.cts.ctsshim totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.youtube.tv totalTimeUsed="02:21" lastTimeUsed="2026-11-21 13:27:49" totalTimeVisible="02:26" lastTimeVisible="2026-11-21 13:27:53" lastTimeComponentUsed="2026-11-21 13:25:27" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=1 
+      package=com.android.vpndialogs totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.shell totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.sdksandbox totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.providers.userdictionary totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.providers.media.module totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:21" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.hotspot2.osulogin totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.google.android.tv.remote.service totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="2026-11-21 13:24:45" appLaunchCount=0 
+      package=com.android.location.fused totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:16" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.systemui totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:18" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.permissioncontroller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:28:13" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.applist.myapplication totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.ondevicepersonalization.services totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.bluetooth totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="2026-11-21 13:24:16" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=org.jellyfin.androidtv totalTimeUsed="00:41" lastTimeUsed="2026-11-21 13:29:52" totalTimeVisible="01:52" lastTimeVisible="2026-11-21 13:29:52" lastTimeComponentUsed="2026-11-21 13:29:52" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=2 
+      package=com.android.captiveportallogin totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.devicelockcontroller totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+      package=com.android.ext.adservices.api totalTimeUsed="00:00" lastTimeUsed="1970-01-01 03:00:00" totalTimeVisible="00:00" lastTimeVisible="1970-01-01 03:00:00" lastTimeComponentUsed="1970-01-01 03:00:00" totalTimeFS="00:00" lastTimeFS="1970-01-01 03:00:00" appLaunchCount=0 
+    
+    ChooserCounts
+      package=com.android.cts.priv.ctsshim 
+      package=com.android.uwb.resources 
+      package=com.android.adservices.api 
+      package=com.google.android.katniss 
+      package=com.android.dynsystem 
+      package=com.android.healthconnect.controller 
+      package=com.android.tv.settings 
+      package=com.android.providers.media 
+      package=com.google.android.onetimeinitializer 
+      package=com.android.health.connect.backuprestore 
+      package=com.google.android.ext.shared 
+      package=com.android.virtualmachine.res 
+      package=com.android.externalstorage 
+      package=com.xh.checkvpn 
+      package=com.android.providers.downloads 
+      package=com.android.providers.tv 
+      package=com.android.federatedcompute.services 
+      package=com.sv.tvcustomizer 
+      package=com.spotify.tv.android 
+      package=com.android.safetycenter.resources 
+      package=com.android.vending 
+      package=com.android.networkstack 
+      package=com.android.connectivity.resources 
+      package=com.android.modulemetadata 
+      package=com.android.certinstaller 
+      package=com.google.android.marvin.talkback 
+      package=com.android.wifi.dialog 
+      package=android 
+      package=com.android.mtp 
+      package=com.android.nfx 
+      package=com.liajt.setkey 
+      package=com.android.provision 
+      package=com.android.statementservice 
+      package=com.xhsx.agingcheckservice 
+      package=com.swe.myapplication 
+      package=com.android.settings.intelligence 
+      package=com.example.tvhome 
+      package=com.android.providers.settings 
+      package=com.android.sharedstoragebackup 
+      package=com.android.webview 
+      package=com.android.se 
+      package=com.android.inputdevices 
+      package=com.android.rkpdapp 
+      package=com.android.tv.overlay.lowram 
+      package=com.google.android.tvlauncher 
+      package=android.ext.shared 
+      package=com.example.urlindexshop 
+      package=com.android.keychain 
+      package=com.google.android.gms 
+      package=com.google.android.gsf 
+      package=com.google.android.tts 
+      package=android.ext.services 
+      package=com.android.wifi.resources 
+      package=com.android.localtransport 
+      package=com.android.packageinstaller 
+      package=com.android.proxyhandler 
+      package=com.android.intentresolver 
+      package=com.android.nearby.halfsheet 
+      package=com.google.android.feedback 
+      package=com.google.android.syncadapters.calendar 
+      package=com.android.networkstack.tethering 
+      package=com.android.soundpicker 
+      package=com.ftest 
+      package=com.android.cts.ctsshim 
+      package=com.google.android.youtube.tv 
+      package=com.android.vpndialogs 
+      package=com.android.shell 
+      package=com.android.sdksandbox 
+      package=com.android.providers.userdictionary 
+      package=com.android.providers.media.module 
+      package=com.android.hotspot2.osulogin 
+      package=com.google.android.tv.remote.service 
+      package=com.android.location.fused 
+      package=com.android.systemui 
+      package=com.android.permissioncontroller 
+      package=com.applist.myapplication 
+      package=com.android.ondevicepersonalization.services 
+      package=com.android.bluetooth 
+      package=org.jellyfin.androidtv 
+      package=com.android.captiveportallogin 
+      package=com.android.devicelockcontroller 
+      package=com.android.ext.adservices.api 
+    configurations
+      config=en-rUS-ldltr-sw540dp-w960dp-h540dp-large-long-notround-nowidecg-lowdr-land-xhdpi-notouch-keysexposed-nokeys-navexposed-dpad-v34 totalTime="00:00" lastTime="2026-11-21 13:24:22" count=1 
+      config=en-rUS-ldltr-sw540dp-w960dp-h540dp-large-long-notround-nowidecg-lowdr-land-television-notnight-xhdpi-notouch-keysexposed-nokeys-navexposed-dpad-v34 totalTime="00:00" lastTime="2026-11-21 13:24:22" count=1 
+      config=en-rUS-ldltr-sw540dp-w960dp-h540dp-large-long-notround-nowidecg-lowdr-land-television-notnight-xhdpi-notouch-keysexposed-nokeys-navexposed-dpad-v34 totalTime="00:00" lastTime="2026-11-21 13:24:22" count=1 
+    event aggregations
+      screen-interactive: 1x for "00:00"
+  
+  UsageStatsDatabase:
+    Obfuscated Packages Mappings:
+      Counter: 115
+      Tokens Map Size: 102
+      Token 1: [com.android.cts.priv.ctsshim]
+      Token 2: [com.android.uwb.resources]
+      Token 3: [com.android.adservices.api]
+      Token 4: [com.google.android.katniss, com.google.android.apps.tvsearch.results.activity.SearchResultActivity, com.google.android.apps.tvsearch.app.launch.trampoline.SearchActivityTrampoline, com.google.android.apps.tvsearch.setup.AssistantSetupActivity, com.google.android.youtube.tv, com.google.android.apps.youtube.tv.activity.StandalonePlayerActivity, com.google.android.apps.tvsearch.setup.AssistantHotwordSetupActivity, com.google.android.apps.tvsearch.setup.AssistantDataSharingConsentActivity, com.google.android.apps.tvsearch.preferences.activity.GoogleSettingsActivity, com.android.tv.settings, com.android.tv.settings.MainSettings]
+      Token 5: [com.android.dynsystem]
+      Token 6: [com.android.healthconnect.controller]
+      Token 7: [com.android.tv.settings, com.android.tv.settings.system.FallbackHome, com.android.tv.settings.MainSettings, com.google.android.tvlauncher, com.google.android.tvlauncher.MainActivity, com.android.tv.settings.connectivity.WifiConnectionActivity, com.android.tv.settings.name.DeviceNameSuggestionActivity, com.android.tv.settings.accounts.AddAccountWithTypeActivity, com.android.tv.settings.accessories.AddAccessoryActivity, com.android.tv.settings.display.AdvancedDisplaySettingsActivity, com.android.tv.settings.accessories.BluetoothPairingDialog, com.android.tv.settings.device.apps.specialaccess.AllFilesAccessActivity, com.cxinventor.file.explorer, com.alphainventor.filemanager.activity.MainActivity, com.android.tv.settings.accounts.RemoveAccountDialog, com.android.tv.settings.connectivity.EditIpSettingsActivity, com.andoridxh.store, com.smart.android.appstoretv.MainActivity, com.android.tv.settings.connectivity.EditProxySettingsActivity, com.android.tv.settings.about.LicenseActivity, com.android.tv.settings.device.storage.ResetActivity, com.android.tv.settings.system.development.AppPicker, com.android.tv.settings.system.development.DevelopmentActivity, com.android.tv.settings.display.ScreenScaleActivity, com.android.tv.settings.connectivity.HotspotActivity, com.android.tv.settings.connectivity.AddWifiNetworkActivity, com.example.tvhome, com.example.tvhome.MainActivity]
+      Token 8: [com.android.providers.media]
+      Token 9: [com.google.android.onetimeinitializer]
+      Token 10: [com.android.health.connect.backuprestore]
+      Token 11: [com.google.android.ext.shared]
+      Token 12: [com.android.virtualmachine.res]
+      Token 13: [com.android.externalstorage]
+      Token 14: [com.xh.checkvpn]
+      Token 15: [com.android.providers.downloads]
+      Token 16: [com.android.providers.tv]
+      Token 17: [com.android.federatedcompute.services]
+      Token 18: [com.sv.tvcustomizer]
+      Token 19: [com.android.safetycenter.resources]
+      Token 20: [com.android.networkstack]
+      Token 21: [com.android.connectivity.resources]
+      Token 22: [com.android.modulemetadata]
+      Token 23: [com.android.certinstaller]
+      Token 24: [com.google.android.marvin.talkback]
+      Token 25: [com.android.wifi.dialog]
+      Token 26: [android, NETWORK_AVAILABLE, DEVELOPER, PHYSICAL_KEYBOARD, com.android.server.wm.AlertWindowNotification - com.google.android.katniss, com.android.server.wm.AlertWindowNotification - com.liajt.setkey, com.android.server.wm.AlertWindowNotification - com.example.hlauncher, NETWORK_STATUS, com.android.server.wm.AlertWindowNotification - com.google.android.adxhsx, NETWORK_ALERTS, devicestoragemonitor.tv, com.android.internal.app.ResolverActivity]
+      Token 27: [com.android.mtp, com.android.mtp.ReceiverActivity]
+      Token 28: [com.android.nfx]
+      Token 29: [com.liajt.setkey, com.liajt.setkey.MainActivity]
+      Token 30: [com.android.provision, com.android.provision.DefaultActivity]
+      Token 31: [com.android.statementservice]
+      Token 32: [com.xhsx.agingcheckservice]
+      Token 33: [com.swe.myapplication, my_channel_01, com.swe.myapplication.DetectService, com.swe.myapplication.PairActivity]
+      Token 34: [com.android.settings.intelligence]
+      Token 35: [com.android.providers.settings]
+      Token 36: [com.android.sharedstoragebackup]
+      Token 37: [com.android.webview, org.chromium.android_webview.nonembedded.LicenseActivity, com.google.android.tvlauncher, com.google.android.tvlauncher.MainActivity]
+      Token 38: [com.android.se]
+      Token 39: [com.android.inputdevices]
+      Token 40: [com.android.rkpdapp]
+      Token 41: [com.android.tv.overlay.lowram]
+      Token 42: [com.google.android.tvlauncher, com.google.android.tvlauncher.MainActivity, com.google.android.tvlauncher.settings.HomeScreenSettingsActivity, com.google.android.tvlauncher.settings.AppChannelPermissionActivity]
+      Token 43: [android.ext.shared]
+      Token 44: [com.example.urlindexshop]
+      Token 45: [com.android.keychain]
+      Token 46: [com.google.android.gsf]
+      Token 47: [com.google.android.tts]
+      Token 48: [android.ext.services]
+      Token 49: [com.android.wifi.resources]
+      Token 50: [com.android.localtransport]
+      Token 51: [com.android.packageinstaller, com.android.packageinstaller.DeleteStagedFileOnResult, com.android.packageinstaller.InstallSuccess, com.android.packageinstaller.InstallInstalling, com.android.packageinstaller.PackageInstallerActivity, com.android.packageinstaller.InstallStaging, com.android.packageinstaller.InstallStart, com.android.packageinstaller.television.UninstallAppProgress, com.android.tv.settings, com.android.tv.settings.MainSettings, com.android.packageinstaller.UninstallerActivity]
+      Token 52: [com.android.proxyhandler]
+      Token 53: [com.android.intentresolver]
+      Token 54: [com.android.nearby.halfsheet]
+      Token 55: [com.google.android.feedback]
+      Token 56: [com.google.android.syncadapters.calendar]
+      Token 57: [com.android.networkstack.tethering]
+      Token 58: [com.android.soundpicker, com.android.soundpicker.RingtonePickerActivity]
+      Token 59: [com.ftest, com.ftest.openg.DrawIcosahedron, com.ftest.reboot.AutoRebootActivity, my_channel_01, com.ftest.reboot.DetectService, com.ftest.HomePageActivity]
+      Token 60: [com.android.cts.ctsshim]
+      Token 61: [com.android.vpndialogs]
+      Token 62: [com.android.shell]
+      Token 63: [com.android.sdksandbox]
+      Token 64: [com.android.providers.userdictionary]
+      Token 65: [com.android.providers.media.module]
+      Token 66: [com.android.hotspot2.osulogin]
+      Token 67: [com.google.android.tv.remote.service, com.google.android.tv.remote.service.DiscoveryService, com.google.android.tv.remote.service.RemoteService, com.google.android.tv.remote.service.pairing.PairingCodeActivity]
+      Token 68: [com.android.location.fused]
+      Token 69: [com.android.systemui, com.android.systemui.tv.sensorprivacy.TvSensorPrivacyChangedActivity, com.android.systemui.tv.usb.TvUsbConfirmActivity, DSK, com.android.systemui.tv.hdmi.HdmiCecActiveSourceLostActivity]
+      Token 70: [com.android.permissioncontroller, com.android.permissioncontroller.permission.ui.GrantPermissionsActivity, com.example.hlauncher, com.example.hlauncher.MainActivity, com.ionitech.airscreen, com.ionitech.airscreen.ui.activity.welcome.StreamAssistantIndexActivity, com.ionitech.airscreen.ui.activity.MainActivity, com.android.mgstv, com.interactive.brasiliptv.ui.activity.WelcomeActivity, com.spotify.tv.android, com.spotify.app.androidtv.MainActivity, com.yablio.sendfilestotv, com.yablio.sendfilestotv.ui.MainActivity, com.android.gallery3d, com.android.gallery3d.app.GalleryActivity, com.google.android.youtube.tv, com.google.android.apps.youtube.tv.activity.MainActivity, com.tcl.browser, com.tcl.browser.portal.home.activity.MainPageActivity, com.android.permissioncontroller.permission.ui.ManagePermissionsActivity, com.android.tv.settings, com.android.tv.settings.MainSettings]
+      Token 71: [com.applist.myapplication, com.applist.myapplication.MainActivity]
+      Token 72: [com.android.ondevicepersonalization.services]
+      Token 73: [com.android.bluetooth]
+      Token 74: [com.android.captiveportallogin]
+      Token 75: [com.android.devicelockcontroller]
+      Token 76: [com.android.ext.adservices.api]
+      Token 78: [com.google.android.gms, com.google.android.gms.common.account.NoTouchAccountPickerActivity, com.google.android.tvlauncher, com.google.android.tvlauncher.MainActivity, com.google.android.gms.auth.uiflows.addaccount.ErrorActivity, com.google.android.gms.auth.uiflows.addaccount.AccountIntroActivity, com.google.android.gms.auth.uiflows.common.UnpackingRedirectActivity, com.google.android.gms.auth.uiflows.addaccount.WrapperControlledActivity, com.android.vending, com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity, com.google.android.gms.auth.uiflows.addaccount.PreAddAccountActivity, com.google.android.gms.auth.uiflows.minutemaid.MinuteMaidActivity, com.google.android.gms.notifications::SECURITY_ALERTS, com.google.android.gms.update.SystemUpdatePanoActivity, com.android.tv.settings, com.android.tv.settings.MainSettings, com.google.android.gms.core.tos.SettingsTosActivity, com.google.android.gms.adsidentity.settings.AdsIdentitySettingsActivity, com.google.android.gms.adid.settings.AdsSettingsActivity, com.example.tvhome, com.example.tvhome.MainActivity, com.google.android.gms.auth.uiflows.common.FilteringRedirectActivity, com.google.android.gms.signin.activity.ConsentActivity, com.google.android.gms.auth.uiflows.consent.GrantCredentialsWithAclActivity]
+      Token 79: [com.android.inputmethod.latin, com.android.inputmethod.latin.settings.SettingsActivity, com.android.tv.settings, com.android.tv.settings.MainSettings]
+      Token 80: [com.android.vending, com.google.android.finsky.unauthenticated.activity.UnauthenticatedMainActivity, com.google.android.finsky.tvmainactivity.TvMainActivity, com.google.android.finsky.setup.VpaService, com.google.android.finsky.downloadservice.DownloadService, maintenance-v2, com.google.android.finsky.screenshotsactivity.ScreenshotsActivityV2, com.google.android.finsky.billing.tvacquire.TvUiBuilderHostActivity, com.flagg.iptv.player.ip.tv, com.flagg.iptv.player.phone.PhoneMainActivity, com.google.android.finsky.inlinedetails.activities.tv.TvMarketDeepLinkHandlerActivity, payments-deals-and-recommendations, com.google.android.finsky.foregroundcoordinator.impl.ForegroundCoordinatorService, com.google.android.finsky.instantlaunchapi.InstantLauncherActivity]
+      Token 81: [com.xhsx.launcherstart, com.xhsx.launcherstart.MainActivity]
+      Token 82: [com.example.hlauncher, com.example.hlauncher.MainActivity, com.example.hlauncher.MediaActivity, com.example.hlauncher.AppActivity]
+      Token 84: [com.google.android.youtube.tv, com.google.android.apps.youtube.tv.activity.MainActivity, com.google.android.apps.youtube.tv.activity.ShellActivity, com.google.android.apps.youtube.tv.activity.StandalonePlayerActivity, org.jellyfin.androidtv, org.jellyfin.androidtv.ui.browsing.MainActivity]
+      Token 86: [com.ionitech.airscreen, com.ionitech.airscreen.ui.activity.CastAppActivity, com.ionitech.airscreen.ui.activity.MainActivity, com.ionitech.airscreen.ui.dialog.activity.NotificationDialog, com.ionitech.airscreen.ui.activity.welcome.StreamAssistantIndexActivity, com.ionitech.airscreen.service.NativeService, 2, com.ionitech.airscreen.service.HelpService, com.ionitech.airscreen.ui.dialog.activity.LoadAdFailedTipsDialog, com.ionitech.airscreen.ui.activity.ScreenMirrorActivity, com.ionitech.airscreen.ui.activity.MusicPlayActivity]
+      Token 87: [com.rockchip.wfd, com.rockchip.wfd.WifiDisplayActivity]
+      Token 88: [com.android.mgstv, com.main.ui.activity.HomeActivity, com.interactive.brasiliptv.ui.activity.WelcomeActivity]
+      Token 90: [com.spotify.tv.android, com.spotify.app.androidtv.MainActivity, spotify-media, com.spotify.androidtv.foregroundmediaservice.ForegroundMediaService]
+      Token 91: [org.jellyfin.androidtv, org.jellyfin.androidtv.ui.browsing.MainActivity, org.jellyfin.androidtv.ui.preference.PreferencesActivity, org.jellyfin.androidtv.ui.startup.StartupActivity, session]
+      Token 92: [com.tcl.browser, com.tcl.browser.portal.home.activity.SearchForKeywordActivity, com.tcl.browser.portal.home.activity.MainPageActivity, com.tcl.browser.portal.browse.activity.BrowsePageActivity, com.tcl.browser.portal.home.activity.StartActivity, com.tcl.browser.portal.home.activity.HomePageActivity, com.tcl.browser.portal.home.activity.BrowseHistoryActivity, com.tcl.browser.download.activity.DownloadManagerActivity, com.tcl.browser.portal.browse.activity.PlayWebVideoActivity]
+      Token 95: [com.droidlogic.FileBrower, com.droidlogic.FileBrower.FileBrower, com.droidlogic.FileBrower.ThumbnailView1]
+      Token 96: [com.flagg.iptv.player.ip.tv]
+      Token 97: [com.xbananas.client.tv]
+      Token 98: [com.android.gallery3d, com.android.gallery3d.app.GalleryActivity]
+      Token 99: [com.yablio.sendfilestotv]
+      Token 101: [com.cxinventor.file.explorer]
+      Token 105: [com.amazon.amazonvideo.livingroom, com.amazon.ignitionshared.MainActivity]
+      Token 106: [com.streamvault.app]
+      Token 108: [com.charon.rocketfly, com.charon.rocketfly.RocketActivity]
+      Token 109: [de.szalkowski.activitylauncher.oss, de.szalkowski.activitylauncher.entrypoint.MainActivity, de.szalkowski.activitylauncher.entrypoint.SettingsActivity]
+      Token 111: [com.disney.disneyplus]
+      Token 112: [com.liajt.appstore]
+      Token 113: [com.phlox.tvwebbrowser, com.phlox.tvwebbrowser.activity.main.MainActivity]
+      Token 114: [com.example.tvhome, com.example.tvhome.MainActivity]
+      
+  Database Summary:
+    daily stats files: 1, sorted list of files:
+      1795256662126="2026-11-21 13:24:22" 
+    weekly stats files: 1, sorted list of files:
+      1795256662126="2026-11-21 13:24:22" 
+    monthly stats files: 1, sorted list of files:
+      1795256662126="2026-11-21 13:24:22" 
+    yearly stats files: 1, sorted list of files:
+      1795256662126="2026-11-21 13:24:22" 
+  
+
+Usage Source=TASK_ROOT_ACTIVITY 
+
+  App Time Limits
+   User  userId=0
+ Currently Active:org.jellyfin.androidtv, 
+ Observed Entities:
+
+
+Broadcast response stats:
+  Broadcast events:
+  
+  Response stats:
+  
+  Role holders:
+  
+  Broadcast events (most recent first):
+  
+  Notification events (most recent first):
+    notification:+1m38s348ms; event=<posted>, pkg=com.google.android.gms, usr=0
+    notification:+1m38s49ms; event=<posted>, pkg=com.google.android.gms, usr=0
+    notification:+1m30s480ms; event=<posted>, pkg=com.google.android.gms, usr=0
+    notification:+1m28s581ms; event=<posted>, pkg=com.swe.myapplication, usr=0
+    notification:+1m17s649ms; event=<updated>, pkg=com.spotify.tv.android, usr=0
+    notification:+1m7s658ms; event=<cancelled>, pkg=android, usr=-1
+    notification:+1m1s644ms; event=<posted>, pkg=com.spotify.tv.android, usr=0
+    notification:+46s177ms; event=<posted>, pkg=android, usr=-1
+    notification:+45s841ms; event=<posted>, pkg=android, usr=-1
+    notification:+28s485ms; event=<posted>, pkg=android, usr=-1
+
+User 0 App Standby States:
+  package=com.android.cts.priv.ctsshim u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.uwb.resources u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.adservices.api u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.google.android.katniss u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+8m44s341ms lastInformedBucket=5 nextEstimatedLaunchTime=+10h33m13s163ms idle=n
+  package=com.android.dynsystem u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.healthconnect.controller u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.tv.settings u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 nextEstimatedLaunchTime=+23h50m9s955ms idle=n
+  package=com.android.providers.media u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=de.szalkowski.activitylauncher.oss u=0 bucket=50 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=-1 nextEstimatedLaunchTime=-27d0h58m43s862ms idle=y
+  package=com.google.android.onetimeinitializer u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.health.connect.backuprestore u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.google.android.ext.shared u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.virtualmachine.res u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.externalstorage u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.xh.checkvpn u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.providers.downloads u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.phlox.tvwebbrowser u=0 bucket=50 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=-1 nextEstimatedLaunchTime=-26d23h12m26s380ms idle=y
+  package=com.android.providers.tv u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.federatedcompute.services u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.sv.tvcustomizer u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.spotify.tv.android u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+9m2s644ms lastInformedBucket=-1 nextEstimatedLaunchTime=-15d15h46m26s114ms idle=n
+  package=com.android.safetycenter.resources u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.vending u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+6m22s643ms lastInformedBucket=-1 nextEstimatedLaunchTime=+360d7h10m28s490ms idle=n
+  package=com.android.networkstack u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.xhsx.launcherstart u=0 bucket=10 reason=u-su used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=-1 nextEstimatedLaunchTime=-27d1h27m32s518ms idle=n
+  package=com.android.connectivity.resources u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.modulemetadata u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.certinstaller u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.google.android.marvin.talkback u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.wifi.dialog u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=android u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+9m50s379ms lastInformedBucket=5 nextEstimatedLaunchTime=-3d11h32m49s215ms idle=n
+  package=com.tcl.browser u=0 bucket=50 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+5d15h39m4s336ms lastInformedBucket=-1 nextEstimatedLaunchTime=-27d1h0m43s192ms idle=y
+  package=com.android.mtp u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 nextEstimatedLaunchTime=-3d0h37m37s331ms idle=n
+  package=com.android.nfx u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.liajt.setkey u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 nextEstimatedLaunchTime=-5d13h5m55s538ms idle=n
+  package=com.droidlogic.FileBrower u=0 bucket=10 reason=u-su used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=-1 nextEstimatedLaunchTime=-27d1h23m5s256ms idle=n
+  package=com.android.provision u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 nextEstimatedLaunchTime=-104d22h40m5s480ms idle=n
+  package=com.android.statementservice u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+9m10s54ms lastInformedBucket=5 idle=n
+  package=com.xhsx.agingcheckservice u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.swe.myapplication u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 nextEstimatedLaunchTime=+10h46m58s85ms idle=n
+  package=com.android.settings.intelligence u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.example.tvhome u=0 bucket=50 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=-1 nextEstimatedLaunchTime=+2h48m12s962ms idle=y
+  package=com.amazon.amazonvideo.livingroom u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+5d14h32m25s565ms lastInformedBucket=-1 nextEstimatedLaunchTime=-27d1h13m41s33ms idle=n
+  package=com.android.providers.settings u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+2h27m7s862ms lastInformedBucket=5 idle=n
+  package=com.android.sharedstoragebackup u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.charon.rocketfly u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=-1 nextEstimatedLaunchTime=-27d1h23m13s612ms idle=n
+  package=com.rockchips.mediacenter u=0 bucket=10 reason=u-su used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=-1 idle=n
+  package=com.android.webview u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+17h31m52s190ms lastInformedBucket=5 nextEstimatedLaunchTime=-27d1h21m4s78ms idle=n
+  package=com.android.se u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.inputdevices u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.rkpdapp u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+8m56s561ms lastInformedBucket=5 idle=n
+  package=com.android.tv.overlay.lowram u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.google.android.tvlauncher u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+19d13h11m33s927ms lastInformedBucket=5 nextEstimatedLaunchTime=-27d1h27m17s164ms idle=n
+  package=com.rockchip.wfd u=0 bucket=10 reason=u-su used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=-1 nextEstimatedLaunchTime=-27d1h25m41s305ms idle=n
+  package=android.ext.shared u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.example.urlindexshop u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.keychain u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.gallery3d u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=-1 nextEstimatedLaunchTime=-5d13h6m10s250ms idle=n
+  package=com.google.android.gms u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+8m37s835ms lastInformedBucket=-1 nextEstimatedLaunchTime=-7d13h24m2s567ms idle=n
+  package=com.google.android.gsf u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.google.android.tts u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+8m35s244ms lastInformedBucket=5 idle=n
+  package=android.ext.services u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+19d11h21m10s909ms lastInformedBucket=5 idle=n
+  package=com.android.wifi.resources u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.localtransport u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.packageinstaller u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 nextEstimatedLaunchTime=-27d0h58m54s850ms idle=n
+  package=com.android.proxyhandler u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.example.hlauncher u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=-1 nextEstimatedLaunchTime=-5d15h55m7s915ms idle=n
+  package=com.android.intentresolver u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.nearby.halfsheet u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.inputmethod.latin u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=-1 nextEstimatedLaunchTime=-27d0h56m23s4ms idle=n
+  package=com.google.android.feedback u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.google.android.syncadapters.calendar u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+8m33s10ms lastInformedBucket=5 idle=n
+  package=com.android.networkstack.tethering u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.soundpicker u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 nextEstimatedLaunchTime=-27d0h39m50s835ms idle=n
+  package=com.ftest u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 nextEstimatedLaunchTime=-241d20h29m1s171ms idle=n
+  package=com.android.cts.ctsshim u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.google.android.youtube.tv u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+3h51m9s396ms lastInformedBucket=-1 nextEstimatedLaunchTime=+23h51m15s464ms idle=n
+  package=com.android.vpndialogs u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.mgstv u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=-1 nextEstimatedLaunchTime=+259d8h45m25s28ms idle=n
+  package=com.android.shell u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.sdksandbox u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.providers.userdictionary u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.providers.media.module u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+9m41s931ms lastInformedBucket=5 idle=n
+  package=com.ionitech.airscreen u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+5d19h15m11s736ms lastInformedBucket=-1 nextEstimatedLaunchTime=-32d15h40m20s512ms idle=n
+  package=com.android.hotspot2.osulogin u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.google.android.tv.remote.service u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 nextEstimatedLaunchTime=-27d1h35m42s178ms idle=n
+  package=com.android.location.fused u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.systemui u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 nextEstimatedLaunchTime=-15h49m11s20ms idle=n
+  package=com.android.permissioncontroller u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+2h27m7s924ms lastInformedBucket=5 nextEstimatedLaunchTime=-28d13h40m59s504ms idle=n
+  package=com.applist.myapplication u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 nextEstimatedLaunchTime=-2d16h52m50s801ms idle=n
+  package=com.android.ondevicepersonalization.services u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.android.bluetooth u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=org.jellyfin.androidtv u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+5m59s354ms lastInformedBucket=5 nextEstimatedLaunchTime=+8h25m17s689ms idle=n
+  package=com.android.captiveportallogin u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  package=com.disney.disneyplus u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=-1 idle=n
+  package=com.liajt.appstore u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=-1 idle=n
+  package=com.android.devicelockcontroller u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=+9h29m36s95ms lastInformedBucket=5 idle=n
+  package=com.android.ext.adservices.api u=0 bucket=5 reason=d used=<uninitialized> usedByUser=<uninitialized> usedScr=<uninitialized> lastPred=<uninitialized> expiryTimes=<none> lastJob=-24855d3h14m7s629ms lastInformedBucket=5 idle=n
+  
+  totalElapsedTime=+19d22h36m52s179ms
+  totalScreenOnTime=+1h38m56s366ms
+
+Carrier privileged apps (have=false): null
+
+Settings:
+  mCheckIdleIntervalMillis=+3h0m0s0ms
+  mStrongUsageTimeoutMillis=+1h0m0s0ms
+  mNotificationSeenTimeoutMillis=+12h0m0s0ms
+  mNotificationSeenPromotedBucket=WORKING_SET
+  mTriggerQuotaBumpOnNotificationSeen=false
+  mRetainNotificationSeenImpactForPreTApps=false
+  mSlicePinnedTimeoutMillis=+12h0m0s0ms
+  mSyncAdapterTimeoutMillis=+10m0s0ms
+  mSystemInteractionTimeoutMillis=+10m0s0ms
+  mInitialForegroundServiceStartTimeoutMillis=+30m0s0ms
+  mPredictionTimeoutMillis=+12h0m0s0ms
+  mExemptedSyncScheduledNonDozeTimeoutMillis=+10m0s0ms
+  mExemptedSyncScheduledDozeTimeoutMillis=+4h0m0s0ms
+  mExemptedSyncStartTimeoutMillis=+10m0s0ms
+  mUnexemptedSyncScheduledTimeoutMillis=+10m0s0ms
+  mSystemUpdateUsageTimeoutMillis=+2h0m0s0ms
+  mBroadcastResponseWindowDurationMillis=+2m0s0ms
+  mBroadcastResponseFgThresholdState=TOP 
+  mBroadcastSessionsDurationMs=+2m0s0ms
+  mBroadcastSessionsWithResponseDurationMs=+2m0s0ms
+  mNoteResponseEventForAllBroadcastSessions=true
+  mBroadcastResponseExemptedRoles=
+  mBroadcastResponseExemptedPermissions=
+
+mAppIdleEnabled=false mIsCharging=true
+mScreenThresholds=[0, 0, 3600000, 7200000, 21600000]
+mElapsedThresholds=[0, 43200000, 86400000, 172800000, 691200000]
+
+mHeadlessSystemApps=[
+  com.android.ext.adservices.api,
+  com.android.devicelockcontroller,
+  com.android.captiveportallogin,
+  com.android.bluetooth,
+  com.android.ondevicepersonalization.services,
+  com.applist.myapplication,
+  com.android.permissioncontroller,
+  com.android.systemui,
+  com.android.location.fused,
+  com.google.android.tv.remote.service,
+  com.android.hotspot2.osulogin,
+  com.android.providers.media.module,
+  com.android.providers.userdictionary,
+  com.android.sdksandbox,
+  com.android.shell,
+  com.android.vpndialogs,
+  com.android.cts.ctsshim,
+  com.ftest,
+  com.android.soundpicker,
+  com.android.networkstack.tethering,
+  com.google.android.syncadapters.calendar,
+  com.google.android.feedback,
+  com.android.nearby.halfsheet,
+  com.android.intentresolver,
+  com.android.proxyhandler,
+  com.android.packageinstaller,
+  com.android.localtransport,
+  com.android.wifi.resources,
+  android.ext.services,
+  com.google.android.tts,
+  com.google.android.gsf,
+  com.android.keychain,
+  com.example.urlindexshop,
+  android.ext.shared,
+  com.google.android.tvlauncher,
+  com.android.tv.overlay.lowram,
+  com.android.rkpdapp,
+  com.android.inputdevices,
+  com.android.se,
+  com.android.webview,
+  com.android.sharedstoragebackup,
+  com.android.providers.settings,
+  com.android.settings.intelligence,
+  com.swe.myapplication,
+  com.xhsx.agingcheckservice,
+  com.android.statementservice,
+  com.android.provision,
+  com.liajt.setkey,
+  com.android.nfx,
+  com.android.mtp,
+  android,
+  com.android.wifi.dialog,
+  com.google.android.marvin.talkback,
+  com.android.certinstaller,
+  com.android.modulemetadata,
+  com.android.connectivity.resources,
+  com.android.networkstack,
+  com.android.safetycenter.resources,
+  com.sv.tvcustomizer,
+  com.android.federatedcompute.services,
+  com.android.providers.tv,
+  com.android.providers.downloads,
+  com.xh.checkvpn,
+  com.android.externalstorage,
+  com.android.virtualmachine.res,
+  com.google.android.ext.shared,
+  com.android.health.connect.backuprestore,
+  com.google.android.onetimeinitializer,
+  com.android.providers.media,
+  com.android.tv.settings,
+  com.android.healthconnect.controller,
+  com.android.dynsystem,
+  com.google.android.katniss,
+  com.android.adservices.api,
+  com.android.uwb.resources,
+  com.android.cts.priv.ctsshim]
+
+mSystemPackagesAppIds=[
+  10057,
+  10047,
+  10014,
+  10016,
+  1002,
+  10054,
+  10007,
+  10040,
+  10038,
+  1000,
+  10024,
+  10059,
+  10055,
+  10001,
+  10046,
+  2000,
+  10011,
+  10049,
+  1000,
+  10005,
+  1073,
+  10031,
+  10037,
+  10018,
+  10043,
+  10008,
+  10019,
+  10003,
+  10009,
+  1000,
+  10058,
+  10056,
+  10032,
+  10028,
+  10028,
+  10033,
+  1000,
+  1000,
+  10017,
+  1000,
+  10025,
+  10000,
+  10041,
+  1000,
+  1068,
+  10034,
+  1000,
+  1000,
+  10002,
+  1000,
+  10023,
+  1000,
+  1000,
+  10004,
+  10036,
+  1000,
+  10020,
+  10015,
+  10005,
+  1000,
+  10060,
+  10035,
+  10022,
+  10030,
+  10042,
+  1000,
+  1073,
+  10029,
+  10039,
+  10012,
+  10053,
+  10010,
+  10005,
+  10021,
+  10006,
+  10050,
+  10013,
+  10052,
+  10026,
+  10005,
+  1000,
+  10051,
+  1000,
+  10027,
+  10045,
+  10044,
+  10048]
+
+mPowerWhitelistedApps=[
+  com.android.devicelockcontroller,
+  com.android.shell,
+  com.android.proxyhandler,
+  com.google.android.gms,
+  com.android.vending,
+  com.android.providers.downloads,
+]
+

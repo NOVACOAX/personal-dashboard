@@ -8,6 +8,7 @@ import { imageFetcher } from '../../server/images/sources'
 import { putSnapshot } from '../../server/snapshots/store'
 import { upsertEvents } from '../../server/events/store'
 import { setSourceConfig } from '../../server/lib/sourceConfig'
+import { setSetting } from '../../server/settings/store'
 import { createTestDb } from '../helpers/db'
 
 let dir: string
@@ -151,6 +152,15 @@ describe('imageFetcher', () => {
     for (const id of ['evil', 'http', 'none', 'missing']) {
       await expect(imageFetcher(db, 'spotify-artist', id)).rejects.toMatchObject({ status: 404 })
     }
+  })
+
+  it('spotify-album also finds the art of the track playing now (no play saved yet)', async () => {
+    const db = await createTestDb()
+    await setSetting(db, 'spotify.now', { at: '2026-11-21T18:00:00Z', sample: { art: { albumId: 'NEW1', albumImage: 'https://i.scdn.co/image/new1', artistIds: [], context: null } } })
+    const seen: string[] = []
+    await (await imageFetcher(db, 'spotify-album', 'NEW1', (async (u: string) => { seen.push(u); return new Response('x') }) as unknown as typeof fetch))()
+    expect(seen).toEqual(['https://i.scdn.co/image/new1'])
+    await expect(imageFetcher(db, 'spotify-album', 'OTHER')).rejects.toMatchObject({ status: 404 })
   })
 
   it('spotify-album finds the art on a play of that album; spotify-playlist reads the playlists snapshot', async () => {

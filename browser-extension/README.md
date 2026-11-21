@@ -13,7 +13,7 @@ Works in Chrome and Chromium browsers (Brave, Edge, Arc). Phone browsers can't r
 
 1. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and pick this `browser-extension/` folder.
 2. Click the extension's icon (pin it from the puzzle-piece menu) and fill in:
-   - Dashboard address: `http://192.168.1.10:8790` (or `https://home-server.example.ts.net:10000` away from home)
+   - Dashboard address: `https://home-server.example.ts.net:10000` (the Tailscale HTTPS address: the token is encrypted in transit). Use the LAN address `http://192.168.1.10:8790` only on a computer without Tailscale.
    - Device token: create one in the dashboard (Settings → Device tokens), named after the browser, e.g. `chrome-mac`
 3. Click **Save** (allow access to the dashboard's address when asked), then **Send now**.
 

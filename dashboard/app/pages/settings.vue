@@ -199,6 +199,7 @@ const origin = useRequestURL().origin
     </template>
 
     <SettingsDoomSettings />
+    <SettingsAppNames />
 
     <section>
       <h2>Device tokens</h2>

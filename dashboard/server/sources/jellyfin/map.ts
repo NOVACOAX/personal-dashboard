@@ -3,7 +3,8 @@ import { fromLocal } from '../../lib/dates'
 import type { JellyfinItem } from './client'
 
 const TICKS_PER_SEC = 10_000_000
-const normId = (id: string) => id.replace(/-/g, '').toLowerCase()
+/** Jellyfin user ids, compared without dashes or case (the API and Settings may spell them either way). */
+export const normId = (id: string) => id.replace(/-/g, '').toLowerCase()
 
 function itemData(item: JellyfinItem | undefined) {
   if (!item) return {}

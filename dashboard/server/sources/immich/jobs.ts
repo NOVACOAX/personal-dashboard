@@ -29,7 +29,7 @@ async function clientFor(db: Db, fetchFn: typeof fetch) {
 export function makeImmichPhotos({ maxPagesPerRun = 40 } = {}) {
   return defineJob({
     name: 'immich-photos',
-    cron: '*/20 * * * *',
+    cron: '* * * * *',
     async run({ db, fetch, now }) {
       const client = await clientFor(db, fetch)
       if (!client) return NOT_CONFIGURED

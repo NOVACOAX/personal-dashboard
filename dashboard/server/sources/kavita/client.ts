@@ -27,15 +27,23 @@ export type KavitaSeriesDto = { id: number; name: string; pages: number; pagesRe
 /** Kavita 0.9.0.2 `SeriesMetadataDto`, the fields used here. */
 export type KavitaSeriesMetadata = { summary?: string | null; genres?: { title?: string }[]; writers?: { name?: string }[]; releaseYear?: number }
 
+/**
+ * The JWT per Kavita and key, kept for the life of the process: the minute jobs build a client each run, and
+ * logging in each time would mean a Kavita login every minute. A 401 logs in again.
+ */
+const tokens = new Map<string, string>()
+
 /** Logs in with the user's API key (plugin auth) and re-logs in once when the JWT expires. */
 export function kavitaClient(cfg: KavitaConfig, fetchFn: typeof fetch) {
   const base = cfg.baseUrl.replace(/\/$/, '')
-  let token: string | null = null
+  const cacheKey = `${base}\u0000${cfg.apiKey}`
+  let token: string | null = tokens.get(cacheKey) ?? null
 
   async function login() {
     const q = new URLSearchParams({ apiKey: cfg.apiKey, pluginName: 'personal-dashboard' })
     const user = await jsonFetch<{ token: string; username?: string }>(`${base}/api/Plugin/authenticate?${q}`, { method: 'POST' }, fetchFn)
     token = user.token
+    tokens.set(cacheKey, user.token)
     return user
   }
 

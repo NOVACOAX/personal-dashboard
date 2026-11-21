@@ -1,13 +1,14 @@
 import { placesHome } from '../places/home'
 import { calendarBackfill, calendarRecheck, calendarSync } from '../sources/google/jobs'
 import { immichPeople, immichPhotos, immichPrune, immichResync } from '../sources/immich/jobs'
-import { jellyfinPlayedBackfill, jellyfinPlays } from '../sources/jellyfin/jobs'
+import { jellyfinNow, jellyfinPlayedBackfill, jellyfinPlays } from '../sources/jellyfin/jobs'
 import { kavitaBackfill, kavitaReading } from '../sources/kavita/jobs'
 import { kavitaLibrary } from '../sources/kavita/library'
 import { opengymSync } from '../sources/opengym/jobs'
 import { owntracksStays } from '../sources/owntracks/jobs'
 import { screentimeAppNames } from '../sources/screentime/names'
 import { spotifyArtwork } from '../sources/spotify/artwork'
+import { tvApps } from '../sources/tv/jobs'
 import { spotifyLive, spotifyRecent, spotifySnapshot } from '../sources/spotify/jobs'
 import { wakatimeExtras } from '../sources/wakatime/extras'
 import { wakatimeBackfill, wakatimeRecent } from '../sources/wakatime/jobs'
@@ -20,7 +21,7 @@ import type { JobDef } from './runner'
 export const jobs: JobDef[] = [
   wakatimeRecent, wakatimeBackfill, wakatimeExtras,
   spotifyLive, spotifyRecent, spotifySnapshot, spotifyArtwork,
-  jellyfinPlays, jellyfinPlayedBackfill,
+  jellyfinNow, jellyfinPlays, jellyfinPlayedBackfill,
   immichPhotos, immichPeople, immichResync, immichPrune,
   kavitaReading, kavitaBackfill, kavitaLibrary,
   calendarSync, calendarBackfill, calendarRecheck,
@@ -28,6 +29,7 @@ export const jobs: JobDef[] = [
   owntracksStays,
   placesHome,
   screentimeAppNames,
+  tvApps,
   youtubeLengths,
   musicbrainzGenres,
   jobRunPrune,

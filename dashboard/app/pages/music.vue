@@ -30,6 +30,8 @@ function load<T>(name: string, url: string, extra: () => Record<string, string> 
   return { value, failed: computed(() => !!error.value && !value.value) }
 }
 
+const { now: live, clock } = useNow()
+
 const summary = load<MusicSummary>('summary', '/api/music/summary')
 const s = summary.value
 const tops = {
@@ -124,6 +126,8 @@ const showsYoutube = computed(() => sources.value.includes('youtube') && (s.valu
       <span>{{ c }}</span>
       <UiButton as-child variant="outline"><NuxtLink to="/settings">Upload in Settings</NuxtLink></UiButton>
     </div>
+
+    <NowPlayingCard :items="live?.music ?? null" :clock="clock" />
 
     <p v-if="summary.failed.value" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load music for this range. Try refreshing the page.</p>
     <template v-else>

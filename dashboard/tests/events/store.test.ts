@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import { createTestDb } from '../helpers/db'
 import { deleteEvents, listEvents, upsertEvents } from '../../server/events/store'
 
@@ -49,4 +50,16 @@ test('deleteEvents removes only the given ids of that source', async () => {
   expect(await deleteEvents(db, 'a', [])).toBe(0)
   const rows = await listEvents(db, { from: new Date('2026-11-17Z'), to: new Date('2026-11-18Z') })
   expect(rows.map(r => r.source)).toEqual(['b'])
+})
+
+test('re-sending an unchanged event does not rewrite its row (frequent uploads re-send days of sessions)', async () => {
+  const db = await createTestDb()
+  const e = { source: 's', kind: 'k', externalId: 'same', startAt: new Date('2026-11-21T08:00:00Z'), endAt: new Date('2026-11-21T08:10:00Z'), data: { a: 1 } }
+  await upsertEvents(db, [e])
+  const version = async () => ((await db.execute(sql`select xmin::text as v from event where external_id = 'same'`)) as unknown as { rows: { v: string }[] }).rows[0]!.v
+  const before = await version()
+  expect(await upsertEvents(db, [e])).toEqual({ inserted: 0, updated: 0 })
+  expect(await version()).toBe(before)
+  expect(await upsertEvents(db, [{ ...e, endAt: new Date('2026-11-21T08:12:00Z') }])).toEqual({ inserted: 0, updated: 1 })
+  expect(await version()).not.toBe(before)
 })

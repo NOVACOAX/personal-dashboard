@@ -7,6 +7,7 @@ import { defineJob } from '../../jobs/runner'
 import { getSetting, setSetting } from '../../settings/store'
 import { type JellyfinConfig, jellyfinClient } from './client'
 import { playedToEvents, reportingRowsToEvents } from './map'
+import { type JellyfinNow, nowFromSessions } from './now'
 
 const BATCH = 1000
 
@@ -15,9 +16,33 @@ async function configured(db: Db, fetchFn: typeof fetch) {
   return cfg?.apiKey && cfg.userId ? { cfg, client: jellyfinClient(cfg, fetchFn) } : null
 }
 
+/** What the user is playing in Jellyfin, sampled each minute into `jellyfin.now` (pages read that, never Jellyfin). */
+export const jellyfinNow = defineJob({
+  name: 'jellyfin-now',
+  cron: '* * * * *',
+  async run({ db, fetch, now }) {
+    const c = await configured(db, fetch)
+    if (!c) return NOT_CONFIGURED
+    const sessions = await c.client.sessions()
+    const prev = (await getSetting<JellyfinNow>(db, 'jellyfin.now'))?.items ?? []
+    const key = (i: { title: string; device: string | null }) => `${i.title}\u0000${i.device}`
+    const pausedBefore = new Map(prev.filter(i => !i.isPlaying && i.pausedSince).map(i => [key(i), i.pausedSince!]))
+    // Since when each item has been on (the same item on the same device as the minute before keeps its start).
+    const onKey = (i: { item?: { id: string }; device: string | null }) => `${i.item?.id}\u0000${i.device}`
+    const startedBefore = new Map(prev.filter(i => i.startedAt).map(i => [onKey(i), i.startedAt!]))
+    const items = nowFromSessions(sessions, c.cfg.userId, now(), c.cfg.baseUrl).map(i => ({
+      ...i,
+      pausedSince: i.isPlaying ? null : pausedBefore.get(key(i)) ?? now().toISOString(),
+      startedAt: startedBefore.get(onKey(i)) ?? now().toISOString(),
+    }))
+    await setSetting(db, 'jellyfin.now', { items, at: now().toISOString() } satisfies JellyfinNow)
+    return { sessions: sessions.length, items: items.length }
+  },
+})
+
 export const jellyfinPlays = defineJob({
   name: 'jellyfin-plays',
-  cron: '*/15 * * * *',
+  cron: '* * * * *',
   async run({ db, fetch, now }) {
     const c = await configured(db, fetch)
     if (!c) return NOT_CONFIGURED

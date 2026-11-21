@@ -21,7 +21,7 @@ function loadCatalogue(): ExerciseCatalogue {
 export function makeOpengymSync(opts: { dir?: string; catalogue?: ExerciseCatalogue } = {}) {
   return defineJob({
     name: 'opengym-sync',
-    cron: '*/10 * * * *',
+    cron: '* * * * *',
     runOnBoot: true,
     async run({ db }) {
       const dir = opts.dir ?? OPENGYM_DIR()

@@ -30,14 +30,21 @@ useHead({ title: computed(() => `Today · ${fmtLongDate(date.value)}`) })
 const opts = { server: false, lazy: true } as const
 const dateQuery = computed(() => ({ date: date.value }))
 const bounds = computed(() => dayBounds(date.value))
-const { data: todayRaw, error: todayError } = useFetch<TodayView>('/api/today', { ...opts, query: dateQuery })
-const { data: dayRaw, error: dayError } = useFetch<DayView>('/api/timeline/day', { ...opts, query: dateQuery })
+const { data: todayRaw, error: todayError, refresh: refreshToday } = useFetch<TodayView>('/api/today', { ...opts, query: dateQuery })
+const { data: dayRaw, error: dayError, refresh: refreshDay } = useFetch<DayView>('/api/timeline/day', { ...opts, query: dateQuery })
 const { data: trailRaw, error: trailError, status: trailStatus } = useFetch<TrailPoint[]>('/api/places/trail', { ...opts, query: bounds })
 const { data: people, error: peopleError } = useFetch<{ id: string; name: string }[]>('/api/people', opts)
 const { data: links } = useFetch<{ jellyfin: string | null; immich: string | null; kavita: string | null }>('/api/sources/links', opts)
-const { data: jobs } = useFetch<SourceJob[]>('/api/jobs', { ...opts, default: () => [] })
+const { data: jobs, refresh: refreshJobs } = useFetch<SourceJob[]>('/api/jobs', { ...opts, default: () => [] })
+// Today keeps itself current: the numbers, "Your day" (with what's playing now) and the sync notes, each minute.
+useMinuteRefresh(() => Promise.all([refreshToday(), refreshDay(), refreshJobs()]), () => isToday.value)
 // A card whose source is failing says when it last synced. Each Today card's root is a <Card>, so `warn` passes through.
 const warn = (job: string) => sourceSyncNote(jobs.value ?? [], job, clockNow.value)
+
+// What's playing right now: only under today's date (a past day's cards don't show "now").
+const { now: live, clock: liveClock } = useNow()
+const nowMusic = computed(() => (isToday.value ? live.value?.music ?? [] : []))
+const nowWatching = computed(() => (isToday.value ? live.value?.watching ?? [] : []))
 
 // While the next day loads, the old day's data is not shown under the new date.
 const today = computed(() => (todayRaw.value?.date === date.value ? todayRaw.value : null))
@@ -127,8 +134,8 @@ const enlarge = computed(() => `/places?from=${date.value}&to=${date.value}`)
       <TodayBodyCard class="s4" :warn="warn('opengym-sync')" :today="today" :failed="todayFailed" />
       <TodayCodingCard class="s4" :warn="warn('wakatime-recent')" :today="today" :failed="todayFailed" />
       <TodayScreenCard class="s4" :today="today" :failed="todayFailed" />
-      <TodayMusicCard class="s4" :warn="warn('spotify-recent')" :today="today" :failed="todayFailed" />
-      <TodayWatchingCard class="s4" :warn="warn('jellyfin-plays')" :today="today" :failed="todayFailed" :jellyfin="links?.jellyfin ?? null" />
+      <TodayMusicCard class="s4" :warn="warn('spotify-recent')" :today="today" :failed="todayFailed" :now="nowMusic" :clock="liveClock" />
+      <TodayWatchingCard class="s4" :warn="warn('jellyfin-plays')" :today="today" :failed="todayFailed" :jellyfin="links?.jellyfin ?? null" :now="nowWatching" :clock="liveClock" />
     </div>
   </div>
 </template>

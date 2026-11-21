@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { TodayView } from '~~/shared/types/insights'
+import type { NowItem } from '~~/shared/types/now'
 
-const props = defineProps<{ today: TodayView | null; failed: boolean; jellyfin: string | null }>()
+const props = defineProps<{ today: TodayView | null; failed: boolean; jellyfin: string | null; now?: NowItem[]; clock?: number }>()
 const minutes = computed(() => props.today?.tiles.find(t => t.key === 'watching')?.minutes ?? 0)
 const items = computed(() => (props.today?.watching ?? []).slice(0, 3))
 const href = (id: string) => (props.jellyfin ? `${props.jellyfin}/web/#/details?id=${encodeURIComponent(id)}` : null)
@@ -9,6 +10,10 @@ const href = (id: string) => (props.jellyfin ? `${props.jellyfin}/web/#/details?
 
 <template>
   <Card title="Watching" color="var(--c-watch)" :more="today ? `${fmtMinutes(minutes)} on this day` : undefined" to="/watching">
+    <section v-if="now?.length" class="now-part" aria-label="Now watching">
+      <h3 class="now-head">Now watching</h3>
+      <NowItem v-for="i in now" :key="`${i.source}-${i.title}-${i.device}`" :item="i" :clock="clock ?? Date.now()" color="var(--c-watch)" />
+    </section>
     <LoadState :ready="!!today" :failed="failed" what="what you're watching">
       <p v-if="!items.length" class="m-0 text-[13px] text-muted-foreground">Nothing in progress. Shows and films you stop partway through in the last 7 days appear here.</p>
       <template v-else>
@@ -27,6 +32,8 @@ const href = (id: string) => (props.jellyfin ? `${props.jellyfin}/web/#/details?
 </template>
 
 <style scoped>
+.now-part { display: flex; flex-direction: column; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.now-head { margin: 0; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
 /* progress bar under each title */
 .meter { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin-top: 6px; }
 .meter > div { height: 100%; border-radius: 2px; }

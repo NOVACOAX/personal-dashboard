@@ -4,22 +4,23 @@ import type { EventRow } from '../events/store'
 import { localDate, tzOffsetMinutes } from '../lib/dates'
 import { queryRows } from '../lib/sql'
 import { previousRange, rangeWindow } from '../places/range'
-import { getSetting } from '../settings/store'
+import { loadAppNames } from '../settings/appNames'
 import { datesBetween } from './coding/range'
 import { type DoomEntry, doomLabel, getDoomSettings } from './doom'
-import { onTv } from './lanes'
+import { tvAppOf } from './lanes'
+import { tvAppsFrom } from './tvTime'
 import type { AppRow, DeviceKey, DoomRow, HeatCell, ScreenDevice, ScreenSummary, SiteRow } from '../../shared/types/screentime'
 
 type Row = { source: string; kind: string; start_at: Date | string; end_at: Date | string | null; data: Record<string, unknown> }
-/** One stretch of screen use: which device, the app or site, and whether it is on the doom list. */
-type U = { start: Date; end: Date; min: number; device: DeviceKey; id: string; doom: string | null }
+/** One stretch of screen use: which device, the app or site, and whether it is on the doom list. `tvApp`: reported by the TV over ADB. */
+type U = { start: Date; end: Date; min: number; device: DeviceKey; id: string; doom: string | null; tvApp?: boolean }
 
 const asDate = (v: Date | string) => (v instanceof Date ? v : new Date(v))
 const round1 = (n: number) => Math.round(n * 10) / 10
 const YOUTUBE_APPS = new Set(['com.google.ios.youtube', 'com.google.ios.youtubemusic'])
 const isYoutubeSite = (d: string) => d === 'youtube.com' || d.endsWith('.youtube.com')
 
-async function loadUse(db: Db, from: Date, to: Date, list: DoomEntry[]): Promise<U[]> {
+async function loadUse(db: Db, from: Date, to: Date, list: DoomEntry[], appsFrom: Date | null): Promise<U[]> {
   const rows = await queryRows<Row>(db, sql`
     select source, kind, start_at, end_at, data from event
     where start_at >= ${from.toISOString()} and start_at < ${to.toISOString()}
@@ -32,18 +33,22 @@ async function loadUse(db: Db, from: Date, to: Date, list: DoomEntry[]): Promise
     const end = r.end_at ? asDate(r.end_at) : start
     let device: DeviceKey | null = null
     let id = ''
-    if (r.source === 'screentime') {
+    const tvApp = tvAppOf({ ...e, startAt: start }, appsFrom)
+    if (tvApp) {
+      device = 'tv'
+      id = tvApp
+    } else if (r.source === 'screentime') {
       device = r.data.platform === 'macos' ? 'mac' : r.data.platform === 'ios' ? 'iphone' : null
       id = String(r.data.bundleId ?? '')
     } else if (r.source === 'web') {
       device = 'web'
       id = String(r.data.domain ?? '').toLowerCase().replace(/^www\./, '')
-    } else if (onTv(e)) {
-      device = 'tv'
-      id = 'jellyfin'
     }
     if (!device || !id) continue
-    out.push({ start, end, min: Math.max(0, end.getTime() - start.getTime()) / 60_000, device, id, doom: device === 'tv' ? null : doomLabel(e, list) })
+    out.push({
+      start, end, min: Math.max(0, end.getTime() - start.getTime()) / 60_000, device, id,
+      doom: device === 'tv' ? null : doomLabel(e, list), tvApp: device === 'tv' && r.source === 'screentime',
+    })
   }
   return out
 }
@@ -70,10 +75,10 @@ function figures(us: U[], device: ScreenDevice) {
 
 async function windows(db: Db, from: string, to: string) {
   const prev = previousRange({ from, to })
-  const { list, limitMin } = await getDoomSettings(db)
+  const [{ list, limitMin }, appsFrom] = await Promise.all([getDoomSettings(db), tvAppsFrom(db)])
   const w = rangeWindow({ from, to })
   const pw = rangeWindow(prev)
-  const [cur, before] = await Promise.all([loadUse(db, w.from, w.to, list), loadUse(db, pw.from, pw.to, list)])
+  const [cur, before] = await Promise.all([loadUse(db, w.from, w.to, list, appsFrom), loadUse(db, pw.from, pw.to, list, appsFrom)])
   return { cur, before, list, limitMin }
 }
 
@@ -99,6 +104,7 @@ export async function buildScreenSummary(db: Db, from: string, to: string, devic
     iphoneSyncedTo: latest?.at ? localDate(asDate(latest.at)) : null,
     doomPerDay: datesBetween(from, to).map(date => ({ date, appMin: round1(perDay.get(date)?.appMin ?? 0), webMin: round1(perDay.get(date)?.webMin ?? 0) })),
     limitMin,
+    tvFromApps: cur.some(u => u.tvApp),
     devices: (['mac', 'iphone', 'web', 'tv'] as DeviceKey[]).map(k => ({
       key: k, label: DEVICE_LABELS[k], minutes: sum(cur, u => u.device === k), previous: sum(before, u => u.device === k),
     })),
@@ -123,10 +129,10 @@ export async function buildDoom(db: Db, from: string, to: string): Promise<DoomR
 
 const TOP = 40
 
-/** Apps by time (Mac and iPhone, plus Jellyfin on the TV), with the period before. */
+/** Apps by time (Mac, iPhone and the TV), with the period before. */
 export async function buildApps(db: Db, from: string, to: string, device: ScreenDevice): Promise<AppRow[]> {
   const { cur, before } = await windows(db, from, to)
-  const names = (await getSetting<Record<string, string | null>>(db, 'screentime.appNames')) ?? {}
+  const names = await loadAppNames(db)
   const key = (u: U) => `${u.device}\u0000${u.id}`
   const keep = (u: U) => u.device !== 'web' && (device === 'all' || u.device === device)
   const prev = new Map<string, number>()
@@ -134,7 +140,7 @@ export async function buildApps(db: Db, from: string, to: string, device: Screen
   const rows = new Map<string, AppRow>()
   for (const u of cur.filter(keep)) {
     const r = rows.get(key(u)) ?? {
-      bundleId: u.id, name: u.device === 'tv' ? 'Jellyfin' : names[u.id] || u.id, device: u.device === 'mac' ? 'Mac' as const : u.device === 'iphone' ? 'iPhone' as const : 'TV' as const,
+      bundleId: u.id, name: names[u.id] || u.id, device: u.device === 'mac' ? 'Mac' as const : u.device === 'iphone' ? 'iPhone' as const : 'TV' as const,
       minutes: 0, previous: round1(prev.get(key(u)) ?? 0), icon: u.device === 'tv' ? null : `/api/images/app-icon/${u.id}`,
     }
     r.minutes += u.min

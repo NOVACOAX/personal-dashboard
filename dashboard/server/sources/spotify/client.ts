@@ -60,8 +60,9 @@ export function spotifyClient(token: string, fetchFn: typeof fetch) {
       }
       return out.slice(0, maxItems)
     },
+    /** `GET /me/player`: the same fields as currently-playing, plus the device's name. 204 = nothing plays. */
     async currentlyPlaying(): Promise<Sample | null> {
-      const res = await get('/me/player/currently-playing?additional_types=episode')
+      const res = await get('/me/player?additional_types=episode')
       const item = res?.item
       if (!item) return null
       const isEpisode = item.type === 'episode'
@@ -77,6 +78,7 @@ export function spotifyClient(token: string, fetchFn: typeof fetch) {
         album: isEpisode ? item.show?.name ?? null : item.album?.name ?? null,
         durationMs: Number(item.duration_ms ?? 0),
         deviceType: res.device?.type ?? null,
+        deviceName: res.device?.name ?? null,
         art: {
           albumId: isEpisode ? null : item.album?.id ?? null,
           albumImage: pickAlbumImage(isEpisode ? item.images ?? item.show?.images : item.album?.images),

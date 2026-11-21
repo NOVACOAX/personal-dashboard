@@ -10,8 +10,12 @@ export type Sample = {
   album: string | null
   durationMs: number
   deviceType: string | null
+  deviceName?: string | null
   art?: PlayArt
 }
+
+/** The latest poll, kept for `/api/now` (pages read this, never Spotify). */
+export type SpotifyNow = { sample: Sample | null; at: string; pausedSince?: string | null }
 
 export type LiveState = {
   uri: string

@@ -53,3 +53,17 @@ export function onTv(e: EventRow): boolean {
   const d = e.data as Record<string, unknown>
   return /\btv\b/i.test(`${typeof d.client === 'string' ? d.client : ''} ${typeof d.device === 'string' ? d.device : ''}`)
 }
+
+export const JELLYFIN_TV_APP = 'org.jellyfin.androidtv'
+
+/**
+ * TV screen time, as an app id: an app the TV reported over ADB (`platform: 'androidtv'`) or, before the first
+ * day with ADB data (`appsFrom`), a Jellyfin play on the TV (as the Jellyfin app). From that day on, Jellyfin
+ * plays are watching only: the Jellyfin app's own spans are the screen time, so nothing counts twice.
+ */
+export function tvAppOf(e: Pick<EventRow, 'source' | 'kind' | 'data' | 'startAt'>, appsFrom: Date | null): string | null {
+  const d = e.data as Record<string, unknown>
+  if (e.source === 'screentime' && e.kind === 'app') return d.platform === 'androidtv' && typeof d.bundleId === 'string' && d.bundleId ? d.bundleId : null
+  if (onTv(e as EventRow) && (!appsFrom || e.startAt < appsFrom)) return JELLYFIN_TV_APP
+  return null
+}
