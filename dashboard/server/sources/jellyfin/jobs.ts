@@ -32,7 +32,7 @@ export const jellyfinNow = defineJob({
 
 export const jellyfinPlays = defineJob({
   name: 'jellyfin-plays',
-  cron: '*/15 * * * *',
+  cron: '* * * * *',
   async run({ db, fetch, now }) {
     const c = await configured(db, fetch)
     if (!c) return NOT_CONFIGURED

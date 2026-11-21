@@ -17,7 +17,7 @@ async function clientFor(db: Db, fetchFn: typeof fetch) {
 
 export const kavitaReading = defineJob({
   name: 'kavita-reading',
-  cron: '10 * * * *',
+  cron: '* * * * *',
   async run({ db, fetch, now }) {
     const client = await clientFor(db, fetch)
     if (!client) return NOT_CONFIGURED
