@@ -85,7 +85,7 @@ test('#18a website visits: bad items are skipped, not the whole batch; underscor
     { domain: 'https://bad.example/full/url', start: T, end: T + 10_000 },
     { domain: 'ok.com', start: T, end: T - 1 },
   ] })
-  expect(res).toEqual({ ok: true, stored: 1, skipped: 2 })
+  expect(res).toEqual({ ok: true, stored: 1, skipped: 2, videos: 0 })
 })
 
 test('#18a screen time: a bad session is skipped, not the whole upload', async () => {
