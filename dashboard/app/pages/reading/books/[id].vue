@@ -113,6 +113,7 @@ const sessionOption = computed<EChartsOption>(() => {
         <span class="cover"><ImgTile :src="book.cover ?? null" :letter="book.title" /></span>
         <div class="info">
           <h1>{{ book.title }}</h1>
+          <NuxtLink v-if="book.seriesId && book.seriesTitle" :to="`/reading/series/${book.seriesId}`" class="series-link">{{ book.seriesTitle }} #{{ book.seriesIndex }}</NuxtLink>
           <p class="by">{{ [book.authors.join(', '), book.year, book.pages ? `${book.pages} pages` : null, book.genres.slice(0, 3).join(', ')].filter(Boolean).join(' · ') }}</p>
           <div class="chips">
             <span class="tag">{{ book.source === 'kavita' ? 'Kavita' : 'Physical' }}</span>
@@ -216,4 +217,6 @@ h1 { margin: 0; font-size: 26px; font-weight: 600; }
   .top { flex-direction: column; }
   .cover { width: 120px; }
 }
+.series-link { color: var(--brand-text); font-size: 13px; text-decoration: none; align-self: flex-start; }
+.series-link:hover { text-decoration: underline; }
 </style>
