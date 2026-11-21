@@ -1,4 +1,4 @@
-import { clampRange, rangeDates, rangeFromQuery, rangeKey, rangeLabel, rangePhrase, sameRange, withRange } from '../../app/utils/range'
+import { clampRange, initialRange, loadSavedRanges, rangeDates, rangeFromQuery, rangeKey, rangeLabel, rangePhrase, sameRange, withRange } from '../../app/utils/range'
 import { isRangeFor } from '../../shared/ranges'
 
 const today = '2026-11-21'
@@ -169,5 +169,50 @@ describe('sameRange', () => {
     expect(sameRange({ from: '2026-11-01', to: '2026-11-02' }, { from: '2026-11-01', to: '2026-11-02' })).toBe(true)
     expect(sameRange({ from: '2026-11-01', to: '2026-11-02' }, { from: '2026-11-01', to: '2026-11-03' })).toBe(false)
     expect(sameRange({ preset: 'today' }, { from: today, to: today })).toBe(false)
+  })
+})
+
+describe('initialRange (address, then saved, then default)', () => {
+  test('the address wins over the saved range', () => {
+    expect(initialRange({ range: '7d' }, { music: { preset: 'year' } }, 'music', today)).toEqual({ range: { preset: '7d' }, from: 'address' })
+  })
+
+  test('no range in the address: the saved one', () => {
+    expect(initialRange({}, { music: { preset: 'year' } }, 'music', today)).toEqual({ range: { preset: 'year' }, from: 'saved' })
+  })
+
+  test('a saved range the page cannot show is the default', () => {
+    expect(initialRange({}, { music: { preset: 'all' } }, 'music', today)).toEqual({ range: { preset: '30d' }, from: 'default' })
+    expect(initialRange({}, { music: 'junk' } as never, 'music', today)).toEqual({ range: { preset: '30d' }, from: 'default' })
+  })
+
+  test('a saved custom range ends by today', () => {
+    expect(initialRange({}, { places: { from: '2026-11-03', to: '2026-12-01' } }, 'places', '2026-11-21').range).toEqual({ from: '2026-11-03', to: '2026-11-21' })
+  })
+
+  test("other query keys aren't a range", () => {
+    expect(initialRange({ source: 'spotify' }, {}, 'music', today)).toEqual({ range: { preset: '30d' }, from: 'default' })
+  })
+})
+
+describe('loadSavedRanges', () => {
+  test('a failed call is nothing saved', async () => {
+    expect(await loadSavedRanges(() => Promise.reject(new Error('401')))).toEqual({})
+  })
+
+  test('a call that hangs gives up after the timeout', async () => {
+    const t = Date.now()
+    expect(await loadSavedRanges(() => new Promise(() => {}), 50)).toEqual({})
+    expect(Date.now() - t).toBeLessThan(1000)
+  })
+
+  test('an answer that is not a map is nothing saved', async () => {
+    expect(await loadSavedRanges(async () => 'junk')).toEqual({})
+    expect(await loadSavedRanges(async () => null)).toEqual({})
+    expect(await loadSavedRanges(async () => [1])).toEqual({})
+  })
+
+  test('the saved map', async () => {
+    expect(await loadSavedRanges(async () => ({ music: { preset: '7d' } }))).toEqual({ music: { preset: '7d' } })
   })
 })

@@ -1,5 +1,5 @@
 import type { PickedRange, RangePage, RangePreset } from '~~/shared/ranges'
-import { daysBetween, RANGE_MAX_DAYS, RANGE_PAGES, RANGE_PRESETS } from '~~/shared/ranges'
+import { daysBetween, isRangeFor, RANGE_MAX_DAYS, RANGE_PAGES, RANGE_PRESETS } from '~~/shared/ranges'
 import { isDateString, shiftDate, todayLocal } from './dates'
 
 // A page's range in the address: ?range=7d for a preset, ?from=YYYY-MM-DD&to=YYYY-MM-DD for picked days. Ranges end
@@ -77,6 +77,36 @@ export function rangePhrase(r: PickedRange, allFrom: string | null = null): stri
 /** A cache key that differs for every distinct range; a preset's key changes at midnight. */
 export function rangeKey(r: PickedRange, today: string = todayLocal()): string {
   return 'preset' in r ? `${r.preset}@${today}` : `${r.from}..${r.to}`
+}
+
+export type SavedRanges = Partial<Record<RangePage, PickedRange>>
+
+/**
+ * The range a page opens on: the address's, else the saved one (if the page can still show it; a custom one is
+ * clamped to end by today), else the page's default. `from` says which, so only a saved one is put in the address.
+ */
+export function initialRange(q: Record<string, unknown>, saved: SavedRanges, page: RangePage, today: string = todayLocal()): { range: PickedRange; from: 'address' | 'saved' | 'default' } {
+  const inAddress = rangeFromQuery(q, page, today)
+  if (inAddress) return { range: inAddress, from: 'address' }
+  const s = saved[page]
+  if (isRangeFor(page, s)) return { range: 'preset' in s ? { preset: s.preset } : clampRange(s.from, s.to, today), from: 'saved' }
+  return { range: { preset: RANGE_PAGES[page].default }, from: 'default' }
+}
+
+/** The saved ranges, or nothing saved when the call fails, answers junk or takes longer than `timeoutMs`. */
+export async function loadSavedRanges(fetcher: () => Promise<unknown>, timeoutMs = 2000): Promise<SavedRanges> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), timeoutMs) })
+  try {
+    const v = await Promise.race([fetcher(), late])
+    return typeof v === 'object' && v !== null && !Array.isArray(v) ? v as SavedRanges : {}
+  }
+  catch {
+    return {}
+  }
+  finally {
+    clearTimeout(timer)
+  }
 }
 
 /** The page's presets as switch options. */

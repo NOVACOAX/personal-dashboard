@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import type { DateValue } from '@internationalized/date'
-import type { PickedRange } from '~/utils/range'
+import type { PickedRange, RangePreset } from '~/utils/range'
 import { parseDate } from '@internationalized/date'
 import { CalendarRange, ChevronDown } from 'lucide-vue-next'
-import { clampRange, presetOptions, RANGE_MAX_DAYS, rangeDates, rangeLabel, sameRange } from '~/utils/range'
+import { RANGE_PRESETS } from '~~/shared/ranges'
+import { clampRange, RANGE_MAX_DAYS, rangeDates, rangeLabel } from '~/utils/range'
 
-const PAGE_RANGES = presetOptions('music')
-
-// The page's date range: presets (Today, 7 days, 30 days, This year) apply at once; the calendar picks a custom
+// The page's date range: the page's presets (usePageRange gives them) apply at once; the calendar picks a custom
 // range (or one day) and applies on Apply. Future days can't be picked and a range spans at most 400 days.
-// `extras` adds page-specific choices after the presets (Places: "All").
-const props = defineProps<{ modelValue: PickedRange; extras?: { label: string; range: PickedRange }[] }>()
+// `allFrom` is the first day "All" covers, so the calendar opens on the right days for it.
+const props = defineProps<{ modelValue: PickedRange; presets: RangePreset[]; allFrom?: string | null }>()
 const emit = defineEmits<{ 'update:modelValue': [range: PickedRange] }>()
 
 const open = ref(false)
@@ -22,23 +21,22 @@ const draft = ref<Draft>({ start: undefined, end: undefined })
 const placeholder = ref<DateValue>(parseDate(today.value))
 watch(open, (isOpen) => {
   if (!isOpen) return
-  const d = rangeDates(props.modelValue, today.value)
+  const d = rangeDates(props.modelValue, today.value, props.allFrom ?? null)
   draft.value = { start: parseDate(d.from), end: parseDate(d.to) }
   // Two months side by side end on the range's last month, so the right-hand one is never all future days.
   placeholder.value = parseDate(d.to).subtract({ months: narrow.value ? 0 : 1 }).set({ day: 1 })
 })
 
-const activeExtra = computed(() => props.extras?.find(e => sameRange(e.range, props.modelValue)) ?? null)
-const label = computed(() => activeExtra.value?.label ?? rangeLabel(props.modelValue))
-const presetValue = computed(() => ('preset' in props.modelValue && !activeExtra.value ? props.modelValue.preset : ''))
+const label = computed(() => rangeLabel(props.modelValue))
+const presetValue = computed(() => ('preset' in props.modelValue ? props.modelValue.preset : ''))
 
 function choose(r: PickedRange) {
   emit('update:modelValue', r)
   open.value = false
 }
 function choosePreset(v: unknown) {
-  const p = PAGE_RANGES.find(x => x.id === v)
-  if (p) choose({ preset: p.id })
+  const p = props.presets.find(x => x === v)
+  if (p) choose({ preset: p })
 }
 
 // A first click picks the start; Apply with no end shows that one day.
@@ -68,11 +66,8 @@ const collisionPadding = computed(() => (narrow.value ? { top: 8, right: 8, left
     <UiPopoverContent align="end" :collision-padding="collisionPadding" class="range-pop w-auto max-w-[calc(100vw-16px)] max-h-(--reka-popover-content-available-height) overflow-y-auto p-0">
       <div class="flex flex-wrap gap-2 border-b p-3">
         <UiToggleGroup type="single" variant="outline" :model-value="presetValue" class="flex-wrap" aria-label="Presets" @update:model-value="choosePreset">
-          <UiToggleGroupItem v-for="p in PAGE_RANGES" :key="p.id" :value="p.id" class="range-chip px-3">{{ p.label }}</UiToggleGroupItem>
+          <UiToggleGroupItem v-for="p in presets" :key="p" :value="p" class="range-chip px-3">{{ RANGE_PRESETS[p].label }}</UiToggleGroupItem>
         </UiToggleGroup>
-        <UiButton v-for="e in extras" :key="e.label" variant="outline" class="range-chip data-[state=on]:bg-accent data-[state=on]:text-accent-foreground" :aria-pressed="activeExtra === e" :data-state="activeExtra === e ? 'on' : 'off'" @click="choose(e.range)">
-          {{ e.label }}
-        </UiButton>
       </div>
       <UiRangeCalendar
         v-model="draft"

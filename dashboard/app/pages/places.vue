@@ -5,7 +5,8 @@ import type { ListedPhoto, PlacesRange } from '~/utils/placesPage'
 import type { PickedRange } from '~/utils/range'
 import { stepDay } from '~/utils/placesPage'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
-import { rangeDates, rangeFromQuery, sameRange, withRange } from '~/utils/range'
+import { RANGE_PAGES } from '~~/shared/ranges'
+import { rangeDates, rangeFromQuery, withRange } from '~/utils/range'
 
 // Places (spec §8.8), which is also the enlarged map: every map's Enlarge button lands here with ?from&to.
 // The range lives in the address. The trail and photos are fetched in 31-day pieces (their endpoints' limit).
@@ -47,11 +48,9 @@ const range = computed<PlacesRange>(() => {
   }
   return { preset: null, from: p.from, to: p.to }
 })
-const pickerValue = computed<PickedRange>(() => (isAll.value ? allRange.value : picked.value))
-const pickerExtras = computed(() => [{ label: 'All', range: allRange.value }])
+const allFrom = computed(() => allRange.value.from)
 function setRange(r: PickedRange) {
-  const query = !('preset' in r) && sameRange(r, allRange.value) ? { range: 'all' } : withRange({}, r, 'places')
-  void router.push({ path: '/places', query })
+  void router.push({ path: '/places', query: withRange({}, r, 'places') })
 }
 // "All" starts on the first trail day, so it waits for that before asking for anything.
 const waiting = computed(() => range.value.preset === 'all' && countriesStatus.value !== 'success' && countriesStatus.value !== 'error')
@@ -204,7 +203,7 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
         <p>From OwnTracks on both phones · map tiles and place names come from a map file on your server</p>
       </div>
       <div class="tools">
-        <RangePicker :model-value="pickerValue" :extras="pickerExtras" @update:model-value="setRange" />
+        <RangePicker :model-value="picked" :presets="RANGE_PAGES.places.presets" :all-from="allFrom" @update:model-value="setRange" />
         <div v-if="oneDay" class="steps" role="group" aria-label="Step a day">
           <UiButton variant="outline" size="icon" class="step-btn" :disabled="!prevDay" aria-label="Day before" @click="prevDay && showDays(prevDay, prevDay)"><ChevronLeft /></UiButton>
           <UiButton variant="outline" size="icon" class="step-btn" :disabled="!nextDay" aria-label="Day after" @click="nextDay && showDays(nextDay, nextDay)"><ChevronRight /></UiButton>
