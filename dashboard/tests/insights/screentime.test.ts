@@ -1,6 +1,7 @@
 import { createTestDb } from '../helpers/db'
 import { type NewEvent, upsertEvents } from '../../server/events/store'
 import { buildApps, buildDoom, buildHeat, buildScreenSummary, buildSites } from '../../server/insights/screentime'
+import { setSetting } from '../../server/settings/store'
 
 let n = 0
 const app = (platform: 'ios' | 'macos', bundleId: string, at: string, min: number): NewEvent => ({
@@ -80,4 +81,12 @@ test('sites carry their favicon and the doom tag', async () => {
     { domain: 'github.com', minutes: 40, previous: 0, doom: false, icon: '/api/images/favicon/github.com' },
     { domain: 'instagram.com', minutes: 5, previous: 0, doom: true, icon: '/api/images/favicon/instagram.com' },
   ])
+})
+
+test('the apps list uses a hand-set name over the App Store name', async () => {
+  const db = await createTestDb()
+  await setSetting(db, 'screentime.appNames', { 'com.x': 'Store X' })
+  await setSetting(db, 'screentime.appNamesManual', { 'com.x': 'Mine' })
+  await upsertEvents(db, [app('ios', 'com.x', '2026-11-10T08:00:00Z', 10)])
+  expect((await buildApps(db, '2026-11-01', '2026-11-30', 'all'))[0]).toMatchObject({ name: 'Mine' })
 })

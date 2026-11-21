@@ -243,3 +243,14 @@ test('latestSnapshot returns the newest by taken_on', async () => {
   await putSnapshot(db, { source: 'spotify', kind: 'artist:Z', takenOn: '2026-11-01', data: { v: 1 } })
   expect(await latestSnapshot<{ v: number }>(db, 'spotify', 'artist:Z')).toEqual({ data: { v: 2 }, takenOn: '2026-11-10' })
 })
+
+test('a hand-set app name shows on Today and in the timeline', async () => {
+  const db = await createTestDb()
+  await setSetting(db, 'screentime.appNames', { 'com.unknown.App': null })
+  await setSetting(db, 'screentime.appNamesManual', { 'com.unknown.App': 'My App' })
+  await upsertEvents(db, [app('u', D, '10:00', '10:30', 'macos', 'com.unknown.App')])
+  const v = await buildToday(db, D, NOW)
+  expect(v.screen.apps[0]).toMatchObject({ name: 'My App' })
+  const day = await (await import('../../server/insights/day')).buildDay(db, D, NOW)
+  expect(JSON.stringify(day)).toContain('My App')
+})

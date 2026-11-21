@@ -4,7 +4,7 @@ import type { EventRow } from '../events/store'
 import { localDate, tzOffsetMinutes } from '../lib/dates'
 import { queryRows } from '../lib/sql'
 import { previousRange, rangeWindow } from '../places/range'
-import { getSetting } from '../settings/store'
+import { loadAppNames } from '../settings/appNames'
 import { datesBetween } from './coding/range'
 import { type DoomEntry, doomLabel, getDoomSettings } from './doom'
 import { onTv } from './lanes'
@@ -126,7 +126,7 @@ const TOP = 40
 /** Apps by time (Mac and iPhone, plus Jellyfin on the TV), with the period before. */
 export async function buildApps(db: Db, from: string, to: string, device: ScreenDevice): Promise<AppRow[]> {
   const { cur, before } = await windows(db, from, to)
-  const names = (await getSetting<Record<string, string | null>>(db, 'screentime.appNames')) ?? {}
+  const names = await loadAppNames(db)
   const key = (u: U) => `${u.device}\u0000${u.id}`
   const keep = (u: U) => u.device !== 'web' && (device === 'all' || u.device === device)
   const prev = new Map<string, number>()

@@ -1,10 +1,10 @@
 import { and, desc, eq, lt, sql } from 'drizzle-orm'
+import { loadAppNames } from '../settings/appNames'
 import type { Db } from '../db/client'
 import { event } from '../db/schema'
 import { type EventRow, listEvents } from '../events/store'
 import { addDays, startOfLocalDay } from '../lib/dates'
 import { queryRows } from '../lib/sql'
-import { getSetting } from '../settings/store'
 import type { DayView, LaneKey, Tile, TodayView } from '../../shared/types/insights'
 import { type Item, buildDay, clip } from './day'
 import { type DoomEntry, doomLabel, getDoomSettings } from './doom'
@@ -161,7 +161,7 @@ export async function buildToday(db: Db, date: string, now = new Date()): Promis
   const [day, events, appNames, avg, body, watching] = await Promise.all([
     buildDay(db, date, now),
     listEvents(db, { from, to }),
-    getSetting<Record<string, string | null>>(db, 'screentime.appNames'),
+    loadAppNames(db),
     averages(db, date, doom.list),
     bodyDetails(db, to),
     // Looking back from now, or from the end of a past day.

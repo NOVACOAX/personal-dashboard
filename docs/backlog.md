@@ -7,7 +7,6 @@ Known issues to fix later. Each fix comes with a test that fails first.
 | # | Issue | Where | Effect today | Fix idea |
 |---|---|---|---|---|
 | 16 | The dashboard's read-only mount of openGym's data folder also exposes openGym's own `secret` and `db.json` to the dashboard container. **Won't fix for now:** mounting only the state file would break, because openGym saves by replacing the file, and a single-file mount keeps pointing at the old copy. The mount is read-only, on the same server and owner. | `deploy/casaos/personal-dashboard.yml` | None in practice. | Revisit if openGym gains a state-only export, or use a small sidecar that copies just `state-*.json`. |
-| 21 | iPhone app names use the US App Store, so region-only apps stay unnamed. *(1c review)* | `server/sources/screentime/names.ts` | Some apps show bundle ids. | Retry not-found ids with `country=ke`; a Settings field to name apps by hand. |
 
 ## Done (2026-11-18)
 
@@ -42,3 +41,4 @@ Known issues to fix later. Each fix comes with a test that fails first.
 | # | Was | Fixed in |
 |---|---|---|
 | 20 | The helper sent its token over plain HTTP on the LAN; Tailscale HTTPS was only the fallback. | `mac-helper/install.sh` defaults to Tailscale HTTPS first, LAN as the fallback; the user's `helper.env` swapped; the browser extension's README and placeholder say the same (polish 3+5) |
+| 21 | iPhone app names used only the US App Store, so region-only apps stayed unnamed. | App Store lookup retries `country=ke` at once; Settings → App names sets a name by hand that wins everywhere (`screentime.appNamesManual`) (polish 3+5) |

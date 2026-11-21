@@ -1,7 +1,7 @@
 import type { Db } from '../db/client'
+import { loadAppNames } from '../settings/appNames'
 import { type EventRow, listEvents } from '../events/store'
 import { listStayRows } from '../places/store'
-import { getSetting } from '../settings/store'
 import type { Block, DayView, FeedItem, Lane, LaneKey, Pin, EventRef, StayView } from '../../shared/types/insights'
 import { type DoomEntry, doomLabel, getDoomSettings } from './doom'
 import { LANE_LABELS, LANE_ORDER, PIN_LANES, laneOf } from './lanes'
@@ -167,7 +167,7 @@ export async function buildDay(db: Db, date: string, now = new Date()): Promise<
     listEvents(db, { from, to }),
     listStayRows(db, from, to, now),
     getDoomSettings(db),
-    getSetting<Record<string, string | null>>(db, 'screentime.appNames'),
+    loadAppNames(db),
   ])
   const ctx: LabelCtx = { appNames: appNames ?? {} }
 
