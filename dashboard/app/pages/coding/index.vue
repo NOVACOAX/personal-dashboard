@@ -84,6 +84,7 @@ const weekdayOption = computed<EChartsOption>(() => ({
         <RangePicker :model-value="range" :presets="presets" :all-from="CODING_FIRST_DAY" @update:model-value="setRange" />
       </div>
     </div>
+    <SourceWarning :sources="['wakatime']" />
 
     <p v-if="ovFailed" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load coding for this range. Try refreshing the page.</p>
     <template v-else>

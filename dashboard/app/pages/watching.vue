@@ -119,7 +119,7 @@ const filmMinutes = computed(() => (films.value ?? []).reduce((a, m) => a + m.mi
       </div>
       <RangePicker :model-value="range" :presets="presets" @update:model-value="setRange" />
     </div>
-    <SourceWarning :sources="{ 'jellyfin-plays': 'Jellyfin' }" />
+    <SourceWarning :sources="['jellyfin']" />
 
     <NowPlayingCard title="Now watching" color="var(--c-watch)" empty="Nothing on Jellyfin right now" :items="live?.watching ?? null" :clock="clock" />
 

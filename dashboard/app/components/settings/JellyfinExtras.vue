@@ -29,27 +29,28 @@ async function install() {
 </script>
 
 <template>
-  <div>
-    <div class="row">
-      <label>Your Jellyfin account
-        <select v-model="chosen">
-          <option value="" disabled>Choose…</option>
-          <option v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</option>
-        </select>
-      </label>
-      <button type="button" :disabled="!chosen || chosen === userId" @click="saveUser">Use this account</button>
-    </div>
-    <p class="muted">Only this account's watching is recorded; anyone else you share Jellyfin with is left out.</p>
-    <p v-if="reportingSince" class="muted">Watch time is recorded since {{ new Date(reportingSince).toLocaleDateString('en-GB') }} (Playback Reporting).</p>
-    <div v-else class="row">
+  <div class="st-block">
+    <form class="st-form" @submit.prevent="saveUser">
+      <div class="st-field">
+        <UiLabel for="jellyfin-user">Your Jellyfin account</UiLabel>
+        <UiNativeSelect id="jellyfin-user" v-model="chosen" class="w-full">
+          <UiNativeSelectOption value="" disabled>Choose…</UiNativeSelectOption>
+          <UiNativeSelectOption v-for="u in users" :key="u.id" :value="u.id">{{ u.name }}</UiNativeSelectOption>
+        </UiNativeSelect>
+      </div>
+      <UiButton type="submit" variant="outline" :disabled="!chosen || chosen === userId">Use this account</UiButton>
+    </form>
+    <p class="st-help">Only this account's watching is recorded; anyone else you share Jellyfin with is left out.</p>
+    <p v-if="reportingSince" class="st-help">Watch time is recorded since {{ new Date(reportingSince).toLocaleDateString('en-GB') }} (Playback Reporting).</p>
+    <div v-else class="st-form">
       <template v-if="!confirmInstall">
-        <button type="button" class="ghost" @click="confirmInstall = true">Install Playback Reporting…</button>
-        <span class="muted">Needed to record how long you watch.</span>
+        <UiButton type="button" variant="outline" @click="confirmInstall = true">Install Playback Reporting…</UiButton>
+        <span class="st-help">Needed to record how long you watch.</span>
       </template>
       <template v-else>
-        <span>This restarts Jellyfin once (about 30 s), stopping anything that's playing.</span>
-        <button type="button" :disabled="installing" @click="install">{{ installing ? 'Installing…' : 'Install and restart' }}</button>
-        <button type="button" class="ghost" @click="confirmInstall = false">Cancel</button>
+        <span class="st-help">This restarts Jellyfin once (about 30 s), stopping anything that's playing.</span>
+        <UiButton type="button" :disabled="installing" @click="install">{{ installing ? 'Installing…' : 'Install and restart' }}</UiButton>
+        <UiButton type="button" variant="ghost" @click="confirmInstall = false">Cancel</UiButton>
       </template>
     </div>
   </div>

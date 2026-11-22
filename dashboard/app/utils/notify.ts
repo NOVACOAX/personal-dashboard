@@ -6,7 +6,8 @@ export type NotifyKind = 'ok' | 'error'
 
 export function notify(kind: NotifyKind, text: string, opts: { undo?: () => void | Promise<void> } = {}): void {
   const undo = opts.undo
-  const options = undo ? { action: { label: 'Undo', onClick: () => { void undo() } } } : {}
+  // vue-sonner's default (~4 s) closes before Undo can be reached comfortably.
+  const options = undo ? { duration: 8000, action: { label: 'Undo', onClick: () => { void undo() } } } : {}
   if (kind === 'ok') toast.success(text, options)
   else toast.error(text, options)
 }

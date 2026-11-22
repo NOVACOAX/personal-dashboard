@@ -1,5 +1,6 @@
 <script setup lang="ts">
-type JobRow = { name: string; lastRun: { finishedAt: string | null; ok: boolean | null } | null }
+import type { SyncJob } from '~/utils/syncHealth'
+type JobRow = SyncJob
 
 const route = useRoute()
 const { collapsed, toggle } = useSidebar()

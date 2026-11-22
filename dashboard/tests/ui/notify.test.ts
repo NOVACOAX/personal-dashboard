@@ -35,6 +35,15 @@ describe('notify', () => {
   })
 })
 
+describe('toast duration', () => {
+  test('an undo toast stays 8 s so Undo can be clicked; a plain one keeps the default', () => {
+    notify('ok', 'Deleted', { undo: () => {} })
+    expect(toast.success.mock.calls[0]![1].duration).toBe(8000)
+    notify('error', 'Saved')
+    expect(toast.error.mock.calls[0]![1].duration).toBeUndefined()
+  })
+})
+
 describe('errorText', () => {
   test('the H3 error message the server sent wins', () => {
     expect(errorText({ data: { statusMessage: 'No such book' }, statusMessage: 'Not Found', message: '[GET] 404' })).toBe('No such book')
