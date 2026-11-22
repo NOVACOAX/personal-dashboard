@@ -24,7 +24,7 @@ export type Diagnosis = {
 
 const MINUTE = 60_000
 /** Skips that mean the source isn't connected; jobs say it several ways. */
-const NOT_CONNECTED = new Set(['not-configured', 'not-connected', 'no-api-key', 'no-opengym-data', 'disconnected'])
+export const NOT_CONNECTED: ReadonlySet<string> = new Set(['not-configured', 'not-connected', 'no-api-key', 'no-opengym-data', 'disconnected'])
 const GOOGLE_CONSOLES = new Set(['console.developers.google.com', 'console.cloud.google.com'])
 
 function failingFor(ms: number): string {
@@ -76,6 +76,11 @@ export function diagnose(job: JobStatus, now: number, opts: { inSettings?: boole
   if (job.cron === '* * * * *' && failingMs < 5 * MINUTE) return null
   const since = failingMs >= 10 * MINUTE ? failingFor(failingMs) : null
 
+  return explainError(label, settingsHref, error, failingMs, since)
+}
+
+/** The diagnosis for a failed run's error text (also used by "Try again now"'s toast). */
+export function explainError(label: string, settingsHref: string, error: string, failingMs: number, since: string | null): Diagnosis {
   if (/fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|EHOSTUNREACH|ECONNRESET|timeout|timed out|aborted/i.test(error)) {
     return { tone: failingMs < 60 * MINUTE ? 'info' : 'bad', title: `The server couldn't reach ${label}`, action: "Check it's running and on the network", since }
   }
