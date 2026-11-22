@@ -1,6 +1,6 @@
 import type { Db } from '../../db/client'
 import { upsertEvents } from '../../events/store'
-import { fromLocal } from '../../lib/dates'
+import { fromLocal, toLocal } from '../../lib/dates'
 import { HttpError } from '../../lib/http'
 import { NOT_CONFIGURED, getSourceConfig } from '../../lib/sourceConfig'
 import { defineJob } from '../../jobs/runner'
@@ -11,6 +11,13 @@ import { normId, playedToEvents, reportingRowsToEvents } from './map'
 import { type JellyfinNow, nowFromSessions } from './now'
 
 const BATCH = 1000
+/**
+ * Playback Reporting writes a row when playback starts and keeps raising its PlayDuration until it stops,
+ * so rows started this recently are asked for again each minute (a film read 4 minutes in was kept at
+ * 226 s of 2,431). `jellyfin.reportingSeen` holds their last PlayDuration, so only rows that grew are saved.
+ */
+const GROWING_MS = 24 * 3600_000
+type Seen = Record<string, string>
 
 async function configured(db: Db, fetchFn: typeof fetch) {
   const cfg = await getSourceConfig<JellyfinConfig>(db, 'jellyfin')
@@ -47,12 +54,16 @@ export const jellyfinPlays = defineJob({
   async run({ db, fetch, now }) {
     const c = await configured(db, fetch)
     if (!c) return NOT_CONFIGURED
-    const cursor = (await getSetting<number>(db, 'jellyfin.reportingCursor')) ?? 0
+    const seen = await getSetting<Seen>(db, 'jellyfin.reportingSeen')
+    // No `reportingSeen` yet: rows saved before re-reading existed have durations frozen at the first
+    // read, so read them all once more.
+    const cursor = seen ? (await getSetting<number>(db, 'jellyfin.reportingCursor')) ?? 0 : 0
+    const since = toLocal(new Date(now().getTime() - GROWING_MS))
     let res
     try {
       res = await c.client.reportingQuery(
         `SELECT rowid, DateCreated, UserId, ItemId, ItemType, ItemName, PlaybackMethod, ClientName, DeviceName, PlayDuration `
-        + `FROM PlaybackActivity WHERE rowid > ${Math.floor(cursor)} ORDER BY rowid LIMIT ${BATCH}`,
+        + `FROM PlaybackActivity WHERE rowid > ${Math.floor(cursor)} OR DateCreated >= '${since}' ORDER BY rowid LIMIT ${BATCH}`,
       )
     } catch (err) {
       if (err instanceof HttpError && err.status === 404) return { skipped: 'playback-reporting-not-installed' }
@@ -65,13 +76,20 @@ export const jellyfinPlays = defineJob({
       await setSetting(db, 'jellyfin.reportingSince', (first ? fromLocal(first) : now()).toISOString())
     }
 
-    const rows = res.results.map(r => Object.fromEntries(res.colums.map((col, i) => [col, r[i]])))
-    if (!rows.length) return { rows: 0, saved: 0 }
+    const all = res.results.map(r => Object.fromEntries(res.colums.map((col, i) => [col, r[i]])))
+    const rows = all.filter(r => Number(r.rowid) > cursor || seen?.[r.rowid] !== r.PlayDuration)
+    const nextSeen: Seen = Object.fromEntries(all.filter(r => r.DateCreated >= since).map(r => [r.rowid, r.PlayDuration]))
+    if (!rows.length) {
+      if (!seen) await setSetting(db, 'jellyfin.reportingSeen', nextSeen)
+      return { rows: 0, saved: 0 }
+    }
     const ids = [...new Set(rows.map(r => r.ItemId))]
     const items = new Map((await c.client.items(ids)).map(i => [i.Id, i]))
     const events = reportingRowsToEvents(rows, items, c.cfg.userId)
     await upsertEvents(db, events)
-    await setSetting(db, 'jellyfin.reportingCursor', Math.max(...rows.map(r => Number(r.rowid))))
+    await setSetting(db, 'jellyfin.reportingCursor', Math.max(cursor, ...rows.map(r => Number(r.rowid))))
+    // Only after the save: a failed save leaves these rows to be read again next minute.
+    await setSetting(db, 'jellyfin.reportingSeen', nextSeen)
     return { rows: rows.length, saved: events.length }
   },
 })

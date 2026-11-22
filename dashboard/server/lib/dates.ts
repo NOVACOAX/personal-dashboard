@@ -36,6 +36,11 @@ export function fromLocal(wallClock: string, tz = HOME_TZ): Date {
   return new Date(naive.getTime() - tzOffsetMinutes(naive, tz) * 60_000)
 }
 
+/** An instant as a wall-clock time in `tz` ("2026-11-17 20:00:00"), the reverse of `fromLocal`. */
+export function toLocal(d: Date, tz = HOME_TZ): string {
+  return new Date(d.getTime() + tzOffsetMinutes(d, tz) * 60_000).toISOString().slice(0, 19).replace('T', ' ')
+}
+
 /** Midnight at the start of a YYYY-MM-DD day in `tz`. */
 export const startOfLocalDay = (date: string, tz = HOME_TZ) => fromLocal(`${date}T00:00:00`, tz)
 

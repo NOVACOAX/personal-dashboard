@@ -20,8 +20,9 @@ function liveRow(id: number, source: string, kind: string, startAt: Date, endAt:
 
 /**
  * What's playing now as events, so "Your day" shows it before the source saves it (Spotify saves a song when
- * it ends; Jellyfin's Playback Reporting writes a play when it stops). From the minute jobs' samples only;
- * a sample over 3 minutes old adds nothing. A Jellyfin play already saved (it just stopped) isn't doubled.
+ * it ends; Jellyfin's Playback Reporting row appears soon after a play starts and grows until it stops).
+ * From the minute jobs' samples only; a sample over 3 minutes old adds nothing. A Jellyfin play already
+ * saved isn't doubled.
  */
 export async function liveEvents(db: Db, now: Date, saved: EventRow[]): Promise<EventRow[]> {
   const [state, spNow, jfNow, excluded] = await Promise.all([
