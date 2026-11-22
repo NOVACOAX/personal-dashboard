@@ -1,4 +1,7 @@
-export type SyncJob = { lastRun: { finishedAt: string | null; ok: boolean | null } | null }
+import { SOURCES, type SourceId } from '~~/shared/sources'
+import { diagnose, type Diagnosis, type JobStatus } from './diagnose'
+
+export type SyncJob = { name?: string; cron?: string; manual?: boolean; lastRun: { finishedAt: string | null; ok: boolean | null; startedAt?: string; error?: string | null } | null; failingSince?: string | null }
 export type SyncHealth = { warn: boolean; text: string }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -18,7 +21,8 @@ function ago(ms: number): string {
  */
 export function syncHealth(jobs: SyncJob[], now: number): SyncHealth {
   if (!jobs.length) return { warn: false, text: 'Checking sync…' }
-  const failing = jobs.filter(j => j.lastRun?.ok === false).length
+  // Failing as the pages see it: a restart cut-off or a minute job's short blip doesn't count.
+  const failing = jobs.filter(j => j.lastRun?.ok === false && diagnose(asStatus(j), now)).length
   if (failing) return { warn: true, text: `${plural(failing, 'source', 'sources')} failing` }
   const never = jobs.filter(j => !j.lastRun).length
   if (never === jobs.length) return { warn: false, text: 'Waiting for the first sync' }
@@ -30,23 +34,43 @@ export function syncHealth(jobs: SyncJob[], now: number): SyncHealth {
   return { warn: false, text: `All sources synced ${ago(now - Math.min(...times))}` }
 }
 
-export type SourceJob = { name: string; lastRun: { ok: boolean | null } | null; lastOk?: { finishedAt: string | null } | null }
-
-/**
- * The line a Today card shows when the job that feeds it is failing: when it last synced well, so the card's
- * numbers can be read as "up to then". null while the job is fine, running, or not known.
- */
-export function sourceSyncNote(jobs: SourceJob[], jobName: string, now: number): string | null {
-  const job = jobs.find(j => j.name === jobName)
-  if (job?.lastRun?.ok !== false) return null
-  const at = job.lastOk?.finishedAt ? Date.parse(job.lastOk.finishedAt) : NaN
-  return Number.isNaN(at) ? 'Sync failing · it has never synced' : `Sync failing · last good sync ${ago(now - at)}`
+function asStatus(j: SyncJob): JobStatus {
+  const r = j.lastRun
+  return {
+    name: j.name ?? '', cron: j.cron ?? '', source: null, manual: j.manual, lastOk: null, failingSince: j.failingSince ?? null,
+    lastRun: r ? { startedAt: r.startedAt ?? r.finishedAt ?? '', finishedAt: r.finishedAt, ok: r.ok, error: r.error ?? null, stats: null } : null,
+  }
 }
 
-/** For a whole page: one line per failing source it reads (job name → what to call it), in the order given. */
-export function pageSyncNotes(jobs: SourceJob[], sources: Record<string, string>, now: number): string[] {
-  return Object.entries(sources).flatMap(([job, label]) => {
-    const note = sourceSyncNote(jobs, job, now)
-    return note ? [`${label} ${note.charAt(0).toLowerCase()}${note.slice(1)}`] : []
+const RANK = { bad: 3, warn: 2, info: 1 } as const satisfies Record<Diagnosis['tone'], number>
+
+/** A source's diagnosis: the worst of its jobs' (bad > warn > info); a tie goes to the job named first in the registry. */
+function sourceDiagnosis(jobs: JobStatus[], source: SourceId, now: number): { d: Diagnosis; job: JobStatus } | null {
+  let worst: { d: Diagnosis; job: JobStatus } | null = null
+  for (const name of SOURCES[source].jobs) {
+    const job = jobs.find(j => j.name === name)
+    const d = job ? diagnose(job, now) : null
+    if (d && job && (!worst || RANK[d.tone] > RANK[worst.d.tone])) worst = { d, job }
+  }
+  return worst
+}
+
+/** For a whole page: one diagnosis per source it reads that has something to say, in the order given. */
+export function pageDiagnoses(jobs: JobStatus[], sources: SourceId[], now: number): { source: SourceId; d: Diagnosis }[] {
+  return sources.flatMap((source) => {
+    const found = sourceDiagnosis(jobs, source, now)
+    return found ? [{ source, d: found.d }] : []
   })
+}
+
+/**
+ * The line a Today card shows when its source is failing: what's wrong, and when it last synced well, so the
+ * card's numbers read as "up to then". null while the source is fine, running, or not known.
+ */
+export function sourceSyncNote(jobs: JobStatus[], source: SourceId, now: number): string | null {
+  const found = sourceDiagnosis(jobs, source, now)
+  if (!found) return null
+  if (found.job.lastRun?.ok) return found.d.title
+  const at = found.job.lastOk?.finishedAt ? Date.parse(found.job.lastOk.finishedAt) : NaN
+  return `${found.d.title} · ${Number.isNaN(at) ? 'it has never synced' : `last good sync ${ago(now - at)}`}`
 }

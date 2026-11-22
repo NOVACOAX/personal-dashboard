@@ -196,7 +196,7 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
         </div>
       </div>
     </div>
-    <SourceWarning :sources="{ 'owntracks-stays': 'Places' }" />
+    <SourceWarning :sources="['owntracks']" />
     <p v-if="trailNotice" class="trail-note">{{ trailNotice }}</p>
 
     <p v-if="summaryFailed" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load the numbers for this range. Try refreshing the page.</p>

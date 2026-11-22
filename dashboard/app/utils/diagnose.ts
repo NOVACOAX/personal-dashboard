@@ -20,6 +20,8 @@ export type Diagnosis = {
   action: string
   link?: { label: string; href: string }
   since: string | null
+  /** false when running the job again can't help (not connected; a restart cut-off). */
+  retry?: false
 }
 
 const MINUTE = 60_000
@@ -57,7 +59,7 @@ export function diagnose(job: JobStatus, now: number, opts: { inSettings?: boole
   if (run.ok) {
     const skipped = run.stats?.skipped
     if (typeof skipped === 'string' && NOT_CONNECTED.has(skipped)) {
-      return { tone: 'info', title: 'Not connected yet', action: 'Connect it in Settings', link: { label: 'Connect in Settings', href: settingsHref }, since: null }
+      return { tone: 'info', title: `${label}: not connected yet`, action: 'Connect it in Settings', link: { label: 'Connect in Settings', href: settingsHref }, since: null, retry: false }
     }
     if (skipped === 'token-rejected') return keyStopped(label, settingsHref, null)
     return null
@@ -66,7 +68,7 @@ export function diagnose(job: JobStatus, now: number, opts: { inSettings?: boole
   const error = run.error ?? ''
   if (/^interrupted: server restarted/i.test(error)) {
     return opts.inSettings
-      ? { tone: 'info', title: 'Cut off by a server restart', action: 'Nothing to do: it runs again on its schedule', since: null }
+      ? { tone: 'info', title: 'Cut off by a server restart', action: 'Nothing to do: it runs again on its schedule', since: null, retry: false }
       : null
   }
 
@@ -85,7 +87,7 @@ export function explainError(label: string, settingsHref: string, error: string,
     return { tone: failingMs < 60 * MINUTE ? 'info' : 'bad', title: `The server couldn't reach ${label}`, action: "Check it's running and on the network", since }
   }
   if (/:(not-connected|not-configured)\b/.test(error)) {
-    return { tone: 'info', title: 'Not connected yet', action: 'Connect it in Settings', link: { label: 'Connect in Settings', href: settingsHref }, since }
+    return { tone: 'info', title: `${label}: not connected yet`, action: 'Connect it in Settings', link: { label: 'Connect in Settings', href: settingsHref }, since, retry: false }
   }
   const status = Number(/HTTP (\d{3})/.exec(error)?.[1] ?? NaN)
   if (status === 401 || /reconnect-needed/.test(error)) return keyStopped(label, settingsHref, since)

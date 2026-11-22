@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { DayView, Tile, TodayView } from '~~/shared/types/insights'
 import type { TrailPoint } from '~/utils/mapTrail'
+import type { JobStatus } from '~/utils/diagnose'
+import type { SourceId } from '~~/shared/sources'
 
 // Today (spec §8.1). The date comes from ?date=YYYY-MM-DD, else today in Nairobi. Every API call is made after
 // hydration (server: false, lazy), so a slow or failing one never blocks the shell; each card handles its own failure.
@@ -35,11 +37,13 @@ const { data: dayRaw, error: dayError, refresh: refreshDay } = useFetch<DayView>
 const { data: trailRaw, error: trailError, status: trailStatus } = useFetch<TrailPoint[]>('/api/places/trail', { ...opts, query: bounds })
 const { data: people, error: peopleError } = useFetch<{ id: string; name: string }[]>('/api/people', opts)
 const { data: links } = useFetch<{ jellyfin: string | null; immich: string | null; kavita: string | null }>('/api/sources/links', opts)
-const { data: jobs, refresh: refreshJobs } = useFetch<SourceJob[]>('/api/jobs', { ...opts, default: () => [] })
+const { data: jobs, refresh: refreshJobs } = useFetch<JobStatus[]>('/api/jobs', { ...opts, default: () => [] })
 // Today keeps itself current: the numbers, "Your day" (with what's playing now) and the sync notes, each minute.
 useMinuteRefresh(() => Promise.all([refreshToday(), refreshDay(), refreshJobs()]), () => isToday.value)
 // A card whose source is failing says when it last synced. Each Today card's root is a <Card>, so `warn` passes through.
-const warn = (job: string) => sourceSyncNote(jobs.value ?? [], job, clockNow.value)
+const warn = (source: SourceId) => sourceSyncNote(jobs.value ?? [], source, clockNow.value)
+// Every source a Today card reads, for the warnings under the heading.
+const TODAY_SOURCES: SourceId[] = ['owntracks', 'immich', 'kavita', 'google', 'opengym', 'wakatime', 'spotify', 'jellyfin', 'youtube', 'screentime', 'tv']
 
 // What's playing right now: only under today's date (a past day's cards don't show "now").
 const { now: live, clock: liveClock } = useNow()
@@ -96,6 +100,7 @@ const enlarge = computed(() => `/places?from=${date.value}&to=${date.value}`)
         <IconButton variant="ghost" label="Next day" icon="ChevronRight" :disabled="isToday" @click="next" />
       </Teleport>
     </ClientOnly>
+    <SourceWarning :sources="TODAY_SOURCES" />
 
     <p v-if="todayFailed" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load the numbers for this day. Try refreshing the page.</p>
     <section v-else class="tiles" aria-label="The day in numbers">
@@ -120,22 +125,22 @@ const enlarge = computed(() => `/places?from=${date.value}&to=${date.value}`)
     </Card>
 
     <div class="grid">
-      <Card class="s7" title="Where you went" color="var(--c-place)" :more="mapMore" to="/places" :warn="warn('owntracks-stays')">
+      <Card class="s7" title="Where you went" color="var(--c-place)" :more="mapMore" to="/places" :warn="warn('owntracks')">
         <p v-if="mapFailed" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load the places for this day. Try refreshing the page.</p>
         <template v-else>
           <MapView :trail="trail" :stays="day?.stays ?? []" :clusters="day?.photos.clusters ?? []" color-trail-by-time :videos="day?.photos.videos" :height="mapHeight" :enlarge-to="enlarge" />
           <p v-if="dayFailed" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load named stays and photo pins.</p>
         </template>
       </Card>
-      <TodayPhotosCard class="s5" :warn="warn('immich-photos')" :day="day" :failed="dayFailed" :people="people ?? null" :people-failed="!!peopleError" />
-      <TodayReadingCard class="s4" :warn="warn('kavita-reading')" />
+      <TodayPhotosCard class="s5" :warn="warn('immich')" :day="day" :failed="dayFailed" :people="people ?? null" :people-failed="!!peopleError" />
+      <TodayReadingCard class="s4" :warn="warn('kavita')" />
       <TodayHabitsCard class="s8" />
-      <TodayCalendarCard class="s4" :warn="warn('calendar-sync')" :today="today" :failed="todayFailed" />
-      <TodayBodyCard class="s4" :warn="warn('opengym-sync')" :today="today" :failed="todayFailed" />
-      <TodayCodingCard class="s4" :warn="warn('wakatime-recent')" :today="today" :failed="todayFailed" />
+      <TodayCalendarCard class="s4" :warn="warn('google')" :today="today" :failed="todayFailed" />
+      <TodayBodyCard class="s4" :warn="warn('opengym')" :today="today" :failed="todayFailed" />
+      <TodayCodingCard class="s4" :warn="warn('wakatime')" :today="today" :failed="todayFailed" />
       <TodayScreenCard class="s4" :today="today" :failed="todayFailed" />
-      <TodayMusicCard class="s4" :warn="warn('spotify-recent')" :today="today" :failed="todayFailed" :now="nowMusic" :clock="liveClock" />
-      <TodayWatchingCard class="s4" :warn="warn('jellyfin-plays')" :today="today" :failed="todayFailed" :jellyfin="links?.jellyfin ?? null" :now="nowWatching" :clock="liveClock" />
+      <TodayMusicCard class="s4" :warn="warn('spotify')" :today="today" :failed="todayFailed" :now="nowMusic" :clock="liveClock" />
+      <TodayWatchingCard class="s4" :warn="warn('jellyfin')" :today="today" :failed="todayFailed" :jellyfin="links?.jellyfin ?? null" :now="nowWatching" :clock="liveClock" />
     </div>
   </div>
 </template>

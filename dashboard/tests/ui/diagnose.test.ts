@@ -31,7 +31,7 @@ describe('diagnose: nothing to say', () => {
     const j = failing('kavita-reading', 'interrupted: server restarted')
     expect(diagnose(j, NOW)).toBeNull()
     // In Settings it is a neutral line, not a warning.
-    expect(diagnose(j, NOW, { inSettings: true })).toMatchObject({ tone: 'info', title: 'Cut off by a server restart' })
+    expect(diagnose(j, NOW, { inSettings: true })).toMatchObject({ tone: 'info', title: 'Cut off by a server restart', retry: false })
   })
 
   test('a skip other than "not connected" is quiet', () => {
@@ -131,9 +131,9 @@ describe('diagnose: each kind of failure', () => {
 
   test('not configured: "Not connected yet", linking to Settings', () => {
     const j: JobStatus = { ...failing('kavita-reading', ''), lastRun: { startedAt: minsAgo(1), finishedAt: minsAgo(1), ok: true, error: null, stats: { skipped: 'not-configured' } }, failingSince: null }
-    expect(diagnose(j, NOW)).toEqual({ tone: 'info', title: 'Not connected yet', action: 'Connect it in Settings', link: { label: 'Connect in Settings', href: '/settings#kavita' }, since: null })
+    expect(diagnose(j, NOW)).toEqual({ tone: 'info', title: 'Kavita: not connected yet', action: 'Connect it in Settings', link: { label: 'Connect in Settings', href: '/settings#kavita' }, since: null, retry: false })
     for (const skipped of ['not-connected', 'no-api-key']) {
-      expect(diagnose({ ...j, lastRun: { ...j.lastRun!, stats: { skipped } } }, NOW)?.title).toBe('Not connected yet')
+      expect(diagnose({ ...j, lastRun: { ...j.lastRun!, stats: { skipped } } }, NOW)?.title).toBe('Kavita: not connected yet')
     }
   })
 

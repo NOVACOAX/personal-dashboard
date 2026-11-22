@@ -97,7 +97,7 @@ const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(is
         <RangePicker :model-value="range" :presets="presets" @update:model-value="setRange" />
       </div>
     </div>
-    <SourceWarning :sources="{ 'opengym-sync': 'openGym' }" />
+    <SourceWarning :sources="['opengym']" />
 
     <p v-if="error && !s" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load workouts for this range. Try refreshing the page.</p>
     <section v-else class="tiles" aria-label="Summary">
