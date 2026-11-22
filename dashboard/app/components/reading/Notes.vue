@@ -13,10 +13,14 @@ async function add() {
     await refresh()
   } catch (e) { notify('error', errorText(e)) }
 }
+// The item asked about stays set while the dialog closes: its close (cancel) and Delete fire on the same click,
+// and clearing it on close made Delete find nothing.
 const confirming = ref<BookNote | null>(null)
+const asking = ref(false)
+function ask(x: BookNote) { confirming.value = x; asking.value = true }
 async function remove() {
   const n = confirming.value
-  confirming.value = null
+  asking.value = false
   if (!n) return
   const url = `/api/books/${props.bookId}/notes/${n.id}`
   try {
@@ -41,12 +45,12 @@ async function remove() {
       <p v-if="!notes?.length" class="m-0 text-[13px] text-muted-foreground">No notes yet.</p>
       <ul v-else class="list">
         <li v-for="n in notes" :key="n.id">
-          <div class="note-head"><small>{{ fmtShortDate(localDateOf(n.createdAt)) }}</small><UiButton type="button" variant="link" class="note-del h-auto p-0" @click="confirming = n">Delete</UiButton></div>
+          <div class="note-head"><small>{{ fmtShortDate(localDateOf(n.createdAt)) }}</small><UiButton type="button" variant="link" class="note-del h-auto p-0" @click="ask(n)">Delete</UiButton></div>
           <span>{{ n.text }}</span>
         </li>
       </ul>
     </LoadState>
-    <ReadingConfirmDelete :open="!!confirming" what="note" :preview="confirming?.text ?? ''" @confirm="remove" @cancel="confirming = null" />
+    <ReadingConfirmDelete :open="asking" what="note" :preview="confirming?.text ?? ''" @confirm="remove" @cancel="asking = false" />
   </div>
 </template>
 

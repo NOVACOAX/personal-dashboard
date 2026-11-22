@@ -27,10 +27,14 @@ async function save() {
     emit('changed')
   } catch (e) { notify('error', errorText(e)) }
 }
+// The item asked about stays set while the dialog closes: its close (cancel) and Delete fire on the same click,
+// and clearing it on close made Delete find nothing.
 const confirming = ref<BookHighlight | null>(null)
+const asking = ref(false)
+function ask(x: BookHighlight) { confirming.value = x; asking.value = true }
 async function remove() {
   const h = confirming.value
-  confirming.value = null
+  asking.value = false
   if (!h) return
   const url = `/api/books/${props.bookId}/highlights/${h.id}`
   try {
@@ -72,10 +76,10 @@ const meta = (h: BookHighlight) => [h.page !== null ? `Page ${h.page}` : null, h
       <p v-if="h.note" class="note">{{ h.note }}</p>
       <div class="foot">
         <small>{{ meta(h) }}</small>
-        <span class="acts"><UiButton type="button" variant="link" class="link h-auto p-0" @click="edit(h)">Edit</UiButton><UiButton type="button" variant="link" class="link h-auto p-0" @click="confirming = h">Delete</UiButton></span>
+        <span class="acts"><UiButton type="button" variant="link" class="link h-auto p-0" @click="edit(h)">Edit</UiButton><UiButton type="button" variant="link" class="link h-auto p-0" @click="ask(h)">Delete</UiButton></span>
       </div>
     </article>
-    <ReadingConfirmDelete :open="!!confirming" what="highlight" :preview="confirming?.quote ?? ''" @confirm="remove" @cancel="confirming = null" />
+    <ReadingConfirmDelete :open="asking" what="highlight" :preview="confirming?.quote ?? ''" @confirm="remove" @cancel="asking = false" />
   </div>
 </template>
 
