@@ -76,7 +76,7 @@ const splitPct = (a: number, b: number) => (a + b ? Math.round((a / (a + b)) * 1
         <UiButton as="a" href="#add-book" variant="outline">Add a book</UiButton>
       </div>
     </div>
-    <SourceWarning :sources="{ 'kavita-reading': 'Kavita sessions', 'kavita-library': 'Kavita library' }" />
+    <SourceWarning :sources="['kavita']" />
 
     <ReadingTimerBanner @saved="changed" />
 

@@ -1,51 +1,43 @@
 <script setup lang="ts">
-/** URL + API key for a self-hosted source (Jellyfin, Immich, Kavita). The server checks the key before saving it. */
+/** Address + API key for a self-hosted source (Jellyfin, Immich, Kavita). The server checks the key before saving it. */
 const props = defineProps<{
   source: 'jellyfin' | 'immich' | 'kavita'
   title: string
   defaultUrl: string
   configured: boolean
   baseUrl: string | null
-  /** Extra fields saved alongside the URL and key (Jellyfin's user). */
-  extra?: Record<string, string>
 }>()
 const emit = defineEmits<{ changed: [] }>()
 
 const form = reactive({ baseUrl: props.baseUrl ?? props.defaultUrl, apiKey: '' })
 const busy = ref(false)
+const id = (f: string) => `${props.source}-${f}`
 
 async function save() {
   busy.value = true
   try {
-    await $fetch(`/api/sources/${props.source}`, { method: 'PUT', body: { ...form, ...props.extra } })
+    await $fetch(`/api/sources/${props.source}`, { method: 'PUT', body: { ...form } })
     form.apiKey = ''
     notify('ok', `${props.title} connected`)
     emit('changed')
   } catch (e) { notify('error', errorText(e)) } finally { busy.value = false }
 }
-
-async function disconnect() {
-  try {
-    await $fetch(`/api/sources/${props.source}`, { method: 'PUT', body: { remove: true } })
-    notify('ok', `${props.title} disconnected`)
-    emit('changed')
-  } catch (e) { notify('error', errorText(e)) }
-}
 </script>
 
 <template>
-  <section>
-    <h2>{{ title }}</h2>
-    <p class="muted">
-      <span :class="configured ? 'good' : ''">{{ configured ? 'Connected' : 'Not connected' }}</span>.
-      <slot name="help" />
-    </p>
-    <form class="row" @submit.prevent="save">
-      <input v-model="form.baseUrl" type="url" :placeholder="defaultUrl" required style="min-width: 220px">
-      <input v-model="form.apiKey" type="password" :placeholder="configured ? 'New API key (to replace)' : 'API key'" autocomplete="off" required style="min-width: 240px">
-      <button type="submit" :disabled="busy">{{ busy ? 'Checking…' : 'Save' }}</button>
-      <button v-if="configured" type="button" class="ghost" @click="disconnect">Disconnect</button>
+  <div class="st-block">
+    <p class="st-help"><slot name="help" /></p>
+    <form class="st-form" @submit.prevent="save">
+      <div class="st-field">
+        <UiLabel :for="id('url')">Address</UiLabel>
+        <UiInput :id="id('url')" v-model="form.baseUrl" type="url" :placeholder="defaultUrl" required />
+      </div>
+      <div class="st-field">
+        <UiLabel :for="id('key')">{{ configured ? 'New API key (to replace the saved one)' : 'API key' }}</UiLabel>
+        <UiInput :id="id('key')" v-model="form.apiKey" type="password" :placeholder="configured ? '•••••••• (saved)' : 'API key'" autocomplete="off" required />
+      </div>
+      <UiButton type="submit" :disabled="busy">{{ busy ? 'Checking…' : configured ? 'Save' : 'Connect' }}</UiButton>
     </form>
     <slot />
-  </section>
+  </div>
 </template>

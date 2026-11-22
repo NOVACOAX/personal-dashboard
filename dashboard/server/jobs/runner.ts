@@ -21,6 +21,9 @@ export const defineJob = (def: JobDef): JobDef => def
 export const scheduledJobs = (all: JobDef[]): JobDef[] => all.filter(j => !j.manual)
 
 const running = new Set<string>()
+
+/** Whether a run of this job is in progress in this process. */
+export const isRunning = (name: string): boolean => running.has(name)
 const MAX_ERROR = 500
 
 /**

@@ -25,7 +25,10 @@ export default defineEventHandler(async () => {
     jellyfin: { ...(await pull('jellyfin')), reportingSince: await getSetting<string>(db, 'jellyfin.reportingSince') },
     immich: await pull('immich'),
     kavita: await pull('kavita'),
-    opengym: { ...(await pull('opengym')), files: await listStateFiles(), webUrl: (await getSourceConfig<{ webUrl?: string }>(db, 'opengym'))?.webUrl ?? null },
+    opengym: await (async () => {
+      const cfg = await getSourceConfig<{ webUrl?: string; disabled?: boolean }>(db, 'opengym')
+      return { ...(await pull('opengym')), files: await listStateFiles(), webUrl: cfg?.webUrl ?? null, disabled: Boolean(cfg?.disabled) }
+    })(),
     youtube: {
       keySet: Boolean(await getSetting(db, 'youtube.apiKey')),
       import: (await getSetting<{ state: string; finishedAt?: string }>(db, 'youtube.import')) ?? { state: 'none' },

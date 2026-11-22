@@ -31,8 +31,8 @@ describe('Task 7: cards, tiles, chips and empty states are shadcn parts', () => 
 })
 
 describe('Task 8: buttons, toggles, tabs, tables, the sheet and selects are shadcn parts', () => {
-  // Settings and login keep the old look until phase 4 rebuilds Settings.
-  const OLD_PAGES = /^(pages\/settings\.vue|pages\/login\.vue|components\/settings\/)/
+  // Login keeps the old look (Settings was rebuilt in polish 4c).
+  const OLD_PAGES = /^pages\/login\.vue/
   const files = () => vueFiles(app).map(f => f.slice(app.length + 1)).filter(f => !OLD_PAGES.test(f))
   const template = (f: string) => readFileSync(join(app, f), 'utf8').split('<style')[0]!
 
@@ -62,8 +62,8 @@ describe('Task 9: the old element styles only reach Settings and login', () => {
   test('they all sit inside @layer legacy', () => {
     expect(raw.trim().startsWith('@layer legacy {')).toBe(true)
   })
-  test('Settings, login and Events (the pre-1d pages) put .legacy on their root', () => {
-    for (const f of ['pages/settings.vue', 'pages/login.vue', 'pages/events.vue']) {
+  test('login and Events (the pre-1d pages left) put .legacy on their root', () => {
+    for (const f of ['pages/login.vue', 'pages/events.vue']) {
       const tpl = readFileSync(join(app, f), 'utf8').split('<style')[0]!
       const root = tpl.slice(tpl.indexOf('<template>') + '<template>'.length).match(/<(\w[\w-]*)([^>]*)>/)!
       expect(root[2], f).toMatch(/class="[^"]*\blegacy\b/)
@@ -74,4 +74,15 @@ describe('Task 9: the old element styles only reach Settings and login', () => {
 test("the alert dialog doesn't use the bare 'grid' class (base.css .grid is a 12-column page grid)", () => {
   const src = readFileSync(join(app, 'components/shadcn/alert-dialog/AlertDialogContent.vue'), 'utf8')
   expect(src.split(/[\s'"]+/)).not.toContain('grid')
+})
+
+describe('4c: Settings is rebuilt from shadcn parts', () => {
+  const settingsFiles = () => vueFiles(app).map(f => f.slice(app.length + 1)).filter(f => f === 'pages/settings.vue' || f.startsWith('components/settings/'))
+  const template = (f: string) => readFileSync(join(app, f), 'utf8').split('<style')[0]!
+  test('no Settings file carries .legacy', () => {
+    expect(settingsFiles().filter(f => /class="[^"]*\blegacy\b/.test(template(f)))).toEqual([])
+  })
+  test.each(['<input', '<button', '<select', '<table', '<textarea', '<details'])('no Settings file has a native %s', (tag) => {
+    expect(settingsFiles().filter(f => new RegExp(`${tag}[\\s>]`).test(template(f)))).toEqual([])
+  })
 })

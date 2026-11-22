@@ -120,7 +120,7 @@ const showsYoutube = computed(() => sources.value.includes('youtube') && (s.valu
         <RangePicker :model-value="range" :presets="presets" @update:model-value="setRange" />
       </div>
     </div>
-    <SourceWarning :sources="{ 'spotify-recent': 'Spotify', 'jellyfin-plays': 'Jellyfin', 'youtube-lengths': 'YouTube song lengths', 'musicbrainz-genres': 'MusicBrainz genres' }" />
+    <SourceWarning :sources="['spotify', 'jellyfin', 'youtube', 'musicbrainz']" />
 
     <div v-for="c in callouts" :key="c" class="callout" role="note">
       <span>{{ c }}</span>
