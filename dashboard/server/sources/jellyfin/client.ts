@@ -68,6 +68,15 @@ export function jellyfinClient(cfg: Pick<JellyfinConfig, 'baseUrl' | 'apiKey'> &
       }
       return out
     },
+    /** These items as one user sees them: whether played, and the saved position. */
+    async userItems(userId: string, ids: string[]): Promise<JellyfinItem[]> {
+      const out: JellyfinItem[] = []
+      for (let i = 0; i < ids.length; i += 100) {
+        const q = new URLSearchParams({ Ids: ids.slice(i, i + 100).join(','), Fields: 'UserData', Recursive: 'true' })
+        out.push(...((await get<{ Items?: JellyfinItem[] }>(`/Users/${encodeURIComponent(userId)}/Items?${q}`)).Items ?? []))
+      }
+      return out
+    },
     async playedItems(userId: string): Promise<JellyfinItem[]> {
       const out: JellyfinItem[] = []
       for (let start = 0; ; start += 500) {

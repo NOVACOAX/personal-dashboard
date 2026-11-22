@@ -269,8 +269,26 @@ function youtubeRow(x: W): HistoryRow {
   }
 }
 
-/** Films watched from `from` to `to`, by the local month watched (newest month first); a film stopped before 90% shows where. */
-export async function buildFilms(db: Db, from: string, to: string): Promise<FilmMonth[]> {
+/**
+ * Whether each film is finished, from Jellyfin's own state for the user (Playback Reporting keeps only short pieces of a
+ * sitting, so its minutes said "stopped at 6 m" for a film he finished). Null when Jellyfin isn't connected or answering.
+ */
+async function filmStates(db: Db, ids: string[], fetchFn: typeof fetch): Promise<Map<string, { played: boolean; positionMin: number | null }> | null> {
+  const cfg = await getSourceConfig<JellyfinConfig>(db, 'jellyfin')
+  if (!cfg?.userId || !cfg.apiKey || !ids.length) return null
+  const items = await jellyfinClient(cfg, fetchFn).userItems(cfg.userId, ids).catch(() => null)
+  if (!items) return null
+  return new Map(items.map(i => [normId(i.Id), {
+    played: i.UserData?.Played === true,
+    positionMin: i.UserData?.PlaybackPositionTicks ? Math.round(i.UserData.PlaybackPositionTicks / TICKS_PER_SEC / 60) : null,
+  }]))
+}
+
+/**
+ * Films watched from `from` to `to`, by the local month watched (newest month first). A film shows where it stopped only
+ * when Jellyfin says it isn't played: at Jellyfin's saved position, else at the minutes Playback Reporting saw.
+ */
+export async function buildFilms(db: Db, from: string, to: string, fetchFn: typeof fetch = fetch): Promise<FilmMonth[]> {
   const w = rangeWindow({ from, to })
   const ws = await loadWatches(db, w.from, w.to)
   // One row per calendar month the range touches, newest first; months without films included.
@@ -293,9 +311,13 @@ export async function buildFilms(db: Db, from: string, to: string): Promise<Film
     byFilm.set(key, f)
     row.get(month)!.minutes += x.min
   }
+  const states = await filmStates(db, [...new Set([...byFilm.values()].filter(f => !f.played && f.itemId).map(f => f.itemId))], fetchFn)
   for (const f of byFilm.values()) {
-    const stopped = !f.played && f.rt && f.min * 60 < f.rt * FINISHED
-    row.get(f.month)!.films.push({ itemId: f.itemId, title: f.title, date: f.date, runtimeMin: f.rt === null ? null : Math.round(f.rt / 60), stoppedAtMin: stopped ? Math.round(f.min) : null })
+    const state = states?.get(normId(f.itemId))
+    // Without Jellyfin's word there is no claim either way: the short pieces would say "stopped" for a finished film.
+    const stoppedAt = f.played || !states || !state || state.played ? null
+      : state.positionMin ?? (f.rt && f.min * 60 < f.rt * FINISHED ? Math.round(f.min) : null)
+    row.get(f.month)!.films.push({ itemId: f.itemId, title: f.title, date: f.date, runtimeMin: f.rt === null ? null : Math.round(f.rt / 60), stoppedAtMin: stoppedAt })
   }
   for (const m of months) m.films.sort((a, b) => a.date.localeCompare(b.date))
   return months.map(m => ({ ...m, minutes: Math.round(m.minutes) }))

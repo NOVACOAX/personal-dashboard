@@ -46,7 +46,10 @@ test('films group by calendar month, newest first, with stopped-partway marked',
     watch('2025-12-20T17:00:00Z', 100, { type: 'Movie', name: 'Last year' }),
     watch('2026-11-14T20:00:00Z', 50, { series: 'Severance' }),
   ])
-  const months = await buildFilms(db, '2026-01-01', '2026-11-21')
+  await setSourceConfig(db, 'jellyfin', { baseUrl: 'http://jf', apiKey: 'k', userId: 'u1' })
+  // Jellyfin: The Holdovers not played, with no saved position, so Playback Reporting's minutes stand.
+  const jf = fakeFetch({ '/Users/u1/Items': { Items: [{ Id: 'f2', Name: 'The Holdovers', Type: 'Movie', UserData: { Played: false, PlaybackPositionTicks: 0 } }] } })
+  const months = await buildFilms(db, '2026-01-01', '2026-11-21', jf)
   expect(months).toHaveLength(11)
   expect(months.map(m => m.month)[0]).toBe('2026-11')
   expect(months[10]).toMatchObject({ month: '2026-01', minutes: 106, films: [{ itemId: 'f1', title: 'Past Lives', date: '2026-01-14', runtimeMin: 106, stoppedAtMin: null }] })
@@ -170,5 +173,32 @@ describe('YouTube on the Watching page', () => {
       kind: 'youtube', title: 'Never Gonna Give You Up', episodeTitle: 'Rick Astley · Mac', itemId: 'dQw4w9WgXcQ', watchedMin: 10,
       image: '/api/images/youtube-thumb/dQw4w9WgXcQ', recordedBy: 'Browser extension', link: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
     })
+  })
+})
+
+describe("films: complete or stopped is Jellyfin's own state (the user, 2026-11-22)", () => {
+  const TICKS = 10_000_000
+  // The Fall Guy as Playback Reporting kept it: short pieces of a film the user finished.
+  const pieces = () => [84, 226, 216, 113, 42].map((sec, i) => watch(`2026-11-20T${String(19 + Math.floor(i / 3)).padStart(2, '0')}:${String((i * 17) % 60).padStart(2, '0')}:00Z`, sec / 60, { type: 'Movie', name: 'The Fall Guy', runtimeMin: 146, itemId: 'fall' }))
+  async function setup(userData: Record<string, unknown> | null) {
+    const db = await createTestDb()
+    await setSourceConfig(db, 'jellyfin', { baseUrl: 'http://jf', apiKey: 'k', userId: 'u1' })
+    await upsertEvents(db, pieces())
+    const fetch = userData === null
+      ? (async () => { throw new TypeError('fetch failed') }) as unknown as typeof globalThis.fetch
+      : fakeFetch({ '/Users/u1/Items': { Items: [{ Id: 'fall', Name: 'The Fall Guy', Type: 'Movie', UserData: userData }] } })
+    return (await buildFilms(db, '2026-11-01', '2026-11-21', fetch))[0]!.films[0]!
+  }
+
+  test('a film Jellyfin marks played is complete, whatever Playback Reporting kept', async () => {
+    expect(await setup({ Played: true, PlaybackPositionTicks: 0 })).toMatchObject({ title: 'The Fall Guy', stoppedAtMin: null, runtimeMin: 146 })
+  })
+
+  test("a film left partway stops at Jellyfin's saved position", async () => {
+    expect(await setup({ Played: false, PlaybackPositionTicks: 72 * 60 * TICKS })).toMatchObject({ stoppedAtMin: 72 })
+  })
+
+  test('Jellyfin not answering: no "stopped" claim from the short pieces', async () => {
+    expect(await setup(null)).toMatchObject({ stoppedAtMin: null })
   })
 })
