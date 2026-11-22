@@ -58,7 +58,9 @@ const immichLink = computed(() => (immich.value && current.value ? `${immich.val
 // ---- stepping ----
 const step = (delta: 1 | -1) => show(stepIndex(index.value, delta, ids.value.length))
 function onKey(e: KeyboardEvent) {
-  if (e.target instanceof HTMLVideoElement || e.target instanceof HTMLInputElement) return // arrows seek a video
+  if (e.target instanceof HTMLInputElement) return
+  // On Video.js's progress bar ← → seek; anywhere else in the player they still step.
+  if (e.target instanceof Element && e.target.closest('.vjs-progress-control')) return
   if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1) }
   if (e.key === 'ArrowRight') { e.preventDefault(); step(1) }
 }
@@ -109,9 +111,9 @@ const title = computed(() => (many.value ? `${index.value + 1} of ${ids.value.le
       <div class="relative flex min-h-0 flex-1">
         <div class="mv-stage relative grid min-w-0 flex-1 place-items-center">
           <template v-if="current">
-            <video
-              v-if="isVideo" v-show="mediaState !== 'failed'" :key="`v-${current}`" class="mv-media" :src="video(current)" :poster="preview(current)" controls playsinline preload="metadata"
-              @loadedmetadata="mediaState = 'ready'" @error="mediaState = 'failed'"
+            <MediaVideoPlayer
+              v-if="isVideo" v-show="mediaState !== 'failed'" :key="`v-${current}`" :src="video(current)" :poster="preview(current)" :label="info?.fileName || 'Video'"
+              @loaded="mediaState = 'ready'" @error="mediaState = 'failed'"
             />
             <img v-else v-show="mediaState !== 'failed'" :key="`i-${current}`" class="mv-media" :src="preview(current)" :alt="info?.fileName || 'Photo'" @load="mediaState = 'ready'" @error="mediaState = 'failed'">
           </template>

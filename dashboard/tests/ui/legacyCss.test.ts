@@ -70,3 +70,8 @@ describe('Task 9: the old element styles only reach Settings and login', () => {
     }
   })
 })
+
+test("the alert dialog doesn't use the bare 'grid' class (base.css .grid is a 12-column page grid)", () => {
+  const src = readFileSync(join(app, 'components/shadcn/alert-dialog/AlertDialogContent.vue'), 'utf8')
+  expect(src.split(/[\s'"]+/)).not.toContain('grid')
+})

@@ -31,13 +31,26 @@ async function getJson<T>(url: string, fetchFn: typeof fetch): Promise<T> {
 
 type Doc = { key?: string; title?: string; author_name?: string[]; first_publish_year?: number; number_of_pages_median?: number; cover_i?: number; subject?: string[] }
 
-export async function search(q: string, fetchFn: typeof fetch = fetch): Promise<OpenLibraryHit[]> {
-  const params = new URLSearchParams({ q, limit: '10', fields: FIELDS })
-  const body = await getJson<{ docs?: Doc[] }>(`https://openlibrary.org/search.json?${params}`, fetchFn)
+async function searchWith(params: Record<string, string>, fetchFn: typeof fetch): Promise<OpenLibraryHit[]> {
+  const q = new URLSearchParams({ ...params, limit: '10', fields: FIELDS })
+  const body = await getJson<{ docs?: Doc[] }>(`https://openlibrary.org/search.json?${q}`, fetchFn)
   return (body.docs ?? []).filter(d => typeof d.key === 'string' && typeof d.title === 'string').map(d => ({
     key: d.key!, title: d.title!, authors: d.author_name ?? [], year: d.first_publish_year ?? null,
     pages: d.number_of_pages_median ?? null, coverId: d.cover_i ?? null, subjects: d.subject ?? [],
   }))
+}
+
+/** A free search (the add-a-book box). */
+export async function search(q: string, fetchFn: typeof fetch = fetch): Promise<OpenLibraryHit[]> {
+  return searchWith({ q }, fetchFn)
+}
+
+/** A search by title and author; with no docs, once more by title alone. The caller still checks the hits (`bestMatch`). */
+export async function searchBook(b: { title: string; author?: string | null }, fetchFn: typeof fetch = fetch): Promise<OpenLibraryHit[]> {
+  const author = b.author?.trim()
+  const hits = await searchWith(author ? { title: b.title, author } : { title: b.title }, fetchFn)
+  if (hits.length || !author) return hits
+  return searchWith({ title: b.title }, fetchFn)
 }
 
 /** A work (`/works/OL…W`): its description (a string or `{ value }`) and subjects. */

@@ -16,7 +16,7 @@ export type JellyfinItem = {
   Album?: string
   SeriesId?: string
   SeriesPrimaryImageTag?: string
-  UserData?: { Played?: boolean; PlayCount?: number; LastPlayedDate?: string }
+  UserData?: { Played?: boolean; PlayCount?: number; LastPlayedDate?: string; PlaybackPositionTicks?: number }
 }
 
 /** One entry of `GET /Sessions`; only the fields "now watching" reads. */
@@ -68,6 +68,15 @@ export function jellyfinClient(cfg: Pick<JellyfinConfig, 'baseUrl' | 'apiKey'> &
       }
       return out
     },
+    /** These items as one user sees them: whether played, and the saved position. */
+    async userItems(userId: string, ids: string[]): Promise<JellyfinItem[]> {
+      const out: JellyfinItem[] = []
+      for (let i = 0; i < ids.length; i += 100) {
+        const q = new URLSearchParams({ Ids: ids.slice(i, i + 100).join(','), Fields: 'UserData', Recursive: 'true' })
+        out.push(...((await get<{ Items?: JellyfinItem[] }>(`/Users/${encodeURIComponent(userId)}/Items?${q}`)).Items ?? []))
+      }
+      return out
+    },
     async playedItems(userId: string): Promise<JellyfinItem[]> {
       const out: JellyfinItem[] = []
       for (let start = 0; ; start += 500) {
@@ -81,12 +90,30 @@ export function jellyfinClient(cfg: Pick<JellyfinConfig, 'baseUrl' | 'apiKey'> &
       }
     },
     /** The next unwatched episode of a series for `userId`, or null. */
+    /** Jellyfin's own "Continue watching" for a user: items with a saved position. */
+    async resumeItems(userId: string): Promise<JellyfinItem[]> {
+      const q = new URLSearchParams({ Limit: '20', Fields: 'RunTimeTicks,SeriesName,ParentIndexNumber,IndexNumber,UserData', MediaTypes: 'Video' })
+      return (await get<{ Items?: JellyfinItem[] }>(`/Users/${encodeURIComponent(userId)}/Items/Resume?${q}`)).Items ?? []
+    },
     async nextUp(userId: string, seriesId: string): Promise<JellyfinItem | null> {
       const q = new URLSearchParams({ UserId: userId, SeriesId: seriesId, Limit: '1', Fields: ITEM_FIELDS })
       return (await get<{ Items?: JellyfinItem[] }>(`/Shows/NextUp?${q}`)).Items?.[0] ?? null
     },
     /** Sessions active in the last 2 minutes (every user's: callers filter to the user's). */
     sessions: () => get<JellyfinSession[]>('/Sessions?activeWithinSeconds=120'),
+    /** The libraries (Shows, Movies, Trailers…), each with its top folder's id. */
+    libraries: () => get<{ Name: string; ItemId: string; CollectionType?: string }[]>('/Library/VirtualFolders'),
+    /** Every item id under a library, 500 a page. */
+    async libraryItemIds(parentId: string): Promise<string[]> {
+      const out: string[] = []
+      for (let start = 0; ; start += 500) {
+        const q = new URLSearchParams({ ParentId: parentId, Recursive: 'true', Fields: '', StartIndex: String(start), Limit: '500' })
+        const page = await get<{ Items?: { Id: string }[]; TotalRecordCount?: number }>(`/Items?${q}`)
+        const items = page.Items ?? []
+        out.push(...items.map(i => i.Id))
+        if (items.length < 500 || out.length >= (page.TotalRecordCount ?? 0)) return out
+      }
+    },
     installPlugin: (name: string) => post<unknown>(`/Packages/Installed/${encodeURIComponent(name)}`),
     restart: () => post<unknown>('/System/Restart'),
   }

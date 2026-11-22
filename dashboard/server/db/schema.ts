@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
-  bigserial, boolean, date, doublePrecision, index, integer, jsonb, pgTable, serial, smallint, text, timestamp, uniqueIndex,
+  bigserial, boolean, date, doublePrecision, index, integer, jsonb, pgTable, real, serial, smallint, text, timestamp, uniqueIndex,
 } from 'drizzle-orm/pg-core'
 
 const tsz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
@@ -91,16 +91,49 @@ export const youtubeVideo = pgTable('youtube_video', {
   title: text('title'),
   channel: text('channel'),
   durationSec: integer('duration_sec'),
+  /** YouTube's category ('10' is Music), from videos.list's snippet. */
+  categoryId: text('category_id'),
   checkedAt: tsz('checked_at').notNull(),
   missing: boolean('missing').notNull().default(false),
 })
 
+/** Every entry of the user's Google Takeout YouTube history, kept whole; `youtube-derive` turns them into plays or watches. */
+export const youtubeHistory = pgTable('youtube_history', {
+  id: serial('id').primaryKey(),
+  videoId: text('video_id').notNull(),
+  at: tsz('at').notNull(),
+  title: text('title'),
+  channel: text('channel'),
+  /** 'YouTube' | 'YouTube Music' */
+  header: text('header'),
+}, t => [uniqueIndex('youtube_history_video_at').on(t.videoId, t.at)])
+
 /** Every book: the Kavita library (synced nightly) and physical books the user adds. `edited` names fields the user changed. */
+/** A Kavita series that holds separate books (e.g. Goosebumps): each volume is its own `book`. */
+export const bookSeries = pgTable('book_series', {
+  id: serial('id').primaryKey(),
+  kavitaSeriesId: integer('kavita_series_id').notNull().unique(),
+  kavitaLibraryId: integer('kavita_library_id'),
+  title: text('title').notNull(),
+  authors: text('authors').array().notNull().default(sql`'{}'::text[]`),
+  description: text('description'),
+  coverRef: text('cover_ref'),
+  createdAt: tsz('created_at').notNull().defaultNow(),
+  updatedAt: tsz('updated_at').notNull().defaultNow(),
+})
+
 export const book = pgTable('book', {
   id: serial('id').primaryKey(),
   /** 'kavita' | 'physical' */
   source: text('source').notNull(),
-  kavitaSeriesId: integer('kavita_series_id').unique(),
+  /** Not unique: every volume book of a split series carries its series id. */
+  kavitaSeriesId: integer('kavita_series_id'),
+  /** The Kavita volume this book is, for a split series; null for a whole series. */
+  kavitaVolumeId: integer('kavita_volume_id').unique(),
+  /** That volume's chapter ids: Kavita's reading history names chapters, not volumes. */
+  kavitaChapterIds: integer('kavita_chapter_ids').array().notNull().default(sql`'{}'::int[]`),
+  seriesId: integer('series_id').references(() => bookSeries.id, { onDelete: 'set null' }),
+  seriesIndex: real('series_index'),
   kavitaLibraryId: integer('kavita_library_id'),
   openLibraryKey: text('open_library_key'),
   title: text('title').notNull(),
@@ -109,23 +142,34 @@ export const book = pgTable('book', {
   pages: integer('pages'),
   genres: text('genres').array().notNull().default(sql`'{}'::text[]`),
   description: text('description'),
-  /** `kavita:<seriesId>` | `openlibrary:<cover id>` | null */
+  /** `kavita:<seriesId>` | `kavita-volume:<volumeId>` | `openlibrary:<cover id>` | null */
   coverRef: text('cover_ref'),
   /** 'not-started' | 'reading' | 'finished' | 'want' | 'stopped' */
   status: text('status').notNull().default('not-started'),
   rating: smallint('rating'),
   progressPage: integer('progress_page'),
+  /** The Notion Book Tracker page this book came from, so a re-import finds it. */
+  notionPageId: text('notion_page_id').unique(),
+  startedOn: date('started_on', { mode: 'string' }),
+  finishedOn: date('finished_on', { mode: 'string' }),
   edited: jsonb('edited').$type<Record<string, true>>().notNull().default({}),
   createdAt: tsz('created_at').notNull().defaultNow(),
   updatedAt: tsz('updated_at').notNull().defaultNow(),
-})
+}, t => [index('book_kavita_series_id').on(t.kavitaSeriesId)])
 
 export const bookNote = pgTable('book_note', {
   id: serial('id').primaryKey(),
   bookId: integer('book_id').notNull().references(() => book.id, { onDelete: 'cascade' }),
   text: text('text').notNull(),
   createdAt: tsz('created_at').notNull().defaultNow(),
-}, t => [index('book_note_book_id').on(t.bookId)])
+  /** Soft delete, so Undo works and an importer never brings a deleted note back. */
+  deletedAt: tsz('deleted_at'),
+  /** Where an imported note came from (e.g. `notion:<block id>`), so a re-import skips it. */
+  sourceId: text('source_id'),
+}, t => [
+  index('book_note_book_id').on(t.bookId),
+  uniqueIndex('book_note_book_source').on(t.bookId, t.sourceId).where(sql`source_id is not null`),
+])
 
 export const bookHighlight = pgTable('book_highlight', {
   id: serial('id').primaryKey(),
@@ -137,7 +181,12 @@ export const bookHighlight = pgTable('book_highlight', {
   color: text('color'),
   note: text('note'),
   createdAt: tsz('created_at').notNull().defaultNow(),
-}, t => [index('book_highlight_book_id').on(t.bookId)])
+  deletedAt: tsz('deleted_at'),
+  sourceId: text('source_id'),
+}, t => [
+  index('book_highlight_book_id').on(t.bookId),
+  uniqueIndex('book_highlight_book_source').on(t.bookId, t.sourceId).where(sql`source_id is not null`),
+])
 
 /** Genres per artist from MusicBrainz (Spotify stopped sharing them). `key` is the lower-cased artist name. */
 export const artistGenre = pgTable('artist_genre', {
@@ -147,4 +196,17 @@ export const artistGenre = pgTable('artist_genre', {
   mbid: text('mbid'),
   genres: text('genres').array().notNull().default(sql`'{}'::text[]`),
   checkedAt: tsz('checked_at').notNull(),
+})
+
+/**
+ * A visit the user hid from the Places map, the list and the totals. Stays are recomputed from the trail, so the hide is
+ * kept apart and matched by time and place (`server/places/hidden.ts`); the trail itself is untouched.
+ */
+export const hiddenStay = pgTable('hidden_stay', {
+  id: serial('id').primaryKey(),
+  startAt: tsz('start_at').notNull(),
+  endAt: tsz('end_at').notNull(),
+  lat: doublePrecision('lat').notNull(),
+  lon: doublePrecision('lon').notNull(),
+  createdAt: tsz('created_at').notNull().defaultNow(),
 })

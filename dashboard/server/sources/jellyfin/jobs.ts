@@ -4,9 +4,10 @@ import { fromLocal } from '../../lib/dates'
 import { HttpError } from '../../lib/http'
 import { NOT_CONFIGURED, getSourceConfig } from '../../lib/sourceConfig'
 import { defineJob } from '../../jobs/runner'
+import { EXCLUDED_KEY, EXCLUDED_LIBRARIES, type ExcludedItems, forgetExcluded } from './excluded'
 import { getSetting, setSetting } from '../../settings/store'
 import { type JellyfinConfig, jellyfinClient } from './client'
-import { playedToEvents, reportingRowsToEvents } from './map'
+import { normId, playedToEvents, reportingRowsToEvents } from './map'
 import { type JellyfinNow, nowFromSessions } from './now'
 
 const BATCH = 1000
@@ -88,5 +89,22 @@ export const jellyfinPlayedBackfill = defineJob({
     await upsertEvents(db, events)
     await setSetting(db, 'jellyfin.playedBackfillDone', true)
     return { saved: events.length }
+  },
+})
+
+/** Daily: the item ids in Jellyfin's Trailers library, which Watching leaves out everywhere. */
+export const jellyfinLibraries = defineJob({
+  name: 'jellyfin-libraries',
+  cron: '20 4 * * *',
+  runOnBoot: true,
+  async run({ db, fetch, now }) {
+    const c = await configured(db, fetch)
+    if (!c) return NOT_CONFIGURED
+    const libs = (await c.client.libraries()).filter(l => EXCLUDED_LIBRARIES.includes(l.Name.trim().toLowerCase()))
+    const ids: string[] = []
+    for (const l of libs) ids.push(...(await c.client.libraryItemIds(l.ItemId)).map(normId))
+    await setSetting(db, EXCLUDED_KEY, { libraries: libs.map(l => l.Name), ids: [...new Set(ids)], at: now().toISOString() } satisfies ExcludedItems)
+    forgetExcluded(db)
+    return { libraries: libs.map(l => l.Name), ids: ids.length }
   },
 })

@@ -1,3 +1,4 @@
+import { excludedItemIds, isExcluded } from '../sources/jellyfin/excluded'
 import type { Db } from '../db/client'
 import type { EventRow } from '../events/store'
 import { getSetting } from '../settings/store'
@@ -23,10 +24,11 @@ function liveRow(id: number, source: string, kind: string, startAt: Date, endAt:
  * a sample over 3 minutes old adds nothing. A Jellyfin play already saved (it just stopped) isn't doubled.
  */
 export async function liveEvents(db: Db, now: Date, saved: EventRow[]): Promise<EventRow[]> {
-  const [state, spNow, jfNow] = await Promise.all([
+  const [state, spNow, jfNow, excluded] = await Promise.all([
     getSetting<LiveState>(db, 'spotify.live'),
     getSetting<SpotifyNow>(db, 'spotify.now'),
     getSetting<JellyfinNow>(db, 'jellyfin.now'),
+    excludedItemIds(db),
   ])
   const out: EventRow[] = []
   const t = now.getTime()
@@ -42,7 +44,7 @@ export async function liveEvents(db: Db, now: Date, saved: EventRow[]): Promise<
 
   const items: NowItem[] = Array.isArray(jfNow?.items) ? jfNow.items : []
   items.forEach((i, n) => {
-    if (!i.item || !i.startedAt || !isFresh(i, now)) return
+    if (!i.item || !i.startedAt || !isFresh(i, now) || isExcluded(excluded, i.item.id)) return
     const start = new Date(i.startedAt)
     const already = saved.some(e => e.source === 'jellyfin' && e.kind === 'watch'
       && (e.data as Record<string, unknown>)?.itemId === i.item!.id && (e.endAt ?? e.startAt).getTime() >= start.getTime() - SAVED_SLACK_MS)

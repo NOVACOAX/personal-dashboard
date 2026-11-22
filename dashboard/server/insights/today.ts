@@ -1,3 +1,4 @@
+import { excludedItemIds, notExcludedSql } from '../sources/jellyfin/excluded'
 import { and, desc, eq, lt, sql } from 'drizzle-orm'
 import { loadAppNames } from '../settings/appNames'
 import type { Db } from '../db/client'
@@ -43,21 +44,22 @@ async function averages(db: Db, date: string, doomList: DoomEntry[], appsFrom: D
   const to = startOfLocalDay(date).toISOString()
   // Whether each group starts on or after the first day of TV apps (Jellyfin on the TV is screen time only before it).
   const appsFromIso = (appsFrom ?? new Date('9999-01-01T00:00:00Z')).toISOString()
-  const rows = await queryRows<{ source: string; kind: string; platform: string | null; item_type: string | null; bundle_id: string | null; domain: string | null; client: string | null; device: string | null; after: boolean; minutes: number }>(db, sql`
+  const rows = await queryRows<{ source: string; kind: string; platform: string | null; item_type: string | null; bundle_id: string | null; domain: string | null; client: string | null; device: string | null; music: string | null; owner: string | null; after: boolean; minutes: number }>(db, sql`
     select source, kind, data->>'platform' as platform, data->>'itemType' as item_type,
-           data->>'bundleId' as bundle_id, data->>'domain' as domain, data->>'client' as client, data->>'device' as device,
+           data->>'bundleId' as bundle_id, data->>'domain' as domain, data->>'client' as client, data->>'device' as device, data->>'music' as music, data->>'owner' as owner,
            start_at >= ${appsFromIso}::timestamptz as after,
            (coalesce(sum(extract(epoch from (coalesce(end_at, start_at) - start_at))), 0) / 60)::float8 as minutes
-    from event
+    from event e
     where start_at >= ${from}::timestamptz and start_at < ${to}::timestamptz
+      and (source <> 'jellyfin' or ${notExcludedSql(await excludedItemIds(db))})
       and ((source = 'wakatime' and kind = 'coding') or (source = 'spotify' and kind = 'play') or (source = 'jellyfin' and kind = 'watch')
-        or (source = 'screentime' and kind = 'app') or (source = 'web' and kind = 'visit'))
-    group by 1, 2, 3, 4, 5, 6, 7, 8, 9`)
+        or (source = 'youtube' and kind = 'watch') or (source = 'screentime' and kind = 'app') or (source = 'web' and kind = 'visit'))
+    group by 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11`)
   const total = zero()
   for (const r of rows) {
     const min = Number(r.minutes)
     // A stand-in for the stored event, enough for laneOf and doomLabel.
-    const e = { source: r.source, kind: r.kind, data: { platform: r.platform, itemType: r.item_type, bundleId: r.bundle_id, domain: r.domain, client: r.client, device: r.device } } as unknown as EventRow
+    const e = { source: r.source, kind: r.kind, data: { platform: r.platform, itemType: r.item_type, bundleId: r.bundle_id, domain: r.domain, client: r.client, device: r.device, music: r.music === 'true', owner: r.owner } } as unknown as EventRow
     const lane = laneOf(e)
     if (lane === 'coding' || lane === 'music' || lane === 'watching' || lane === 'mac' || lane === 'iphone') total[lane] += min
     if (tvAppOf({ ...e, startAt: r.after && appsFrom ? appsFrom : new Date(0) }, appsFrom)) total.tv += min

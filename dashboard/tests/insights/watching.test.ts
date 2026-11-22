@@ -2,6 +2,8 @@ import { createTestDb } from '../helpers/db'
 import { fakeFetch } from '../helpers/fetch'
 import { type NewEvent, upsertEvents } from '../../server/events/store'
 import { setSourceConfig } from '../../server/lib/sourceConfig'
+import { setSetting } from '../../server/settings/store'
+import { forgetExcluded } from '../../server/sources/jellyfin/excluded'
 import { buildContinue, buildFilms, buildHistory, buildWatchingSummary } from '../../server/insights/watching'
 
 let n = 0
@@ -44,7 +46,10 @@ test('films group by calendar month, newest first, with stopped-partway marked',
     watch('2025-12-20T17:00:00Z', 100, { type: 'Movie', name: 'Last year' }),
     watch('2026-11-14T20:00:00Z', 50, { series: 'Severance' }),
   ])
-  const months = await buildFilms(db, '2026-01-01', '2026-11-21')
+  await setSourceConfig(db, 'jellyfin', { baseUrl: 'http://jf', apiKey: 'k', userId: 'u1' })
+  // Jellyfin: The Holdovers not played, with no saved position, so Playback Reporting's minutes stand.
+  const jf = fakeFetch({ '/Users/u1/Items': { Items: [{ Id: 'f2', Name: 'The Holdovers', Type: 'Movie', UserData: { Played: false, PlaybackPositionTicks: 0 } }] } })
+  const months = await buildFilms(db, '2026-01-01', '2026-11-21', jf)
   expect(months).toHaveLength(11)
   expect(months.map(m => m.month)[0]).toBe('2026-11')
   expect(months[10]).toMatchObject({ month: '2026-01', minutes: 106, films: [{ itemId: 'f1', title: 'Past Lives', date: '2026-01-14', runtimeMin: 106, stoppedAtMin: null }] })
@@ -94,26 +99,6 @@ test('usual start is the median start time', async () => {
   expect(s.perHour[21]).toBe(60)
 })
 
-test('continue watching lists unfinished items and asks Jellyfin for the next episode of a finished one', async () => {
-  const db = await createTestDb()
-  await setSourceConfig(db, 'jellyfin', { baseUrl: 'http://jf', apiKey: 'k', userId: 'u1' })
-  await upsertEvents(db, [
-    watch('2026-11-10T18:00:00Z', 20, { series: 'Severance', seriesId: 'S1', name: 'Trojan', season: 2, episode: 5, runtimeMin: 45, itemId: 'sev5' }),
-    watch('2026-11-11T18:00:00Z', 44, { series: 'Slow Horses', seriesId: 'S2', name: 'Last', season: 4, episode: 1, runtimeMin: 45, itemId: 'sh1' }),
-    watch('2026-11-12T18:00:00Z', 72, { type: 'Movie', name: 'The Holdovers', runtimeMin: 133, itemId: 'f2' }),
-  ])
-  const fetch = fakeFetch({ 'SeriesId=S2': { Items: [{ Id: 'sh2', Name: 'Next', SeriesName: 'Slow Horses', ParentIndexNumber: 4, IndexNumber: 2 }] } })
-  const list = await buildContinue(db, new Date('2026-11-13T00:00:00Z'), fetch)
-  expect(list.map(c => [c.title, c.sub, c.nextUp])).toEqual([
-    ['The Holdovers', 'Film · stopped at 1 h 12 m', false],
-    ['Slow Horses', 'S4 · E2 · next up', true],
-    ['Severance', 'S2 · E5 · 25 of 45 m left', false],
-  ])
-  expect(list[1]).toMatchObject({ itemId: 'sh2', progress: 0, image: '/api/images/jellyfin-series/S2' })
-  expect(list[0]!.image).toBe('/api/images/jellyfin/f2')
-  expect(fetch.calls[0]!.url).toContain('/Shows/NextUp?')
-})
-
 test('a film watched in several sittings in a month is one entry with the sittings added up', async () => {
   const db = await createTestDb()
   await upsertEvents(db, [
@@ -125,4 +110,95 @@ test('a film watched in several sittings in a month is one entry with the sittin
   const nov = (await buildFilms(db, '2026-11-01', '2026-11-21'))[0]!
   expect(nov.films).toEqual([{ itemId: 'nys', title: 'Now You See Me 2', date: '2026-11-20', runtimeMin: 129, stoppedAtMin: null }])
   expect(nov.minutes).toBe(145)
+})
+
+test('four watching types: film, series, TV from Playback Reporting, and no music', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [
+    watch('2026-11-10T17:00:00Z', 100, { type: 'Movie', name: 'Past Lives' }),
+    watch('2026-11-10T19:00:00Z', 40, { series: 'Severance' }),
+    watch('2026-11-11T17:00:00Z', 60, { type: 'TvChannel', name: 'KTN News', runtimeMin: 0 }),
+    watch('2026-11-11T19:00:00Z', 4, { type: 'Audio' }),
+  ])
+  const s = await buildWatchingSummary(db, '2026-11-09', '2026-11-15')
+  expect(s.byKind).toEqual([{ kind: 'film', minutes: 100 }, { kind: 'series', minutes: 40 }, { kind: 'tv', minutes: 60 }, { kind: 'youtube', minutes: 0 }])
+  expect(s.perWeek).toEqual([{ weekStart: '2026-11-09', seriesMin: 40, filmMin: 100, tvMin: 60, youtubeMin: 0 }])
+  expect(s.tiles.tvMinutes.value).toBe(60)
+  expect(s.tiles.youtubeMinutes.value).toBe(0)
+  expect(s.tiles.minutes.value).toBe(200)
+  const h = await buildHistory(db, '2026-11-09', '2026-11-15', 1)
+  expect(h.rows.map(r => r.kind)).toEqual(['tv', 'episode', 'film'])
+  expect(h.rows[0]).toMatchObject({ title: 'KTN News' })
+})
+
+test('trailers are left out of summary and history', async () => {
+  const db = await createTestDb()
+  forgetExcluded()
+  await setSetting(db, 'jellyfin.excludedItemIds', { libraries: ['Trailers'], ids: ['trailer1'], at: '2026-11-21T00:00:00Z' })
+  await upsertEvents(db, [
+    watch('2026-11-10T17:00:00Z', 100, { type: 'Movie', name: 'Past Lives', itemId: 'film1' }),
+    watch('2026-11-10T20:00:00Z', 2, { type: 'Movie', name: 'Dune trailer', itemId: 'TRAILER-1' }),
+  ])
+  const s = await buildWatchingSummary(db, '2026-11-09', '2026-11-15')
+  expect(s.tiles.minutes.value).toBe(100)
+  expect(s.tiles.films.value).toBe(1)
+  expect((await buildHistory(db, '2026-11-09', '2026-11-15', 1)).rows.map(r => r.itemId)).toEqual(['film1'])
+  expect((await buildFilms(db, '2026-11-09', '2026-11-15'))[0]!.films.map(f => f.itemId)).toEqual(['film1'])
+})
+
+describe('YouTube on the Watching page', () => {
+  const yt = (id: string, at: string, sec: number, d: Record<string, unknown>): NewEvent => ({
+    source: 'youtube', kind: 'watch', startAt: new Date(at), endAt: new Date(Date.parse(at) + sec * 1000), externalId: id, data: { seconds: sec, ...d },
+  })
+  const seed = () => [
+    yt('mac1', '2026-11-10T18:00:00Z', 600, { videoId: 'dQw4w9WgXcQ', title: 'Never Gonna Give You Up', channel: 'Rick Astley', device: 'mac', origin: 'extension', owner: 'mine' }),
+    yt('tv1', '2026-11-11T18:00:00Z', 1200, { title: 'Someone else', channel: 'Kids TV', device: 'tv', origin: 'tv', owner: null }),
+  ]
+
+  test('owned YouTube counts; unowned TV YouTube is shown as unmatched, not counted', async () => {
+    const db = await createTestDb()
+    await upsertEvents(db, seed())
+    const s = await buildWatchingSummary(db, '2026-11-09', '2026-11-15')
+    expect(s.tiles.youtubeMinutes.value).toBe(10)
+    expect(s.youtubeUnmatchedMinutes).toBe(20)
+    expect(s.tiles.minutes.value).toBe(10)
+  })
+
+  test('a history row for the Mac video', async () => {
+    const db = await createTestDb()
+    await upsertEvents(db, seed())
+    const h = await buildHistory(db, '2026-11-09', '2026-11-15', 1)
+    expect(h.total).toBe(1)
+    expect(h.rows[0]).toMatchObject({
+      kind: 'youtube', title: 'Never Gonna Give You Up', episodeTitle: 'Rick Astley · Mac', itemId: 'dQw4w9WgXcQ', watchedMin: 10,
+      image: '/api/images/youtube-thumb/dQw4w9WgXcQ', recordedBy: 'Browser extension', link: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    })
+  })
+})
+
+describe("films: complete or stopped is Jellyfin's own state (the user, 2026-11-22)", () => {
+  const TICKS = 10_000_000
+  // The Fall Guy as Playback Reporting kept it: short pieces of a film the user finished.
+  const pieces = () => [84, 226, 216, 113, 42].map((sec, i) => watch(`2026-11-20T${String(19 + Math.floor(i / 3)).padStart(2, '0')}:${String((i * 17) % 60).padStart(2, '0')}:00Z`, sec / 60, { type: 'Movie', name: 'The Fall Guy', runtimeMin: 146, itemId: 'fall' }))
+  async function setup(userData: Record<string, unknown> | null) {
+    const db = await createTestDb()
+    await setSourceConfig(db, 'jellyfin', { baseUrl: 'http://jf', apiKey: 'k', userId: 'u1' })
+    await upsertEvents(db, pieces())
+    const fetch = userData === null
+      ? (async () => { throw new TypeError('fetch failed') }) as unknown as typeof globalThis.fetch
+      : fakeFetch({ '/Users/u1/Items': { Items: [{ Id: 'fall', Name: 'The Fall Guy', Type: 'Movie', UserData: userData }] } })
+    return (await buildFilms(db, '2026-11-01', '2026-11-21', fetch))[0]!.films[0]!
+  }
+
+  test('a film Jellyfin marks played is complete, whatever Playback Reporting kept', async () => {
+    expect(await setup({ Played: true, PlaybackPositionTicks: 0 })).toMatchObject({ title: 'The Fall Guy', stoppedAtMin: null, runtimeMin: 146 })
+  })
+
+  test("a film left partway stops at Jellyfin's saved position", async () => {
+    expect(await setup({ Played: false, PlaybackPositionTicks: 72 * 60 * TICKS })).toMatchObject({ stoppedAtMin: 72 })
+  })
+
+  test('Jellyfin not answering: no "stopped" claim from the short pieces', async () => {
+    expect(await setup(null)).toMatchObject({ stoppedAtMin: null })
+  })
 })

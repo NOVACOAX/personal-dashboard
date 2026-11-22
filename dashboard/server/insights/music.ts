@@ -84,7 +84,8 @@ function sourceFilter(sources: MusicSource[]): SQL {
   const parts: SQL[] = []
   if (sources.includes('spotify')) parts.push(sql`(source = 'spotify' and kind = 'play')`)
   if (sources.includes('jellyfin')) parts.push(sql`(source = 'jellyfin' and kind = 'watch' and data->>'itemType' = 'Audio')`)
-  if (sources.includes('youtube')) parts.push(sql`(source = 'youtube' and kind = 'play')`)
+  // YouTube: Takeout's music entries (plays) and music videos watched live (the Mac, the TV).
+  if (sources.includes('youtube')) parts.push(sql`(source = 'youtube' and (kind = 'play' or (kind = 'watch' and data->>'music' = 'true')))`)
   return parts.length ? sql`(${sql.join(parts, sql` or `)})` : sql`false`
 }
 
@@ -193,7 +194,7 @@ async function firstPlays(db: Db, sources: MusicSource[]): Promise<Map<string, D
       select start_at, a #>> '{}' from event, jsonb_array_elements(case when jsonb_typeof(data->'artists') = 'array' then data->'artists' else '[]'::jsonb end) a
         where source = 'jellyfin' and kind = 'watch' and data->>'itemType' = 'Audio' and ${sources.includes('jellyfin')}
       union all
-      select start_at, data->>'channel' from event where source = 'youtube' and kind = 'play' and ${sources.includes('youtube')}
+      select start_at, data->>'channel' from event where source = 'youtube' and (kind = 'play' or (kind = 'watch' and data->>'music' = 'true')) and ${sources.includes('youtube')}
     ) t where name is not null and name <> '' group by 1`)
   return new Map(rows.map(r => [r.name, asDate(r.first)]))
 }
@@ -308,7 +309,7 @@ export async function buildPlays(db: Db, from: string, to: string, sources: Musi
     ({ at, minutes: round1x(minutes * 10) / 10, title, artists, album, source, skipped, image }))
 }
 
-const SOURCE_LABEL: Record<MusicSource, string> = { spotify: 'Spotify', jellyfin: 'Jellyfin', youtube: 'YouTube Music' }
+const SOURCE_LABEL: Record<MusicSource, string> = { spotify: 'Spotify', jellyfin: 'Jellyfin', youtube: 'YouTube' }
 
 type Agg = { name: string; artist: string; value: number; sources: Set<MusicSource>; image: string | null; artistId: string | null }
 

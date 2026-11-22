@@ -154,6 +154,21 @@ const trailNotice = computed(() => {
 async function changed() {
   await Promise.all([refreshSummary(), refreshStays()])
 }
+// The spot being named or hovered in the list rings on the map; a dot clicked on the map opens its row.
+const highlight = ref<{ lat: number; lon: number } | null>(null)
+const pickedRow = ref<string | null>(null)
+function onMapSelect(sel: { kind: 'stay' | 'cluster'; id: number | string }) {
+  if (sel.kind !== 'stay' || typeof sel.id !== 'number') return
+  const id = sel.id
+  const s = mapStays.value.find(x => x.id === id)
+  if (!s) return
+  // Over several days an unnamed spot's dot has id -1 - <its index>; on one day each dot is a stay.
+  const u = id < 0 ? unnamed.value[-1 - id] : unnamed.value.find(x => x.stayIds.includes(id))
+  const key = s.placeId !== null ? `p${s.placeId}` : u ? `u${u.lat},${u.lon}` : null
+  // Cleared first, so clicking the same dot again still scrolls to its row.
+  pickedRow.value = null
+  nextTick(() => { pickedRow.value = key })
+}
 
 const photoYears = computed(() => {
   const list = countries.value?.photosBefore ?? []
@@ -197,14 +212,14 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
     <div class="grid">
       <Card class="s8 map-card" title="Map" color="var(--c-place)" :more="phrase">
         <p v-if="mapFailed" class="map-note m-0 text-[13px] text-destructive" role="alert">Couldn't load the trail. Try refreshing the page.</p>
-        <MapView v-else :trail="trail" :stays="mapStays" :clusters="clusters" :color-trail-by-time="range.from === range.to" :videos="mapVideos" :height="mapHeight" />
+        <MapView v-else :trail="trail" :stays="mapStays" :clusters="clusters" :color-trail-by-time="range.from === range.to" :videos="mapVideos" :height="mapHeight" :highlight="highlight" @select="onMapSelect" />
         <p v-if="photosError" class="map-note m-0 text-[13px] text-destructive" role="alert">Couldn't load photo pins.</p>
         <p class="map-note m-0 text-[13px] text-muted-foreground">Satellite is the one view that can't come from your server: it loads imagery from Esri, which then sees the area you're looking at. It stays off until you pick it.</p>
       </Card>
       <div class="s4 col">
         <Card title="Places you went" color="var(--c-place)" :more="phrase">
           <LoadState :ready="!!summary && !!stays" :failed="summaryFailed || (!!staysError && !stays)" what="places">
-            <PlacesPlaceList v-if="summary" :named="summary.places" :unnamed="unnamed" @changed="changed" />
+            <PlacesPlaceList v-if="summary" :named="summary.places" :unnamed="unnamed" :stays="stays ?? []" :picked="pickedRow" @changed="changed" @focus="highlight = $event" />
           </LoadState>
         </Card>
         <Card title="Countries and cities" more="all time">

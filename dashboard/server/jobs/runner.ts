@@ -8,12 +8,17 @@ export type JobDef = {
   name: string
   cron: string
   runOnBoot?: boolean
+  /** Run by hand only: never scheduled, never on boot (its `cron` is unused). */
+  manual?: boolean
   run: (ctx: JobContext) => Promise<Record<string, unknown>>
 }
 
 export type JobResult = { ok: boolean; skipped?: true; error?: string; stats?: Record<string, unknown> }
 
 export const defineJob = (def: JobDef): JobDef => def
+
+/** The jobs the scheduler starts: all but the manual ones. */
+export const scheduledJobs = (all: JobDef[]): JobDef[] => all.filter(j => !j.manual)
 
 const running = new Set<string>()
 const MAX_ERROR = 500

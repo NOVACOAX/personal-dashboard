@@ -138,7 +138,7 @@ test('youtube plays without a length count as plays with zero minutes', async ()
   expect(s.tiles.minutes.value).toBe(3.1) // 185 s, rounded to a tenth of a minute
   expect(s.youtubeMissingKey).toBe(true)
   const top = await buildTop(db, 'artists', FROM, TO, ['youtube'])
-  expect(top[0]).toMatchObject({ name: 'Bien', sub: 'YouTube Music' })
+  expect(top[0]).toMatchObject({ name: 'Bien', sub: 'YouTube' })
 })
 
 test('a top artist without its own snapshot uses its image from a Spotify top list', async () => {
@@ -147,4 +147,16 @@ test('a top artist without its own snapshot uses its image from a Spotify top li
   await seed(db, [spotify('2026-11-10T09:00:00Z', 60_000, { artist: 'Mumford' }), spotify('2026-11-10T09:05:00Z', 30_000, { artist: 'Nobody' })])
   const top = await buildTop(db, 'artists', FROM, TO, ALL)
   expect(top.map(t => [t.name, t.image])).toEqual([['Mumford', '/api/images/spotify-artist/Mumford'], ['Nobody', null]])
+})
+
+test('a music video watched live (youtube/watch, music) counts as a YouTube play', async () => {
+  const db = await createTestDb()
+  const at = new Date('2026-11-10T09:00:00Z')
+  await seed(db, [
+    { source: 'youtube', kind: 'watch', startAt: at, endAt: new Date(at.getTime() + 240_000), externalId: 'live1', data: { videoId: 'v1', title: 'Song', channel: 'Bien', seconds: 240, origin: 'extension', owner: 'mine', music: true } },
+    { source: 'youtube', kind: 'watch', startAt: at, endAt: new Date(at.getTime() + 600_000), externalId: 'live2', data: { videoId: 'v2', title: 'Talk', channel: 'Pod', seconds: 600, origin: 'extension', owner: 'mine' } },
+  ])
+  const s = await buildMusicSummary(db, FROM, TO, ['youtube'])
+  expect(s.tiles.plays.value).toBe(1)
+  expect(s.tiles.minutes.value).toBe(4)
 })

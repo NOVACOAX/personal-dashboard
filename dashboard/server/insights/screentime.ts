@@ -1,7 +1,8 @@
+import { excludedItemIds, notExcludedSql } from '../sources/jellyfin/excluded'
 import { sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import type { EventRow } from '../events/store'
-import { localDate, tzOffsetMinutes } from '../lib/dates'
+import { addDays, localDate, startOfLocalDay, tzOffsetMinutes } from '../lib/dates'
 import { queryRows } from '../lib/sql'
 import { previousRange, rangeWindow } from '../places/range'
 import { loadAppNames } from '../settings/appNames'
@@ -9,7 +10,7 @@ import { datesBetween } from './coding/range'
 import { type DoomEntry, doomLabel, getDoomSettings } from './doom'
 import { tvAppOf } from './lanes'
 import { tvAppsFrom } from './tvTime'
-import type { AppRow, DeviceKey, DoomRow, HeatCell, ScreenDevice, ScreenSummary, SiteRow } from '../../shared/types/screentime'
+import type { AppRow, DayHeatCell, DeviceKey, DoomRow, HeatCell, ScreenDevice, ScreenSummary, SiteRow } from '../../shared/types/screentime'
 
 type Row = { source: string; kind: string; start_at: Date | string; end_at: Date | string | null; data: Record<string, unknown> }
 /** One stretch of screen use: which device, the app or site, and whether it is on the doom list. `tvApp`: reported by the TV over ADB. */
@@ -22,9 +23,10 @@ const isYoutubeSite = (d: string) => d === 'youtube.com' || d.endsWith('.youtube
 
 async function loadUse(db: Db, from: Date, to: Date, list: DoomEntry[], appsFrom: Date | null): Promise<U[]> {
   const rows = await queryRows<Row>(db, sql`
-    select source, kind, start_at, end_at, data from event
+    select source, kind, start_at, end_at, data from event e
     where start_at >= ${from.toISOString()} and start_at < ${to.toISOString()}
-      and ((source = 'screentime' and kind = 'app') or (source = 'web' and kind = 'visit') or (source = 'jellyfin' and kind = 'watch'))
+      and ((source = 'screentime' and kind = 'app') or (source = 'web' and kind = 'visit')
+        or (source = 'jellyfin' and kind = 'watch' and ${notExcludedSql(await excludedItemIds(db))}))
     order by start_at`)
   const out: U[] = []
   for (const r of rows) {
@@ -188,6 +190,36 @@ export async function buildHeat(db: Db, from: string, to: string): Promise<HeatC
     }
   }
   return cells.map(c => ({ ...c, minutes: round1(c.minutes / (weekdays[c.weekday] || 1)), doomMinutes: round1(c.doomMinutes / (weekdays[c.weekday] || 1)) }))
+}
+
+/**
+ * Screen minutes per local date (for ranges over a month, drawn as week columns), summed as `buildHeat` sums its
+ * hours: the same apps and the same doom rule. `saved` is false before screen time was first received.
+ */
+export async function buildDayHeat(db: Db, from: string, to: string): Promise<DayHeatCell[]> {
+  const { cur } = await windows(db, from, to)
+  const [first] = await queryRows<{ at: Date | string | null }>(db, sql`
+    select min(start_at) as at from event where (source = 'screentime' and kind = 'app') or (source = 'web' and kind = 'visit')`)
+  const firstDate = first?.at ? localDate(asDate(first.at)) : null
+  const cells = new Map(datesBetween(from, to).map(date => [date, { date, minutes: 0, doomMinutes: 0, saved: firstDate !== null && date >= firstDate }]))
+  for (const u of cur) {
+    const screen = counts(u, 'all')
+    const doom = doomApp(u, 'all') || doomWeb(u, 'all')
+    if (!screen && !doom) continue
+    // Split at local midnights, so a late session counts on each day it covers.
+    let t = u.start.getTime()
+    const end = u.end.getTime()
+    while (t < end) {
+      const date = localDate(new Date(t))
+      const stop = Math.min(end, startOfLocalDay(addDays(date, 1)).getTime())
+      const cell = cells.get(date)
+      const min = (stop - t) / 60_000
+      if (cell && screen) cell.minutes += min
+      if (cell && doom) cell.doomMinutes += min
+      t = stop
+    }
+  }
+  return [...cells.values()].map(c => ({ ...c, minutes: round1(c.minutes), doomMinutes: round1(c.doomMinutes) }))
 }
 
 export const isScreenDevice = (v: unknown): v is ScreenDevice => v === 'all' || v === 'mac' || v === 'iphone' || v === 'tv'

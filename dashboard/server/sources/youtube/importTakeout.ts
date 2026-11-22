@@ -1,16 +1,15 @@
 import { createHash } from 'node:crypto'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { eq, sql } from 'drizzle-orm'
 import { unzipSync } from 'fflate'
 import type { Db } from '../../db/client'
-import { importFile } from '../../db/schema'
-import { type NewEvent, upsertEvents } from '../../events/store'
-import { queryRows } from '../../lib/sql'
+import { importFile, youtubeHistory } from '../../db/schema'
 import { getSetting, setSetting } from '../../settings/store'
+import { deriveFromHistory } from './derive'
 
 type TakeoutEntry = { header?: unknown; title?: unknown; titleUrl?: unknown; subtitles?: { name?: unknown }[]; time?: unknown }
-export type TakeoutPlay = { videoId: string; title: string; channel: string | null; at: Date }
+export type TakeoutPlay = { videoId: string; title: string; channel: string | null; at: Date; header: string }
 
 const HISTORY = /(^|\/)history\/watch-history\.json$/i
 const BATCH = 5000
@@ -23,18 +22,18 @@ function videoIdOf(url: string): string | null {
   }
 }
 
-/** YouTube Music entries of a Takeout `watch-history.json`; plain YouTube videos and removed ones are dropped. */
+/** Every video entry of a Takeout `watch-history.json` (YouTube and YouTube Music), with its header; removed videos are dropped. */
 export function parseTakeout(json: unknown): TakeoutPlay[] {
   if (!Array.isArray(json)) return []
   const out: TakeoutPlay[] = []
   for (const e of json as TakeoutEntry[]) {
-    if (e?.header !== 'YouTube Music' || typeof e.titleUrl !== 'string' || !e.titleUrl.includes('v=')) continue
+    if (typeof e?.titleUrl !== 'string' || !e.titleUrl.includes('v=')) continue
     const videoId = videoIdOf(e.titleUrl)
     const at = typeof e.time === 'string' ? new Date(e.time) : null
     if (!videoId || !at || Number.isNaN(at.getTime())) continue
     const title = typeof e.title === 'string' ? e.title.replace(/^Watched /, '') : ''
     const name = e.subtitles?.[0]?.name
-    out.push({ videoId, title, channel: typeof name === 'string' ? name.replace(/ - Topic$/, '') : null, at })
+    out.push({ videoId, title, channel: typeof name === 'string' ? name.replace(/ - Topic$/, '') : null, at, header: typeof e.header === 'string' ? e.header : 'YouTube' })
   }
   return out
 }
@@ -53,45 +52,58 @@ function historyFiles(files: { filename: string; bytes: Uint8Array }[]): { filen
   return out
 }
 
+/** Inserts Takeout entries into `youtube_history`; an entry already there (same video and time) is skipped. */
+async function storeEntries(db: Db, found: TakeoutPlay[]): Promise<number> {
+  let added = 0
+  for (let i = 0; i < found.length; i += BATCH) {
+    const rows = found.slice(i, i + BATCH).map(p => ({ videoId: p.videoId, at: p.at, title: p.title || null, channel: p.channel, header: p.header }))
+    added += (await db.insert(youtubeHistory).values(rows).onConflictDoNothing().returning({ id: youtubeHistory.id })).length
+  }
+  return added
+}
+
 /**
- * Saves YouTube Music plays as `youtube/play` events (`<videoId>:<time>`, so overlapping exports never
- * duplicate). A play's end is its start plus the song's length once `youtube-lengths` has found it.
+ * Keeps every entry of a Takeout history in `youtube_history` (overlapping exports never duplicate);
+ * `youtube-derive` then makes plays (music) and watches of them. A file already imported is skipped.
  */
-export async function importYoutube(db: Db, files: { filename: string; bytes: Uint8Array }[], storeDir: string): Promise<{ plays: number; skipped: number; files: number }> {
-  let plays = 0
-  let skipped = 0
+export async function importYoutube(db: Db, files: { filename: string; bytes: Uint8Array }[], storeDir: string): Promise<{ entries: number; new: number; files: number }> {
+  let entries = 0
+  let added = 0
   let imported = 0
   for (const { filename, bytes } of historyFiles(files)) {
     const sha256 = createHash('sha256').update(bytes).digest('hex')
     const [seen] = await db.select({ id: importFile.id }).from(importFile).where(eq(importFile.sha256, sha256))
     if (seen) continue
-    const parsed = JSON.parse(Buffer.from(bytes).toString('utf8'))
-    const found = parseTakeout(parsed)
-    skipped += Array.isArray(parsed) ? parsed.length - found.length : 0
-
-    const lengths = new Map((await queryRows<{ id: string; duration_sec: number | null }>(db, sql`
-      select id, duration_sec from youtube_video where duration_sec is not null`)).map(r => [r.id, r.duration_sec!]))
-    const events: NewEvent[] = found.map((p) => {
-      const sec = lengths.get(p.videoId)
-      return {
-        source: 'youtube', kind: 'play', startAt: p.at,
-        endAt: sec === undefined ? null : new Date(p.at.getTime() + sec * 1000),
-        externalId: `${p.videoId}:${p.at.toISOString()}`,
-        data: { videoId: p.videoId, title: p.title, channel: p.channel },
-      }
-    })
-    let inserted = 0
-    for (let i = 0; i < events.length; i += BATCH) inserted += (await upsertEvents(db, events.slice(i, i + BATCH))).inserted
-    plays += inserted
+    const found = parseTakeout(JSON.parse(Buffer.from(bytes).toString('utf8')))
+    const inserted = await storeEntries(db, found)
+    entries += found.length
+    added += inserted
 
     const dir = join(storeDir, 'youtube')
     await mkdir(dir, { recursive: true })
     const storedPath = join(dir, `${sha256}.json`)
     await writeFile(storedPath, bytes)
-    await db.insert(importFile).values({ source: 'youtube', filename, sha256, sizeBytes: bytes.byteLength, storedPath, result: { plays: inserted, found: found.length } })
+    await db.insert(importFile).values({ source: 'youtube', filename, sha256, sizeBytes: bytes.byteLength, storedPath, result: { entries: found.length, new: inserted } })
     imported++
   }
-  return { plays, skipped, files: imported }
+  return { entries, new: added, files: imported }
+}
+
+/** Every stored Takeout file read again into `youtube_history` (the same-file check is bypassed on purpose). */
+export async function rereadStoredTakeouts(db: Db): Promise<{ files: number; entries: number; new: number }> {
+  const rows = await db.select().from(importFile).where(eq(importFile.source, 'youtube'))
+  let entries = 0
+  let added = 0
+  let files = 0
+  for (const r of rows) {
+    const raw = await readFile(r.storedPath, 'utf8').catch(() => null)
+    if (raw === null) continue
+    const found = parseTakeout(JSON.parse(raw))
+    entries += found.length
+    added += await storeEntries(db, found)
+    files++
+  }
+  return { files, entries, new: added }
 }
 
 export type ImportProgress = { state: 'running' | 'done' | 'failed'; startedAt: string; finishedAt?: string; result?: unknown; error?: string }
@@ -107,6 +119,8 @@ export async function startYoutubeImport(db: Db, files: { filename: string; byte
     await new Promise(r => setTimeout(r, 0))
     try {
       const result = await importYoutube(db, files, storeDir)
+      // Plays and watches from what is known so far; the hourly job picks up the rest as categories arrive.
+      await deriveFromHistory(db, new Date())
       await setSetting(db, 'youtube.import', { state: 'done', startedAt, finishedAt: new Date().toISOString(), result } satisfies ImportProgress)
     } catch (err) {
       await setSetting(db, 'youtube.import', { state: 'failed', startedAt, finishedAt: new Date().toISOString(), error: err instanceof Error ? err.message : String(err) } satisfies ImportProgress)

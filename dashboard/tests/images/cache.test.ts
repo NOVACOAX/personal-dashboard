@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import sharp from 'sharp'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCachedImage, ImageFetchError, imageErrorStatus, pruneImageCache } from '../../server/images/cache'
-import { imageFetcher } from '../../server/images/sources'
+import { IMAGE_ID, imageFetcher } from '../../server/images/sources'
 import { putSnapshot } from '../../server/snapshots/store'
 import { upsertEvents } from '../../server/events/store'
 import { setSourceConfig } from '../../server/lib/sourceConfig'
@@ -204,6 +204,49 @@ describe('imageFetcher', () => {
     expect((seen[1]!.init!.headers as Record<string, string>)['User-Agent']).toBe('PersonalDashboard/1.0')
     await expect(imageFetcher(db, 'kavita-series', 'abc')).rejects.toMatchObject({ status: 404 })
     await expect(imageFetcher(db, 'openlibrary', 'abc')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('kavita-volume asks for the volume cover with the API key in the query', async () => {
+    const db = await createTestDb()
+    await setSourceConfig(db, 'kavita', { baseUrl: 'http://kv/', apiKey: 'KEY12345' })
+    const seen: string[] = []
+    const fetchFn = (async (url: string) => { seen.push(url); return new Response('x') }) as unknown as typeof fetch
+    await (await imageFetcher(db, 'kavita-volume', '20', fetchFn))()
+    expect(seen).toEqual(['http://kv/api/image/volume-cover?volumeId=20&apiKey=KEY12345'])
+    await expect(imageFetcher(db, 'kavita-volume', '../x')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('book-file reads a Notion cover from the imports folder and sniffs its type', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const { tmpdir } = await import('node:os')
+    const dir = mkdtempSync(join(tmpdir(), 'imports-'))
+    mkdirSync(join(dir, 'notion', 'covers'), { recursive: true })
+    writeFileSync(join(dir, 'notion', 'covers', 'notion-abc'), Buffer.from([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]))
+    writeFileSync(join(dir, 'notion', 'covers', 'notion-txt'), 'hello, not an image')
+    const prev = process.env.IMPORT_DIR
+    process.env.IMPORT_DIR = dir
+    try {
+      const db = await createTestDb()
+      const res = await (await imageFetcher(db, 'book-file', 'notion-abc'))()
+      expect(res.status).toBe(200)
+      expect(res.headers.get('content-type')).toBe('image/jpeg')
+      await expect(imageFetcher(db, 'book-file', 'notion-txt').then(f => f())).rejects.toMatchObject({ status: 404 })
+      await expect(imageFetcher(db, 'book-file', 'missing').then(f => f())).rejects.toMatchObject({ status: 404 })
+    } finally {
+      if (prev === undefined) delete process.env.IMPORT_DIR
+      else process.env.IMPORT_DIR = prev
+    }
+  })
+
+  it('youtube-thumb asks i.ytimg.com for the medium thumbnail; ids may hold _ and -', async () => {
+    const db = await createTestDb()
+    const seen: string[] = []
+    const fetchFn = (async (url: string) => { seen.push(url); return new Response('x') }) as unknown as typeof fetch
+    expect(IMAGE_ID.test('a_b-c123456')).toBe(true)
+    await (await imageFetcher(db, 'youtube-thumb', 'a_b-c123456', fetchFn))()
+    expect(seen).toEqual(['https://i.ytimg.com/vi/a_b-c123456/mqdefault.jpg'])
+    await expect(imageFetcher(db, 'youtube-thumb', 'short')).rejects.toMatchObject({ status: 404 })
   })
 
   it('jellyfin sends the API key and asks for 512 px', async () => {

@@ -5,6 +5,8 @@ import { createTracker, domainOf } from './tracker.js'
 
 const QUEUE_MAX = 10_000
 const BATCH = 2_000
+const VIDEO_QUEUE_MAX = 2_000
+const VIDEO_BATCH = 500
 
 // One change at a time: events can arrive while an earlier one is still being saved.
 let chain = Promise.resolve()
@@ -66,6 +68,16 @@ chrome.runtime.onInstalled.addListener(onActivity)
 chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage())
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'flush') flush() })
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+  if (msg?.type === 'yt' && msg.video) {
+    // A YouTube video from youtube.js: the same video and start is one entry, its latest seconds win.
+    serial(async () => {
+      const { ytQueue = [] } = await chrome.storage.local.get('ytQueue')
+      const key = v => `${v.videoId}:${v.start}`
+      const rest = ytQueue.filter(v => key(v) !== key(msg.video))
+      await chrome.storage.local.set({ ytQueue: [...rest, msg.video].slice(-VIDEO_QUEUE_MAX) })
+    })
+    return false
+  }
   if (msg?.type === 'send-now') {
     flush().then(reply)
     return true
@@ -83,17 +95,24 @@ function flush() {
       queue = queue.concat(visits).slice(-QUEUE_MAX)
       await chrome.storage.local.set({ queue })
     }
-    const { dashboardUrl, token, browserName } = await chrome.storage.local.get(['dashboardUrl', 'token', 'browserName'])
+    const { dashboardUrl, token, browserName, ytQueue = [] } = await chrome.storage.local.get(['dashboardUrl', 'token', 'browserName', 'ytQueue'])
     if (!dashboardUrl || !token) return { ok: false, queued: queue.length, error: 'Not set up yet: add the dashboard address and a device token.' }
-    if (!queue.length) return { ok: true, sent: 0, queued: 0 }
+    if (!queue.length && !ytQueue.length) return { ok: true, sent: 0, queued: 0 }
 
     const batch = queue.slice(0, BATCH)
+    const videos = ytQueue.slice(0, VIDEO_BATCH)
+    // Sent videos leave the queue unless a newer count for the same one arrived meanwhile.
+    const dropSentVideos = async () => {
+      const now = (await chrome.storage.local.get('ytQueue')).ytQueue ?? []
+      const sent = new Set(videos.map(v => `${v.videoId}:${v.start}:${v.playedSec}`))
+      await chrome.storage.local.set({ ytQueue: now.filter(v => !sent.has(`${v.videoId}:${v.start}:${v.playedSec}`)) })
+    }
     let res
     try {
       res = await fetch(`${dashboardUrl.replace(/\/$/, '')}/api/ingest/web`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ browser: browserName || 'Chrome', visits: batch }),
+        body: JSON.stringify({ browser: browserName || 'Chrome', visits: batch, videos }),
         signal: AbortSignal.timeout(20_000), // a hung upload must not hold up recording
       })
     } catch (err) {
@@ -103,11 +122,13 @@ function flush() {
       // The dashboard refused this batch's contents; retrying the same batch would block the queue forever.
       const rest = (await chrome.storage.local.get('queue')).queue?.slice(batch.length) ?? []
       await chrome.storage.local.set({ queue: rest })
+      await dropSentVideos()
       return { ok: false, queued: rest.length, error: `Dashboard rejected ${batch.length} visit(s) (HTTP 400); they were dropped.` }
     }
     if (!res.ok) return { ok: false, queued: queue.length, error: `Dashboard answered HTTP ${res.status}` }
     const remaining = (await chrome.storage.local.get('queue')).queue?.slice(batch.length) ?? []
     await chrome.storage.local.set({ queue: remaining, lastSentAt: Date.now() })
+    await dropSentVideos()
     return { ok: true, sent: batch.length, queued: remaining.length }
   })
 }

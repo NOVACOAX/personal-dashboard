@@ -5,6 +5,7 @@ import { listStayRows } from '../places/store'
 import type { Block, DayView, FeedItem, Lane, LaneKey, Pin, EventRef, StayView } from '../../shared/types/insights'
 import { type DoomEntry, doomLabel, getDoomSettings } from './doom'
 import { LANE_LABELS, LANE_ORDER, PIN_LANES, laneOf } from './lanes'
+import { excludedItemIds, isExcluded } from '../sources/jellyfin/excluded'
 import { clusterPhotos, photoOf, videoLengths } from './photos'
 import { dayWindow } from './window'
 import { liveEvents } from './live'
@@ -164,12 +165,15 @@ function stayFeed(s: StayView, e: EventRow, from: Date, to: Date): FeedItem[] {
 
 export async function buildDay(db: Db, date: string, now = new Date()): Promise<DayView> {
   const { from, to } = dayWindow(date)
-  const [events, stays, doom, appNames] = await Promise.all([
+  const [all, stays, doom, appNames, excluded] = await Promise.all([
     listEvents(db, { from, to }),
     listStayRows(db, from, to, now),
     getDoomSettings(db),
     loadAppNames(db),
+    excludedItemIds(db),
   ])
+  // Trailers (Jellyfin's Trailers library) are left out everywhere.
+  const events = all.filter(e => !(e.source === 'jellyfin' && e.kind === 'watch' && isExcluded(excluded, (e.data as Record<string, unknown>).itemId)))
   const ctx: LabelCtx = { appNames: appNames ?? {} }
   // Today: what's playing now, before its source saves it.
   if (now >= from && now < to) events.push(...await liveEvents(db, now, events))

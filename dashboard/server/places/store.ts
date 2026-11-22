@@ -1,5 +1,6 @@
 import { and, desc, eq, lte, ne } from 'drizzle-orm'
 import type { Db } from '../db/client'
+import { isHidden, loadHidden } from './hidden'
 import { event, place } from '../db/schema'
 import { type EventRow, listEvents } from '../events/store'
 import { haversineM } from '../sources/owntracks/stays'
@@ -75,12 +76,15 @@ async function lastPoint(db: Db, now: Date): Promise<{ at: Date; lat: number; lo
 export async function listStayRows(db: Db, from: Date, to: Date, now = new Date()): Promise<StayRow[]> {
   // Running only means something while `now` is inside the window.
   const nowInside = now >= from && now < to
-  const [events, places, last] = await Promise.all([
+  const [events, places, last, hidden] = await Promise.all([
     listEvents(db, { from, to, sources: ['owntracks'] }),
     listPlaces(db),
     nowInside ? lastPoint(db, now) : Promise.resolve(null),
+    loadHidden(db),
   ])
-  const stays = events.filter(e => e.kind === 'stay')
+  // Visits the user hid are gone from every reader of stays (map, list, totals, Today, the Timeline).
+  const stays = events.filter(e => e.kind === 'stay'
+    && !isHidden(hidden, { start: e.startAt, end: e.endAt ?? now, lat: Number(e.data.lat), lon: Number(e.data.lon) }))
   const newest = stays.reduce<EventRow | null>((a, e) => (a === null || e.startAt > a.startAt ? e : a), null)
   // Only the newest stay can still be going: an earlier visit to the same place has ended.
   const stillThere = (e: EventRow, lat: number, lon: number) => last !== null && e === newest

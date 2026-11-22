@@ -22,7 +22,7 @@ export function fmtElapsed(ms: number): string {
   return h ? `${h}:${String(mm).padStart(2, '0')}:${ss}` : `${mm}:${ss}`
 }
 
-const SOURCE_NAMES = { spotify: 'Spotify', jellyfin: 'Jellyfin' } satisfies Record<NowItem['source'], string>
+const SOURCE_NAMES = { spotify: 'Spotify', jellyfin: 'Jellyfin', youtube: 'YouTube' } satisfies Record<NowItem['source'], string>
 
 /** "on Living Room TV · Jellyfin" */
 export function nowMeta(item: NowItem): string {

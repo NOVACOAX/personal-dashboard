@@ -188,22 +188,12 @@ test('a single weigh-in has no change', async () => {
   expect((await buildToday(db, D, NOW)).body.lastWeighIn).toMatchObject({ weight: 80.5, change: null })
 })
 
-test('continue watching keeps unfinished items from the last 7 days', async () => {
+test("Today's continue watching never guesses from Playback Reporting rows", async () => {
+  // Short pieces of a finished film used to read as "a few minutes in" (the user, 2026-11-21). Without Jellyfin's
+  // own state (here: not connected) there is nothing to continue; the rules are tested in continue.test.ts.
   const db = await createTestDb()
-  await upsertEvents(db, [
-    watch('film', 3, 72 * 60, { itemType: 'Movie', name: 'Heat', series: null, runtimeSec: 133 * 60 }),
-    watch('ep-done', 2, 44 * 60, { itemType: 'Episode', name: 'Pilot', series: 'Lost', season: 1, episode: 1, runtimeSec: 45 * 60 }),
-    watch('old', 9, 10 * 60, { itemType: 'Movie', name: 'Old', series: null, runtimeSec: 100 * 60 }),
-    watch('ep', 1, 20 * 60, { itemType: 'Episode', name: 'Rescue', series: 'Severance', season: 1, episode: 4, runtimeSec: 50 * 60 }),
-    watch('ep-early', 4, 5 * 60, { itemType: 'Episode', name: 'Earlier', series: 'Severance', season: 1, episode: 3, runtimeSec: 50 * 60 }),
-    watch('song', 1, 3 * 60, { itemType: 'Audio', name: 'Song', series: null, runtimeSec: 240 }),
-    watch('noruntime', 1, 3 * 60, { itemType: 'Movie', name: 'Mystery', series: null, runtimeSec: null }),
-  ])
-  const v = await buildToday(db, D, NOW)
-  expect(v.watching).toEqual([
-    { itemId: 'ep', title: 'Severance', sub: 'S1 · E4 · Rescue', progress: 0.4, kind: 'episode' },
-    { itemId: 'film', title: 'Heat', sub: '61 m left', progress: 0.54, kind: 'film' },
-  ])
+  await upsertEvents(db, [watch('film', 1, 84, { itemType: 'Movie', name: 'The Fall Guy', series: null, runtimeSec: 8786 })])
+  expect((await buildToday(db, D, NOW)).watching).toEqual([])
 })
 
 test('doom settings round-trip', async () => {

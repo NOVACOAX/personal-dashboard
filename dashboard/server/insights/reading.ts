@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
-import { getBook, listHighlights } from '../books/store'
+import { bookOfReadingEvent, getBook, listHighlights } from '../books/store'
 import { addDays, localDate, startOfLocalDay } from '../lib/dates'
 import { queryRows } from '../lib/sql'
 import { previousRange, rangeWindow } from '../places/range'
@@ -22,8 +22,7 @@ async function loadSessions(db: Db, from: Date, to: Date, bookId?: number): Prom
   const rows = await queryRows<Row>(db, sql`
     select e.source, e.start_at, e.end_at, e.data, b.id as book_id, b.title, b.authors, b.genres, b.status, b.source as book_source
     from event e
-    left join book b on (e.source = 'kavita' and b.kavita_series_id = (e.data->>'seriesId')::int)
-                     or (e.source = 'book' and b.id = (e.data->>'bookId')::int)
+    left join book b on ${bookOfReadingEvent('b')}
     where e.kind = 'reading' and e.source in ('kavita', 'book')
       and e.start_at >= ${from.toISOString()} and e.start_at < ${to.toISOString()}
       ${bookId === undefined ? sql`` : sql`and b.id = ${bookId}`}
@@ -60,7 +59,17 @@ function streaks(dates: Set<string>, first: string, last: string): { current: nu
   return { current, best }
 }
 
-function figures(ss: S[], from: string, to: string) {
+/**
+ * Books finished in [from, to]: a book with a finish date (`finished_on`, e.g. from Notion) counts in the range
+ * holding that date; one without counts when it's finished and its last session in the range was of it.
+ */
+function finishedIn(lastByBook: Map<string, S>, finishedOn: Map<number, string>, from: string, to: string): number {
+  const bySession = [...lastByBook.values()].filter(s => s.finished && !(s.bookId !== null && finishedOn.has(s.bookId))).length
+  const byDate = [...finishedOn.values()].filter(d => d >= from && d <= to).length
+  return bySession + byDate
+}
+
+function figures(ss: S[], from: string, to: string, finishedOn: Map<number, string>) {
   const days = new Set(ss.map(s => localDate(s.start)))
   const lastByBook = new Map<string, S>()
   for (const s of ss) lastByBook.set(s.bookKey, s)
@@ -69,7 +78,7 @@ function figures(ss: S[], from: string, to: string) {
     minutes: round1(ss.reduce((a, s) => a + s.min, 0)),
     sessions: ss.length,
     pages: ss.reduce((a, s) => a + s.pages, 0),
-    finished: [...lastByBook.values()].filter(s => s.finished).length,
+    finished: finishedIn(lastByBook, finishedOn, from, to),
     readingNow: lastByBook.size,
     streakDays: st.current,
     bestStreak: st.best,
@@ -81,13 +90,15 @@ export async function buildReadingSummary(db: Db, from: string, to: string): Pro
   const w = rangeWindow({ from, to })
   const pw = rangeWindow(prev)
   const heatFrom = addDays(to, -364)
-  const [cur, before, heat, kavitaAny] = await Promise.all([
+  const [cur, before, heat, kavitaAny, done] = await Promise.all([
     loadSessions(db, w.from, w.to), loadSessions(db, pw.from, pw.to),
     loadSessions(db, startOfLocalDay(heatFrom), w.to),
     queryRows<{ n: number }>(db, sql`select 1 as n from event where source = 'kavita' and kind = 'reading' limit 1`),
+    queryRows<{ id: number; d: string }>(db, sql`select id, finished_on::text as d from book where finished_on is not null`),
   ])
-  const a = figures(cur, from, to)
-  const b = figures(before, prev.from, prev.to)
+  const finishedOn = new Map(done.map(r => [r.id, r.d]))
+  const a = figures(cur, from, to, finishedOn)
+  const b = figures(before, prev.from, prev.to, finishedOn)
 
   const byDay = new Map<string, S[]>()
   for (const s of cur) byDay.set(localDate(s.start), [...(byDay.get(localDate(s.start)) ?? []), s])

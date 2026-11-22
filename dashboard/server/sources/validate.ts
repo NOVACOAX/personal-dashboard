@@ -25,7 +25,9 @@ export const SOURCE_CONFIGS = {
     check: async (c: { baseUrl: string; apiKey: string }, fetchFn: typeof fetch) => { await kavitaClient(c, fetchFn).login() },
   },
   opengym: {
-    schema: z.object({ file: z.string().regex(/^state-[\w-]+\.json$/) }).transform(c => ({ ...c, disabled: false })),
+    // `webUrl`: where openGym's own web app is, for Workouts' "Open openGym" link.
+    schema: z.object({ file: z.string().regex(/^state-[\w-]+\.json$/), webUrl: url.refine(u => /^https?:\/\//i.test(u), 'http(s) only').optional() })
+      .transform(c => ({ ...c, disabled: false })),
     check: async (c: { file: string }) => {
       if (!(await listStateFiles()).includes(c.file)) throw new Error(`no openGym profile file named ${c.file}`)
     },

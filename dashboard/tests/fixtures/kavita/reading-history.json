@@ -1,0 +1,23 @@
+[
+  {
+    "_note": "Hand-written from Kavita's ReadingHistoryItemDto / ReadingHistoryChapterItemDto (Kavita.Models/DTOs/Statistics/ReadingHistoryItemDto.cs): The user had no Kavita session on 2026-11-21. Chapter ids are Goosebumps' real ones (volume 2 = chapter 18).",
+    "sessionDataIds": [101],
+    "sessionId": 501,
+    "isGeneratedSession": false,
+    "startTimeUtc": "2026-11-20T17:00:00",
+    "endTimeUtc": "2026-11-20T17:25:00",
+    "localDate": "2026-11-20T00:00:00",
+    "seriesId": 1,
+    "seriesName": "Goosebumps",
+    "seriesFormat": 3,
+    "chapters": [
+      { "chapterId": 18, "label": "Stay Out of the Basement", "startTimeUtc": "2026-11-20T17:00:00", "endTimeUtc": "2026-11-20T17:25:00", "pagesRead": 6, "wordsRead": 5200, "durationSeconds": 1500, "startPage": 0, "endPage": 6, "totalPages": 23, "completed": false }
+    ],
+    "libraryId": 1,
+    "libraryName": "Books",
+    "pagesRead": 6,
+    "wordsRead": 5200,
+    "durationSeconds": 1500,
+    "totalPages": 23
+  }
+]

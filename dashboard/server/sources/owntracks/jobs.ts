@@ -3,11 +3,14 @@ import { listEvents, replaceWindow } from '../../events/store'
 import { defineJob } from '../../jobs/runner'
 import { defaultPlaces, type loadPlaces } from './places'
 import { computeStays } from './stays'
-import { type TrailPoint, cleanTrail, mergeTrail } from './trail'
+import { type TrailPoint, cleanTrail, collapseStays, mergeTrail } from './trail'
 
 const DAY = 86_400_000
 
-/** The merged trail in [from, to): cleaned of GPS wobble for drawing and distances (`raw` for stay detection). */
+/**
+ * The merged trail in [from, to): each stay collapsed to one point, then cleaned of GPS wobble, for drawing and
+ * distances. `raw` is the merged trail as it is, for stay detection.
+ */
 export async function trailBetween(db: Db, from: Date, to: Date, opts: { raw?: boolean } = {}): Promise<TrailPoint[]> {
   const rows = await listEvents(db, { from, to, sources: ['owntracks'] })
   const merged = mergeTrail(rows.filter(r => r.kind === 'location').map(r => ({
@@ -17,7 +20,10 @@ export async function trailBetween(db: Db, from: Date, to: Date, opts: { raw?: b
     lon: Number(r.data.lon),
     acc: r.data.acc === null || r.data.acc === undefined ? null : Number(r.data.acc),
   })))
-  return opts.raw ? merged : cleanTrail(merged)
+  if (opts.raw) return merged
+  const stays = rows.filter(r => r.kind === 'stay').map(r => ({ start: r.startAt, end: r.endAt ?? to, lat: Number(r.data.lat), lon: Number(r.data.lon) }))
+    .filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lon))
+  return cleanTrail(collapseStays(merged, stays))
 }
 
 /**

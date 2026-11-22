@@ -26,3 +26,5 @@ export type DoomRow = { label: string; appMin: number; webMin: number; previous:
 export type AppRow = { bundleId: string; name: string; device: 'Mac' | 'iPhone' | 'TV'; minutes: number; previous: number; icon: string | null }
 export type SiteRow = { domain: string; minutes: number; previous: number; doom: boolean; icon: string }
 export type HeatCell = { weekday: number; hour: number; minutes: number; doomMinutes: number }
+/** One local date of screen time; `saved` is false before screen time was first received. */
+export type DayHeatCell = { date: string; minutes: number; doomMinutes: number; saved: boolean }

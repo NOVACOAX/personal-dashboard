@@ -1,8 +1,8 @@
 import { createTestDb } from '../helpers/db'
 import { type NewEvent, listEvents, upsertEvents } from '../../server/events/store'
-import { createPhysicalBook, getBook, upsertKavitaBook } from '../../server/books/store'
+import { createPhysicalBook, getBook, upsertKavitaBook, upsertKavitaVolumes } from '../../server/books/store'
 import { ReadingError, getTimer, startTimer, stopTimer } from '../../server/books/timer'
-import { buildReadingSummary } from '../../server/insights/reading'
+import { buildBookDetail, buildReadingSummary } from '../../server/insights/reading'
 
 test('only one timer runs at a time', async () => {
   const db = await createTestDb()
@@ -74,4 +74,53 @@ test('two timers started at the same moment: only one runs', async () => {
   const results = await Promise.allSettled([startTimer(db, { bookId: a.id }, now), startTimer(db, { bookId: b.id }, now)])
   expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1)
   expect(results.filter(r => r.status === 'rejected').map(r => (r as PromiseRejectedResult).reason.status)).toEqual([409])
+})
+
+describe('sessions of a split series', () => {
+  const goose = { seriesId: 1, libraryId: 1, title: 'Goosebumps', authors: ['R. L. Stine'], year: null, pages: 74, genres: [], description: null, pagesRead: 0 }
+  const vols = [
+    { volumeId: 20, number: 1, title: 'Welcome to Dead House', pages: 20, pagesRead: 0, chapterIds: [20] },
+    { volumeId: 18, number: 2, title: 'Stay Out of the Basement', pages: 23, pagesRead: 6, chapterIds: [18] },
+  ]
+  const session = (id: string, data: Record<string, unknown>): NewEvent => ({
+    source: 'kavita', kind: 'reading', startAt: new Date('2026-11-20T17:00:00Z'), endAt: new Date('2026-11-20T17:25:00Z'), externalId: `session:${id}`,
+    data: { seriesId: 1, seriesName: 'Goosebumps', pagesRead: 6, durationSec: 1500, medium: 'digital', ...data },
+  })
+
+  test('a session maps to its volume', async () => {
+    const db = await createTestDb()
+    const { bookIds } = await upsertKavitaVolumes(db, goose, vols)
+    await upsertEvents(db, [session('1', { chapterIds: [18] })])
+    expect((await buildBookDetail(db, bookIds[1]!))!.stats).toMatchObject({ sessions: 1, pages: 6 })
+    expect((await buildBookDetail(db, bookIds[0]!))!.stats.sessions).toBe(0)
+    const s = await buildReadingSummary(db, '2026-11-20', '2026-11-20')
+    expect(s.byDate[0]!.books).toEqual([{ title: 'Stay Out of the Basement', minutes: 25, pages: 6 }])
+    expect((await getBook(db, bookIds[1]!))!.lastReadAt).toBe('2026-11-20T17:25:00.000Z')
+  })
+
+  test('a session without volume ids goes to the first volume', async () => {
+    const db = await createTestDb()
+    const { bookIds } = await upsertKavitaVolumes(db, goose, vols)
+    await upsertEvents(db, [session('2', {})])
+    expect((await buildBookDetail(db, bookIds[0]!))!.stats.sessions).toBe(1)
+    expect((await buildBookDetail(db, bookIds[1]!))!.stats.sessions).toBe(0)
+    const s = await buildReadingSummary(db, '2026-11-20', '2026-11-20')
+    expect(s.tiles.sessions.value).toBe(1)
+  })
+})
+
+test('review: a session reading chapters of two volumes counts once', async () => {
+  const db = await createTestDb()
+  const goose = { seriesId: 1, libraryId: 1, title: 'Goosebumps', authors: [], year: null, pages: 74, genres: [], description: null, pagesRead: 0 }
+  await upsertKavitaVolumes(db, goose, [
+    { volumeId: 20, number: 1, title: 'One', pages: 20, pagesRead: 0, chapterIds: [11] },
+    { volumeId: 18, number: 2, title: 'Two', pages: 23, pagesRead: 0, chapterIds: [21] },
+  ])
+  await upsertEvents(db, [{
+    source: 'kavita', kind: 'reading', startAt: new Date('2026-11-20T17:00:00Z'), endAt: new Date('2026-11-20T17:30:00Z'), externalId: 'session:two',
+    data: { seriesId: 1, chapterIds: [11, 21], pagesRead: 10, durationSec: 1800, medium: 'digital' },
+  }])
+  const s = await buildReadingSummary(db, '2026-11-20', '2026-11-20')
+  expect(s.tiles.sessions.value).toBe(1)
+  expect(s.tiles.minutes.value).toBe(30)
 })

@@ -1,5 +1,6 @@
 import { createTestDb } from '../helpers/db'
 import { setSetting } from '../../server/settings/store'
+import { forgetExcluded } from '../../server/sources/jellyfin/excluded'
 import { buildNow, isFresh } from '../../server/now/view'
 import { nowFromSpotify } from '../../server/sources/spotify/now'
 import type { Sample } from '../../server/sources/spotify/live'
@@ -71,4 +72,14 @@ test('an item paused for over 10 minutes is no longer "now"', async () => {
   expect((await buildNow(db, NOW)).watching.map(i => i.title)).toEqual(['recent'])
   await setSetting(db, 'spotify.now', { sample: { ...sample, isPlaying: false }, at: ago(1), pausedSince: ago(30) })
   expect((await buildNow(db, NOW)).music).toEqual([])
+})
+
+test('a trailer playing on the TV is not "now watching"', async () => {
+  const db = await createTestDb()
+  forgetExcluded()
+  await setSetting(db, 'jellyfin.excludedItemIds', { libraries: ['Trailers'], ids: ['trailer1'], at: NOW.toISOString() })
+  const trailer = { ...jf('film'), title: 'A trailer', item: { id: 'TRAILER1', type: 'Movie', series: null, season: null, episode: null } }
+  const film = { ...jf('film'), title: 'A film', item: { id: 'film1', type: 'Movie', series: null, season: null, episode: null } }
+  await setSetting(db, 'jellyfin.now', { items: [trailer, film], at: ago(1) })
+  expect((await buildNow(db, NOW)).watching.map(i => i.title)).toEqual(['A film'])
 })

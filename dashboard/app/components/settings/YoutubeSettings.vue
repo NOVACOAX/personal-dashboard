@@ -1,5 +1,5 @@
 <script setup lang="ts">
-type Result = { plays: number; skipped: number; files: number }
+type Result = { entries: number; new: number; files: number }
 const props = defineProps<{ keySet: boolean }>()
 const emit = defineEmits<{ changed: [] }>()
 
@@ -60,12 +60,12 @@ async function upload() {
     <h3>Import Google Takeout history</h3>
     <p class="muted">
       At takeout.google.com choose only "YouTube and YouTube Music", set the history format to <strong>JSON</strong>, and upload the .zip
-      (or the <code>watch-history.json</code> inside it). Only YouTube Music plays are kept. Re-uploading is safe.
+      (or the <code>watch-history.json</code> inside it). Every entry is kept: music (YouTube Music, and videos YouTube files under Music) counts as listening, the rest as watching. Re-uploading is safe.
     </p>
     <div class="row">
       <input type="file" accept=".json,.zip" @change="files = ($event.target as HTMLInputElement).files">
       <button :disabled="uploading" @click="upload">{{ uploading ? 'Importing…' : 'Import' }}</button>
     </div>
-    <p v-if="result" class="muted">{{ result.plays }} new plays from {{ result.files }} file(s); {{ result.skipped }} other entries skipped.</p>
+    <p v-if="result" class="muted">{{ result.entries }} entries, {{ result.new }} new, from {{ result.files }} file(s). Music videos and mixes go to Music, the rest to Watching.</p>
   </section>
 </template>

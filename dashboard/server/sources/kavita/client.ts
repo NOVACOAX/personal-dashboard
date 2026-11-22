@@ -22,6 +22,13 @@ export type ReadingHistoryItem = {
 
 const PAGE_SIZE = 100
 
+/** Kavita 0.9.0.2 `ChapterDto` (inside a volume), the fields used here. */
+export type KavitaChapterDto = { id: number; titleName?: string | null; title?: string | null; pages?: number; pagesRead?: number; volumeId?: number }
+/** Kavita 0.9.0.2 `VolumeDto` (from `GET /api/Series/volumes?seriesId=`), captured 2026-11-21. `name` is often only the number. */
+export type KavitaVolumeDto = { id: number; name: string; number: number; minNumber?: number; pages: number; pagesRead: number; seriesId: number; chapters: KavitaChapterDto[] }
+/** Kavita 0.9.0.2 `LibraryDto`, the fields used here. `type` 2 is a Book library. */
+export type KavitaLibraryDto = { id: number; name: string; type: number }
+
 /** Kavita 0.9.0.2 `SeriesDto` (from `POST /api/Series/all-v2`), the fields used here. */
 export type KavitaSeriesDto = { id: number; name: string; pages: number; pagesRead: number; libraryId: number; format: number; latestReadDate?: string }
 /** Kavita 0.9.0.2 `SeriesMetadataDto`, the fields used here. */
@@ -82,6 +89,10 @@ export function kavitaClient(cfg: KavitaConfig, fetchFn: typeof fetch) {
         if (items.length < PAGE_SIZE) return out
       }
     },
+    libraries: () => get<KavitaLibraryDto[]>('/api/Library/libraries'),
+    volumes: (seriesId: number) => get<KavitaVolumeDto[]>(`/api/Series/volumes?seriesId=${seriesId}`),
+    /** A volume's cover (no login needed; the API key goes in the query). */
+    volumeCover: (volumeId: number) => fetchFn(`${base}/api/image/volume-cover?${new URLSearchParams({ volumeId: String(volumeId), apiKey: cfg.apiKey })}`, { signal: AbortSignal.timeout(15_000) }),
     seriesMetadata: (seriesId: number) => get<KavitaSeriesMetadata>(`/api/Series/metadata?seriesId=${seriesId}`),
     /** The cover image (no login needed; the API key goes in the query). */
     seriesCover: (seriesId: number) => fetchFn(`${base}/api/image/series-cover?${new URLSearchParams({ seriesId: String(seriesId), apiKey: cfg.apiKey })}`, { signal: AbortSignal.timeout(15_000) }),

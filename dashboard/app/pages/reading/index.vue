@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { withKey } from '~/utils/range'
-import type { Book, BookSort } from '~~/shared/types/books'
+import type { Book, BookSort, LibraryView, SeriesSummary } from '~~/shared/types/books'
 import type { CodingInsightsDay } from '~~/shared/types/coding'
 import type { ReadingSummary } from '~~/shared/types/reading'
 
@@ -14,13 +14,17 @@ type Filter = 'all' | 'kavita' | 'physical' | 'want'
 const filter = computed<Filter>(() => (['kavita', 'physical', 'want'].includes(route.query.show as string) ? route.query.show as Filter : 'all'))
 const sort = computed<BookSort>(() => (['title', 'author', 'rating'].includes(route.query.sort as string) ? route.query.sort as BookSort : 'recent'))
 const { range, dates, phrase, key: rangeK, presets, set: setRange } = usePageRange('reading')
-function go(key: 'show' | 'sort', v: string) {
-  void router.push({ path: '/reading', query: withKey(route.query, key, v, key === 'show' ? 'all' : 'recent') })
+const view = computed<LibraryView>(() => (route.query.view === 'series' ? 'series' : 'books'))
+const DEFAULTS = { show: 'all', sort: 'recent', view: 'books' }
+function go(key: 'show' | 'sort' | 'view', v: string) {
+  void router.push({ path: '/reading', query: withKey(route.query, key, v, DEFAULTS[key]) })
 }
 
 const opts = { server: false, lazy: true } as const
 const libQuery = computed(() => ({ sort: sort.value, ...(filter.value === 'kavita' || filter.value === 'physical' ? { format: filter.value } : {}), ...(filter.value === 'want' ? { status: 'want' } : {}) }))
 const { data: lib, error: libError, refresh: refreshLib } = useFetch<{ books: Book[]; counts: { all: number; kavita: number; physical: number; want: number } }>('/api/books', { query: libQuery, ...opts })
+const { data: series, refresh: refreshSeries } = useFetch<SeriesSummary[]>('/api/reading/series', { ...opts, immediate: false })
+watch(view, (v) => { if (v === 'series' && !series.value) void refreshSeries() }, { immediate: true })
 const { data: want, refresh: refreshWant } = useFetch<{ books: Book[] }>('/api/books', { query: { status: 'want', sort: 'title' }, ...opts })
 const { data: sumRaw, error: sumError, refresh: refreshSum } = useAsyncData(() => `reading-sum-${rangeK.value}`,
   () => $fetch<ReadingSummary>('/api/reading/summary', { query: { from: dates.value.from, to: dates.value.to } }).then(v => ({ v, r: rangeK.value })), opts)
@@ -102,9 +106,9 @@ const splitPct = (a: number, b: number) => (a + b ? Math.round((a / (a + b)) * 1
       </Card>
 
       <Card class="s8" title="Library" sub="Your whole library, whatever the range">
-        <Segmented class="self-start" :model-value="filter" :options="FILTERS" aria-label="Show" @update:model-value="go('show', $event as string)" />
+        <Segmented v-if="view === 'books'" class="self-start" :model-value="filter" :options="FILTERS" aria-label="Show" @update:model-value="go('show', $event as string)" />
         <LoadState :ready="!!lib" :failed="!!libError && !lib" what="the library">
-          <ReadingLibrary :books="lib?.books ?? []" :sort="sort" @sort="go('sort', $event)" />
+          <ReadingLibrary :books="lib?.books ?? []" :sort="sort" :view="view" :series="series ?? null" @sort="go('sort', $event)" @view="go('view', $event)" />
         </LoadState>
       </Card>
       <div class="s4 stack">
