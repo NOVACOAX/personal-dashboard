@@ -1,7 +1,8 @@
 import { SOURCES, type SourceId } from '~~/shared/sources'
 import { diagnose, type Diagnosis, type JobStatus } from './diagnose'
 
-export type SyncJob = { name?: string; cron?: string; manual?: boolean; lastRun: { finishedAt: string | null; ok: boolean | null; startedAt?: string; error?: string | null } | null; failingSince?: string | null }
+type SyncRun = { finishedAt: string | null; ok: boolean | null; startedAt?: string; error?: string | null }
+export type SyncJob = { name?: string; cron?: string; manual?: boolean; lastRun: SyncRun | null; failingSince?: string | null; lastFinished?: SyncRun | null }
 export type SyncHealth = { warn: boolean; text: string }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -22,7 +23,12 @@ function ago(ms: number): string {
 export function syncHealth(jobs: SyncJob[], now: number): SyncHealth {
   if (!jobs.length) return { warn: false, text: 'Checking sync…' }
   // Failing as the pages see it: a restart cut-off or a minute job's short blip doesn't count.
-  const failing = jobs.filter(j => j.lastRun?.ok === false && diagnose(asStatus(j), now)).length
+  const failing = jobs.filter((j) => {
+    if (j.lastRun?.ok !== false && j.lastFinished?.ok !== false) return false
+    const d = diagnose(asStatus(j), now)
+    // A thrown "not connected" isn't a failure to count (pages show it as a plain note).
+    return d !== null && d.retry !== false
+  }).length
   if (failing) return { warn: true, text: `${plural(failing, 'source', 'sources')} failing` }
   const never = jobs.filter(j => !j.lastRun).length
   if (never === jobs.length) return { warn: false, text: 'Waiting for the first sync' }
@@ -34,11 +40,12 @@ export function syncHealth(jobs: SyncJob[], now: number): SyncHealth {
   return { warn: false, text: `All sources synced ${ago(now - Math.min(...times))}` }
 }
 
+const asRun = (r: SyncRun | null | undefined): JobStatus['lastRun'] =>
+  r ? { startedAt: r.startedAt ?? r.finishedAt ?? '', finishedAt: r.finishedAt, ok: r.ok, error: r.error ?? null, stats: null } : null
 function asStatus(j: SyncJob): JobStatus {
-  const r = j.lastRun
   return {
     name: j.name ?? '', cron: j.cron ?? '', source: null, manual: j.manual, lastOk: null, failingSince: j.failingSince ?? null,
-    lastRun: r ? { startedAt: r.startedAt ?? r.finishedAt ?? '', finishedAt: r.finishedAt, ok: r.ok, error: r.error ?? null, stats: null } : null,
+    lastRun: asRun(j.lastRun), lastFinished: asRun(j.lastFinished),
   }
 }
 
@@ -56,10 +63,19 @@ export function sourceDiagnosis(jobs: JobStatus[], source: SourceId, now: number
 }
 
 /** For a whole page: one diagnosis per source it reads that has something to say, in the order given. */
-export function pageDiagnoses(jobs: JobStatus[], sources: SourceId[], now: number): { source: SourceId; d: Diagnosis }[] {
+export function pageDiagnoses(jobs: JobStatus[], sources: SourceId[], now: number): { source: SourceId; d: Diagnosis; jobs: string[] }[] {
   return sources.flatMap((source) => {
     const found = sourceDiagnosis(jobs, source, now)
-    return found ? [{ source, d: found.d }] : []
+    return found ? [{ source, d: found.d, jobs: failingJobs(jobs, source) }] : []
+  })
+}
+
+/** The source's jobs whose latest finished run failed: what "Try again now" runs (not its heavy re-reads too). */
+export function failingJobs(jobs: JobStatus[], source: SourceId): string[] {
+  return SOURCES[source].jobs.filter((name) => {
+    const j = jobs.find(x => x.name === name)
+    const run = j?.lastRun?.ok === null ? j.lastFinished : j?.lastRun
+    return run?.ok === false
   })
 }
 

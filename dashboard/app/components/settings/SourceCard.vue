@@ -2,7 +2,7 @@
 import { buttonVariants } from '@/components/shadcn/button'
 import { SOURCES, type SourceId } from '~~/shared/sources'
 import type { JobStatus } from '~/utils/diagnose'
-import { cardDiagnosis, lastSyncText, sourceBadge } from '~/utils/settingsSources'
+import { cardDiagnosis, cardJobs, lastSyncText, sourceBadge } from '~/utils/settingsSources'
 
 // One source in Settings: name, status badge and last sync; what's wrong and "Try again now" when failing; the
 // source's own controls (slot); and Disconnect, behind a confirm dialog, where the source can be disconnected.
@@ -55,7 +55,7 @@ async function doDisconnect() {
         <UiBadge variant="outline" :class="['src-badge', `src-badge-${badge.tone}`]">{{ badge.label }}</UiBadge>
       </div>
     </div>
-    <DiagnosisRow v-if="shown" :source="source" :d="shown" @done="emit('changed')" />
+    <DiagnosisRow v-if="shown" :source="source" :d="shown" :jobs="cardJobs(jobs, source)" @done="emit('changed')" />
     <slot />
     <div v-if="disconnect && configured" class="src-foot">
       <UiButton type="button" variant="ghost" size="sm" class="text-muted-foreground" :disabled="busy" @click="confirming = true">Disconnect</UiButton>

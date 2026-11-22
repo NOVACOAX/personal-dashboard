@@ -13,7 +13,7 @@ const rows = computed(() => pageDiagnoses(jobs.value ?? [], props.sources, Date.
 <template>
   <div v-if="rows.length" class="source-warnings">
     <DiagnosisRow
-      v-for="r in rows" :key="r.source" :source="r.source" :d="r.d"
+      v-for="r in rows" :key="r.source" :source="r.source" :d="r.d" :jobs="r.jobs"
       :settings-link="`/settings#${SOURCES[r.source].anchor}`" @done="refresh()"
     />
   </div>

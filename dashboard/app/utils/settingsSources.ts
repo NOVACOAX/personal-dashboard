@@ -1,13 +1,27 @@
 // What a source's card in Settings shows in its header: a status badge and when it last synced well.
 import { SOURCES, type SourceId } from '~~/shared/sources'
 import type { Diagnosis, JobStatus } from './diagnose'
-import { sourceDiagnosis } from './syncHealth'
+import { diagnose } from './diagnose'
+import { failingJobs, sourceDiagnosis } from './syncHealth'
 
 export type BadgeTone = 'good' | 'bad' | 'warn' | 'muted'
 
 /** The diagnosis a Settings card shows: as on pages, plus a restart cut-off (neutral) and manual jobs. */
 export function cardDiagnosis(jobs: JobStatus[], source: SourceId, now: number): Diagnosis | null {
   return sourceDiagnosis(jobs, source, now, { inSettings: true })?.d ?? null
+}
+
+/** The jobs a card's "Try again now" runs: only the failing ones. */
+export const cardJobs = (jobs: JobStatus[], source: SourceId): string[] => failingJobs(jobs, source)
+
+/** One line of the Jobs table: what the job's last run came to. A failed run never reads "ok". */
+export function jobResult(job: JobStatus, now: number): { tone: BadgeTone; title: string; action: string | null } {
+  if (!job.lastRun) return { tone: 'muted', title: 'Never ran', action: null }
+  if (job.lastRun.ok === null) return { tone: 'muted', title: 'Running…', action: null }
+  const d = diagnose({ ...job, lastFinished: null }, now, { inSettings: true })
+  if (d) return { tone: d.tone === 'info' ? 'muted' : d.tone, title: d.since ? `${d.title} · ${d.since}` : d.title, action: d.action }
+  if (job.lastRun.ok === false) return { tone: 'muted', title: 'Failed; it tries again within a minute', action: null }
+  return { tone: 'good', title: 'ok', action: null }
 }
 
 export function sourceBadge(s: { configured: boolean; oauthStatus?: string; diagnosis: Diagnosis | null }): { label: string; tone: BadgeTone } {

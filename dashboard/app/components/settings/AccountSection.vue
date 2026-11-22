@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { SOURCES } from '~~/shared/sources'
-import { diagnose, type JobStatus } from '~/utils/diagnose'
+import type { JobStatus } from '~/utils/diagnose'
+import { jobResult } from '~/utils/settingsSources'
 
 // Settings › Account: password, device tokens, every job with its diagnosis, and the debug event list.
 type Token = { id: number; name: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null }
@@ -43,8 +44,8 @@ async function revoke(t: Token) {
 }
 
 // Every job with what its last run means (in Settings a restart cut-off shows as a neutral line).
-const rows = computed(() => props.jobs.map(j => ({ job: j, d: diagnose(j, props.now, { inSettings: true }) })))
-const failingCount = computed(() => rows.value.filter(r => r.d && r.d.tone !== 'info').length)
+const rows = computed(() => props.jobs.map(j => ({ job: j, r: jobResult(j, props.now) })))
+const failingCount = computed(() => rows.value.filter(x => x.r.tone === 'bad' || x.r.tone === 'warn').length)
 const runningJob = ref('')
 async function runNow(name: string) {
   runningJob.value = name
@@ -118,14 +119,9 @@ async function runNow(name: string) {
                 <code class="jb-cron">{{ r.job.manual ? 'by hand' : r.job.cron }}</code>
               </div>
               <p class="tk-meta jb-when">Last run {{ when(r.job.lastRun?.startedAt) }}</p>
-              <p v-if="!r.job.lastRun" class="tk-meta">Never ran.</p>
-              <p v-else-if="r.job.lastRun.ok === null" class="tk-meta">Running…</p>
-              <template v-else-if="r.d">
-                <p :class="['jb-result', r.d.tone === 'bad' ? 'jb-bad' : r.d.tone === 'warn' ? 'jb-warn' : '']">{{ r.d.title }}<template v-if="r.d.since"> · {{ r.d.since }}</template></p>
-                <p class="tk-meta">{{ r.d.action }}</p>
-                <p v-if="r.job.lastRun.error" class="jb-raw"><code>{{ r.job.lastRun.error }}</code></p>
-              </template>
-              <p v-else class="jb-result jb-ok">ok</p>
+              <p :class="['jb-result', `jb-${r.r.tone}`]">{{ r.r.title }}</p>
+              <p v-if="r.r.action" class="tk-meta">{{ r.r.action }}</p>
+              <p v-if="r.job.lastRun?.ok === false && r.job.lastRun.error" class="jb-raw"><code>{{ r.job.lastRun.error }}</code></p>
               <p v-if="r.job.lastRun?.stats" class="jb-raw"><code>{{ JSON.stringify(r.job.lastRun.stats) }}</code></p>
             </div>
             <UiButton type="button" variant="outline" size="sm" :disabled="runningJob === r.job.name" @click="runNow(r.job.name)">{{ runningJob === r.job.name ? 'Running…' : 'Run now' }}</UiButton>
@@ -152,9 +148,10 @@ async function runNow(name: string) {
 .jb-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .jb-cron { font-size: 12px; }
 .jb-result { margin: 2px 0 0; font-size: 13.5px; }
-.jb-ok { color: var(--good); }
+.jb-good { color: var(--good); }
 .jb-bad { color: var(--bad); }
 .jb-warn { color: rgb(217 119 6); }
+.jb-muted { color: var(--text-muted); }
 .jb-raw { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
 .jb-raw code { word-break: break-all; }
 </style>

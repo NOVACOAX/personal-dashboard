@@ -12,6 +12,8 @@ export type JobStatus = {
   lastOk: { finishedAt: string | null } | null
   /** When the current run of failures began; null while the latest run is fine. */
   failingSince: string | null
+  /** While a run is in progress: the latest run that finished, so a failure doesn't vanish each time it runs again. */
+  lastFinished?: JobStatus['lastRun']
 }
 
 export type Diagnosis = {
@@ -49,7 +51,7 @@ function googleConsoleUrl(error: string): string | null {
 }
 
 export function diagnose(job: JobStatus, now: number, opts: { inSettings?: boolean } = {}): Diagnosis | null {
-  const run = job.lastRun
+  const run = job.lastRun?.ok === null ? (job.lastFinished ?? null) : job.lastRun
   if (!run || run.ok === null) return null
   if (job.manual && !opts.inSettings) return null
   const info = job.source ? SOURCES[job.source] : null
@@ -83,6 +85,10 @@ export function diagnose(job: JobStatus, now: number, opts: { inSettings?: boole
 
 /** The diagnosis for a failed run's error text (also used by "Try again now"'s toast). */
 export function explainError(label: string, settingsHref: string, error: string, failingMs: number, since: string | null): Diagnosis {
+  // First: a database error can mention a timeout or an abort and is still the dashboard's own.
+  if (/^(Failed query|database:)/.test(error)) {
+    return { tone: 'bad', title: "The dashboard's database refused a write", action: 'This is a dashboard bug: tell Claude what the Jobs table says', since }
+  }
   if (/fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|EHOSTUNREACH|ECONNRESET|timeout|timed out|aborted/i.test(error)) {
     return { tone: failingMs < 60 * MINUTE ? 'info' : 'bad', title: `The server couldn't reach ${label}`, action: "Check it's running and on the network", since }
   }
@@ -108,9 +114,6 @@ export function explainError(label: string, settingsHref: string, error: string,
   }
   if (status === 429) return { tone: 'warn', title: `${label} asked the dashboard to slow down`, action: 'Nothing to do: it tries again on its schedule', since }
   if (status >= 500 && status < 600) return { tone: 'bad', title: `${label} itself returned an error`, action: `Check ${label}'s logs`, since }
-  if (/^(Failed query|database:)/.test(error)) {
-    return { tone: 'bad', title: "The dashboard's database refused a write", action: 'This is a dashboard bug: tell Claude what the Jobs table says', since }
-  }
   const short = error.length > 120 ? `${error.slice(0, 120)}…` : error
   return { tone: 'bad', title: `${label} failed: ${short || 'no reason given'}`, action: 'Try again; if it keeps failing, check the Jobs table', since }
 }

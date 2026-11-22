@@ -165,3 +165,21 @@ describe('the source registry', () => {
     expect(sourceOfJob('nope')).toBeNull()
   })
 })
+
+describe('review fixes', () => {
+  test('a run in progress does not hide an ongoing failure', () => {
+    const j = failing('jellyfin-now', 'The operation was aborted due to timeout', { cron: '* * * * *', since: 60 })
+    const running: JobStatus = { ...j, lastRun: { startedAt: minsAgo(0), finishedAt: null, ok: null, error: null, stats: null }, lastFinished: j.lastRun }
+    expect(diagnose(running, NOW)?.title).toBe("The server couldn't reach Jellyfin")
+    // Running after a good run: nothing to say.
+    expect(diagnose({ ...running, lastFinished: { ...j.lastRun!, ok: true, error: null }, failingSince: null }, NOW)).toBeNull()
+    // Running with nothing finished before it: nothing to say.
+    expect(diagnose({ ...running, lastFinished: null }, NOW)).toBeNull()
+  })
+
+  test('a database error mentioning a timeout or abort is still a database error', () => {
+    for (const e of ['database: canceling statement due to statement timeout', 'database: current transaction is aborted, commands ignored until end of transaction block']) {
+      expect(diagnose(failing('kavita-library', e), NOW)?.title).toBe("The dashboard's database refused a write")
+    }
+  })
+})

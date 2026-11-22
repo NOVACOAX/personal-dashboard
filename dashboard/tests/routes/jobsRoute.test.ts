@@ -77,3 +77,12 @@ test('try again when idle runs the job and returns its result', async () => {
   expect(res).toEqual({ ok: true, stats: {} })
   expect(statuses).toEqual([])
 })
+
+test('a running job also carries its latest finished run', async () => {
+  await runs('kavita-reading', [['2026-11-21T10:00:00Z', true], ['2026-11-21T10:01:00Z', false]])
+  await db.insert(jobRun).values({ job: 'kavita-reading', startedAt: at('2026-11-21T10:02:00Z') })
+  const row = (await list()).find(r => r.name === 'kavita-reading') as Row & { lastFinished: { ok: boolean; error: string } | null }
+  expect(row.lastRun!.ok).toBeNull()
+  expect(row.lastFinished).toMatchObject({ ok: false, error: 'fetch failed' })
+  expect(new Date(row.failingSince!).toISOString()).toBe('2026-11-21T10:01:00.000Z')
+})

@@ -63,3 +63,20 @@ describe('notionReportLines', () => {
     expect(notionReportLines(null)).toEqual([])
   })
 })
+
+describe('jobResult (the Jobs table)', () => {
+  test('a failed run never reads "ok", even when it is too short to warn about', async () => {
+    const { jobResult } = await import('../../app/utils/settingsSources')
+    const blip = row('spotify-live', { ok: false, error: 'fetch failed' }, 2, { cron: '* * * * *', failingSince: ago(2) })
+    expect(jobResult(blip, NOW)).toEqual({ tone: 'muted', title: 'Failed; it tries again within a minute', action: null })
+    expect(jobResult(row('kavita-reading', { ok: true }, 2), NOW)).toEqual({ tone: 'good', title: 'ok', action: null })
+    expect(jobResult(row('kavita-reading', { ok: false, error: 'HTTP 500: x' }, 2), NOW)).toEqual({ tone: 'bad', title: 'Kavita itself returned an error · failing for 3 h', action: "Check Kavita's logs" })
+    expect(jobResult(row('kavita-reading', null, null), NOW)).toEqual({ tone: 'muted', title: 'Never ran', action: null })
+    expect(jobResult(row('kavita-reading', { ok: null }, 2), NOW)).toEqual({ tone: 'muted', title: 'Running…', action: null })
+  })
+})
+
+test('cardDiagnosis names the failing jobs', async () => {
+  const { cardJobs } = await import('../../app/utils/settingsSources')
+  expect(cardJobs([row('kavita-reading', { ok: true }, 2), row('kavita-library', { ok: false, error: 'x' }, 2)], 'kavita')).toEqual(['kavita-library'])
+})

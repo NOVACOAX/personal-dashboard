@@ -5,7 +5,7 @@ import type { Diagnosis } from '~/utils/diagnose'
 
 // One source's diagnosis as a shadcn Alert: what's wrong (bold), what to do, how long, a link, and "Try again now".
 // Used under a page's heading (SourceWarning) and on a source's card in Settings.
-const props = withDefaults(defineProps<{ source: SourceId; d: Diagnosis; tryAgain?: boolean; settingsLink?: string | null }>(), { tryAgain: true, settingsLink: null })
+const props = withDefaults(defineProps<{ source: SourceId; d: Diagnosis; tryAgain?: boolean; settingsLink?: string | null; jobs?: readonly string[] }>(), { tryAgain: true, settingsLink: null })
 const emit = defineEmits<{ done: [] }>()
 // An external link (Google's console) opens in a new tab; Settings links stay in the app.
 const external = computed(() => /^https:\/\//.test(props.d.link?.href ?? ''))
@@ -28,7 +28,7 @@ const external = computed(() => /^https:\/\//.test(props.d.link?.href ?? ''))
         <a v-if="d.link && external" :href="d.link.href" target="_blank" rel="noopener noreferrer" class="diag-link">{{ d.link.label }}</a>
         <NuxtLink v-else-if="d.link" :to="d.link.href" class="diag-link">{{ d.link.label }}</NuxtLink>
         <NuxtLink v-if="settingsLink && settingsLink !== d.link?.href" :to="settingsLink" class="diag-link">Check in Settings</NuxtLink>
-        <TryAgain v-if="tryAgain && d.retry !== false" :source="source" class="diag-try text-foreground" @done="emit('done')" />
+        <TryAgain v-if="tryAgain && d.retry !== false" :source="source" :jobs="jobs?.length ? jobs : undefined" class="diag-try text-foreground" @done="emit('done')" />
       </div>
     </UiAlertDescription>
   </UiAlert>

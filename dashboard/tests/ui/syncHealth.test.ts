@@ -33,6 +33,12 @@ describe('syncHealth', () => {
     // A manual job's failure belongs to Imports, not the sidebar.
     expect(syncHealth([ok(2), { ...restart, manual: true, lastRun: { ...restart.lastRun, error: 'fetch failed' } }], NOW).warn).toBe(false)
   })
+  test('a failing job stays failing while its next run is in progress', () => {
+    const at = new Date(NOW - 120 * 60_000).toISOString()
+    const job = { name: 'kavita-reading', cron: '0 * * * *', lastRun: { ok: null, finishedAt: null, startedAt: new Date(NOW).toISOString() }, failingSince: at,
+      lastFinished: { ok: false, finishedAt: at, startedAt: at, error: 'fetch failed' } }
+    expect(syncHealth([ok(2), job], NOW)).toEqual({ warn: true, text: '1 source failing' })
+  })
   test('no jobs loaded yet', () => {
     expect(syncHealth([], NOW).text).toBe('Checking sync…')
   })
@@ -98,4 +104,13 @@ describe('pageDiagnoses', () => {
     ]
     expect(pageDiagnoses(jobs, ['kavita'], NOW2)[0]!.d.title).toBe('Kavita failed: d.split is not a function')
   })
+})
+
+test('pageDiagnoses names the failing jobs, so Try again runs only those', () => {
+  const jobs = [
+    row('immich-photos', { ok: false, error: 'fetch failed' }, 180),
+    row('immich-people', { ok: true }, 30),
+    row('immich-resync', { ok: false, error: 'HTTP 500: x' }, 3000),
+  ]
+  expect(pageDiagnoses(jobs, ['immich'], NOW2)[0]!.jobs).toEqual(['immich-photos', 'immich-resync'])
 })
