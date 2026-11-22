@@ -12,3 +12,15 @@ test('every configurable source that has its own route folder also has its own s
     if (folders.includes(name)) expect(existsSync(join(dir, name, 'index.put.ts')), `${name}/index.put.ts`).toBe(true)
   }
 })
+
+// The same holds for Disconnect: a folder or a static `<name>.put.ts` hides `[provider].delete.ts` for that name.
+test('every source with its own route folder or file also has its own Disconnect route', () => {
+  const entries = readdirSync(dir)
+  const statics = new Set(entries.filter(f => !f.startsWith('[')).map(f => f.replace(/\.(put|delete|get|post)\.ts$/, '')))
+  for (const name of ['jellyfin', 'immich', 'kavita', 'opengym', 'wakatime', 'youtube', 'spotify', 'google']) {
+    if (!statics.has(name)) continue
+    const own = existsSync(join(dir, name, 'index.delete.ts')) || existsSync(join(dir, `${name}.delete.ts`))
+    expect(own, `${name} Disconnect route`).toBe(true)
+  }
+  expect(existsSync(join(dir, 'opengym', 'index.delete.ts'))).toBe(true)
+})
