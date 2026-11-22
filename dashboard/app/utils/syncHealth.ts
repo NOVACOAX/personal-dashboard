@@ -45,11 +45,11 @@ function asStatus(j: SyncJob): JobStatus {
 const RANK = { bad: 3, warn: 2, info: 1 } as const satisfies Record<Diagnosis['tone'], number>
 
 /** A source's diagnosis: the worst of its jobs' (bad > warn > info); a tie goes to the job named first in the registry. */
-function sourceDiagnosis(jobs: JobStatus[], source: SourceId, now: number): { d: Diagnosis; job: JobStatus } | null {
+export function sourceDiagnosis(jobs: JobStatus[], source: SourceId, now: number, opts: { inSettings?: boolean } = {}): { d: Diagnosis; job: JobStatus } | null {
   let worst: { d: Diagnosis; job: JobStatus } | null = null
   for (const name of SOURCES[source].jobs) {
     const job = jobs.find(j => j.name === name)
-    const d = job ? diagnose(job, now) : null
+    const d = job ? diagnose(job, now, opts) : null
     if (d && job && (!worst || RANK[d.tone] > RANK[worst.d.tone])) worst = { d, job }
   }
   return worst

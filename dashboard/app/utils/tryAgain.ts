@@ -3,13 +3,14 @@ import { explainError, NOT_CONNECTED } from './diagnose'
 
 export type RunAnswer = { ok: boolean; skipped?: true; error?: string; stats?: Record<string, unknown> }
 
-export function tryAgainMessage(label: string, result: TryAnswer): { kind: 'ok' | 'error'; text: string } {
+export function tryAgainMessage(label: string, result: TryAnswer, opts: { done?: string } = {}): { kind: 'ok' | 'error'; text: string } {
   if (result instanceof Error) return { kind: 'error', text: `${label}: could not start the sync (${result.message})` }
   if ('running' in result) return { kind: 'ok', text: 'Already running; it will finish on its own' }
   if (!result.ok) return { kind: 'error', text: `${label} failed again: ${explainError(label, '/settings', result.error ?? '', 0, null).title}` }
   const skipped = result.stats?.skipped
   if (typeof skipped === 'string' && NOT_CONNECTED.has(skipped)) return { kind: 'ok', text: `${label}: nothing to sync (not connected)` }
-  return { kind: 'ok', text: `${label} synced` }
+  if (skipped === 'no-snapshot') return { kind: 'ok', text: `${label}: nothing to import (no snapshot on the server)` }
+  return { kind: 'ok', text: `${label} ${opts.done ?? 'synced'}` }
 }
 
 export type TryAnswer = RunAnswer | { running: true } | Error

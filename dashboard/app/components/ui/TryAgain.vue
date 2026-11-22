@@ -4,7 +4,7 @@ import { SOURCES, type SourceId } from '~~/shared/sources'
 import { tryAgainMessage, worstAnswer, type RunAnswer, type TryAnswer } from '~/utils/tryAgain'
 
 // "Try again now": runs the source's jobs one after another, then one toast says how it went (spec, Phase 4).
-const props = withDefaults(defineProps<{ source: SourceId; jobs?: readonly string[]; label?: string }>(), { label: 'Try again now' })
+const props = withDefaults(defineProps<{ source: SourceId; jobs?: readonly string[]; label?: string; done?: string }>(), { label: 'Try again now' })
 const emit = defineEmits<{ done: [] }>()
 const busy = ref(false)
 
@@ -23,7 +23,7 @@ async function run() {
   }
   busy.value = false
   if (answers.length) {
-    const m = tryAgainMessage(SOURCES[props.source].label, worstAnswer(answers))
+    const m = tryAgainMessage(SOURCES[props.source].label, worstAnswer(answers), { done: props.done })
     notify(m.kind, m.text)
   }
   emit('done')

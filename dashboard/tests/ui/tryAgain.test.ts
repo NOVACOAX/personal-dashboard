@@ -39,3 +39,10 @@ describe('worstAnswer: one toast for a source with several jobs', () => {
     expect(worstAnswer([ok, ok])).toBe(ok)
   })
 })
+
+describe('tryAgainMessage for an import', () => {
+  test('says "imported", and says when there was nothing to import', () => {
+    expect(tryAgainMessage('Notion import', { ok: true, stats: { added: [] } }, { done: 'finished' }).text).toBe('Notion import finished')
+    expect(tryAgainMessage('Notion import', { ok: true, stats: { skipped: 'no-snapshot' } }, { done: 'finished' }).text).toBe('Notion import: nothing to import (no snapshot on the server)')
+  })
+})

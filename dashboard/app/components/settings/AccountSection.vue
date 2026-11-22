@@ -1,0 +1,160 @@
+<script setup lang="ts">
+import { SOURCES } from '~~/shared/sources'
+import { diagnose, type JobStatus } from '~/utils/diagnose'
+
+// Settings › Account: password, device tokens, every job with its diagnosis, and the debug event list.
+type Token = { id: number; name: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null }
+const props = defineProps<{ jobs: JobStatus[]; now: number }>()
+const emit = defineEmits<{ changed: [] }>()
+
+const fail = (e: unknown) => notify('error', errorText(e))
+const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('en-GB', { timeZone: 'Africa/Nairobi', dateStyle: 'medium', timeStyle: 'short' }) : '—')
+
+const pw = reactive({ current: '', next: '', confirm: '' })
+async function savePassword() {
+  if (pw.next !== pw.confirm) {
+    notify('error', 'The two new passwords do not match')
+    return
+  }
+  try {
+    await $fetch('/api/auth/password', { method: 'POST', body: { current: pw.current, next: pw.next } })
+    Object.assign(pw, { current: '', next: '', confirm: '' })
+    notify('ok', 'Password changed')
+  } catch (e) { fail(e) }
+}
+
+const { data: tokens, refresh: refreshTokens } = await useFetch<Token[]>('/api/tokens', { default: () => [] })
+const tokenName = ref('')
+const newToken = ref('')
+async function createToken() {
+  try {
+    const r = await $fetch<{ token: string }>('/api/tokens', { method: 'POST', body: { name: tokenName.value } })
+    newToken.value = r.token
+    tokenName.value = ''
+    await refreshTokens()
+  } catch (e) { fail(e) }
+}
+async function revoke(t: Token) {
+  try {
+    await $fetch(`/api/tokens/${t.id}`, { method: 'DELETE' })
+    notify('ok', `Token "${t.name}" revoked`)
+    await refreshTokens()
+  } catch (e) { fail(e) }
+}
+
+// Every job with what its last run means (in Settings a restart cut-off shows as a neutral line).
+const rows = computed(() => props.jobs.map(j => ({ job: j, d: diagnose(j, props.now, { inSettings: true }) })))
+const failingCount = computed(() => rows.value.filter(r => r.d && r.d.tone !== 'info').length)
+const runningJob = ref('')
+async function runNow(name: string) {
+  runningJob.value = name
+  try {
+    const r = await $fetch<{ ok: boolean; error?: string }>(`/api/jobs/${name}/run`, { method: 'POST' })
+    notify(r.ok ? 'ok' : 'error', r.ok ? `${name} ran` : `${name} failed: ${r.error ?? 'no reason given'}`)
+  } catch (e) {
+    const running = (e as { data?: { running?: boolean } } | null)?.data?.running
+    if (running) notify('ok', 'Already running; it will finish on its own')
+    else fail(e)
+  }
+  runningJob.value = ''
+  emit('changed')
+}
+</script>
+
+<template>
+  <section id="account" class="st-section" aria-labelledby="account-h">
+    <h2 id="account-h" class="st-section-h">Account</h2>
+
+    <SettingsPanel id="password" title="Password">
+      <form class="st-form" @submit.prevent="savePassword">
+        <div class="st-field">
+          <UiLabel for="pw-current">Current password</UiLabel>
+          <UiInput id="pw-current" v-model="pw.current" type="password" autocomplete="current-password" required />
+        </div>
+        <div class="st-field">
+          <UiLabel for="pw-next">New password (10+ characters)</UiLabel>
+          <UiInput id="pw-next" v-model="pw.next" type="password" autocomplete="new-password" minlength="10" required />
+        </div>
+        <div class="st-field">
+          <UiLabel for="pw-confirm">New password again</UiLabel>
+          <UiInput id="pw-confirm" v-model="pw.confirm" type="password" autocomplete="new-password" minlength="10" required />
+        </div>
+        <UiButton type="submit">Change password</UiButton>
+      </form>
+    </SettingsPanel>
+
+    <SettingsPanel id="tokens" title="Device tokens" sub="For the Mac helper, the browser extension and OwnTracks on each phone">
+      <form class="st-form" @submit.prevent="createToken">
+        <div class="st-field">
+          <UiLabel for="token-name">Name</UiLabel>
+          <UiInput id="token-name" v-model="tokenName" placeholder="e.g. mac, iphone, chrome-mac" required />
+        </div>
+        <UiButton type="submit">Create token</UiButton>
+      </form>
+      <div v-if="newToken" class="st-block" role="status">
+        <p class="st-help">Copy this now; it won't be shown again:</p>
+        <code class="st-cmd">{{ newToken }}</code>
+      </div>
+      <ul class="tk-list">
+        <li v-for="t in tokens" :key="t.id" :class="['tk-row', t.revokedAt && 'tk-revoked']">
+          <div class="min-w-0">
+            <b class="tk-name">{{ t.name }}</b>
+            <span class="tk-meta">created {{ when(t.createdAt) }} · last used {{ when(t.lastUsedAt) }}</span>
+          </div>
+          <span v-if="t.revokedAt" class="tk-meta">revoked</span>
+          <UiButton v-else type="button" variant="ghost" size="sm" class="text-muted-foreground" @click="revoke(t)">Revoke</UiButton>
+        </li>
+      </ul>
+    </SettingsPanel>
+
+    <SettingsPanel id="jobs" title="Jobs" :sub="failingCount ? `${failingCount} failing · what each sync job last did` : 'What each sync job last did'">
+      <SettingsMore :label="`Show all ${jobs.length} jobs`">
+        <ul class="jb-list">
+          <li v-for="r in rows" :key="r.job.name" class="jb-row">
+            <div class="jb-main">
+              <div class="jb-name">
+                <b>{{ r.job.name }}</b>
+                <span v-if="r.job.source" class="tk-meta">{{ SOURCES[r.job.source].label }}</span>
+                <code class="jb-cron">{{ r.job.manual ? 'by hand' : r.job.cron }}</code>
+              </div>
+              <p class="tk-meta jb-when">Last run {{ when(r.job.lastRun?.startedAt) }}</p>
+              <p v-if="!r.job.lastRun" class="tk-meta">Never ran.</p>
+              <p v-else-if="r.job.lastRun.ok === null" class="tk-meta">Running…</p>
+              <template v-else-if="r.d">
+                <p :class="['jb-result', r.d.tone === 'bad' ? 'jb-bad' : r.d.tone === 'warn' ? 'jb-warn' : '']">{{ r.d.title }}<template v-if="r.d.since"> · {{ r.d.since }}</template></p>
+                <p class="tk-meta">{{ r.d.action }}</p>
+                <p v-if="r.job.lastRun.error" class="jb-raw"><code>{{ r.job.lastRun.error }}</code></p>
+              </template>
+              <p v-else class="jb-result jb-ok">ok</p>
+              <p v-if="r.job.lastRun?.stats" class="jb-raw"><code>{{ JSON.stringify(r.job.lastRun.stats) }}</code></p>
+            </div>
+            <UiButton type="button" variant="outline" size="sm" :disabled="runningJob === r.job.name" @click="runNow(r.job.name)">{{ runningJob === r.job.name ? 'Running…' : 'Run now' }}</UiButton>
+          </li>
+        </ul>
+      </SettingsMore>
+    </SettingsPanel>
+
+    <SettingsPanel id="debug" title="Debug" sub="The raw event list for any day, handy when a number on a page looks wrong">
+      <div class="st-form"><UiButton as-child variant="outline"><NuxtLink to="/events">Open the event list</NuxtLink></UiButton></div>
+    </SettingsPanel>
+  </section>
+</template>
+
+<style scoped>
+.tk-list, .jb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.tk-row, .jb-row { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.tk-row > div { display: flex; flex-direction: column; gap: 2px; }
+.tk-name { overflow-wrap: anywhere; }
+.tk-meta { font-size: 12.5px; color: var(--text-muted); margin: 0; }
+.tk-revoked { opacity: .6; }
+.jb-row { align-items: flex-start; }
+.jb-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.jb-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.jb-cron { font-size: 12px; }
+.jb-result { margin: 2px 0 0; font-size: 13.5px; }
+.jb-ok { color: var(--good); }
+.jb-bad { color: var(--bad); }
+.jb-warn { color: rgb(217 119 6); }
+.jb-raw { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.jb-raw code { word-break: break-all; }
+</style>
