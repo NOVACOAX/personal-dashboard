@@ -87,6 +87,13 @@ describe('dayValues', () => {
     expect(v.get('2026-11-16')).toEqual({ value: 0, due: true, hasData: false })
   })
 
+  it('doom: an event ending exactly at midnight belongs to the day before only', async () => {
+    await upsertEvents(db, [{ source: 'screentime', kind: 'app', startAt: at('2026-11-17', '23:00'), endAt: at('2026-11-18', '00:00'), externalId: 'm', data: { platform: 'ios', bundleId: 'com.burbn.instagram' } }])
+    const v = await dayValues(db, byKey.doom!, '2026-11-17', '2026-11-18')
+    expect(v.get('2026-11-17')).toEqual({ value: 60, due: true, hasData: true })
+    expect(v.get('2026-11-18')).toEqual({ value: 0, due: true, hasData: false })
+  })
+
   it('workouts are due on plan days only and met by an openGym workout that day', async () => {
     const plan = await readPlan('tests/fixtures/opengym/plan')
     await ensureWorkouts(db, plan)

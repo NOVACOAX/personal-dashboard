@@ -81,23 +81,30 @@ export async function dayValues(db: Db, h: HabitRow, from: string, to: string, c
 
 /**
  * Doom-scrolling minutes per local day, exactly as Today's doom tile counts them: phone apps (iPhone, Android) and
- * Chrome sites on the doom list, each event clipped to the day. Summed in SQL per day and app so a year stays cheap.
+ * Chrome sites on the doom list, each event clipped to the day. Summed in SQL per day and app so a year stays cheap
+ * (about 60 ms for a year on the server).
  */
 async function doomByDay(db: Db, from: string, to: string): Promise<Map<string, DayValue>> {
   const { list } = await getDoomSettings(db)
+  // Each event is split at the local midnights it crosses (a lateral series per event), which stays fast over a
+  // year; joining every day to every event took about a second on the server.
+  const fromAt = startOfLocalDay(from).toISOString()
+  const toAt = startOfLocalDay(addDays(to, 1)).toISOString()
   const rows = await queryRows<{ day: string; source: string; kind: string; platform: string | null; bundle_id: string | null; domain: string | null; minutes: number }>(db, sql`
-    with days as (
-      select to_char(d, 'YYYY-MM-DD') as day,
-             (d::date::timestamp at time zone ${HOME_TZ}) as ds,
-             ((d::date + 1)::timestamp at time zone ${HOME_TZ}) as de
-      from generate_series(${from}::date, ${to}::date, interval '1 day') d
-    )
-    select days.day, e.source, e.kind, e.data->>'platform' as platform, e.data->>'bundleId' as bundle_id, e.data->>'domain' as domain,
-           (sum(greatest(0, extract(epoch from (least(coalesce(e.end_at, e.start_at), days.de) - greatest(e.start_at, days.ds))))) / 60)::float8 as minutes
-    from days
-    join event e on e.start_at < days.de and e.start_at >= days.ds - interval '2 days'
-      and (e.start_at >= days.ds or e.end_at > days.ds)
+    select to_char(d.day, 'YYYY-MM-DD') as day, e.source, e.kind, e.data->>'platform' as platform, e.data->>'bundleId' as bundle_id, e.data->>'domain' as domain,
+           (sum(greatest(0, extract(epoch from (
+             least(coalesce(e.end_at, e.start_at), (d.day + interval '1 day') at time zone ${HOME_TZ}) - greatest(e.start_at, d.day at time zone ${HOME_TZ})
+           )))) / 60)::float8 as minutes
+    from event e
+    cross join lateral generate_series(
+      date_trunc('day', e.start_at at time zone ${HOME_TZ}),
+      date_trunc('day', coalesce(e.end_at, e.start_at) at time zone ${HOME_TZ}),
+      interval '1 day') d(day)
     where ((e.source = 'screentime' and e.kind = 'app') or (e.source = 'web' and e.kind = 'visit'))
+      and e.start_at >= ${fromAt}::timestamptz - interval '2 days' and e.start_at < ${toAt}::timestamptz
+      and d.day >= ${from}::date and d.day <= ${to}::date
+      -- An event ending exactly at midnight belongs to the day before only (as listEvents has it).
+      and (e.start_at >= d.day at time zone ${HOME_TZ} or e.end_at > d.day at time zone ${HOME_TZ})
     group by 1, 2, 3, 4, 5, 6`)
   const acc = new Map<string, { app: number; web: number }>()
   for (const r of rows) {
