@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { Db } from '../db/client'
 import { type EventRow, listEvents } from '../events/store'
+import { mergeWorkouts } from '../health/workouts'
 import { addDays, startOfLocalDay } from '../lib/dates'
 import { listPlaces, listStayRows } from '../places/store'
 import { previousRange, rangeWindow } from '../places/range'
@@ -137,8 +138,8 @@ export async function buildRange(db: Db, from: string, to: string, now = new Dat
   const days: Window[] = dates.map(d => ({ from: startOfLocalDay(d), to: startOfLocalDay(addDays(d, 1)) }))
 
   const [events, prevEvents, stays, places, doom] = await Promise.all([
-    listEvents(db, win),
-    listEvents(db, prevWin),
+    listEvents(db, win).then(mergeWorkouts),
+    listEvents(db, prevWin).then(mergeWorkouts),
     listStayRows(db, win.from, win.to, now),
     listPlaces(db),
     getDoomSettings(db),

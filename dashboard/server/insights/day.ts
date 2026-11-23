@@ -1,6 +1,7 @@
 import type { Db } from '../db/client'
 import { loadAppNames } from '../settings/appNames'
 import { type EventRow, listEvents } from '../events/store'
+import { mergeWorkouts } from '../health/workouts'
 import { listStayRows } from '../places/store'
 import type { Block, DayView, FeedItem, Lane, LaneKey, Pin, EventRef, StayView } from '../../shared/types/insights'
 import { type DoomEntry, doomLabel, getDoomSettings } from './doom'
@@ -96,7 +97,7 @@ function describe(lane: LaneKey, items: Item[], ctx: LabelCtx): { label: string;
     }
     case 'watching': return withOthers(it => watchLabel(it.e))
     case 'reading': return withOthers(it => str(dataOf(it.e).seriesName) ?? 'Reading')
-    case 'workout': return withOthers(it => str(dataOf(it.e).name) ?? 'Workout')
+    case 'workout': return withOthers(it => str(dataOf(it.e).name) ?? str(dataOf(it.e).title) ?? str(dataOf(it.e).type) ?? 'Workout')
     case 'mac':
     case 'iphone':
     case 'android': return withOthers((it) => {
@@ -174,7 +175,8 @@ export async function buildDay(db: Db, date: string, now = new Date()): Promise<
     excludedItemIds(db),
   ])
   // Trailers (Jellyfin's Trailers library) are left out everywhere.
-  const events = all.filter(e => !(e.source === 'jellyfin' && e.kind === 'watch' && isExcluded(excluded, (e.data as Record<string, unknown>).itemId)))
+  // A watch workout that is also an openGym workout is shown once (spec §7.3).
+  const events = mergeWorkouts(all.filter(e => !(e.source === 'jellyfin' && e.kind === 'watch' && isExcluded(excluded, (e.data as Record<string, unknown>).itemId))))
   const ctx: LabelCtx = { appNames: appNames ?? {} }
   // Today: what's playing now, before its source saves it.
   if (now >= from && now < to) events.push(...await liveEvents(db, now, events))

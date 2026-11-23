@@ -68,7 +68,13 @@ const TILES: Record<Tile['key'], { label: string; color: string }> = {
 }
 const tiles = computed(() => (today.value?.tiles ?? []).map((t) => {
   const meta = TILES[t.key]
-  if (t.key === 'steps' || t.minutes === null) return { key: t.key, ...meta, value: '—', delta: undefined, note: t.key === 'steps' ? 'Comes with the phone app' : t.note }
+  // Steps are a count (from the phone app); until any arrive the tile says where they come from.
+  if (t.key === 'steps') {
+    return typeof t.count === 'number'
+      ? { key: t.key, ...meta, value: t.count.toLocaleString('en-GB'), delta: t.avg30 !== null ? delta(t.count, t.avg30, t.better) : undefined, note: t.note }
+      : { key: t.key, ...meta, value: '—', delta: undefined, note: t.note }
+  }
+  if (t.minutes === null) return { key: t.key, ...meta, value: '—', delta: undefined, note: t.note }
   return { key: t.key, ...meta, value: fmtMinutes(t.minutes), delta: t.avg30 !== null ? delta(t.minutes, t.avg30, t.better) : undefined, note: t.note }
 }))
 

@@ -60,6 +60,15 @@ function figures(ws: W[]) {
 type Weigh = { at: Date; kg: number }
 const weighsOf = (rows: Row[]): Weigh[] => rows.map(r => ({ at: asDate(r.start_at), kg: round1(num(r.data.weight) * toKg(r.data.unit)) })).filter(x => x.kg > 0)
 
+/** Weights from the phones' health stores (Health Connect / Apple Health), in kg. */
+async function phoneWeighs(db: Db, from: Date, to: Date): Promise<Weigh[]> {
+  const rows = await queryRows<{ start_at: Date | string; kg: number }>(db, sql`
+    select start_at, (data->>'value')::float8 as kg from event
+    where source = 'health' and kind = 'weight' and start_at >= ${from.toISOString()} and start_at < ${to.toISOString()}
+    order by start_at`)
+  return rows.map(r => ({ at: asDate(r.start_at), kg: round1(Number(r.kg)) })).filter(x => x.kg > 0)
+}
+
 async function weightAt(db: Db, before: Date): Promise<number | null> {
   const [r] = await queryRows<{ w: number; unit: string | null }>(db, sql`
     select (data->>'weight')::float8 as w, data->>'unit' as unit from event
@@ -122,7 +131,11 @@ export async function buildWorkouts(db: Db, from: string, to: string): Promise<W
 /** Every weigh-in in the range (kg), and for each day the mean of the weigh-in days in the 7 days up to it. */
 export async function weightSeries(db: Db, from: string, to: string): Promise<WeightSeries> {
   const w = rangeWindow({ from, to })
-  const all = weighsOf(await load(db, 'weigh-in', startOfLocalDay(addDays(from, -6)), w.to))
+  const since = startOfLocalDay(addDays(from, -6))
+  const [og, phone] = await Promise.all([load(db, 'weigh-in', since, w.to).then(weighsOf), phoneWeighs(db, since, w.to)])
+  // openGym weigh-ins are the source; a phone weight counts only on a day with none (spec §7.6).
+  const ogDays = new Set(og.map(x => localDate(x.at)))
+  const all = [...og, ...phone.filter(x => !ogDays.has(localDate(x.at)))].sort((a, b) => a.at.getTime() - b.at.getTime())
   const byDay = new Map<string, number[]>()
   for (const x of all) byDay.set(localDate(x.at), [...(byDay.get(localDate(x.at)) ?? []), x.kg])
   const dayMean = new Map([...byDay.entries()].map(([d, ks]) => [d, ks.reduce((p, q) => p + q, 0) / ks.length]))

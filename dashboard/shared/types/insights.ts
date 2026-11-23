@@ -8,7 +8,8 @@ export type FeedItem = { at: string; lane: LaneKey | 'place'; title: string; sub
 export type PhotoCluster = { lat: number; lon: number; start: string; end: string; photoIds: string[]; people: { id: string; count: number }[]; stayId: number | null; place: string | null }
 export type DayView = { date: string; lanes: Lane[]; stays: StayView[]; feed: FeedItem[]; photos: { clusters: PhotoCluster[]; unplaced: string[]; videos: Record<string, number> } }
 
-export type Tile = { key: 'coding' | 'music' | 'screen' | 'doom' | 'watching' | 'steps'; minutes: number | null; avg30: number | null; better: 'more' | 'less' | 'neutral'; note: string }
+/** `count`: a tile measured in things, not minutes (steps); then `minutes` is null and `avg30` is in the same unit. */
+export type Tile = { key: 'coding' | 'music' | 'screen' | 'doom' | 'watching' | 'steps'; minutes: number | null; count?: number | null; avg30: number | null; better: 'more' | 'less' | 'neutral'; note: string }
 export type TodayView = {
   date: string
   tiles: Tile[]

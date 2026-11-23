@@ -2,7 +2,7 @@
  * Runs a Nitro route handler in a test: Nitro's auto-imported helpers are stubbed on globalThis,
  * and the route gets a plain event carrying `params` and `body`. Mock `server/db/client` in the test file.
  */
-type FakeEvent = { params: Record<string, string>; body?: unknown; query?: Record<string, string> }
+type FakeEvent = { params: Record<string, string>; body?: unknown; query?: Record<string, string>; context?: Record<string, unknown> }
 export type RouteError = Error & { statusCode: number; statusMessage: string }
 
 const g = globalThis as Record<string, unknown>
@@ -12,6 +12,7 @@ g.getValidatedRouterParams = async (e: FakeEvent, parse: (v: unknown) => unknown
 g.readValidatedBody = async (e: FakeEvent, parse: (v: unknown) => unknown) => parse(e.body)
 g.getValidatedQuery = async (e: FakeEvent, parse: (v: unknown) => unknown) => parse(e.query ?? {})
 g.getQuery = (e: FakeEvent) => e.query ?? {}
+g.readBody = async (e: FakeEvent) => e.body
 g.getRouterParam = (e: FakeEvent, name: string) => e.params[name]
 
 export async function callRoute<T = unknown>(path: string, e: FakeEvent): Promise<T> {

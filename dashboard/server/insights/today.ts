@@ -14,6 +14,8 @@ import { tvAppsFrom } from './tvTime'
 import { musicDetails } from './music'
 import { continueWatching } from './watching'
 import { dayWindow } from './window'
+import { dailySteps } from '../health/steps'
+import { getAppDevices } from '../settings/appDevices'
 
 const AVG_DAYS = 30
 const TOP_APPS = 8
@@ -167,11 +169,37 @@ async function bodyDetails(db: Db, to: Date): Promise<TodayView['body']> {
   }
 }
 
+const PLATFORM_NAMES: Record<string, string> = { ios: 'iPhone', android: 'Android' }
+/** iPhone first, then Android, then any other name, as the screen tile orders its devices. */
+const rank = (name: string) => { const i = ['iPhone', 'Android'].indexOf(name); return i < 0 ? 2 : i }
+
+/**
+ * Today's steps (counted once across phones), the mean of the 30 days before over days that had any steps, and
+ * which phone the steps came from: its name, or each platform's share once there are two.
+ */
+async function stepsTile(db: Db, date: string): Promise<Tile> {
+  const [days, devices] = await Promise.all([dailySteps(db, addDays(date, -AVG_DAYS), date), getAppDevices(db)])
+  const today = days[days.length - 1]!
+  const before = days.slice(0, -1).filter(d => d.steps > 0)
+  const avg30 = before.length ? Math.round(before.reduce((n, d) => n + d.steps, 0) / before.length) : null
+  if (!today.steps && avg30 === null) return { key: 'steps', minutes: null, count: null, avg30: null, better: 'more', note: 'Comes with the phone app' }
+  const shares = new Map<string, number>()
+  for (const [id, n] of Object.entries(today.byDevice)) {
+    const name = PLATFORM_NAMES[devices[id]?.platform ?? ''] ?? devices[id]?.name ?? id
+    shares.set(name, (shares.get(name) ?? 0) + n)
+  }
+  const ids = Object.keys(today.byDevice)
+  const note = ids.length === 1
+    ? devices[ids[0]!]?.name ?? ids[0]!
+    : [...shares.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0])).map(([name, n]) => `${name} ${Math.round((n / today.steps) * 100)}%`).join(' · ')
+  return { key: 'steps', minutes: null, count: today.steps, avg30, better: 'more', note }
+}
+
 export async function buildToday(db: Db, date: string, now = new Date()): Promise<TodayView> {
   const { from, to } = dayWindow(date)
   const doom = await getDoomSettings(db)
   const appsFrom = await tvAppsFrom(db)
-  const [day, events, appNames, avg, body, watching] = await Promise.all([
+  const [day, events, appNames, avg, body, watching, steps] = await Promise.all([
     buildDay(db, date, now),
     listEvents(db, { from, to }),
     loadAppNames(db),
@@ -179,6 +207,7 @@ export async function buildToday(db: Db, date: string, now = new Date()): Promis
     bodyDetails(db, to),
     // Looking back from now, or from the end of a past day.
     continueWatching(db, new Date(Math.min(now.getTime(), to.getTime()))),
+    stepsTile(db, date),
   ])
 
   const items = events.map(e => clip(e, from, to))
@@ -210,7 +239,7 @@ export async function buildToday(db: Db, date: string, now = new Date()): Promis
       note: `iPhone ${fmtMin(screen.doom.appMinutes - androidDoomMinutes)}${androidDoomMinutes ? ` · Android ${fmtMin(androidDoomMinutes)}` : ''} · Mac web ${fmtMin(screen.doom.webMinutes)}`,
     },
     { key: 'watching', minutes: laneMinutes(day, 'watching'), avg30: avg.watching, better: 'less', note: titles.size ? plural(titles.size, 'title') : '' },
-    { key: 'steps', minutes: null, avg30: null, better: 'more', note: 'Comes with the phone app' },
+    steps,
   ]
 
   return { date, tiles, coding, screen, music, calendar: calendarDetails(events, now), body, watching }
