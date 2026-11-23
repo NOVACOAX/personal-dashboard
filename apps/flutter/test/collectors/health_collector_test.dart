@@ -220,6 +220,16 @@ void main() {
     expect(res.problem, contains('Permission denial'));
     expect(r.bodies, isEmpty);
   });
+  test('once Health Connect stops refusing a read, the backfill starts over so that history is fetched too', () async {
+    final kv = MemoryKv();
+    await HealthCollector(_Refusing({'weight_kg'}), kv, appVersion: '1').run(recordingApi().api, config, now: now);
+    await HealthCollector(_Refusing({'weight_kg'}), kv, appVersion: '1').run(recordingApi().api, config, now: now.add(const Duration(hours: 1)));
+    expect((await cursorOf(kv)).oldestDone, isNotNull);
+    await HealthCollector(FakeHealth(), kv, appVersion: '1').run(recordingApi().api, config, now: now.add(const Duration(hours: 2)));
+    final cur = await cursorOf(kv);
+    expect(cur.oldestDone, isNull);
+    expect(cur.done, isFalse);
+  });
 }
 
 

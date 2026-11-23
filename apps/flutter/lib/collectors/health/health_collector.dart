@@ -99,6 +99,17 @@ class HealthCollector implements Collector {
     } on ApiUnreachable {
       return const CollectResult(ok: false, problem: "Couldn't reach the dashboard — will try again next hour");
     }
+    // A read Health Connect refused before and allows now: its history was skipped while the backfill moved on, so
+    // start the backfill over (re-sent buckets overwrite, so nothing doubles).
+    final before = await _refusedBefore();
+    final attempted = {...metrics.map((m) => _names[m]!), if (canWorkouts) 'workouts'};
+    if (before.any((n) => attempted.contains(n) && !refused.containsKey(n))) {
+      cursor
+        ..oldestDone = null
+        ..done = false
+        ..emptyDays = 0;
+    }
+    await kv.set(_refusedKey, jsonEncode(refused.keys.toList()));
     await kv.set(cursorKey, jsonEncode(cursor.toJson()));
 
     final denied = [
@@ -121,6 +132,13 @@ class HealthCollector implements Collector {
       problem: problems.isEmpty ? null : problems.join('. '),
       action: denied.isEmpty ? null : 'health_permissions',
     );
+  }
+
+  static const _refusedKey = 'health.refused';
+
+  Future<Set<String>> _refusedBefore() async {
+    final raw = await kv.get(_refusedKey);
+    return raw == null ? <String>{} : (jsonDecode(raw) as List).cast<String>().toSet();
   }
 
   Future<BackfillCursor> _cursor() async {
