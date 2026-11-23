@@ -31,8 +31,9 @@ function fmtMin(min: number): string {
   return h > 0 ? `${h} h ${total % 60} m` : `${total} m`
 }
 
-type Minutes = { coding: number; music: number; watching: number; mac: number; iphone: number; tv: number; doomApp: number; doomWeb: number }
-const zero = (): Minutes => ({ coding: 0, music: 0, watching: 0, mac: 0, iphone: 0, tv: 0, doomApp: 0, doomWeb: 0 })
+type Minutes = { coding: number; music: number; watching: number; mac: number; iphone: number; android: number; tv: number; doomApp: number; doomWeb: number }
+const zero = (): Minutes => ({ coding: 0, music: 0, watching: 0, mac: 0, iphone: 0, android: 0, tv: 0, doomApp: 0, doomWeb: 0 })
+const PHONE_LANES: ReadonlySet<LaneKey | null> = new Set<LaneKey | null>(['iphone', 'android'])
 
 /**
  * Mean daily minutes over the `AVG_DAYS` local days before `date`, days without data counting as 0.
@@ -61,9 +62,9 @@ async function averages(db: Db, date: string, doomList: DoomEntry[], appsFrom: D
     // A stand-in for the stored event, enough for laneOf and doomLabel.
     const e = { source: r.source, kind: r.kind, data: { platform: r.platform, itemType: r.item_type, bundleId: r.bundle_id, domain: r.domain, client: r.client, device: r.device, music: r.music === 'true', owner: r.owner } } as unknown as EventRow
     const lane = laneOf(e)
-    if (lane === 'coding' || lane === 'music' || lane === 'watching' || lane === 'mac' || lane === 'iphone') total[lane] += min
+    if (lane === 'coding' || lane === 'music' || lane === 'watching' || lane === 'mac' || lane === 'iphone' || lane === 'android') total[lane] += min
     if (tvAppOf({ ...e, startAt: r.after && appsFrom ? appsFrom : new Date(0) }, appsFrom)) total.tv += min
-    if (lane === 'iphone' && doomLabel(e, doomList)) total.doomApp += min
+    if (PHONE_LANES.has(lane) && doomLabel(e, doomList)) total.doomApp += min
     if (lane === 'web' && doomLabel(e, doomList)) total.doomWeb += min
   }
   for (const k of Object.keys(total) as (keyof Minutes)[]) total[k] = round1(total[k] / AVG_DAYS)
@@ -96,15 +97,17 @@ function codingDetails(events: EventRow[], items: Item[]): TodayView['coding'] {
   }
 }
 
-function screenDetails(items: Item[], appNames: Record<string, string | null>, doomList: DoomEntry[], limitMin: number, appsFrom: Date | null): TodayView['screen'] {
+function screenDetails(items: Item[], appNames: Record<string, string | null>, doomList: DoomEntry[], limitMin: number, appsFrom: Date | null): TodayView['screen'] & { androidDoomMinutes: number } {
   const rows = new Map<string, { name: string; device: TodayView['screen']['apps'][number]['device']; minutes: number; doom: boolean }>()
   let appMinutes = 0
+  let androidMinutes = 0
   let webMinutes = 0
   for (const it of items) {
     const lane = laneOf(it.e)
     const d = dataOf(it.e)
     const doom = doomLabel(it.e, doomList) !== null
-    if (lane === 'iphone' && doom) appMinutes += it.min
+    if (PHONE_LANES.has(lane) && doom) appMinutes += it.min
+    if (lane === 'android' && doom) androidMinutes += it.min
     if (lane === 'web' && doom) webMinutes += it.min
     const tvApp = tvAppOf(it.e, appsFrom)
     if (tvApp) {
@@ -114,8 +117,8 @@ function screenDetails(items: Item[], appNames: Record<string, string | null>, d
       rows.set(key, row)
       continue
     }
-    if (lane !== 'mac' && lane !== 'iphone' && lane !== 'web') continue
-    const device = lane === 'mac' ? 'Mac' : lane === 'iphone' ? 'iPhone' : 'Chrome on Mac'
+    if (lane !== 'mac' && lane !== 'iphone' && lane !== 'android' && lane !== 'web') continue
+    const device = lane === 'mac' ? 'Mac' : lane === 'iphone' ? 'iPhone' : lane === 'android' ? 'Android' : 'Chrome on Mac'
     const id = str(lane === 'web' ? d.domain : d.bundleId) ?? 'unknown'
     const key = `${device}\u0000${id}`
     const row = rows.get(key) ?? { name: lane === 'web' ? id : appNames[id] || id, device, minutes: 0, doom }
@@ -125,6 +128,7 @@ function screenDetails(items: Item[], appNames: Record<string, string | null>, d
   return {
     apps: [...rows.values()].sort((a, b) => b.minutes - a.minutes).slice(0, TOP_APPS).map(r => ({ ...r, minutes: round1(r.minutes) })),
     doom: { appMinutes: round1(appMinutes), webMinutes: round1(webMinutes), limitMin },
+    androidDoomMinutes: round1(androidMinutes),
   }
 }
 
@@ -183,23 +187,28 @@ export async function buildToday(db: Db, date: string, now = new Date()): Promis
 
   const codingItems = laneItems('coding')
   const coding = codingDetails(codingItems.map(it => it.e), codingItems)
-  const screen = screenDetails(items, appNames ?? {}, doom.list, doom.limitMin, appsFrom)
+  const { androidDoomMinutes, ...screen } = screenDetails(items, appNames ?? {}, doom.list, doom.limitMin, appsFrom)
   const plays = laneItems('music')
   const music = { songs: plays.length, ...(await musicDetails(db, plays.filter(it => it.e.source === 'spotify'))) }
   const titles = new Set(laneItems('watching').map(it => str(dataOf(it.e).series) ?? str(dataOf(it.e).name) ?? it.e.externalId))
 
   const mac = laneMinutes(day, 'mac')
   const iphone = laneMinutes(day, 'iphone')
+  const android = laneMinutes(day, 'android')
   const tv = items.filter(it => tvAppOf(it.e, appsFrom)).reduce((n, it) => n + it.min, 0)
   const doomMinutes = round1(screen.doom.appMinutes + screen.doom.webMinutes)
   const tiles: Tile[] = [
     { key: 'coding', minutes: laneMinutes(day, 'coding'), avg30: avg.coding, better: 'more', note: coding.projects.length ? plural(coding.projects.length, 'project') : '' },
     { key: 'music', minutes: laneMinutes(day, 'music'), avg30: avg.music, better: 'neutral', note: music.songs ? plural(music.songs, 'song') : '' },
     {
-      key: 'screen', minutes: round1(mac + iphone + tv), avg30: round1(avg.mac + avg.iphone + avg.tv), better: 'less',
-      note: mac + iphone + tv ? `Mac ${fmtMin(mac)} · iPhone ${fmtMin(iphone)}${tv ? ` · TV ${fmtMin(tv)}` : ''}` : '',
+      key: 'screen', minutes: round1(mac + iphone + android + tv), avg30: round1(avg.mac + avg.iphone + avg.android + avg.tv), better: 'less',
+      note: mac + iphone + android + tv ? `Mac ${fmtMin(mac)} · iPhone ${fmtMin(iphone)}${android ? ` · Android ${fmtMin(android)}` : ''}${tv ? ` · TV ${fmtMin(tv)}` : ''}` : '',
     },
-    { key: 'doom', minutes: doomMinutes, avg30: round1(avg.doomApp + avg.doomWeb), better: 'less', note: `iPhone ${fmtMin(screen.doom.appMinutes)} · Mac web ${fmtMin(screen.doom.webMinutes)}` },
+    {
+      key: 'doom', minutes: doomMinutes, avg30: round1(avg.doomApp + avg.doomWeb), better: 'less',
+      // The Android phone is named only once it has doom time; until then the phone line is the iPhone's, as before.
+      note: `iPhone ${fmtMin(screen.doom.appMinutes - androidDoomMinutes)}${androidDoomMinutes ? ` · Android ${fmtMin(androidDoomMinutes)}` : ''} · Mac web ${fmtMin(screen.doom.webMinutes)}`,
+    },
     { key: 'watching', minutes: laneMinutes(day, 'watching'), avg30: avg.watching, better: 'less', note: titles.size ? plural(titles.size, 'title') : '' },
     { key: 'steps', minutes: null, avg30: null, better: 'more', note: 'Comes with the phone app' },
   ]

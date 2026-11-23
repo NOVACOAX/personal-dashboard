@@ -18,7 +18,9 @@ type U = { start: Date; end: Date; min: number; device: DeviceKey; id: string; d
 
 const asDate = (v: Date | string) => (v instanceof Date ? v : new Date(v))
 const round1 = (n: number) => Math.round(n * 10) / 10
-const YOUTUBE_APPS = new Set(['com.google.ios.youtube', 'com.google.ios.youtubemusic'])
+const YOUTUBE_APPS = new Set(['com.google.ios.youtube', 'com.google.ios.youtubemusic', 'com.google.android.youtube', 'com.google.android.apps.youtube.music'])
+const isPhone = (d: DeviceKey) => d === 'iphone' || d === 'android'
+const DEVICE_NAMES = { mac: 'Mac', iphone: 'iPhone', android: 'Android', tv: 'TV' } as const
 const isYoutubeSite = (d: string) => d === 'youtube.com' || d.endsWith('.youtube.com')
 
 async function loadUse(db: Db, from: Date, to: Date, list: DoomEntry[], appsFrom: Date | null): Promise<U[]> {
@@ -40,7 +42,7 @@ async function loadUse(db: Db, from: Date, to: Date, list: DoomEntry[], appsFrom
       device = 'tv'
       id = tvApp
     } else if (r.source === 'screentime') {
-      device = r.data.platform === 'macos' ? 'mac' : r.data.platform === 'ios' ? 'iphone' : null
+      device = r.data.platform === 'macos' ? 'mac' : r.data.platform === 'ios' ? 'iphone' : r.data.platform === 'android' ? 'android' : null
       id = String(r.data.bundleId ?? '')
     } else if (r.source === 'web') {
       device = 'web'
@@ -58,7 +60,7 @@ async function loadUse(db: Db, from: Date, to: Date, list: DoomEntry[], appsFrom
 /** Screen time for a device filter: websites are inside Mac time, so they never add to the total. */
 const counts = (u: U, device: ScreenDevice) => u.device !== 'web' && (device === 'all' || u.device === device)
 /** Doom time: phone apps and Mac websites (as on Today), narrowed by the device filter. */
-const doomApp = (u: U, device: ScreenDevice) => !!u.doom && u.device === 'iphone' && (device === 'all' || device === 'iphone')
+const doomApp = (u: U, device: ScreenDevice) => !!u.doom && isPhone(u.device) && (device === 'all' || device === u.device)
 const doomWeb = (u: U, device: ScreenDevice) => !!u.doom && u.device === 'web' && (device === 'all' || device === 'mac')
 const sum = (us: U[], f: (u: U) => boolean) => round1(us.filter(f).reduce((a, u) => a + u.min, 0))
 
@@ -69,8 +71,9 @@ function figures(us: U[], device: ScreenDevice) {
     total: sum(us, u => counts(u, device)),
     mac: sum(us, u => u.device === 'mac'),
     iphone: sum(us, u => u.device === 'iphone'),
+    android: sum(us, u => u.device === 'android'),
     doom: { minutes: round1(appMin + webMin), appMin, webMin },
-    youtube: sum(us, u => (u.device === 'iphone' && YOUTUBE_APPS.has(u.id)) || (u.device === 'web' && isYoutubeSite(u.id))),
+    youtube: sum(us, u => (isPhone(u.device) && YOUTUBE_APPS.has(u.id)) || (u.device === 'web' && isYoutubeSite(u.id))),
     web: sum(us, u => u.device === 'web'),
   }
 }
@@ -84,7 +87,7 @@ async function windows(db: Db, from: string, to: string) {
   return { cur, before, list, limitMin }
 }
 
-const DEVICE_LABELS: Record<DeviceKey, string> = { mac: 'Mac', iphone: 'iPhone', web: 'Chrome on Mac', tv: 'TV' }
+const DEVICE_LABELS: Record<DeviceKey, string> = { ...DEVICE_NAMES, web: 'Chrome on Mac' }
 
 export async function buildScreenSummary(db: Db, from: string, to: string, device: ScreenDevice): Promise<ScreenSummary> {
   const { cur, before, limitMin } = await windows(db, from, to)
@@ -102,12 +105,12 @@ export async function buildScreenSummary(db: Db, from: string, to: string, devic
     select max(start_at) as at from event where source = 'screentime' and kind = 'app' and data->>'platform' = 'ios'`)
   const c = <T>(value: T, previous: T) => ({ value, previous })
   return {
-    tiles: { total: c(a.total, b.total), mac: c(a.mac, b.mac), iphone: c(a.iphone, b.iphone), doom: c(a.doom, b.doom), youtube: c(a.youtube, b.youtube), web: c(a.web, b.web) },
+    tiles: { total: c(a.total, b.total), mac: c(a.mac, b.mac), iphone: c(a.iphone, b.iphone), android: c(a.android, b.android), doom: c(a.doom, b.doom), youtube: c(a.youtube, b.youtube), web: c(a.web, b.web) },
     iphoneSyncedTo: latest?.at ? localDate(asDate(latest.at)) : null,
     doomPerDay: datesBetween(from, to).map(date => ({ date, appMin: round1(perDay.get(date)?.appMin ?? 0), webMin: round1(perDay.get(date)?.webMin ?? 0) })),
     limitMin,
     tvFromApps: cur.some(u => u.tvApp),
-    devices: (['mac', 'iphone', 'web', 'tv'] as DeviceKey[]).map(k => ({
+    devices: (['mac', 'iphone', 'android', 'web', 'tv'] as DeviceKey[]).map(k => ({
       key: k, label: DEVICE_LABELS[k], minutes: sum(cur, u => u.device === k), previous: sum(before, u => u.device === k),
     })),
   }
@@ -118,10 +121,10 @@ export async function buildDoom(db: Db, from: string, to: string): Promise<DoomR
   const { cur, before, list } = await windows(db, from, to)
   return list.map((entry) => {
     // As on Today and in the summary: the phone app plus the website on the Mac.
-    const mine = (us: U[]) => us.filter(u => u.doom === entry.label && (u.device === 'iphone' || u.device === 'web'))
-    const appMin = sum(mine(cur), u => u.device === 'iphone')
+    const mine = (us: U[]) => us.filter(u => u.doom === entry.label && (isPhone(u.device) || u.device === 'web'))
+    const appMin = sum(mine(cur), u => isPhone(u.device))
     const webMin = sum(mine(cur), u => u.device === 'web')
-    const sub = [entry.bundleIds.length ? 'iPhone app' : null, entry.domains[0] ?? null].filter(Boolean).join(' + ')
+    const sub = [entry.bundleIds.length ? 'phone app' : null, entry.domains[0] ?? null].filter(Boolean).join(' + ')
     return {
       label: entry.label, appMin, webMin, previous: sum(mine(before), () => true), sub,
       icon: entry.bundleIds[0] ? `/api/images/app-icon/${entry.bundleIds[0]}` : entry.domains[0] ? `/api/images/favicon/${entry.domains[0]}` : null,
@@ -131,7 +134,7 @@ export async function buildDoom(db: Db, from: string, to: string): Promise<DoomR
 
 const TOP = 40
 
-/** Apps by time (Mac, iPhone and the TV), with the period before. */
+/** Apps by time (Mac, the phones and the TV), with the period before. */
 export async function buildApps(db: Db, from: string, to: string, device: ScreenDevice): Promise<AppRow[]> {
   const { cur, before } = await windows(db, from, to)
   const names = await loadAppNames(db)
@@ -142,7 +145,7 @@ export async function buildApps(db: Db, from: string, to: string, device: Screen
   const rows = new Map<string, AppRow>()
   for (const u of cur.filter(keep)) {
     const r = rows.get(key(u)) ?? {
-      bundleId: u.id, name: names[u.id] || u.id, device: u.device === 'mac' ? 'Mac' as const : u.device === 'iphone' ? 'iPhone' as const : 'TV' as const,
+      bundleId: u.id, name: names[u.id] || u.id, device: DEVICE_NAMES[u.device as Exclude<DeviceKey, 'web'>],
       minutes: 0, previous: round1(prev.get(key(u)) ?? 0), icon: u.device === 'tv' ? null : `/api/images/app-icon/${u.id}`,
     }
     r.minutes += u.min
@@ -222,4 +225,4 @@ export async function buildDayHeat(db: Db, from: string, to: string): Promise<Da
   return [...cells.values()].map(c => ({ ...c, minutes: round1(c.minutes), doomMinutes: round1(c.doomMinutes) }))
 }
 
-export const isScreenDevice = (v: unknown): v is ScreenDevice => v === 'all' || v === 'mac' || v === 'iphone' || v === 'tv'
+export const isScreenDevice = (v: unknown): v is ScreenDevice => v === 'all' || v === 'mac' || v === 'iphone' || v === 'android' || v === 'tv'

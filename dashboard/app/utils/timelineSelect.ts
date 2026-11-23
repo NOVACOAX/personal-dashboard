@@ -48,11 +48,11 @@ export function songsDuring(day: DayView, from: string, to: string): number {
   return songs
 }
 
-/** Minutes of [from, to] with no iPhone screen time: the window minus the iPhone blocks inside it. */
+/** Minutes of [from, to] with no phone screen time: the window minus the phone blocks (iPhone, Android) inside it. */
 export function phoneFreeMinutes(day: DayView, from: string, to: string): number {
   const a = Date.parse(from)
   const b = Date.parse(to)
-  const used = (day.lanes.find(l => l.key === 'iphone')?.blocks ?? []).reduce((n, x) => n + overlapMs(a, b, Date.parse(x.start), Date.parse(x.end)), 0)
+  const used = day.lanes.filter(l => l.key === 'iphone' || l.key === 'android').flatMap(l => l.blocks).reduce((n, x) => n + overlapMs(a, b, Date.parse(x.start), Date.parse(x.end)), 0)
   return Math.max(0, Math.round((b - a - used) / 60_000))
 }
 

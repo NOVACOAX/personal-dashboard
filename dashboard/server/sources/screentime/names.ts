@@ -41,7 +41,7 @@ export function makeScreentimeAppNames({ maxPerRun = 15, sleep = (ms: number) =>
       const rows = await queryRows<{ id: string; ios: boolean }>(db, sql`
         select data->>'bundleId' as id, bool_or(data->>'platform' = 'ios') as ios
         from event where source = 'screentime' and data->>'bundleId' is not null
-          and coalesce(data->>'platform', '') <> 'androidtv' -- TV packages: named by TV_APP_NAMES or by hand
+          and coalesce(data->>'platform', '') not in ('androidtv', 'android') -- TV packages: named by TV_APP_NAMES or by hand; the Android app sends its names
         group by 1`)
       const iphone = new Set(rows.filter(r => r.ios).map(r => r.id))
       const ids = rows.map(r => r.id)

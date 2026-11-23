@@ -7,7 +7,7 @@ const drafts = ref<Record<string, string>>({})
 watch(data, (d) => {
   drafts.value = Object.fromEntries((d?.apps ?? []).map(a => [a.id, a.manual ?? '']))
 }, { immediate: true })
-const PLATFORMS: Record<string, string> = { ios: 'iPhone', macos: 'Mac', androidtv: 'TV' }
+const PLATFORMS: Record<string, string> = { ios: 'iPhone', macos: 'Mac', android: 'Android', androidtv: 'TV' }
 const shown = (a: App) => a.manual ?? a.name
 
 async function save(a: App) {

@@ -13,7 +13,7 @@ import { liveEvents } from './live'
 const MIN = 60_000
 const MERGE_GAP_MS = 5 * MIN
 const PHOTO_GAP_MS = 10 * MIN
-const DOOM_LANES: ReadonlySet<LaneKey> = new Set<LaneKey>(['mac', 'iphone', 'web'])
+const DOOM_LANES: ReadonlySet<LaneKey> = new Set<LaneKey>(['mac', 'iphone', 'android', 'web'])
 
 /** An event clipped to the day. */
 export type Item = { e: EventRow; start: Date; end: Date; min: number }
@@ -98,7 +98,8 @@ function describe(lane: LaneKey, items: Item[], ctx: LabelCtx): { label: string;
     case 'reading': return withOthers(it => str(dataOf(it.e).seriesName) ?? 'Reading')
     case 'workout': return withOthers(it => str(dataOf(it.e).name) ?? 'Workout')
     case 'mac':
-    case 'iphone': return withOthers((it) => {
+    case 'iphone':
+    case 'android': return withOthers((it) => {
       const id = str(dataOf(it.e).bundleId) ?? 'unknown'
       return ctx.appNames[id] || id
     })

@@ -48,7 +48,7 @@ function windowAt(windows: Window[], ms: number): number {
 
 /**
  * Each duration event cut to every window it touches. Pins (photos, weigh-ins) and stays have no
- * duration here. Doom is the same rule as the Today tile: iPhone apps and websites on the doom list;
+ * duration here. Doom is the same rule as the Today tile: phone apps (iPhone, Android) and websites on the doom list;
  * Mac apps are not counted.
  */
 function* slices(events: EventRow[], windows: Window[], doomList: DoomEntry[]): Generator<Slice> {
@@ -56,7 +56,7 @@ function* slices(events: EventRow[], windows: Window[], doomList: DoomEntry[]): 
     if (e.source === 'owntracks' && e.kind === 'stay') continue
     const lane = laneOf(e)
     if (!lane || PIN_LANES.has(lane)) continue
-    const doom = (lane === 'iphone' || lane === 'web') && doomLabel(e, doomList) !== null
+    const doom = (lane === 'iphone' || lane === 'android' || lane === 'web') && doomLabel(e, doomList) !== null
     const startMs = e.startAt.getTime()
     if ((e.endAt ?? e.startAt).getTime() <= startMs) continue
     for (let i = windowAt(windows, startMs); i < windows.length && windows[i].from.getTime() < (e.endAt ?? e.startAt).getTime(); i++) {

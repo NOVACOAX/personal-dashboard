@@ -26,7 +26,7 @@ test('doom rows add the phone app and the Mac site for the same label', async ()
     app('macos', 'com.apple.Safari', '2026-11-10T10:00:00Z', 50),
   ])
   const rows = await buildDoom(db, '2026-11-01', '2026-11-30')
-  expect(rows[0]).toEqual({ label: 'Instagram', appMin: 30, webMin: 12, previous: 20, sub: 'iPhone app + instagram.com', icon: '/api/images/app-icon/com.burbn.instagram' })
+  expect(rows[0]).toEqual({ label: 'Instagram', appMin: 30, webMin: 12, previous: 20, sub: 'phone app + instagram.com', icon: '/api/images/app-icon/com.burbn.instagram' })
   expect(rows[1]).toMatchObject({ label: 'Reddit', appMin: 0, webMin: 5, previous: 0 })
   expect(rows).toHaveLength(2)
 
@@ -44,7 +44,7 @@ test('TV plays count as screen time on their own device', async () => {
   await upsertEvents(db, [tv('2026-11-10T18:00:00Z', 45), app('macos', 'com.apple.Safari', '2026-11-10T10:00:00Z', 15)])
   const s = await buildScreenSummary(db, '2026-11-01', '2026-11-30', 'all')
   expect(s.tiles.total.value).toBe(60)
-  expect(s.devices.map(d => [d.key, d.minutes])).toEqual([['mac', 15], ['iphone', 0], ['web', 0], ['tv', 45]])
+  expect(s.devices.map(d => [d.key, d.minutes])).toEqual([['mac', 15], ['iphone', 0], ['android', 0], ['web', 0], ['tv', 45]])
   const apps = await buildApps(db, '2026-11-01', '2026-11-30', 'all')
   expect(apps.map(a => [a.name, a.device, a.minutes])).toEqual([['Jellyfin', 'TV', 45], ['com.apple.Safari', 'Mac', 15]])
   expect((await buildScreenSummary(db, '2026-11-01', '2026-11-30', 'tv')).tiles.total.value).toBe(45)

@@ -21,7 +21,7 @@ const SHOWN = 12
 const clockOf = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 const personThumb = (id: string) => `/api/people/${encodeURIComponent(id)}/thumbnail`
 const placesLink = computed(() => `/places?from=${props.date}&to=${props.date}`)
-const hasPhoneData = computed(() => (props.day.lanes.find(l => l.key === 'iphone')?.blocks.length ?? 0) > 0)
+const hasPhoneData = computed(() => props.day.lanes.some(l => (l.key === 'iphone' || l.key === 'android') && l.blocks.length > 0))
 
 const named = (counts: { id: string; count?: number }[]) => {
   const byId = new Map((props.people ?? []).map(p => [p.id, p.name]))

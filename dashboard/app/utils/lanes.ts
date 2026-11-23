@@ -19,20 +19,21 @@ const LANE_COLORS: Record<LaneKey, string> = {
   weighin: 'var(--c-workout)',
   mac: 'var(--c-screen)',
   iphone: 'var(--c-screen)',
+  android: 'var(--c-screen)',
   web: 'var(--c-web)',
   photos: 'var(--c-photo)',
 }
 
 export const LANE_LABELS: Record<LaneKey | 'place', string> = {
   calendar: 'Calendar', coding: 'Coding', music: 'Music', watching: 'Watching', reading: 'Reading', workout: 'Workouts',
-  mac: 'Mac', iphone: 'iPhone', web: 'Websites', photos: 'Photos', weighin: 'Weigh-in', place: 'Places',
+  mac: 'Mac', iphone: 'iPhone', android: 'Android', web: 'Websites', photos: 'Photos', weighin: 'Weigh-in', place: 'Places',
 }
 
 /** The source colour of a lane (feed items from stays use the place colour). */
 export const laneColor = (lane: LaneKey | 'place'): string => (lane === 'place' ? 'var(--c-place)' : LANE_COLORS[lane])
 
 /** Lane order on the Today page; the stays row ("Places") is drawn first by DayLanes. */
-export const TODAY_LANE_ORDER: LaneKey[] = ['calendar', 'coding', 'music', 'watching', 'reading', 'workout', 'mac', 'iphone', 'web', 'photos', 'weighin']
+export const TODAY_LANE_ORDER: LaneKey[] = ['calendar', 'coding', 'music', 'watching', 'reading', 'workout', 'mac', 'iphone', 'android', 'web', 'photos', 'weighin']
 
 // Day boundaries are Nairobi time, whatever zone the browser is in.
 const parts = new Intl.DateTimeFormat('en-GB', {

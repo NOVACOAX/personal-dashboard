@@ -3,14 +3,12 @@ import { withKey } from '~/utils/range'
 import type { AppRow, DayHeatCell, DoomRow, HeatCell, ScreenDevice, ScreenSummary, SiteRow } from '~~/shared/types/screentime'
 import { heatMode } from '~/utils/screenHeat'
 
-// Screen time (spec §8.9): Mac and iPhone apps, Chrome websites, the TV, and doom-scrolling across all of them.
+// Screen time (spec §8.9): Mac, iPhone and Android apps, Chrome websites, the TV, and doom-scrolling across all of them.
 useHead({ title: 'Screen time' })
 const route = useRoute()
 const router = useRouter()
 
-const DEVICES: { id: ScreenDevice; label: string }[] = [{ id: 'all', label: 'All devices' }, { id: 'mac', label: 'Mac' }, { id: 'iphone', label: 'iPhone' }, { id: 'tv', label: 'TV' }]
-// Android is shown but not pickable until the phone app exists.
-const DEVICE_OPTIONS = [...DEVICES, { id: 'android', label: 'Android', disabled: true, title: 'Arrives with the Android phone app (stage 2)', tag: 'Stage 2' }]
+const DEVICES: { id: ScreenDevice; label: string }[] = [{ id: 'all', label: 'All devices' }, { id: 'mac', label: 'Mac' }, { id: 'iphone', label: 'iPhone' }, { id: 'android', label: 'Android' }, { id: 'tv', label: 'TV' }]
 const device = computed<ScreenDevice>(() => (DEVICES.some(d => d.id === route.query.device) ? route.query.device as ScreenDevice : 'all'))
 const { range, dates, phrase, key: rangeK, presets, set: setRange } = usePageRange('screentime')
 function setDevice(v: string) { void router.push({ path: '/screen-time', query: withKey(route.query, 'device', v, 'all') }) }
@@ -55,7 +53,8 @@ const tiles = computed(() => {
     { label: 'Screen time', color: 'var(--c-screen)', value: fmtMinutes(t.total.value), delta: delta(t.total.value, t.total.previous, 'less'), note: perDay(t.total.value) },
     { label: 'Mac', color: 'var(--c-screen)', value: fmtMinutes(t.mac.value), delta: delta(t.mac.value, t.mac.previous, 'less'), note: 'apps' },
     { label: 'iPhone', color: 'var(--c-screen)', value: fmtMinutes(t.iphone.value), delta: delta(t.iphone.value, t.iphone.previous, 'less'), note: iphoneNote.value },
-    { label: 'Doom-scrolling', color: 'var(--c-doom)', value: fmtMinutes(t.doom.value.minutes), delta: delta(t.doom.value.minutes, t.doom.previous.minutes, 'less'), note: `iPhone ${fmtMinutes(t.doom.value.appMin)} · Mac web ${fmtMinutes(t.doom.value.webMin)}` },
+    { label: 'Android', color: 'var(--c-screen)', value: fmtMinutes(t.android.value), delta: delta(t.android.value, t.android.previous, 'less'), note: 'apps' },
+    { label: 'Doom-scrolling', color: 'var(--c-doom)', value: fmtMinutes(t.doom.value.minutes), delta: delta(t.doom.value.minutes, t.doom.previous.minutes, 'less'), note: `Phones ${fmtMinutes(t.doom.value.appMin)} · Mac web ${fmtMinutes(t.doom.value.webMin)}` },
     { label: 'YouTube', color: 'var(--c-doom)', value: fmtMinutes(t.youtube.value), delta: delta(t.youtube.value, t.youtube.previous, 'less'), note: 'app + youtube.com' },
     { label: 'Websites', color: 'var(--c-web)', value: fmtMinutes(t.web.value), delta: delta(t.web.value, t.web.previous, 'neutral'), note: sites.value.value ? `${sites.value.value.length}${sites.value.value.length >= 40 ? '+' : ''} sites` : 'in Chrome on the Mac' },
   ]
@@ -68,10 +67,10 @@ const deviceMax = computed(() => Math.max(1, ...(s.value?.devices ?? []).map(d =
     <div class="head">
       <div>
         <h1><i class="dot" style="background: var(--c-screen)" aria-hidden="true" />Screen time</h1>
-        <p>Apps on the Mac and iPhone, websites in Chrome, and the TV · {{ comparedPhrase(dates.days) }}</p>
+        <p>Apps on the Mac and the phones, websites in Chrome, and the TV · {{ comparedPhrase(dates.days) }}</p>
       </div>
       <div class="tools">
-        <Segmented :model-value="device" :options="DEVICE_OPTIONS" aria-label="Device" @update:model-value="setDevice($event as string)" />
+        <Segmented :model-value="device" :options="DEVICES" aria-label="Device" @update:model-value="setDevice($event as string)" />
         <RangePicker :model-value="range" :presets="presets" @update:model-value="setRange" />
       </div>
     </div>
@@ -83,12 +82,12 @@ const deviceMax = computed(() => Math.max(1, ...(s.value?.devices ?? []).map(d =
         <StatTile v-for="t in tiles" :key="t.label" :label="t.label" :color="t.color" :value="t.value" :delta="t.delta" :note="t.note" />
       </template>
       <template v-else>
-        <UiSkeleton v-for="i in 6" :key="i" class="h-[104px] rounded-[10px] bg-muted-foreground/10" />
+        <UiSkeleton v-for="i in 7" :key="i" class="h-[104px] rounded-[10px] bg-muted-foreground/10" />
       </template>
     </section>
 
     <div class="grid">
-      <Card class="s6" title="Doom-scrolling" color="var(--c-doom)" more="Edit the list of apps and sites" to="/settings#doom" sub="Each app counts on every device: the iPhone app and the website in Chrome on the Mac add up.">
+      <Card class="s6" title="Doom-scrolling" color="var(--c-doom)" more="Edit the list of apps and sites" to="/settings#doom" sub="Each app counts on every device: the phone apps and the website in Chrome on the Mac add up.">
         <LoadState :ready="!!doom.value.value" :failed="doom.failed.value" what="doom-scrolling">
           <ScreenDoomByApp :rows="doom.value.value ?? []" />
         </LoadState>
@@ -107,7 +106,6 @@ const deviceMax = computed(() => Math.max(1, ...(s.value?.devices ?? []).map(d =
               :sub="d.key === 'iphone' ? iphoneNote : d.key === 'web' ? 'inside Mac time' : d.key === 'tv' ? (s?.tvFromApps ? 'apps on the TV' : 'Jellyfin on the TV') : perDay(d.minutes)"
               :color="d.key === 'web' ? 'var(--c-web)' : 'var(--c-screen)'"
             />
-            <EmptyState title="Android" text="With the phone app." stage2 />
           </div>
           <p class="note">iPhone time reaches the Mac in batches, so the last day or two may still grow.</p>
         </LoadState>

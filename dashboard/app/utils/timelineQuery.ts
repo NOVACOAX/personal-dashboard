@@ -64,7 +64,7 @@ export function anchorQuery(zoom: Zoom, date: string, today: string): Record<str
 // ---- source chips (day zoom): ?src=coding,music, a comma list of lane keys ----
 
 /** Every lane that gets a chip, in the order the rows are drawn. */
-export const SOURCE_KEYS: LaneKey[] = ['calendar', 'coding', 'music', 'watching', 'reading', 'workout', 'mac', 'iphone', 'web', 'photos', 'weighin']
+export const SOURCE_KEYS: LaneKey[] = ['calendar', 'coding', 'music', 'watching', 'reading', 'workout', 'mac', 'iphone', 'android', 'web', 'photos', 'weighin']
 
 /** The lanes that are on. No `src` means all of them, an empty one means none, and unknown keys are ignored. */
 export function parseSources(raw: string | undefined): LaneKey[] {

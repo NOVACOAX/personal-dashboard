@@ -3,6 +3,7 @@ import type { Db } from '../../db/client'
 import { type NewEvent, upsertEvents } from '../../events/store'
 import { getSetting, setSetting } from '../../settings/store'
 import { iconCacheDir, saveAppIcons } from '../../images/icons'
+import { touchAppDevices } from '../../settings/appDevices'
 
 /** What mac-helper/screentime-helper sends (Sources/ScreenTimeCore/Report.swift `Payload`). */
 const Session = z.object({ bundleId: z.string().min(1).max(300), start: z.number(), end: z.number() })
@@ -10,7 +11,7 @@ const Session = z.object({ bundleId: z.string().min(1).max(300), start: z.number
 const Device = z.object({
   id: z.string().min(1).max(100),
   name: z.string().min(1).max(100),
-  platform: z.enum(['ios', 'macos', 'unknown']),
+  platform: z.enum(['ios', 'macos', 'android', 'unknown']),
   osBuild: z.string().nullable().optional(),
   source: z.string().max(100),
   sessions: z.array(z.unknown()).max(200_000),
@@ -52,9 +53,12 @@ export async function ingestScreentime(db: Db, body: unknown, opts: { iconDir?: 
     await setSetting(db, 'screentime.appNames', { ...known, ...p.names })
   }
   await setSetting(db, 'screentime.lastIngestAt', new Date().toISOString())
-  // The helper sends the Mac and the iPhone; the TV is added by the tv-apps job, so keep it.
-  const others = ((await getSetting<{ id: string; platform: string }[]>(db, 'screentime.devices')) ?? []).filter(d => d?.platform === 'androidtv')
-  await setSetting(db, 'screentime.devices', [...p.devices.map(d => ({ id: d.id, name: d.name, platform: d.platform, osBuild: d.osBuild ?? null })), ...others])
+  // Each uploader (the Mac helper, the Android app, the tv-apps job) sends only its own devices: merge by id so
+  // one upload never drops another's devices. Uploaded entries win.
+  const known = ((await getSetting<{ id: string; name: string; platform: string; osBuild: string | null }[]>(db, 'screentime.devices')) ?? []).filter(d => d?.id)
+  const uploaded = p.devices.map(d => ({ id: d.id, name: d.name, platform: d.platform, osBuild: d.osBuild ?? null }))
+  await setSetting(db, 'screentime.devices', [...uploaded, ...known.filter(d => !uploaded.some(u => u.id === d.id))])
+  await touchAppDevices(db, p.devices.map(d => ({ id: d.id, name: d.name, platform: d.platform })), 'lastScreentimeAt')
   const total = p.devices.reduce((n, d) => n + d.sessions.length, 0)
   return { ok: true, stored: events.length, skipped: total - events.length, icons: icons.saved }
 }

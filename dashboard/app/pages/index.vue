@@ -118,7 +118,7 @@ const enlarge = computed(() => `/places?from=${date.value}&to=${date.value}`)
           <DayLanes v-if="day" :day="day" :order="TODAY_LANE_ORDER" />
         </LoadState>
         <div class="legend">
-          <span><i style="background: var(--c-doom)" aria-hidden="true" />Doom-scrolling, on the iPhone and in Chrome on the Mac</span>
+          <span><i style="background: var(--c-doom)" aria-hidden="true" />Doom-scrolling, on the phones and in Chrome on the Mac</span>
           <span>Steps and health arrive with the phone apps</span>
         </div>
       </template>

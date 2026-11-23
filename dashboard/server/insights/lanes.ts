@@ -2,7 +2,7 @@ import type { EventRow } from '../events/store'
 import type { LaneKey } from '../../shared/types/insights'
 import { watchKind } from './watchKind'
 
-export const LANE_ORDER: LaneKey[] = ['calendar', 'coding', 'music', 'watching', 'reading', 'workout', 'mac', 'iphone', 'web', 'photos', 'weighin']
+export const LANE_ORDER: LaneKey[] = ['calendar', 'coding', 'music', 'watching', 'reading', 'workout', 'mac', 'iphone', 'android', 'web', 'photos', 'weighin']
 
 export const LANE_LABELS: Record<LaneKey, string> = {
   calendar: 'Calendar',
@@ -13,6 +13,7 @@ export const LANE_LABELS: Record<LaneKey, string> = {
   workout: 'Workouts',
   mac: 'Mac',
   iphone: 'iPhone',
+  android: 'Android',
   web: 'Websites',
   photos: 'Photos',
   weighin: 'Weigh-in',
@@ -39,7 +40,7 @@ export function laneOf(e: EventRow): LaneKey | null {
     case 'book/reading': return 'reading'
     case 'opengym/workout': return 'workout'
     case 'opengym/weigh-in': return 'weighin'
-    case 'screentime/app': return data.platform === 'macos' ? 'mac' : data.platform === 'ios' ? 'iphone' : null
+    case 'screentime/app': return data.platform === 'macos' ? 'mac' : data.platform === 'ios' ? 'iphone' : data.platform === 'android' ? 'android' : null
     case 'web/visit': return 'web'
     case 'immich/photo':
     case 'immich/video': return 'photos'
