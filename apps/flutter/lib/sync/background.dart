@@ -1,0 +1,51 @@
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:workmanager/workmanager.dart';
+
+import '../app/services.dart';
+import '../core/api.dart';
+import '../core/config.dart';
+import '../core/db.dart';
+
+const _task = 'sync';
+const _unique = 'pd-hourly-sync';
+
+/// The hourly background job (WorkManager, its own Flutter engine). Never throws: a failed run is in the report.
+@pragma('vm:entry-point')
+void callbackDispatcher() {
+  Workmanager().executeTask((task, input) async {
+    WidgetsFlutterBinding.ensureInitialized();
+    final config = await ConfigStore().load();
+    if (config == null) return true;
+    final db = AppDb.open();
+    final api = Api(config);
+    try {
+      await (await buildRunner(db, background: true)).runAll(api, config);
+    } catch (_) {
+      // Reported by the runner where it can be; nothing to retry here, the next hour runs anyway.
+    } finally {
+      api.close();
+      await db.close();
+    }
+    return true;
+  });
+}
+
+/// Every hour while the phone has a network; Android may stretch it to save battery.
+Future<void> scheduleBackgroundSync() async {
+  if (!Platform.isAndroid) return;
+  await Workmanager().initialize(callbackDispatcher);
+  await Workmanager().registerPeriodicTask(
+    _unique,
+    _task,
+    frequency: const Duration(hours: 1),
+    constraints: Constraints(networkType: NetworkType.connected),
+    existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+  );
+}
+
+Future<void> cancelBackgroundSync() async {
+  if (!Platform.isAndroid) return;
+  await Workmanager().cancelByUniqueName(_unique);
+}
