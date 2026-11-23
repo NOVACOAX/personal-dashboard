@@ -2,6 +2,7 @@
 import { SOURCES } from '~~/shared/sources'
 import type { JobStatus } from '~/utils/diagnose'
 import { jobResult } from '~/utils/settingsSources'
+import QRCode from 'qrcode'
 
 // Settings › Account: password, device tokens, every job with its diagnosis, and the debug event list.
 type Token = { id: number; name: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null }
@@ -27,10 +28,15 @@ async function savePassword() {
 const { data: tokens, refresh: refreshTokens } = await useFetch<Token[]>('/api/tokens', { default: () => [] })
 const tokenName = ref('')
 const newToken = ref('')
+// The phone app sets itself up from this code (addresses + token), as a QR or pasted text.
+const setupText = ref('')
+const setupQr = ref('')
 async function createToken() {
   try {
-    const r = await $fetch<{ token: string }>('/api/tokens', { method: 'POST', body: { name: tokenName.value } })
+    const r = await $fetch<{ token: string; setup: string }>('/api/tokens', { method: 'POST', body: { name: tokenName.value } })
     newToken.value = r.token
+    setupText.value = r.setup
+    setupQr.value = await QRCode.toDataURL(r.setup, { errorCorrectionLevel: 'M', margin: 2, width: 240 })
     tokenName.value = ''
     await refreshTokens()
   } catch (e) { fail(e) }
@@ -84,17 +90,25 @@ async function runNow(name: string) {
       </form>
     </SettingsPanel>
 
-    <SettingsPanel id="tokens" title="Device tokens" sub="For the Mac helper, the browser extension and OwnTracks on each phone">
+    <SettingsPanel id="tokens" title="Device tokens" sub="For the phone app, the Mac helper, the browser extension and OwnTracks on each phone">
       <form class="st-form" @submit.prevent="createToken">
         <div class="st-field">
           <UiLabel for="token-name">Name</UiLabel>
-          <UiInput id="token-name" v-model="tokenName" placeholder="e.g. mac, iphone, chrome-mac" required />
+          <UiInput id="token-name" v-model="tokenName" placeholder="e.g. android, mac, chrome-mac" required />
         </div>
         <UiButton type="submit">Create token</UiButton>
       </form>
-      <div v-if="newToken" class="st-block" role="status">
-        <p class="st-help">Copy this now; it won't be shown again:</p>
-        <code class="st-cmd">{{ newToken }}</code>
+      <div v-if="newToken" class="st-block tk-new" role="status">
+        <div class="min-w-0">
+          <p class="st-help">Copy this now; it won't be shown again:</p>
+          <code class="st-cmd">{{ newToken }}</code>
+          <p class="st-help tk-setup-help">Setting up the phone app? Scan the code, or paste this into "Paste instead":</p>
+          <code class="st-cmd tk-setup">{{ setupText }}</code>
+        </div>
+        <figure v-if="setupQr" class="tk-qr">
+          <img :src="setupQr" width="200" height="200" alt="QR code to set up the phone app">
+          <figcaption class="tk-meta">Scan this in the phone app</figcaption>
+        </figure>
       </div>
       <ul class="tk-list">
         <li v-for="t in tokens" :key="t.id" :class="['tk-row', t.revokedAt && 'tk-revoked']">
@@ -137,6 +151,13 @@ async function runNow(name: string) {
 </template>
 
 <style scoped>
+.tk-new { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.tk-new > div { flex: 1 1 260px; }
+.tk-setup-help { margin-top: 12px; }
+.tk-setup { overflow-wrap: anywhere; white-space: pre-wrap; font-size: 11px; }
+.tk-qr { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+/* The QR keeps a white ground in dark mode too: scanners need dark modules on light. */
+.tk-qr img { width: 200px; height: 200px; border-radius: 8px; background: #fff; image-rendering: pixelated; }
 .tk-list, .jb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .tk-row, .jb-row { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--line); }
 .tk-row > div { display: flex; flex-direction: column; gap: 2px; }
