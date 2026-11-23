@@ -36,7 +36,7 @@ export const spotifySnapshot = defineJob({
   async run({ db, fetch, now }) {
     const client = await connectedClient(db, fetch, now)
     if (!client) return { skipped: 'not-connected' }
-    return takeLibrarySnapshot(db, client, localDate(now()))
+    return takeLibrarySnapshot(db, client, localDate(now()), now())
   },
 })
 

@@ -44,5 +44,7 @@ describe('tryAgainMessage for an import', () => {
   test('says "imported", and says when there was nothing to import', () => {
     expect(tryAgainMessage('Notion import', { ok: true, stats: { added: [] } }, { done: 'finished' }).text).toBe('Notion import finished')
     expect(tryAgainMessage('Notion import', { ok: true, stats: { skipped: 'no-snapshot' } }, { done: 'finished' }).text).toBe('Notion import: nothing to import (no snapshot on the server)')
+    expect(tryAgainMessage('Spotify', { ok: true, stats: { skipped: 'rate-limited', until: '2026-11-23T17:00:00.000Z' } }).text)
+      .toBe('Spotify: lookups paused until 20:00, Spotify asked the dashboard to slow down')
   })
 })

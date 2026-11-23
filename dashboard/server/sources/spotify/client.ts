@@ -12,9 +12,15 @@ export function normalizeUri(uri: string, name: string, artist: string | undefin
 }
 
 export class SpotifyApiError extends Error {
-  constructor(public status: number, path: string) {
+  /** `retryAfterSec`: Spotify's `Retry-After` header on a 429, in seconds, when it sent one. */
+  constructor(public status: number, path: string, public retryAfterSec: number | null = null) {
     super(`spotify: HTTP ${status} on ${path}`)
   }
+}
+
+function retryAfter(res: Response): number | null {
+  const n = Number(res.headers.get('retry-after'))
+  return Number.isFinite(n) && n > 0 ? n : null
 }
 
 export type RecentItem = {
@@ -35,7 +41,7 @@ export function spotifyClient(token: string, fetchFn: typeof fetch) {
   async function getUrl(url: string) {
     const res = await fetchFn(url, { headers })
     if (res.status === 204) return null
-    if (!res.ok) throw new SpotifyApiError(res.status, url.replace(BASE, ''))
+    if (!res.ok) throw new SpotifyApiError(res.status, url.replace(BASE, ''), res.status === 429 ? retryAfter(res) : null)
     return res.json()
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -1,5 +1,6 @@
 // The toast after "Try again now": what the job's run came to, in the diagnosis' words.
 import { explainError, NOT_CONNECTED } from './diagnose'
+import { fmtClock } from './format'
 
 export type RunAnswer = { ok: boolean; skipped?: true; error?: string; stats?: Record<string, unknown> }
 
@@ -10,6 +11,10 @@ export function tryAgainMessage(label: string, result: TryAnswer, opts: { done?:
   const skipped = result.stats?.skipped
   if (typeof skipped === 'string' && NOT_CONNECTED.has(skipped)) return { kind: 'ok', text: `${label}: nothing to sync (not connected)` }
   if (skipped === 'no-snapshot') return { kind: 'ok', text: `${label}: nothing to import (no snapshot on the server)` }
+  if (skipped === 'rate-limited') {
+    const until = typeof result.stats?.until === 'string' ? ` until ${fmtClock(result.stats.until)}` : ''
+    return { kind: 'ok', text: `${label}: lookups paused${until}, ${label} asked the dashboard to slow down` }
+  }
   return { kind: 'ok', text: `${label} ${opts.done ?? 'synced'}` }
 }
 

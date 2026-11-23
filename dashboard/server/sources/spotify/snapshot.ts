@@ -5,6 +5,7 @@ import { queryRows } from '../../lib/sql'
 import { getSetting, setSetting } from '../../settings/store'
 import { putSnapshot } from '../../snapshots/store'
 import { SpotifyApiError, type SpotifyClient } from './client'
+import { lookupsPausedUntil, pauseLookups } from './lookupPause'
 
 const RANGES = ['short_term', 'medium_term', 'long_term'] as const
 const MAX_ARTISTS_PER_RUN = 500
@@ -29,7 +30,7 @@ const slimPlaylist = (p: Obj) => p && ({
   owner: p.owner?.display_name ?? p.owner?.id ?? null, tracks: p.tracks?.total ?? p.items?.total ?? null, image: smallestImage(p.images),
 })
 
-export async function takeLibrarySnapshot(db: Db, client: SpotifyClient, takenOn: string) {
+export async function takeLibrarySnapshot(db: Db, client: SpotifyClient, takenOn: string, now: Date) {
   const unavailable: string[] = []
   const rateLimited: string[] = []
   const unchanged: string[] = []
@@ -67,7 +68,18 @@ export async function takeLibrarySnapshot(db: Db, client: SpotifyClient, takenOn
   await step('playlists', async () => (await client.paginate('/me/playlists?limit=50')).map(slimPlaylist))
   await step('followed-artists', async () => (await client.paginate('/me/following?type=artist&limit=50')).map(slimArtist))
 
-  const artists = await snapshotNewArtists(db, client, takenOn, unavailable)
+  let artists = 0
+  // Artist lookups are extras: while Spotify has asked for a pause, or when it answers 429, skip them for now.
+  if (await lookupsPausedUntil(db, now)) rateLimited.push('artists')
+  else {
+    try {
+      artists = await snapshotNewArtists(db, client, takenOn, unavailable)
+    } catch (err) {
+      if (!(err instanceof SpotifyApiError && err.status === 429)) throw err
+      await pauseLookups(db, now, err)
+      rateLimited.push('artists')
+    }
+  }
   return { stored: stored.length, artists, unavailable, rateLimited, unchanged }
 }
 
