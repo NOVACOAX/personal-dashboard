@@ -55,4 +55,22 @@ void main() {
   test('events out of order are sorted first', () {
     expect(fmt(sessionize([ev('a', paused, t(10)), ev('a', resumed, t(0))], windowEnd: end)), 'a 0-600');
   });
+
+  test('events with the same timestamp keep Android\'s order, so every run splits visits the same way', () {
+    // A screen switch inside one app: PAUSED and RESUMED in the same millisecond. Many of them (a long list is
+    // sorted by an unstable algorithm) in Android's order.
+    final events = <UsageEvent>[];
+    for (var i = 0; i < 100; i++) {
+      final b = t(i * 10);
+      events
+        ..add(ev('a', resumed, b))
+        ..add(ev('a', paused, b.add(const Duration(minutes: 1))))
+        ..add(ev('a', resumed, b.add(const Duration(minutes: 1))))
+        ..add(ev('a', paused, b.add(const Duration(minutes: 2))))
+        ..add(ev('android', screenOff, b.add(const Duration(minutes: 3))));
+    }
+    final s = sessionize(events.reversed.toList().reversed.toList(), windowEnd: t(2000));
+    expect(s, hasLength(100));
+    expect(s.every((x) => x.end.difference(x.start) == const Duration(minutes: 2)), isTrue);
+  });
 }

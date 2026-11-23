@@ -19,7 +19,11 @@ const _max = Duration(hours: 24);
 /// at [windowEnd] ends there (the next run re-sends it longer, with the same start, so it updates in place).
 /// Sessions under 1 s or over 24 h, and packages in [ignore] (the launcher), are left out.
 List<AppSession> sessionize(List<UsageEvent> events, {required DateTime windowEnd, Set<String> ignore = const {}}) {
-  final sorted = [...events]..sort((a, b) => a.ts.compareTo(b.ts));
+  // By time, keeping Android's own order for events in the same millisecond (a screen switch inside an app is a
+  // PAUSED and a RESUMED at once). Dart's sort isn't stable, so the position breaks ties: every run must split the
+  // same events the same way, or a visit is stored twice under two starts.
+  final indexed = events.indexed.toList()..sort((a, b) => a.$2.ts.compareTo(b.$2.ts) != 0 ? a.$2.ts.compareTo(b.$2.ts) : a.$1.compareTo(b.$1));
+  final sorted = [for (final (_, e) in indexed) e];
   final out = <AppSession>[];
   String? openPkg;
   DateTime? openAt;
