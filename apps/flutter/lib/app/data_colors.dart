@@ -14,11 +14,12 @@ class DataColors extends ThemeExtension<DataColors> {
     required this.doom,
     required this.water,
     required this.steps,
+    required this.plant,
     required this.good,
     required this.bad,
   });
 
-  final Color coding, music, watch, read, workout, screen, doom, water, steps, good, bad;
+  final Color coding, music, watch, read, workout, screen, doom, water, steps, plant, good, bad;
 
   static const light = DataColors(
     coding: Color(0xFF3C55E4),
@@ -29,8 +30,9 @@ class DataColors extends ThemeExtension<DataColors> {
     screen: Color(0xFF5F6B86),
     doom: Color(0xFFD02A40),
     water: Color(0xFF1B7DCF),
-    // The web colours steps with the water blue (approved for build 1).
-    steps: Color(0xFF1B7DCF),
+    // Teal steps and leaf-green plants (approved for build 2, on the web too).
+    steps: Color(0xFF00897B),
+    plant: Color(0xFF3B8B2F),
     good: Color(0xFF13795B),
     bad: Color(0xFFC62828),
   );
@@ -44,7 +46,8 @@ class DataColors extends ThemeExtension<DataColors> {
     screen: Color(0xFF8E99B3),
     doom: Color(0xFFFF5A6E),
     water: Color(0xFF55B6FF),
-    steps: Color(0xFF55B6FF),
+    steps: Color(0xFF4DD0C1),
+    plant: Color(0xFF7ED36B),
     good: Color(0xFF4CD38A),
     bad: Color(0xFFFF6B6B),
   );

@@ -5,7 +5,7 @@ const STEPS = [40, 65, 52, 80, 30, 95, 70, 45, 60, 85, 50, 72, 38, 68]
 const habit = (name: string, color: string, rate: number) => ({
   name, color, days: Array.from({ length: 60 }, (_, i) => ((i * 7 + rate * 3) % 10) < rate),
 })
-const HABITS = [habit('Water 2 l', 'var(--c-water)', 6), habit('8,000 steps', 'var(--c-water)', 5), habit('Read 20 min', 'var(--c-read)', 4), habit('Under 1 h doom', 'var(--c-doom)', 7)]
+const HABITS = [habit('Water 2 l', 'var(--c-water)', 6), habit('8,000 steps', 'var(--c-steps)', 5), habit('Read 20 min', 'var(--c-read)', 4), habit('Under 1 h doom', 'var(--c-doom)', 7)]
 const PLANTS = [['Monstera', 'every 7 days', '3 days ago'], ['Snake plant', 'every 14 days', '16 days ago'], ['Basil', 'every 2 days', 'today']]
 </script>
 

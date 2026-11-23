@@ -90,6 +90,8 @@
   --color-src-place: var(--c-place);
   --color-src-web: var(--c-web);
   --color-src-water: var(--c-water);
+  --color-src-steps: var(--c-steps);
+  --color-src-plant: var(--c-plant);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

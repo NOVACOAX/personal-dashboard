@@ -64,7 +64,7 @@ const TILES: Record<Tile['key'], { label: string; color: string }> = {
   screen: { label: 'Screen time', color: 'var(--c-screen)' },
   doom: { label: 'Doom-scrolling', color: 'var(--c-doom)' },
   watching: { label: 'Watching', color: 'var(--c-watch)' },
-  steps: { label: 'Steps', color: 'var(--c-water)' },
+  steps: { label: 'Steps', color: 'var(--c-steps)' },
 }
 const tiles = computed(() => (today.value?.tiles ?? []).map((t) => {
   const meta = TILES[t.key]
