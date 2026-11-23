@@ -83,6 +83,10 @@ class HabitsRepo {
     } on ApiException {
       offline = false;
       await _emit();
+    } on TypeError {
+      // An answer that isn't today's habits (an older dashboard): keep the cache.
+      offline = false;
+      await _emit();
     }
     return null;
   }

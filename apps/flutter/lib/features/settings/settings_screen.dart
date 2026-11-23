@@ -6,7 +6,7 @@ import '../../core/config.dart';
 import '../setup/permissions_screen.dart';
 import '../status/status_screen.dart';
 
-/// Build 1's settings: permissions, sync, and disconnecting the phone. Grows into a tab in build 2.
+/// The Settings tab: permissions, sync, and disconnecting the phone.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.deps, required this.config});
   final AppDeps deps;

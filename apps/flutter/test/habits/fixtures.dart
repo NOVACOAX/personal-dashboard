@@ -12,27 +12,30 @@ Map<String, dynamic> todayJson({
   List<Map<String, dynamic>>? plants,
   Map<String, dynamic>? timer,
   String date = '2026-11-23',
-}) =>
-    {
+}) {
+  final plantList = plants ??
+      [
+        {'id': 11, 'name': 'Basil', 'everyDays': 2, 'lastWatered': '2026-11-19', 'dueInDays': -2},
+        {'id': 12, 'name': 'Fern', 'everyDays': 3, 'lastWatered': '2026-11-20', 'dueInDays': 0},
+        {'id': 13, 'name': 'Monstera', 'everyDays': 7, 'lastWatered': '2026-11-19', 'dueInDays': 3},
+      ];
+  final due = plantList.where((p) => (p['dueInDays'] as num) <= 0).length;
+  return {
       'date': date,
       'glassMl': 250,
       'habits': [
         card(1, 'water', 'water', 'Water', 'water_drop', water, 2000, 'ml', water >= 2000 ? 'met' : 'open', '${(water / 250).round()} of 8 glasses', waterIds, streak: 12),
-        card(2, 'plants', 'plants', 'Plants', 'potted_plant', 0, 1, 'times', 'open', '2 plants due', const [], streak: 4),
+        card(2, 'plants', 'plants', 'Plants', 'potted_plant', 0, 1, 'times', due > 0 ? 'open' : 'met', due == 0 ? 'All watered' : '$due plant${due == 1 ? '' : 's'} due', const [], streak: 4),
         card(3, 'steps', 'steps', 'Steps', 'directions_walk', steps, 8000, 'steps', 'open', '6,214 of 8,000', const []),
         card(4, 'reading', 'reading', 'Reading', 'menu_book', 12, 20, 'min', 'open', '12 of 20 min', const []),
         card(5, 'doom', 'doom', 'Doom-scrolling', 'swipe_vertical', doom, 60, 'min', 'open', '42m of 1h', const []),
         card(6, null, 'custom', 'Stretch', 'self_improvement', stretchDone ? 1 : 0, 1, 'times', stretchDone ? 'met' : 'open', stretchDone ? 'Done' : 'Mon, Wed, Fri', stretchDone ? (stretchIds ?? ['t1']) : const [],
             schedule: {'type': 'weekdays', 'days': [1, 3, 5]}),
       ],
-      'plants': plants ??
-          [
-            {'id': 11, 'name': 'Basil', 'everyDays': 2, 'lastWatered': '2026-11-19', 'dueInDays': -2},
-            {'id': 12, 'name': 'Fern', 'everyDays': 3, 'lastWatered': '2026-11-20', 'dueInDays': 0},
-            {'id': 13, 'name': 'Monstera', 'everyDays': 7, 'lastWatered': '2026-11-19', 'dueInDays': 3},
-          ],
+      'plants': plantList,
       'timer': timer,
     };
+}
 
 Map<String, dynamic> card(int id, String? key, String kind, String name, String icon, num value, num target, String unit, String status, String progress, List<String> ids,
         {int streak = 0, Map<String, dynamic> schedule = const {'type': 'daily'}}) =>

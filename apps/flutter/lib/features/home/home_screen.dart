@@ -8,16 +8,21 @@ import '../../app/deps.dart';
 import '../../app/format.dart';
 import '../../core/api.dart';
 import '../../core/config.dart';
+import '../../habits/models.dart';
 import '../../sync/sync_runner.dart';
-import '../settings/settings_screen.dart';
+import '../habits/habit_row.dart';
 import '../status/status_screen.dart';
 
-/// Today at a glance, from the dashboard's own numbers (`/api/today`), cached so it opens instantly and offline.
-/// Real habits arrive here in build 2.
+/// Today: today's habits first (the dashboard's score with the phone's own taps on top, `HabitsRepo`), then a
+/// glance at today's data (`/api/today`). Both are cached, so the screen opens instantly and works offline.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.deps, required this.config, this.syncOnOpen = false});
+  const HomeScreen({super.key, required this.deps, required this.config, this.syncOnOpen = false, this.onOpenHabit, this.onOpenPlants});
   final AppDeps deps;
   final Config config;
+
+  /// Tapping a habit row (its detail) and the plants row (the plant list).
+  final void Function(HabitCard habit)? onOpenHabit;
+  final VoidCallback? onOpenPlants;
 
   /// Sync at once (right after setup), not only when the last run is old.
   final bool syncOnOpen;
@@ -34,17 +39,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// The dashboard answered, but with an error.
   var _loadFailed = false;
   SyncReport? _report;
+  HabitsToday? _habits;
+  var _waiting = 0;
+  StreamSubscription<HabitsToday?>? _habitsSub;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _habitsSub = widget.deps.habits.view().listen((v) async {
+      final waiting = await widget.deps.habits.outbox.pending();
+      if (!mounted) return;
+      setState(() {
+        _habits = v;
+        _waiting = waiting;
+      });
+    });
     unawaited(_start());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_habitsSub?.cancel());
     super.dispose();
   }
 
@@ -71,6 +88,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _refresh() async {
+    unawaited(widget.deps.habits.refresh().catchError((_) => null));
     try {
       final n = widget.deps.now();
       final date = '${n.year}-${two(n.month)}-${two(n.day)}';
@@ -123,6 +141,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (mounted) setState(() {});
       });
 
+  Future<void> _addGlass() async {
+    await widget.deps.habits.addGlass();
+    final text = (await widget.deps.habits.current())?.byKey('water')?.progressText ?? '';
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+      content: Text('Glass added · ${text.replaceFirst(RegExp(r' glass(es)?$'), '')}'),
+      duration: const Duration(seconds: 8),
+      action: SnackBarAction(label: 'Undo', onPressed: () => unawaited(widget.deps.habits.undoGlass())),
+    ));
+  }
+
+  Future<void> _undoGlass() async {
+    final done = await widget.deps.habits.undoGlass();
+    if (!mounted || !done) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Took a glass off')));
+  }
+
   Map<String, dynamic>? _tile(String key) {
     final tiles = (_today?['tiles'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
     for (final t in tiles) {
@@ -139,8 +177,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final now = widget.deps.now();
 
     final problem = _report?.items.where((i) => !i.ok).firstOrNull;
-    final (IconData chipIcon, Color chipColor, String chipText) = _offline
-        ? (Icons.cloud_off, scheme.error, _fetchedAt == null ? 'Offline' : 'Offline · updated ${clock(_fetchedAt!)}')
+    final offline = _offline || widget.deps.habits.offline;
+    final (IconData chipIcon, Color chipColor, String chipText) = offline
+        ? (
+            Icons.cloud_off,
+            scheme.error,
+            _waiting > 0 ? 'Offline · $_waiting waiting to send' : _fetchedAt == null ? 'Offline' : 'Offline · updated ${clock(_fetchedAt!)}',
+          )
         : _loadFailed
         ? (Icons.error_outline, scheme.error, "Couldn't load today")
         : problem != null
@@ -154,57 +197,76 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final doom = _tile('doom');
     final limit = ((_today?['screen'] as Map?)?['doom'] as Map?)?['limitMin'] as num? ?? 60;
 
+    final habits = _habits;
     return Scaffold(
-      appBar: AppBar(
-        actions: [
-          IconButton(tooltip: 'Sync', onPressed: _openStatus, icon: const Icon(Icons.sync)),
-          IconButton(
-            tooltip: 'Settings',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => SettingsScreen(deps: widget.deps, config: widget.config),
-              ),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _sync,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Today', style: t.textTheme.headlineLarge),
+                Text(longDate(now), style: t.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: ActionChip(
+                    avatar: Icon(chipIcon, color: chipColor, size: 18),
+                    label: Text(chipText),
+                    onPressed: _openStatus,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (habits != null && habits.habits.isNotEmpty)
+                  Card.filled(
+                    margin: EdgeInsets.zero,
+                    color: scheme.surfaceContainerLow,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(children: [
+                      for (final (i, h) in habits.habits.indexed) ...[
+                        if (i > 0) Divider(height: 1, color: scheme.outlineVariant.withValues(alpha: 0.55)),
+                        HabitRow(
+                          habit: h,
+                          plants: habits.plants,
+                          onTap: h.kind == 'plants' ? widget.onOpenPlants : widget.onOpenHabit == null ? null : () => widget.onOpenHabit!(h),
+                          onAdd: () => unawaited(_addGlass()),
+                          onUndo: () => unawaited(_undoGlass()),
+                          onWaterAll: () => unawaited(widget.deps.habits.waterPlants()),
+                          onTick: () => unawaited(widget.deps.habits.tick(h.id)),
+                          onUntick: () => unawaited(widget.deps.habits.untick(h.id)),
+                        ),
+                      ],
+                    ]),
+                  )
+                else
+                  const _HabitsPlaceholder(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+                  child: Text('At a glance', style: t.textTheme.titleSmall?.copyWith(color: scheme.onSurfaceVariant)),
+                ),
+                _StepsCard(tile: steps, color: colors.steps),
+                const SizedBox(height: 12),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _ScreenCard(tile: screen, color: colors.screen),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _DoomCard(tile: doom, limit: limit, color: colors.doom),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            icon: const Icon(Icons.settings_outlined),
           ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: _sync,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          children: [
-            Text('Today', style: t.textTheme.headlineLarge),
-            Text(longDate(now), style: t.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: ActionChip(
-                avatar: Icon(chipIcon, color: chipColor, size: 18),
-                label: Text(chipText),
-                onPressed: _openStatus,
-              ),
-            ),
-            const SizedBox(height: 12),
-            _StepsCard(tile: steps, color: colors.steps),
-            const SizedBox(height: 12),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _ScreenCard(tile: screen, color: colors.screen),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _DoomCard(tile: doom, limit: limit, color: colors.doom),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            const _HabitsPlaceholder(),
-          ],
         ),
       ),
     );
@@ -367,7 +429,7 @@ class _HabitsPlaceholder extends StatelessWidget {
           children: [
             Text('Habits', style: t.textTheme.titleMedium),
             const SizedBox(height: 4),
-            Text('Water, plants, reading and workouts arrive here in the next update.', style: _small(context)),
+            Text('Your habits show here once the phone has reached the dashboard.', style: _small(context)),
           ],
         ),
       ),

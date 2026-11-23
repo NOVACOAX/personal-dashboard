@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../app/deps.dart';
 import '../../app/format.dart';
+import '../../app/shell.dart';
 import '../../core/api.dart';
 import '../../core/config.dart';
 import '../../core/setup_code.dart';
-import '../home/home_screen.dart';
 import 'permissions_screen.dart';
 import 'scan_screen.dart';
 
@@ -94,7 +94,7 @@ class _SetupScreenState extends State<SetupScreen> {
         deps: widget.deps,
         firstRun: true,
         onDone: (ctx) => Navigator.of(ctx).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => HomeScreen(deps: widget.deps, config: config, syncOnOpen: true)),
+          MaterialPageRoute(builder: (_) => MainShell(deps: widget.deps, config: config, syncOnOpen: true)),
           (_) => false,
         ),
       ),

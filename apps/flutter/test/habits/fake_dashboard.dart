@@ -19,6 +19,10 @@ class FakeDashboard {
   String? clashWith;
   int todayCalls = 0;
 
+  /// The `/api/today` glance answer.
+  Map<String, dynamic> glance = const {'date': '2026-11-23', 'tiles': []};
+  final plantsWatered = <int>{};
+
   List<String> get posts => requests.where((r) => !r.startsWith('GET')).toList();
 
   Future<http.Response> handle(http.Request r) async {
@@ -28,7 +32,26 @@ class FakeDashboard {
     final p = r.url.path;
     if (r.method == 'GET' && p == '/api/habits/today') {
       todayCalls++;
-      return _json(todayJson(water: glasses.length * 250, waterIds: [...glasses], stretchDone: ticks.isNotEmpty, stretchIds: [...ticks], timer: timer, date: r.url.queryParameters['date'] ?? '2026-11-23'));
+      return _json(todayJson(
+        water: glasses.length * 250,
+        waterIds: [...glasses],
+        stretchDone: ticks.isNotEmpty,
+        stretchIds: [...ticks],
+        timer: timer,
+        date: r.url.queryParameters['date'] ?? '2026-11-23',
+        plants: plantsWatered.isEmpty
+            ? null
+            : [
+                {'id': 11, 'name': 'Basil', 'everyDays': 2, 'lastWatered': '2026-11-23', 'dueInDays': 2},
+                {'id': 12, 'name': 'Fern', 'everyDays': 3, 'lastWatered': '2026-11-23', 'dueInDays': 3},
+                {'id': 13, 'name': 'Monstera', 'everyDays': 7, 'lastWatered': '2026-11-19', 'dueInDays': 3},
+              ],
+      ));
+    }
+    if (r.method == 'GET' && p == '/api/today') return _json(glance);
+    if (p == '/api/habits/logs' && body['habitKey'] == 'plants') {
+      plantsWatered.addAll([11, 12]);
+      return _json({'ok': true});
     }
     if (p == '/api/habits/logs') {
       final id = body['clientId'] as String;
