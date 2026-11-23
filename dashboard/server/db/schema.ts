@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
-  bigserial, boolean, date, doublePrecision, index, integer, jsonb, pgTable, real, serial, smallint, text, timestamp, uniqueIndex,
+  bigserial, boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, real, serial, smallint, text, timestamp, uniqueIndex,
 } from 'drizzle-orm/pg-core'
 
 const tsz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
@@ -210,3 +210,21 @@ export const hiddenStay = pgTable('hidden_stay', {
   lon: doublePrecision('lon').notNull(),
   createdAt: tsz('created_at').notNull().defaultNow(),
 })
+
+/**
+ * Health totals per time bucket, per device, as the phone's health store already combined them across its own
+ * sources (watch + phone): steps and heart rate per minute, distance and active energy per hour (stage 2 spec §7.3,
+ * §7.6). A re-sent bucket overwrites. Steps across phones are combined by taking the higher per minute
+ * (`server/health/steps.ts`), never by adding.
+ */
+export const healthBucket = pgTable('health_bucket', {
+  deviceId: text('device_id').notNull(),
+  /** 'steps' | 'heart_rate' | 'distance_m' | 'active_kcal' */
+  metric: text('metric').notNull(),
+  startAt: tsz('start_at').notNull(),
+  bucketSec: integer('bucket_sec').notNull(),
+  value: real('value').notNull(),
+  min: real('min'),
+  max: real('max'),
+  updatedAt: tsz('updated_at').notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.deviceId, t.metric, t.startAt] }), index('health_bucket_metric_start').on(t.metric, t.startAt)])
