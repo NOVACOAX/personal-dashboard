@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personal_dashboard/core/outbox.dart';
 import 'package:personal_dashboard/habits/models.dart';
 import 'package:personal_dashboard/habits/overlay.dart';
 
@@ -110,5 +111,43 @@ void main() {
     expect(cardOf(v, 'Water').todayLogIds, isEmpty);
     expect(cardOf(v, 'Stretch').status, DayStatus.open);
     expect(v.plants.first.dueInDays, -3);
+  });
+
+  group('book timer', () {
+    final t0 = DateTime(2026, 11, 23, 9);
+    PendingItem timerItem(String id, String action, DateTime at, [Map<String, dynamic> extra = const {}]) =>
+        item(id, action == 'start' ? '/api/reading/timer' : '/api/reading/timer/$action', {...extra}, at: at);
+    final running = {'bookId': 1, 'title': 'Web Book', 'startedAt': t0.toUtc().toIso8601String(), 'startPage': 64, 'pausedAt': null, 'needsPage': false};
+
+    test('a queued start shows a running timer with its book', () {
+      final v = applyPending(today(), [timerItem('s', 'start', t0, {'bookId': 2, 'title': 'The Overstory', 'startPage': 212})], now);
+      expect(v.timer!.title, 'The Overstory');
+      expect(v.timer!.startedAt, t0.toUtc());
+      expect(v.timer!.elapsed(t0.add(const Duration(minutes: 42))), const Duration(minutes: 42));
+      expect(v.timer!.pending, isTrue);
+    });
+
+    test('a queued start while a timer runs leaves the running one (it will be refused)', () {
+      final v = applyPending(today(timer: running), [timerItem('s', 'start', t0, {'bookId': 2, 'title': 'The Overstory'})], now);
+      expect(v.timer!.title, 'Web Book');
+    });
+
+    test('pause then resume within 10 minutes leaves the pause out', () {
+      final v = applyPending(today(), [
+        timerItem('s', 'start', t0, {'bookId': 2, 'title': 'B'}),
+        timerItem('p', 'pause', t0.add(const Duration(minutes: 20))),
+        timerItem('r', 'resume', t0.add(const Duration(minutes: 25))),
+      ], now);
+      expect(v.timer!.running, isTrue);
+      expect(v.timer!.elapsed(t0.add(const Duration(minutes: 35))), const Duration(minutes: 30));
+    });
+
+    test('stop without a page waits for the page; with a page the timer is gone', () {
+      final stopped = applyPending(today(timer: running), [timerItem('e', 'stop', t0.add(const Duration(minutes: 30)))], now);
+      expect(stopped.timer!.needsPage, isTrue);
+      expect(stopped.timer!.elapsed(now), const Duration(minutes: 30));
+      final saved = applyPending(today(timer: running), [timerItem('e', 'stop', t0.add(const Duration(minutes: 30))), timerItem('f', 'stop', now, {'endPage': 80})], now);
+      expect(saved.timer, isNull);
+    });
   });
 }

@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/config.dart';
 import '../features/habits/habits_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/reading/page_sheet.dart';
 import '../features/reading/timer_screen.dart';
 import '../features/settings/settings_screen.dart';
 import 'deps.dart';
@@ -21,6 +24,35 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   var _tab = 0;
+  StreamSubscription<String>? _notices;
+
+  @override
+  void initState() {
+    super.initState();
+    // What the dashboard refused (a start while another timer ran) is said here, wherever the person is.
+    _notices = widget.deps.habits.notices.listen((_) => unawaited(_showNotice()));
+    unawaited(_onLaunch());
+  }
+
+  @override
+  void dispose() {
+    unawaited(_notices?.cancel());
+    super.dispose();
+  }
+
+  Future<void> _showNotice() async {
+    final n = await widget.deps.habits.takeNotice();
+    if (n == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(n)));
+  }
+
+  /// On launch: a notice left by the widgets, and the page question if the timer is waiting for it.
+  Future<void> _onLaunch() async {
+    await _showNotice();
+    final timer = (await widget.deps.habits.current())?.timer;
+    if (!mounted || timer == null || !timer.needsPage) return;
+    await showPageSheet(context, widget.deps, timer);
+  }
 
   @override
   Widget build(BuildContext context) {

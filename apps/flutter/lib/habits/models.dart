@@ -263,3 +263,22 @@ class HabitHistory {
   static HabitHistory fromJson(Map<String, dynamic> j) =>
       HabitHistory(HabitCard.fromJson(j['habit'] as Map<String, dynamic>), [for (final d in j['days'] as List) HabitDay.fromJson(d as Map<String, dynamic>)]);
 }
+
+/// A paper book being read, for the timer's "Reading now" list (`GET /api/books`).
+class ReadingBook {
+  const ReadingBook({required this.id, required this.title, required this.authors, required this.page});
+  final int id;
+  final String title;
+  final List<String> authors;
+
+  /// Where the book was left.
+  final int page;
+
+  static ReadingBook fromJson(Map<String, dynamic> j) => ReadingBook(
+        id: (j['id'] as num).toInt(),
+        title: j['title'] as String,
+        authors: [for (final a in (j['authors'] as List?) ?? const []) a as String],
+        page: (j['progressPage'] as num?)?.toInt() ?? 0,
+      );
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'authors': authors, 'progressPage': page};
+}

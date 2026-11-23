@@ -138,11 +138,45 @@ HabitsToday _apply(HabitsToday v, PendingItem item, String today) {
       );
     }
   }
-  return applyTimer(v, item);
+  return _applyTimer(v, item);
 }
 
-/// Timer actions on top of the cached timer (filled in with the book timer).
-HabitsToday Function(HabitsToday v, PendingItem item) applyTimer = (v, item) => v;
+/// Pauses longer than this end the session (the dashboard's `PAUSE_ENDS_SESSION_MS`).
+const pauseEndsSession = Duration(minutes: 10);
+
+/// Timer actions the phone queued, on top of the cached timer, with the phone's times. A start while a timer is
+/// already known to run changes nothing: the dashboard will refuse it and the running timer wins.
+HabitsToday _applyTimer(HabitsToday v, PendingItem item) {
+  if (!item.path.startsWith('/api/reading/timer') || item.method != 'POST') return v;
+  final b = item.body;
+  final at = DateTime.tryParse(b['at'] as String? ?? '')?.toUtc();
+  if (at == null) return v;
+  final t = v.timer;
+  switch (item.path) {
+    case '/api/reading/timer':
+      if (t != null) return v;
+      return v.copyWith(
+        timer: TimerState(bookId: (b['bookId'] as num).toInt(), title: (b['title'] as String?) ?? 'Book', startedAt: at, startPage: (b['startPage'] as num?)?.toInt() ?? 0, pending: true),
+      );
+    case '/api/reading/timer/pause':
+      if (t == null || t.pausedAt != null) return v;
+      return v.copyWith(timer: t.copyWith(pausedAt: at, pending: true));
+    case '/api/reading/timer/resume':
+      if (t == null || t.pausedAt == null) return v;
+      final paused = at.difference(t.pausedAt!);
+      if (paused <= pauseEndsSession) {
+        return v.copyWith(timer: t.copyWith(startedAt: t.startedAt.add(paused), clearPause: true, needsPage: false, pending: true));
+      }
+      final page = (b['endPage'] as num?)?.toInt();
+      if (page == null) return v;
+      return v.copyWith(timer: TimerState(bookId: t.bookId, title: t.title, startedAt: at, startPage: page, pending: true));
+    case '/api/reading/timer/stop':
+      if (t == null) return v;
+      if (b['endPage'] != null) return v.copyWith(clearTimer: true);
+      return v.copyWith(timer: t.copyWith(pausedAt: t.pausedAt ?? at, needsPage: true, pending: true));
+  }
+  return v;
+}
 
 HabitCard? _byId(HabitsToday v, Object? id) {
   final n = id is num ? id.toInt() : int.tryParse('$id');

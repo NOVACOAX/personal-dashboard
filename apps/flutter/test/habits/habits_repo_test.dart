@@ -124,4 +124,42 @@ void main() {
     expect(item.body['utcOffsetMin'], now.timeZoneOffset.inMinutes);
     expect(item.body['habitKey'], 'water');
   });
+
+  test('a queued start refused with 409 is dropped and says which timer was running', () async {
+    await repo.refresh();
+    dash.timer = {'bookId': 9, 'title': 'Web Book', 'startedAt': '2026-11-23T06:00:00.000Z', 'startPage': 1, 'pausedAt': null, 'needsPage': false};
+    final notices = <String>[];
+    final sub = repo.notices.listen(notices.add);
+    await repo.startTimer(2, 'The Overstory', startPage: 212);
+    await settle();
+    await Future<void>.delayed(Duration.zero);
+    await sub.cancel();
+    expect(notices, ['A timer was already running for Web Book']);
+    expect(await outbox.pending(), 0);
+    expect(await outbox.failedItems(), isEmpty);
+    expect((await view()).timer!.title, 'Web Book');
+    expect(await repo.takeNotice(), 'A timer was already running for Web Book');
+    expect(await repo.takeNotice(), isNull);
+  });
+
+  test('replaying a stop after a lost answer shows no error', () async {
+    await repo.refresh();
+    await repo.startTimer(2, 'The Overstory', startPage: 212);
+    await settle();
+    dash.loseNextAnswer = true;
+    await repo.stopTimer(endPage: 230);
+    await settle();
+    expect(await outbox.pending(), 1);
+    await repo.sync();
+    expect(await outbox.pending(), 0);
+    expect(await outbox.failedItems(), isEmpty);
+    expect((await view()).timer, isNull);
+  });
+
+  test('the reading-now paper books are fetched and kept for offline', () async {
+    final books = await repo.readingBooks();
+    expect(books.map((b) => (b.id, b.title, b.page)), [(2, 'The Overstory', 212), (3, 'Piranesi', 64)]);
+    dash.online = false;
+    expect((await repo.readingBooks()).length, 2);
+  });
 }

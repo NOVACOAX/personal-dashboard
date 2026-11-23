@@ -25,7 +25,14 @@ class HabitsRepo {
   static const cacheKey = 'habits.today';
   static const fallbackGlassMl = 250;
 
+  static const noticeKey = 'habits.notice';
+  static const booksKey = 'books.reading';
+
   final _changes = StreamController<HabitsToday?>.broadcast();
+  final _notices = StreamController<String>.broadcast();
+
+  /// Things the dashboard refused that the person should hear about ("A timer was already running for Piranesi").
+  Stream<String> get notices => _notices.stream;
 
   /// The last refresh found no dashboard (the cached view is shown).
   bool offline = false;
@@ -107,8 +114,25 @@ class HabitsRepo {
   /// Sends what waits.
   Future<DrainResult> drainWith(Api a) => outbox.drain(a, onRefused: onRefused);
 
-  /// Decides about a tap the dashboard refused; true when it was handled (dropped) rather than failed.
-  Future<bool> onRefused(PendingItem item, ApiException e) async => false;
+  /// Decides about a tap the dashboard refused; true when it was handled (dropped) rather than failed. A timer
+  /// action is never kept as failed: a start that clashes with a running timer says so (spec §7.2a) and the running
+  /// one wins; a pause, resume or stop the dashboard no longer has a timer for is simply dropped.
+  Future<bool> onRefused(PendingItem item, ApiException e) async {
+    if (!item.path.startsWith('/api/reading/timer')) return false;
+    if (item.path == '/api/reading/timer' && e.status == 409) {
+      await kv.set(noticeKey, e.message);
+      _notices.add(e.message);
+    }
+    return true;
+  }
+
+  /// The last notice not yet shown (it may come from the widgets' background run), cleared once taken.
+  Future<String?> takeNotice() async {
+    final n = await kv.get(noticeKey);
+    if (n == null || n.isEmpty) return null;
+    await kv.set(noticeKey, '');
+    return n;
+  }
 
   /// Send what waits, then refresh. One at a time: a second call waits for the first and runs again.
   Future<void> sync() async {
@@ -188,5 +212,40 @@ class HabitsRepo {
       tap('/api/habits/$id', {'name': ?name, 'icon': ?icon, 'schedule': ?schedule}, method: 'PATCH', stamp: false);
   Future<void> deleteHabit(int id) => tap('/api/habits/$id', {}, method: 'DELETE', stamp: false);
 
-  void dispose() => _changes.close();
+  // ---- the paper-book timer ----
+
+  Future<void> startTimer(int bookId, String title, {int? startPage}) =>
+      tap('/api/reading/timer', {'bookId': bookId, 'title': title, 'startPage': ?startPage});
+  Future<void> pauseTimer() => tap('/api/reading/timer/pause', {});
+
+  /// After more than 10 minutes paused the session ends at the pause: `endPage` then says where, and a new one starts.
+  Future<void> resumeTimer({int? endPage}) => tap('/api/reading/timer/resume', {'endPage': ?endPage});
+
+  /// No page: the clock stops and the timer waits for the page (asked at once, or later).
+  Future<void> stopTimer({int? endPage}) => tap('/api/reading/timer/stop', {'endPage': ?endPage});
+
+  /// The paper books being read, newest first; the last answer when offline.
+  Future<List<ReadingBook>> readingBooks() async {
+    final a = await api();
+    if (a != null) {
+      try {
+        final j = await a.get('/api/books?format=physical&status=reading');
+        final books = [for (final b in (j['books'] as List?) ?? const []) ReadingBook.fromJson(b as Map<String, dynamic>)];
+        await kv.set(booksKey, jsonEncode([for (final b in books) b.toJson()]));
+        return books;
+      } on ApiUnreachable {
+        // the cached list below
+      } on ApiException {
+        // the cached list below
+      }
+    }
+    final raw = await kv.get(booksKey);
+    if (raw == null) return const [];
+    return [for (final b in jsonDecode(raw) as List) ReadingBook.fromJson(b as Map<String, dynamic>)];
+  }
+
+  void dispose() {
+    unawaited(_changes.close());
+    unawaited(_notices.close());
+  }
 }

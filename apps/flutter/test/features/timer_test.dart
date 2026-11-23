@@ -1,0 +1,108 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:personal_dashboard/app/deps.dart';
+import 'package:personal_dashboard/app/shell.dart';
+import 'package:personal_dashboard/core/config.dart';
+import 'package:personal_dashboard/features/reading/timer_screen.dart';
+
+import '../habits/fake_dashboard.dart';
+import '../support/fakes.dart';
+
+final config = Config(urls: [Uri.parse('https://a.ts.net:10000')], token: 'pd_x', deviceName: 'android', installId: 'install-1');
+
+void main() {
+  late FakeDashboard d;
+  late AppDeps deps;
+  late DateTime clock;
+
+  setUp(() async {
+    d = FakeDashboard();
+    clock = DateTime(2026, 11, 23, 10, 0);
+    deps = fakeDeps(d.handle, clock: () => clock);
+    await deps.habits.refresh();
+  });
+
+  Future<void> show(WidgetTester t) async {
+    await t.pumpWidget(MaterialApp(home: TimerScreen(deps: deps, config: config)));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('start runs offline with a ticking clock', (t) async {
+    await show(t);
+    expect(find.text('The Overstory'), findsOneWidget);
+    d.online = false;
+    await t.tap(find.text('Start'));
+    await t.pumpAndSettle();
+    expect(find.text('0:00:00'), findsOneWidget);
+    clock = clock.add(const Duration(minutes: 1, seconds: 5));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('0:01:05'), findsOneWidget);
+    expect(find.text('Started 10:00 at page 212'), findsOneWidget);
+  });
+
+  testWidgets('pause and resume keep the time without the pause', (t) async {
+    await show(t);
+    await t.tap(find.text('Start'));
+    await t.pumpAndSettle();
+    clock = clock.add(const Duration(minutes: 10));
+    await t.tap(find.text('Pause'));
+    await t.pumpAndSettle();
+    clock = clock.add(const Duration(minutes: 5));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('0:10:00'), findsOneWidget);
+    await t.tap(find.text('Resume'));
+    await t.pumpAndSettle();
+    clock = clock.add(const Duration(minutes: 2));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('0:12:00'), findsOneWidget);
+  });
+
+  testWidgets('stop opens the page sheet; Save sends the page', (t) async {
+    await show(t);
+    await t.tap(find.text('Start'));
+    await t.pumpAndSettle();
+    clock = clock.add(const Duration(minutes: 42));
+    await t.tap(find.text('Stop'));
+    await t.pumpAndSettle();
+    expect(find.text('Which page did you reach in The Overstory?'), findsOneWidget);
+    expect(find.text('You read for 42 min, from page 212.'), findsOneWidget);
+    await t.enterText(find.widgetWithText(TextField, 'Page'), '248');
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    await deps.habits.sync();
+    await t.pumpAndSettle();
+    expect(d.timer, isNull);
+    expect(d.requests.where((r) => r == 'POST /api/reading/timer/stop'), hasLength(2));
+    expect(find.text('Start'), findsOneWidget);
+  });
+
+  testWidgets('"Later" keeps the page question for the next launch', (t) async {
+    await show(t);
+    await t.tap(find.text('Start'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Stop'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Later'));
+    await t.pumpAndSettle();
+    expect(find.text('Which page did you reach in The Overstory?'), findsNothing);
+    // The app opens again: the shell asks at once.
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(MaterialApp(home: MainShell(deps: deps, config: config)));
+    await t.pumpAndSettle();
+    expect(find.text('Which page did you reach in The Overstory?'), findsOneWidget);
+  });
+
+  testWidgets('a start refused because a timer was already running says so and shows that timer', (t) async {
+    await t.pumpWidget(MaterialApp(home: MainShell(deps: deps, config: config)));
+    await t.pumpAndSettle();
+    await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Reading')));
+    await t.pumpAndSettle();
+    // Started on the web meanwhile; the phone doesn't know yet.
+    d.timer = {'bookId': 3, 'title': 'Piranesi', 'startedAt': '2026-11-23T06:58:00.000Z', 'startPage': 64, 'pausedAt': null, 'needsPage': false};
+    await t.tap(find.text('Start'));
+    await t.pumpAndSettle();
+    expect(find.text('A timer was already running for Piranesi'), findsOneWidget);
+    expect(find.text('Started 09:58 at page 64'), findsOneWidget);
+    await t.pump(const Duration(seconds: 10));
+  });
+}

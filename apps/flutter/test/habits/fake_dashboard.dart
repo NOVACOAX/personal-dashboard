@@ -19,6 +19,15 @@ class FakeDashboard {
   String? clashWith;
   int todayCalls = 0;
 
+  /// The dashboard does the next POST, then the answer is lost on the way back.
+  bool loseNextAnswer = false;
+
+  /// Paper books being read (`/api/books`).
+  List<Map<String, dynamic>> books = [
+    {'id': 2, 'title': 'The Overstory', 'authors': ['Richard Powers'], 'progressPage': 212, 'source': 'physical', 'status': 'reading'},
+    {'id': 3, 'title': 'Piranesi', 'authors': ['Susanna Clarke'], 'progressPage': 64, 'source': 'physical', 'status': 'reading'},
+  ];
+
   /// The `/api/today` glance answer.
   Map<String, dynamic> glance = const {'date': '2026-11-23', 'tiles': []};
   final plantsWatered = <int>{};
@@ -49,6 +58,12 @@ class FakeDashboard {
       ));
     }
     if (r.method == 'GET' && p == '/api/today') return _json(glance);
+    if (r.method == 'GET' && p == '/api/books') return _json({'books': books, 'counts': {}});
+    if (r.method != 'GET' && loseNextAnswer) {
+      loseNextAnswer = false;
+      await handleQuietly(r, body);
+      throw http.ClientException('connection reset');
+    }
     final hist = RegExp(r'^/api/habits/(\d+)/history$').firstMatch(p);
     if (r.method == 'GET' && hist != null) {
       final t = todayJson(water: glasses.length * 250, waterIds: [...glasses]);
@@ -81,8 +96,21 @@ class FakeDashboard {
     }
     if (p == '/api/reading/timer') {
       if (clashWith != null) return http.Response(jsonEncode({'statusMessage': 'A timer was already running for $clashWith'}), 409);
-      timer = {'bookId': body['bookId'], 'title': 'Phone Book', 'startedAt': body['at'], 'startPage': 10, 'pausedAt': null, 'needsPage': false};
+      if (timer != null) return http.Response(jsonEncode({'statusMessage': 'A timer was already running for ${timer!['title']}'}), 409);
+      final b = books.firstWhere((x) => x['id'] == body['bookId'], orElse: () => {'title': 'Phone Book', 'progressPage': 10});
+      timer = {'bookId': body['bookId'], 'title': b['title'], 'startedAt': body['at'], 'startPage': b['progressPage'], 'pausedAt': null, 'needsPage': false};
       return _json(timer!);
+    }
+    if (p == '/api/reading/timer/pause') {
+      if (timer != null) timer = {...timer!, 'pausedAt': timer!['pausedAt'] ?? body['at']};
+      return _json(timer ?? {});
+    }
+    if (p == '/api/reading/timer/resume') {
+      if (timer != null && timer!['pausedAt'] != null) {
+        final paused = DateTime.parse(body['at'] as String).difference(DateTime.parse(timer!['pausedAt'] as String));
+        timer = {...timer!, 'startedAt': DateTime.parse(timer!['startedAt'] as String).add(paused).toUtc().toIso8601String(), 'pausedAt': null, 'needsPage': false};
+      }
+      return _json(timer ?? {});
     }
     if (p == '/api/reading/timer/stop') {
       if (timer == null) return _json({'minutes': 0, 'pagesRead': 0}); // a replay answers like the first time
@@ -94,6 +122,13 @@ class FakeDashboard {
       return _json({'minutes': 40, 'pagesRead': 20});
     }
     return _json({'ok': true});
+  }
+
+  /// Does what a request asks without answering (the answer got lost).
+  Future<void> handleQuietly(http.Request r, Map<String, dynamic> body) async {
+    final copy = http.Request(r.method, r.url)..body = r.body;
+    requests.removeLast();
+    await handle(copy);
   }
 
   static http.Response _json(Object o) => http.Response(jsonEncode(o), 200, headers: {'content-type': 'application/json'});
