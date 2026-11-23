@@ -16,6 +16,11 @@ export type OGWeighDay = { d: string; w: number; t?: number; ins?: { id: string;
 export type OGState = {
   unit?: string; _rev?: number; bodyweight?: OGWeighDay[]; workouts?: OGWorkout[]
   customEx?: { id: string; n?: string; bp?: string }[]; exShownName?: Record<string, string>
+  /** The training plan: routines, the weekday plan keyed by JS getDay() (0 = Sunday) holding one id or a list, and a rotation. */
+  routines?: { id: string; name?: string }[]
+  week?: Record<string, string | string[] | null>
+  scheduleMode?: string | null
+  rotation?: unknown
 }
 
 export function weighInsToEvents(days: OGWeighDay[], unit: string): NewEvent[] {

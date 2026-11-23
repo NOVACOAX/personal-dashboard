@@ -42,6 +42,17 @@ async function loadSessions(db: Db, from: Date, to: Date, bookId?: number): Prom
   })
 }
 
+/** Reading minutes per local day in [from, to] (Kavita, the paper-book timer and later the reader: every reading event), as the Reading page counts them. */
+export async function readingMinutesByDay(db: Db, from: string, to: string): Promise<Map<string, number>> {
+  const out = new Map<string, number>()
+  for (const s of await loadSessions(db, startOfLocalDay(from), startOfLocalDay(addDays(to, 1)))) {
+    const d = localDate(s.start)
+    out.set(d, (out.get(d) ?? 0) + s.min)
+  }
+  for (const [d, m] of out) out.set(d, round1(m))
+  return out
+}
+
 /** Longest run of consecutive dates, and the run ending at `last` (or the day before, if `last` has none). */
 function streaks(dates: Set<string>, first: string, last: string): { current: number; best: number } {
   let best = 0
