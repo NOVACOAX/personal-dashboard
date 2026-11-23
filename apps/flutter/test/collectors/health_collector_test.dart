@@ -1,0 +1,191 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:personal_dashboard/collectors/health/backfill_cursor.dart';
+import 'package:personal_dashboard/collectors/health/health_channel.dart';
+import 'package:personal_dashboard/collectors/health/health_collector.dart';
+import 'package:personal_dashboard/core/api.dart';
+import 'package:personal_dashboard/core/config.dart';
+import 'package:personal_dashboard/core/kv.dart';
+
+final now = DateTime.utc(2026, 11, 22, 10);
+
+class FakeHealth implements HealthSource {
+  FakeHealth({this.state = 'installed', Set<String>? granted, this.quotaAfter}) : grantedSet = granted ?? HealthPerm.all.toSet();
+  String state;
+  Set<String> grantedSet;
+  int calls = 0;
+  int? quotaAfter;
+  final asked = <String>[];
+
+  void _count() {
+    calls++;
+    if (quotaAfter != null && calls > quotaAfter!) throw HealthQuotaException();
+  }
+
+  @override
+  Future<String> status() async => state;
+  @override
+  Future<Set<String>> requestPermissions() async => grantedSet;
+  @override
+  Future<Set<String>> granted() async => grantedSet;
+  @override
+  Future<void> openSettings() async {}
+  @override
+  Future<List<HealthBucket>> buckets(String metric, DateTime start, DateTime end, int bucketSec) async {
+    _count();
+    asked.add('$metric ${start.toIso8601String()} ${end.toIso8601String()} $bucketSec');
+    // Data only in the last 3 days.
+    if (start.isBefore(now.subtract(const Duration(days: 3)))) return [];
+    return [HealthBucket(start: start, value: metric == 'heart_rate' ? 70 : 10, min: metric == 'heart_rate' ? 60 : null, max: metric == 'heart_rate' ? 90 : null)];
+  }
+
+  @override
+  Future<List<HealthSample>> samples(String metric, DateTime start, DateTime end) async {
+    _count();
+    return metric == 'weight_kg' && !start.isBefore(now.subtract(const Duration(days: 3))) ? [HealthSample(id: 'w1', start: start, value: 71.2)] : [];
+  }
+
+  @override
+  Future<List<HealthWorkout>> workouts(DateTime start, DateTime end) async {
+    _count();
+    return [];
+  }
+}
+
+const config = Config(urls: [], token: 'pd_x', deviceName: 'android', installId: 'install-1');
+
+({Api api, List<Map<String, dynamic>> bodies}) recordingApi({int status = 200}) {
+  final bodies = <Map<String, dynamic>>[];
+  final api = Api(config.withUrls([Uri.parse('https://a.ts.net')]), client: MockClient((r) async {
+    bodies.add(jsonDecode(r.body) as Map<String, dynamic>);
+    return http.Response('{"ok":true}', status);
+  }));
+  return (api: api, bodies: bodies);
+}
+
+Future<BackfillCursor> cursorOf(KeyValueStore kv) async => BackfillCursor.fromJson(jsonDecode((await kv.get(HealthCollector.cursorKey))!) as Map<String, dynamic>);
+
+void main() {
+  test('one request per chunk in the ingest shape: steps and heart rate per minute, distance and energy per hour', () async {
+    final r = recordingApi();
+    final res = await HealthCollector(FakeHealth(), MemoryKv(), appVersion: '1.0.0').run(r.api, config, now: now);
+    expect(res.ok, isTrue);
+    expect(r.bodies, hasLength(2));
+    final recent = r.bodies.first;
+    expect(recent['appVersion'], '1.0.0');
+    expect(recent['device'], {'id': 'install-1', 'name': 'android', 'platform': 'android'});
+    final sizes = {for (final b in recent['buckets'] as List) (b as Map)['metric']: b['bucketSec']};
+    expect(sizes, {'steps': 60, 'heart_rate': 60, 'distance_m': 3600, 'active_kcal': 3600});
+    final hr = (recent['buckets'] as List).firstWhere((b) => (b as Map)['metric'] == 'heart_rate') as Map;
+    expect(hr, containsPair('min', 60));
+    expect(hr, containsPair('max', 90));
+    expect(hr['start'], isA<int>());
+    expect((recent['samples'] as List).first, containsPair('metric', 'weight_kg'));
+    expect(r.bodies[1]['buckets'], isEmpty);
+  });
+
+  test('reads one day at a time per metric', () async {
+    final h = FakeHealth();
+    await HealthCollector(h, MemoryKv(), appVersion: '1').run(recordingApi().api, config, now: now);
+    final steps = h.asked.where((a) => a.startsWith('steps ')).toList();
+    // 3 recent days (today partial) + 30 older days.
+    expect(steps, hasLength(33));
+    expect(steps.first, 'steps 2026-11-22T00:00:00.000Z 2026-11-22T10:00:00.000Z 60');
+  });
+
+  test('the cursor advances only after the dashboard took the chunk', () async {
+    final kv = MemoryKv();
+    final c = HealthCollector(FakeHealth(), kv, appVersion: '1');
+    expect((await c.run(recordingApi(status: 500).api, config, now: now)).ok, isFalse);
+    expect(await kv.get(HealthCollector.cursorKey), anyOf(isNull, contains('"oldestDone":null')));
+    await c.run(recordingApi().api, config, now: now);
+    expect((await cursorOf(kv)).oldestDone, DateTime.utc(2026, 10, 21));
+  });
+
+  test('stops backfilling after 60 empty days', () async {
+    final kv = MemoryKv();
+    final c = HealthCollector(FakeHealth(), kv, appVersion: '1');
+    await c.run(recordingApi().api, config, now: now);
+    await c.run(recordingApi().api, config, now: now);
+    expect((await cursorOf(kv)).done, isTrue);
+    final r = recordingApi();
+    await c.run(r.api, config, now: now);
+    expect(r.bodies, hasLength(1));
+  });
+
+  test('without the history permission the backfill stops 30 days before the first run', () async {
+    final kv = MemoryKv();
+    final granted = HealthPerm.all.toSet()..remove(HealthPerm.history);
+    await HealthCollector(FakeHealth(granted: granted), kv, appVersion: '1').run(recordingApi().api, config, now: now);
+    final cur = await cursorOf(kv);
+    expect(cur.historyLimit, DateTime.utc(2026, 10, 23));
+    expect(cur.done, isTrue);
+  });
+
+  test('a denied metric is skipped and named in the problem', () async {
+    final granted = HealthPerm.all.toSet()..remove(HealthPerm.metric['heart_rate']);
+    final h = FakeHealth(granted: granted);
+    final r = recordingApi();
+    final res = await HealthCollector(h, MemoryKv(), appVersion: '1').run(r.api, config, now: now);
+    expect(res.ok, isTrue);
+    expect(res.problem, 'Not allowed in Health Connect: heart rate');
+    expect(h.asked.where((a) => a.startsWith('heart_rate')), isEmpty);
+    expect((r.bodies.first['buckets'] as List).where((b) => (b as Map)['metric'] == 'heart_rate'), isEmpty);
+  });
+
+  test('Health Connect not installed', () async {
+    final res = await HealthCollector(FakeHealth(state: 'not_installed'), MemoryKv(), appVersion: '1').run(recordingApi().api, config, now: now);
+    expect(res.ok, isFalse);
+    expect(res.problem, "Health Connect isn't installed");
+  });
+
+  test('nothing allowed → a clear problem and no upload', () async {
+    final r = recordingApi();
+    final res = await HealthCollector(FakeHealth(granted: {}), MemoryKv(), appVersion: '1').run(r.api, config, now: now);
+    expect(res.ok, isFalse);
+    expect(res.problem, 'Health Connect access is off');
+    expect(r.bodies, isEmpty);
+  });
+
+  test('in the background without the background permission it waits for the app to open', () async {
+    final granted = HealthPerm.all.toSet()..remove(HealthPerm.background);
+    final r = recordingApi();
+    final res = await HealthCollector(FakeHealth(granted: granted), MemoryKv(), appVersion: '1', background: true).run(r.api, config, now: now);
+    expect(res.ok, isFalse);
+    expect(res.problem, 'Health Connect only syncs while the app is open');
+    expect(r.bodies, isEmpty);
+  });
+
+  test('a read-quota error stops the run without moving the cursor', () async {
+    final kv = MemoryKv();
+    final r = recordingApi();
+    final res = await HealthCollector(FakeHealth(quotaAfter: 5), kv, appVersion: '1').run(r.api, config, now: now);
+    expect(res.ok, isFalse);
+    expect(res.problem, "Health Connect's read limit was reached — continuing next hour");
+    expect(r.bodies, isEmpty);
+    expect(await kv.get(HealthCollector.cursorKey), anyOf(isNull, contains('"oldestDone":null')));
+  });
+
+  test('a big chunk is split so no request carries more than 20,000 buckets', () async {
+    final r = recordingApi();
+    final h = _ManyBuckets();
+    await HealthCollector(h, MemoryKv(), appVersion: '1').run(r.api, config, now: now);
+    expect(r.bodies.every((b) => (b['buckets'] as List).length <= HealthCollector.maxBucketsPerRequest), isTrue);
+    expect(r.bodies.fold<int>(0, (n, b) => n + (b['buckets'] as List).length), h.total);
+  });
+}
+
+class _ManyBuckets extends FakeHealth {
+  int total = 0;
+  @override
+  Future<List<HealthBucket>> buckets(String metric, DateTime start, DateTime end, int bucketSec) async {
+    if (bucketSec != 60) return [];
+    final n = end.difference(start).inMinutes;
+    total += n;
+    return [for (var i = 0; i < n; i++) HealthBucket(start: start.add(Duration(minutes: i)), value: 1)];
+  }
+}
+

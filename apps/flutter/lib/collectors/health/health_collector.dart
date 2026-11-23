@@ -1,0 +1,197 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart' show DateTimeRange;
+
+import '../../core/api.dart';
+import '../../core/config.dart';
+import '../../core/kv.dart';
+import '../collector.dart';
+import 'backfill_cursor.dart';
+import 'health_channel.dart';
+
+/// Health Connect: per-minute steps and heart rate, per-hour distance and active energy (Health Connect's own
+/// combined totals, never raw records), weight / resting HR / HRV samples and workouts. Each run sends the last
+/// 3 days, then one older chunk of history (spec §7.3, §7.6). Posts to `/api/ingest/health`.
+class HealthCollector implements Collector {
+  HealthCollector(this.health, this.kv, {required this.appVersion, this.background = false});
+
+  final HealthSource health;
+  final KeyValueStore kv;
+  final String appVersion;
+
+  /// Running in the hourly background job (needs Health Connect's background-read permission).
+  final bool background;
+
+  static const cursorKey = 'health.cursor';
+  static const maxBucketsPerRequest = 20000;
+  static const _bucketSec = {'steps': 60, 'heart_rate': 60, 'distance_m': 3600, 'active_kcal': 3600};
+  static const _samples = ['weight_kg', 'resting_hr', 'hrv_ms'];
+  static const _names = {
+    'steps': 'steps',
+    'heart_rate': 'heart rate',
+    'distance_m': 'distance',
+    'active_kcal': 'active energy',
+    'weight_kg': 'weight',
+    'resting_hr': 'resting heart rate',
+    'hrv_ms': 'heart rate variability',
+  };
+
+  @override
+  String get key => 'health';
+  @override
+  String get label => 'Health Connect';
+
+  @override
+  Future<CollectResult> run(Api api, Config config, {DateTime? now}) async {
+    final state = await health.status();
+    if (state == 'not_installed') return const CollectResult(ok: false, problem: "Health Connect isn't installed", action: 'health_install');
+    if (state == 'update_needed') return const CollectResult(ok: false, problem: 'Health Connect needs an update', action: 'health_install');
+    final granted = await health.granted();
+    final metrics = HealthPerm.metric.keys.where((m) => granted.contains(HealthPerm.metric[m])).toList();
+    final canWorkouts = granted.contains(HealthPerm.workouts);
+    if (metrics.isEmpty && !canWorkouts) return const CollectResult(ok: false, problem: 'Health Connect access is off', action: 'health_permissions');
+    if (background && !granted.contains(HealthPerm.background)) {
+      return const CollectResult(ok: false, problem: 'Health Connect only syncs while the app is open', action: 'health_permissions');
+    }
+
+    final at = (now ?? DateTime.now()).toUtc();
+    final cursor = await _cursor();
+    // Without the history permission Health Connect reads back only 30 days before access was first granted.
+    if (!granted.contains(HealthPerm.history)) cursor.historyLimit ??= DateTime.utc(at.year, at.month, at.day).subtract(const Duration(days: 30));
+    if (granted.contains(HealthPerm.history)) cursor.historyLimit = null;
+
+    var steps = 0, hr = 0, samples = 0, workouts = 0;
+    try {
+      final chunks = cursor.nextChunks(at);
+      for (final (i, chunk) in chunks.indexed) {
+        final payload = await _read(chunk, metrics, canWorkouts);
+        for (final body in _split(payload, config)) {
+          await api.post('/api/ingest/health', body);
+        }
+        final buckets = payload.buckets;
+        steps += buckets.where((b) => b['metric'] == 'steps').length;
+        hr += buckets.where((b) => b['metric'] == 'heart_rate').length;
+        samples += payload.samples.length;
+        workouts += payload.workouts.length;
+        if (i > 0) {
+          cursor.advance(chunk, empty: buckets.isEmpty && payload.samples.isEmpty && payload.workouts.isEmpty);
+          await kv.set(cursorKey, jsonEncode(cursor.toJson()));
+        }
+      }
+    } on HealthQuotaException {
+      return const CollectResult(ok: false, problem: "Health Connect's read limit was reached — continuing next hour");
+    } on ApiException catch (e) {
+      return CollectResult(ok: false, problem: 'The dashboard refused the upload (${e.status}): ${e.message}');
+    } on ApiUnreachable {
+      return const CollectResult(ok: false, problem: "Couldn't reach the dashboard — will try again next hour");
+    }
+    await kv.set(cursorKey, jsonEncode(cursor.toJson()));
+
+    final denied = [
+      ...HealthPerm.metric.keys.where((m) => !metrics.contains(m)).map((m) => _names[m]!),
+      if (!canWorkouts) 'workouts',
+    ];
+    final parts = [
+      plural(steps, 'step minute'),
+      plural(hr, 'heart-rate minute'),
+      if (samples > 0) plural(samples, 'reading'),
+      plural(workouts, 'workout'),
+    ];
+    return CollectResult(
+      ok: true,
+      summary: 'Sent ${parts.join(', ')}',
+      problem: denied.isEmpty ? null : 'Not allowed in Health Connect: ${denied.join(', ')}',
+      action: denied.isEmpty ? null : 'health_permissions',
+    );
+  }
+
+  Future<BackfillCursor> _cursor() async {
+    final raw = await kv.get(cursorKey);
+    return raw == null ? BackfillCursor() : BackfillCursor.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+  }
+
+  /// Reads one chunk, one day at a time per metric (Health Connect's read quota counts calls; a day of minutes is
+  /// one call).
+  Future<_Payload> _read(DateTimeRange chunk, List<String> metrics, bool canWorkouts) async {
+    final p = _Payload();
+    final days = _days(chunk);
+    for (final m in metrics.where(_bucketSec.containsKey)) {
+      for (final d in days) {
+        for (final b in await health.buckets(m, d.start, d.end, _bucketSec[m]!)) {
+          p.buckets.add({
+            'metric': m,
+            'start': b.start.millisecondsSinceEpoch ~/ 1000,
+            'bucketSec': _bucketSec[m],
+            'value': b.value,
+            if (b.min != null) 'min': b.min,
+            if (b.max != null) 'max': b.max,
+          });
+        }
+      }
+    }
+    for (final m in metrics.where(_samples.contains)) {
+      for (final s in await health.samples(m, chunk.start, chunk.end)) {
+        p.samples.add({
+          'id': s.id,
+          'metric': m,
+          'start': s.start.millisecondsSinceEpoch ~/ 1000,
+          if (s.end != null) 'end': s.end!.millisecondsSinceEpoch ~/ 1000,
+          'value': s.value,
+        });
+      }
+    }
+    if (canWorkouts) {
+      for (final w in await health.workouts(chunk.start, chunk.end)) {
+        p.workouts.add({
+          'id': w.id,
+          'start': w.start.millisecondsSinceEpoch ~/ 1000,
+          'end': w.end.millisecondsSinceEpoch ~/ 1000,
+          'type': w.type,
+          if (w.title != null) 'title': w.title,
+          'sourcePackage': w.sourcePackage,
+          if (w.kcal != null) 'kcal': w.kcal,
+          if (w.distanceM != null) 'distanceM': w.distanceM,
+          if (w.avgHr != null) 'avgHr': w.avgHr,
+        });
+      }
+    }
+    return p;
+  }
+
+  /// The chunk cut into days (newest first), the last one ending at the chunk's end.
+  static List<DateTimeRange> _days(DateTimeRange chunk) {
+    final out = <DateTimeRange>[];
+    var end = chunk.end;
+    while (end.isAfter(chunk.start)) {
+      final dayStart = end.isUtc ? DateTime.utc(end.year, end.month, end.day) : DateTime(end.year, end.month, end.day);
+      var start = dayStart == end ? end.subtract(const Duration(days: 1)) : dayStart;
+      if (start.isBefore(chunk.start)) start = chunk.start;
+      out.add(DateTimeRange(start: start, end: end));
+      end = start;
+    }
+    return out;
+  }
+
+  /// One request, or several when the buckets would make it too big (samples and workouts ride in the first).
+  List<Map<String, dynamic>> _split(_Payload p, Config config) {
+    Map<String, dynamic> body(List<Map<String, dynamic>> buckets, {bool first = false}) => {
+          'appVersion': appVersion,
+          'sentAt': DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000,
+          'device': {'id': config.installId, 'name': config.deviceName, 'platform': 'android'},
+          'buckets': buckets,
+          'samples': first ? p.samples : const <Map<String, dynamic>>[],
+          'workouts': first ? p.workouts : const <Map<String, dynamic>>[],
+        };
+    if (p.buckets.length <= maxBucketsPerRequest) return [body(p.buckets, first: true)];
+    return [
+      for (var i = 0; i < p.buckets.length; i += maxBucketsPerRequest)
+        body(p.buckets.sublist(i, (i + maxBucketsPerRequest).clamp(0, p.buckets.length)), first: i == 0),
+    ];
+  }
+}
+
+class _Payload {
+  final buckets = <Map<String, dynamic>>[];
+  final samples = <Map<String, dynamic>>[];
+  final workouts = <Map<String, dynamic>>[];
+}
