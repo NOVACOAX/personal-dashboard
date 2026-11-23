@@ -1,14 +1,15 @@
 import { getDb } from '../../db/client'
 import { TimerStart } from '../../books/params'
-import { ReadingError, startTimer } from '../../books/timer'
+import { actionTime, startTimer } from '../../books/timer'
+import { answer } from '../../habits/http'
+import { once } from '../../habits/store'
 
-/** Start the reading timer for a physical book (409 while another is running). */
+/**
+ * Start the reading timer for a physical book (409 while another is running). The phone sends its own time and a
+ * client id: a replay answers like the first time, and a queued start that clashes says the other was already running.
+ */
 export default defineEventHandler(async (event) => {
-  const body = await readValidatedBody(event, TimerStart.parse)
-  try {
-    return await startTimer(getDb(), body, new Date())
-  } catch (err) {
-    if (err instanceof ReadingError) throw createError({ statusCode: err.status, statusMessage: err.message })
-    throw err
-  }
+  const { clientId, at, ...body } = await readValidatedBody(event, TimerStart.parse)
+  const db = getDb()
+  return answer(() => once(db, clientId, 'timer:start', () => startTimer(db, body, actionTime(at, new Date()), { queued: clientId !== undefined })))
 })

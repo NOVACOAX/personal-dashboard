@@ -1,14 +1,12 @@
 import { getDb } from '../../../db/client'
 import { TimerResume } from '../../../books/params'
-import { ReadingError, resumeTimer } from '../../../books/timer'
+import { actionTime, getTimer, resumeTimer } from '../../../books/timer'
+import { answer } from '../../../habits/http'
+import { once } from '../../../habits/store'
 
 /** Resume the paused timer; after more than 10 minutes `endPage` is required and a new session starts. */
 export default defineEventHandler(async (event) => {
-  const body = await readValidatedBody(event, TimerResume.parse)
-  try {
-    return await resumeTimer(getDb(), body, new Date())
-  } catch (err) {
-    if (err instanceof ReadingError) throw createError({ statusCode: err.status, statusMessage: err.message })
-    throw err
-  }
+  const { clientId, at, ...body } = await readValidatedBody(event, TimerResume.parse)
+  const db = getDb()
+  return answer(() => once(db, clientId, 'timer:resume', async () => resumeTimer(db, body, actionTime(at, new Date(), (await getTimer(db))?.startedAt))))
 })

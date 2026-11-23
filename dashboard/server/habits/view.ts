@@ -159,7 +159,7 @@ export async function buildHabitCard(db: Db, h: HabitRow, today: string): Promis
 
 export function timerView(t: Awaited<ReturnType<typeof getTimer>>): TimerView | null {
   if (!t) return null
-  return { bookId: t.bookId, title: t.title, startedAt: t.startedAt, startPage: t.startPage, pausedAt: t.pausedAt, needsPage: (t as { needsPage?: boolean }).needsPage ?? false }
+  return { bookId: t.bookId, title: t.title, startedAt: t.startedAt, startPage: t.startPage, pausedAt: t.pausedAt, needsPage: t.needsPage }
 }
 
 /** Everything the phone's Today screen and widgets show (`GET /api/habits/today`). */

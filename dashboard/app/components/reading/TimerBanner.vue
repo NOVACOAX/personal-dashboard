@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { resumeStartsNewSession } from '~~/shared/readingTimer'
-import { fmtTimerClock, timerElapsedSec } from '~/utils/readingTimer'
+import { asksForPage, fmtTimerClock, timerElapsedSec } from '~/utils/readingTimer'
 
 // The running reading timer: book, start time and page, a live clock, Pause/Resume and Stop.
 // Stop stops the clock at once (the session ends then), then asks for the page reached; Cancel leaves it paused.
@@ -23,6 +23,8 @@ function ask(why: 'stop' | 'resume') {
   endPage.value = timer.value?.startPage ?? 0
   asking.value = why
 }
+// Stopped on the phone (or its widget) without a page: ask for it here.
+watch(() => timer.value, (t) => { if (asksForPage(t, asking.value)) ask('stop') }, { immediate: true })
 
 async function onStop() {
   busy.value = true

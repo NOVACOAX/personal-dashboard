@@ -11,3 +11,8 @@ export function fmtTimerClock(sec: number): string {
   const ss = String(sec % 60).padStart(2, '0')
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`
 }
+
+/** A timer stopped without its page (the phone's Stop) asks for the page as soon as the banner shows it. */
+export function asksForPage(t: { pausedAt: string | null; needsPage?: boolean } | null, asking: string | null): boolean {
+  return !!t?.needsPage && !!t.pausedAt && asking === null
+}

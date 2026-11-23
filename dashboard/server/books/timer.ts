@@ -5,9 +5,12 @@ import { getSetting, setSetting } from '../settings/store'
 import { getBook, updateBook } from './store'
 import { resumeStartsNewSession } from '../../shared/readingTimer'
 
-/** `pausedAt` is set while the clock is stopped (paused, or stopped and waiting for the page reached). */
-export type Timer = { bookId: number; startedAt: string; startPage: number; pausedAt?: string | null }
-export type TimerView = Timer & { pausedAt: string | null; title: string }
+/**
+ * `pausedAt` is set while the clock is stopped: paused, or stopped and waiting for the page reached (`stopped`, set by
+ * a Stop without a page, e.g. from the phone's widget).
+ */
+export type Timer = { bookId: number; startedAt: string; startPage: number; pausedAt?: string | null; stopped?: boolean }
+export type TimerView = Omit<Timer, 'stopped'> & { pausedAt: string | null; title: string; needsPage: boolean }
 
 /** A refused timer action; `status` is the HTTP status the route answers with. */
 export class ReadingError extends Error {
@@ -22,13 +25,28 @@ export async function getTimer(db: Db): Promise<TimerView | null> {
   const t = await getSetting<Timer>(db, KEY)
   if (!t) return null
   const b = await getBook(db, t.bookId)
-  return { ...t, pausedAt: t.pausedAt ?? null, title: b?.title ?? 'Removed book' }
+  const { stopped, ...rest } = t
+  return { ...rest, pausedAt: t.pausedAt ?? null, title: b?.title ?? 'Removed book', needsPage: !!stopped && !!t.pausedAt }
+}
+
+/**
+ * When a phone action happened: its own time, never more than 5 minutes ahead of the server (then it's now), and
+ * never before the running timer's start.
+ */
+export function actionTime(at: string | undefined, now: Date, startedAt?: string): Date {
+  if (!at) return now
+  let t = new Date(at)
+  if (Number.isNaN(t.getTime()) || t.getTime() > now.getTime() + 5 * 60_000) t = now
+  if (startedAt && t.getTime() < Date.parse(startedAt)) t = new Date(startedAt)
+  return t
 }
 
 /** Starts the one reading timer; `startPage` defaults to where the book was left. */
-export async function startTimer(db: Db, p: { bookId: number; startPage?: number }, now: Date): Promise<TimerView> {
+export async function startTimer(db: Db, p: { bookId: number; startPage?: number }, now: Date, opts: { queued?: boolean } = {}): Promise<TimerView> {
+  // A start the phone queued finds out later that one was running (spec §7.2a): it says so in the past tense.
+  const clash = (title: string) => (opts.queued ? `A timer was already running for ${title}` : `A reading timer is already running for ${title}`)
   const running = await getTimer(db)
-  if (running) throw new ReadingError(409, `A reading timer is already running for ${running.title}`)
+  if (running) throw new ReadingError(409, clash(running.title))
   const b = await getBook(db, p.bookId)
   if (!b) throw new ReadingError(404, 'No such book')
   const t: Timer = { bookId: b.id, startedAt: now.toISOString(), startPage: p.startPage ?? b.progressPage ?? 0, pausedAt: null }
@@ -36,9 +54,9 @@ export async function startTimer(db: Db, p: { bookId: number; startPage?: number
   const claimed = await db.insert(setting).values({ key: KEY, value: t }).onConflictDoNothing({ target: setting.key }).returning({ key: setting.key })
   if (!claimed.length) {
     const other = await getTimer(db)
-    throw new ReadingError(409, `A reading timer is already running for ${other?.title ?? 'another book'}`)
+    throw new ReadingError(409, clash(other?.title ?? 'another book'))
   }
-  return { ...t, pausedAt: null, title: b.title }
+  return { ...t, pausedAt: null, title: b.title, needsPage: false }
 }
 
 /** One finished session as a physical `book/reading` event from the timer's start to `end`; the book moves to `endPage`. */
@@ -67,6 +85,17 @@ export async function stopTimer(db: Db, p: { endPage: number }, now: Date): Prom
   return done
 }
 
+/**
+ * Stop without the page (the phone's widget can't ask for a number): the clock stops at `now` and the timer waits
+ * for the page reached (`needsPage`), which the app or the web asks next time. The wait isn't reading.
+ */
+export async function stopWithoutPage(db: Db, now: Date): Promise<{ needsPage: true; timer: TimerView }> {
+  const t = await getSetting<Timer>(db, KEY)
+  if (!t) throw new ReadingError(400, 'No reading timer is running')
+  await setSetting(db, KEY, { ...t, pausedAt: t.pausedAt ?? now.toISOString(), stopped: true })
+  return { needsPage: true, timer: (await getTimer(db))! }
+}
+
 /** Stops the clock without ending the session. Pausing a paused timer keeps the first pause. */
 export async function pauseTimer(db: Db, now: Date): Promise<TimerView> {
   const t = await getSetting<Timer>(db, KEY)
@@ -86,7 +115,7 @@ export async function resumeTimer(db: Db, p: { endPage?: number }, now: Date): P
   if (!t.pausedAt) return (await getTimer(db))!
   if (!resumeStartsNewSession(t.pausedAt, now)) {
     const paused = now.getTime() - Date.parse(t.pausedAt)
-    await setSetting(db, KEY, { ...t, startedAt: new Date(Date.parse(t.startedAt) + paused).toISOString(), pausedAt: null })
+    await setSetting(db, KEY, { ...t, startedAt: new Date(Date.parse(t.startedAt) + paused).toISOString(), pausedAt: null, stopped: false })
     return (await getTimer(db))!
   }
   if (p.endPage === undefined) throw new ReadingError(400, 'Paused for more than 10 minutes: say which page you reached, and a new session starts')

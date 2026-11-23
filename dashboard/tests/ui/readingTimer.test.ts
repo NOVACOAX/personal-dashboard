@@ -18,3 +18,11 @@ test('more than 10 minutes paused starts a new session; exactly 10 continues', (
   expect(resumeStartsNewSession('2026-11-19T17:00:00Z', Date.parse('2026-11-19T17:10:00Z'))).toBe(false)
   expect(resumeStartsNewSession('2026-11-19T17:00:00Z', Date.parse('2026-11-19T17:10:01Z'))).toBe(true)
 })
+
+test('a timer stopped on the phone without a page opens the page box; a plain pause does not', async () => {
+  const { asksForPage } = await import('../../app/utils/readingTimer')
+  expect(asksForPage({ pausedAt: '2026-11-19T17:05:00Z', needsPage: true }, null)).toBe(true)
+  expect(asksForPage({ pausedAt: '2026-11-19T17:05:00Z', needsPage: false }, null)).toBe(false)
+  expect(asksForPage({ pausedAt: '2026-11-19T17:05:00Z', needsPage: true }, 'stop')).toBe(false)
+  expect(asksForPage(null, null)).toBe(false)
+})
