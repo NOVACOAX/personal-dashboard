@@ -77,4 +77,10 @@ void main() {
     await paste(t, code);
     expect(find.text("Couldn't reach the dashboard. Check Tailscale or your Wi-Fi."), findsOneWidget);
   });
+
+  testWidgets('a bare token says to use the whole code from a new token', (t) async {
+    await open(t, fakeDeps((r) async => http.Response('{}', 200)));
+    await paste(t, 'pd_8f2cAbc');
+    expect(find.text('That is only the token. Scan the QR code, or paste the text under it, from a new token.'), findsOneWidget);
+  });
 }

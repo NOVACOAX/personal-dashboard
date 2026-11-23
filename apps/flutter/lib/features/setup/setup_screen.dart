@@ -217,7 +217,9 @@ class _PasteSheetState extends State<_PasteSheet> {
     try {
       SetupCode.parse(_text.text);
     } on FormatException {
-      setState(() => _error = "That isn't a dashboard code");
+      // A token on its own has no addresses; only a new token's setup code carries them.
+      final bare = _text.text.trim().startsWith('pd_');
+      setState(() => _error = bare ? 'That is only the token. Scan the QR code, or paste the text under it, from a new token.' : "That isn't a dashboard code");
       return;
     }
     Navigator.of(context).pop(_text.text);
@@ -243,7 +245,7 @@ class _PasteSheetState extends State<_PasteSheet> {
             minLines: 1,
             maxLines: 4,
             style: const TextStyle(fontFamily: 'monospace'),
-            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: 'Setup code', errorText: _error),
+            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: 'Setup code', errorText: _error, errorMaxLines: 3),
             onChanged: (_) => _error == null ? null : setState(() => _error = null),
           ),
           const SizedBox(height: 16),
