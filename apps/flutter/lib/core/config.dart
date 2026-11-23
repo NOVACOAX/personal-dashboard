@@ -16,6 +16,8 @@ class Config {
   /// This install's own id (UUID v4, made once at the first setup and kept across re-setups). The dashboard keys
   /// this phone's screen time and health data by it.
   final String installId;
+
+  Config withUrls(List<Uri> urls) => Config(urls: urls, token: token, deviceName: deviceName, installId: installId);
 }
 
 class ConfigStore {
