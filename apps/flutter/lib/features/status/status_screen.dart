@@ -1,0 +1,216 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../app/data_colors.dart';
+import '../../app/deps.dart';
+import '../../app/format.dart';
+import '../../core/config.dart';
+import '../../core/outbox.dart';
+import '../../sync/sync_runner.dart';
+import '../setup/permissions_screen.dart';
+
+/// What each collector last sent, problems in plain words, and "Sync now".
+class StatusScreen extends StatefulWidget {
+  const StatusScreen({super.key, required this.deps, required this.config});
+  final AppDeps deps;
+  final Config config;
+  @override
+  State<StatusScreen> createState() => _StatusScreenState();
+}
+
+class _StatusScreenState extends State<StatusScreen> {
+  SyncReport? _report;
+  int _pending = 0;
+  List<FailedItem> _failed = const [];
+  DateTime? _healthOldest;
+  var _syncing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final report = await widget.deps.sync.lastReport();
+    final pending = await widget.deps.sync.pending();
+    final failed = await widget.deps.sync.failed();
+    DateTime? oldest;
+    try {
+      final s = await widget.deps.api(widget.config).get('/api/app/status?deviceId=${Uri.encodeQueryComponent(widget.config.installId)}');
+      oldest = DateTime.tryParse(((s['health'] as Map?)?['oldestBucket'] as String?) ?? '');
+    } catch (_) {
+      // Offline: the report is enough.
+    }
+    if (!mounted) return;
+    setState(() {
+      _report = report;
+      _pending = pending;
+      _failed = failed;
+      _healthOldest = oldest;
+    });
+  }
+
+  Future<void> _syncNow() async {
+    setState(() => _syncing = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final r = await widget.deps.sync.syncNow(widget.config);
+      final bad = r.items.where((i) => !i.ok).map((i) => i.label).toList();
+      messenger.showSnackBar(SnackBar(
+        content: Text(r.offline ? "Couldn't reach the dashboard" : bad.isEmpty ? 'Synced' : 'Synced. ${bad.join(' and ')} needs attention'),
+      ));
+    } finally {
+      if (mounted) setState(() => _syncing = false);
+    }
+    await _load();
+  }
+
+  Future<void> _fix(String action) async {
+    switch (action) {
+      case 'usage_access':
+        await widget.deps.usage.openAccessSettings();
+      case 'health_install':
+        await widget.deps.health.openSettings();
+      default:
+        try {
+          await widget.deps.health.requestPermissions();
+        } catch (_) {
+          await widget.deps.health.openSettings();
+        }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final scheme = t.colorScheme;
+    final now = widget.deps.now();
+    final r = _report;
+    final dashboardSub = r == null
+        ? 'Not synced yet · ${widget.config.deviceName}'
+        : r.offline
+            ? 'Not reachable at the last sync · ${widget.config.deviceName}'
+            : viaName(r.via) == 'Tailscale'
+                ? 'via Tailscale · ${widget.config.deviceName}'
+                : 'via home Wi-Fi (Tailscale is off) · ${widget.config.deviceName}';
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Sync')),
+      body: SafeArea(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ListTile(
+            leading: CircleAvatar(backgroundColor: scheme.primaryContainer, foregroundColor: scheme.onPrimaryContainer, child: const Icon(Icons.dns_outlined)),
+            title: const Text('Dashboard'),
+            subtitle: Text(dashboardSub),
+          ),
+          Expanded(
+            child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+              if (r == null)
+                _StatusCard(title: 'Nothing sent yet', lines: const ['Tap Sync now to send this phone\'s data.'])
+              else
+                for (final item in r.items) ...[
+                  _StatusCard(
+                    title: item.label,
+                    badge: _badge(item),
+                    good: item.ok,
+                    lines: [
+                      if (item.ok) '${item.summary.isEmpty ? 'Sent' : item.summary} · ${when(item.at, now)}',
+                      if (item.problem != null) item.problem!,
+                      if (!item.ok && item.lastOkAt != null) 'Last sent ${when(item.lastOkAt!, now)}',
+                      if (item.key == 'health' && _healthOldest != null) 'Bringing in history: back to ${shortDate(_healthOldest!.toLocal())} so far',
+                    ],
+                    action: item.action == null ? null : (_actionLabel(item.action!), () => _fix(item.action!)),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              _StatusCard(
+                title: 'Waiting to send',
+                lines: [
+                  if (_pending == 0 && _failed.isEmpty) 'Nothing waiting',
+                  if (_pending > 0) '$_pending waiting for the dashboard',
+                  for (final f in _failed) 'Refused: ${f.path} — ${f.error ?? 'no reason given'}',
+                ],
+              ),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              FilledButton.icon(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                onPressed: _syncing ? null : _syncNow,
+                icon: _syncing ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.sync),
+                label: Text(_syncing ? 'Syncing…' : 'Sync now'),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => PermissionsScreen(deps: widget.deps, onDone: (ctx) => Navigator.of(ctx).pop()),
+                )),
+                child: const Text('Permissions'),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  static String _badge(CollectorReport i) {
+    if (i.ok) return 'OK';
+    if (i.action == 'usage_access' || i.action == 'health_permissions' || i.action == 'health_install') return 'Off';
+    if ((i.problem ?? '').contains('read limit')) return 'Paused';
+    return 'Problem';
+  }
+
+  static String _actionLabel(String action) => switch (action) {
+        'health_install' => 'Install',
+        'health_permissions' => 'Allow',
+        _ => 'Turn on',
+      };
+}
+
+class _StatusCard extends StatelessWidget {
+  const _StatusCard({required this.title, required this.lines, this.badge, this.good = false, this.action});
+  final String title;
+  final String? badge;
+  final bool good;
+  final List<String> lines;
+  final (String, VoidCallback)? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final scheme = t.colorScheme;
+    final goodColor = context.dataColors.good;
+    return Card.filled(
+      margin: EdgeInsets.zero,
+      color: scheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(title, style: t.textTheme.titleMedium)),
+            if (badge != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: good ? goodColor.withValues(alpha: 0.18) : scheme.errorContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(badge!, style: t.textTheme.labelMedium?.copyWith(color: good ? goodColor : scheme.onErrorContainer)),
+              ),
+          ]),
+          const SizedBox(height: 6),
+          for (final l in lines) Text(l, style: t.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+          if (action != null) ...[
+            const SizedBox(height: 10),
+            FilledButton.tonal(onPressed: action!.$2, child: Text(action!.$1)),
+          ],
+        ]),
+      ),
+    );
+  }
+}
