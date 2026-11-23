@@ -1,0 +1,62 @@
+import 'package:flutter/material.dart';
+
+/// Fixed data colours, copied from the dashboard's `dashboard/app/assets/css/tokens.css` (light and dark), so a
+/// number looks the same on the web and the phone. They never follow the wallpaper (spec §7.5).
+@immutable
+class DataColors extends ThemeExtension<DataColors> {
+  const DataColors({
+    required this.coding,
+    required this.music,
+    required this.watch,
+    required this.read,
+    required this.workout,
+    required this.screen,
+    required this.doom,
+    required this.water,
+    required this.steps,
+    required this.good,
+    required this.bad,
+  });
+
+  final Color coding, music, watch, read, workout, screen, doom, water, steps, good, bad;
+
+  static const light = DataColors(
+    coding: Color(0xFF3C55E4),
+    music: Color(0xFF11895A),
+    watch: Color(0xFF7A4FDF),
+    read: Color(0xFFA77406),
+    workout: Color(0xFFD4501F),
+    screen: Color(0xFF5F6B86),
+    doom: Color(0xFFD02A40),
+    water: Color(0xFF1B7DCF),
+    // The web colours steps with the water blue (approved for build 1).
+    steps: Color(0xFF1B7DCF),
+    good: Color(0xFF13795B),
+    bad: Color(0xFFC62828),
+  );
+
+  static const dark = DataColors(
+    coding: Color(0xFF5F78FF),
+    music: Color(0xFF2FCA86),
+    watch: Color(0xFFA982FF),
+    read: Color(0xFFEAB53E),
+    workout: Color(0xFFFF7D55),
+    screen: Color(0xFF8E99B3),
+    doom: Color(0xFFFF5A6E),
+    water: Color(0xFF55B6FF),
+    steps: Color(0xFF55B6FF),
+    good: Color(0xFF4CD38A),
+    bad: Color(0xFFFF6B6B),
+  );
+
+  @override
+  DataColors copyWith() => this;
+
+  /// Data colours don't animate between themes: they switch.
+  @override
+  DataColors lerp(DataColors? other, double t) => t < 0.5 ? this : (other ?? this);
+}
+
+extension DataColorsOf on BuildContext {
+  DataColors get dataColors => Theme.of(this).extension<DataColors>() ?? DataColors.light;
+}
