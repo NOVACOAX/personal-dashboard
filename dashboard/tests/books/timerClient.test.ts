@@ -83,3 +83,13 @@ test('the web timer still works without a client time', async () => {
   const err = await start({ bookId: web }).catch((e: RouteError) => e)
   expect(err).toMatchObject({ statusCode: 409 })
 })
+
+test('a queued stop for another book than the running timer is refused and changes nothing', async () => {
+  await startTimer(db, { bookId: web }, new Date(at('09:00')))
+  await expect(start({ clientId: 'p1', bookId: phone, at: at('09:05') })).rejects.toMatchObject({ statusCode: 409 })
+  await expect(stop({ clientId: 'p2', bookId: phone, endPage: 230, at: at('09:40') })).rejects.toMatchObject({ statusCode: 409 })
+  await expect(pause({ clientId: 'p3', bookId: phone, at: at('09:41') })).rejects.toMatchObject({ statusCode: 409 })
+  await expect(resume({ clientId: 'p4', bookId: phone, at: at('09:42') })).rejects.toMatchObject({ statusCode: 409 })
+  expect(await getTimer(db)).toMatchObject({ bookId: web, pausedAt: null, needsPage: false })
+  expect(await sessions()).toEqual([])
+})

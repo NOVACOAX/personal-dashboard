@@ -30,6 +30,17 @@ export async function getTimer(db: Db): Promise<TimerView | null> {
 }
 
 /**
+ * The running timer for a phone's pause, resume or stop made for `bookId`. Another book's timer running now (the
+ * phone's own start was refused, say) answers 409, so the phone's queued actions can never end someone else's
+ * session; no timer at all is the usual 400. The web sends no book and acts on whatever runs.
+ */
+export async function timerFor(db: Db, bookId: number | undefined): Promise<TimerView | null> {
+  const t = await getTimer(db)
+  if (t && bookId !== undefined && t.bookId !== bookId) throw new ReadingError(409, `The timer running now is for ${t.title}`)
+  return t
+}
+
+/**
  * When a phone action happened: its own time, never more than 5 minutes ahead of the server (then it's now), and
  * never before the running timer's start.
  */

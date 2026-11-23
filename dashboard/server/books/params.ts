@@ -51,9 +51,11 @@ export const HighlightPatch = HighlightBody.partial()
 
 /** The phone sends its own time and a client id with every timer action (spec §7.2a); the web sends neither. */
 const fromPhone = { clientId: z.string().trim().min(1).max(100).optional(), at: z.iso.datetime({ offset: true }).optional() }
+/** The book the phone's pause, resume or stop was made for: refused if another book's timer runs now. */
+const forBook = { bookId: z.number().int().positive().optional() }
 export const TimerStart = z.object({ bookId: z.number().int().positive(), startPage: page.optional(), ...fromPhone })
 /** No `endPage`: stop the clock and wait for the page. */
-export const TimerStop = z.object({ endPage: page.optional(), ...fromPhone })
-export const TimerResume = z.object({ endPage: page.optional(), ...fromPhone })
-export const TimerPause = z.object({ ...fromPhone })
+export const TimerStop = z.object({ endPage: page.optional(), ...fromPhone, ...forBook })
+export const TimerResume = z.object({ endPage: page.optional(), ...fromPhone, ...forBook })
+export const TimerPause = z.object({ ...fromPhone, ...forBook })
 export const NoteParams = z.object({ id: z.coerce.number().int().positive(), nid: z.coerce.number().int().positive() })

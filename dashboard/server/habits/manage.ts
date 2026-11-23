@@ -40,6 +40,8 @@ export async function updateHabit(db: Db, id: number, b: { clientId?: string; na
     if (b.position !== undefined) set.position = b.position
     if (Object.keys(set).length) await db.update(habit).set(set).where(eq(habit.id, id))
     if (b.schedule?.type === 'perWeek') await setGoal(db, id, b.schedule.n, today)
+    // From N a week to every day or chosen days: one tick a day again.
+    else if (b.schedule && h.schedule.type === 'perWeek') await setGoal(db, id, 1, today)
     return true
   })
   return buildHabitCard(db, (await getHabit(db, id))!, today)
@@ -58,16 +60,18 @@ const LIMITS: Record<string, [number, number, boolean]> = {
 }
 
 /**
- * Changes a habit's goal from `fromDate` (today by default; the phone may send its own day, at most a day either
- * side of the server's) on. Earlier days keep theirs. Doom-scrolling's goal is also the web's doom-scroll limit; the
+ * Changes a habit's goal from `fromDate` (today by default; the phone's own day within a day of the server's, else
+ * today) on. Earlier days keep theirs. Doom-scrolling's goal is also the web's doom-scroll limit; the
  * water goal can carry the glass size.
  */
 export async function changeGoal(db: Db, id: number, b: { clientId?: string; target: number; glassMl?: number; fromDate?: string }, today: string): Promise<HabitCard> {
   const h = await habitOr404(db, id)
   if (h.kind === 'plants') throw new HabitError(400, 'Plants follow each plant\'s days')
   if (h.kind === 'workouts') throw new HabitError(400, 'Workouts follow your openGym plan')
-  const from = b.fromDate ?? today
-  if (from < addDays(today, -1) || from > addDays(today, 1)) throw new HabitError(400, 'A new goal starts today')
+  // The phone's own day, if it's within a day of the server's; a change that waited offline longer counts from today.
+  let from = b.fromDate ?? today
+  if (from > addDays(today, 1)) throw new HabitError(400, 'A new goal starts today')
+  if (from < addDays(today, -1)) from = today
   const perWeek = h.schedule.type === 'perWeek'
   const [lo, hi, whole] = perWeek ? [1, 7, true] : LIMITS[h.kind]!
   if (b.target < lo || b.target > hi || (whole && !Number.isInteger(b.target))) throw new HabitError(400, `The goal must be a whole number from ${lo} to ${hi}`)

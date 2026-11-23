@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
-import { habitLog, plant } from '../db/schema'
+import { clientAction, habitLog, plant } from '../db/schema'
 import { HOME_TZ, addDays, localDate } from '../lib/dates'
 import { queryRows } from '../lib/sql'
 import type { PlantRow } from '../../shared/types/habits'
@@ -30,7 +30,9 @@ export async function findHabit(db: Db, ref: { habitKey?: string; habitId?: numb
 export async function addLog(db: Db, b: LogInput): Promise<{ ok: true }> {
   const h = await findHabit(db, b)
   const at = new Date(b.at)
-  const base = { clientId: b.clientId, habitId: h.id, at, utcOffsetMin: b.utcOffsetMin ?? null }
+  // An undo that reached the dashboard before its tap left a note: the tap is stored already undone.
+  const [undone] = await db.select({ at: clientAction.at }).from(clientAction).where(eq(clientAction.clientId, `undo:${b.clientId}`))
+  const base = { clientId: b.clientId, habitId: h.id, at, utcOffsetMin: b.utcOffsetMin ?? null, undoneAt: undone?.at ?? null }
   if (h.kind === 'water') {
     await db.insert(habitLog).values({ ...base, amount: b.amount ?? await glassMl(db) }).onConflictDoNothing()
   } else if (h.kind === 'custom') {
@@ -59,10 +61,17 @@ export async function addLog(db: Db, b: LogInput): Promise<{ ok: true }> {
   return { ok: true }
 }
 
-/** Takes a tap back (every row of a "Water all"). Undoing twice, or a tap the server never saw, still answers ok. */
+/**
+ * Takes a tap back (every row of a "Water all"). Undoing twice still answers ok; a tap the server hasn't seen yet
+ * answers ok too and is undone when it arrives.
+ */
 export async function undoLog(db: Db, target: string, now: Date): Promise<{ ok: true; missing?: true }> {
   const rows = await db.select({ id: habitLog.id }).from(habitLog).where(eq(habitLog.clientId, target)).limit(1)
-  if (!rows.length) return { ok: true, missing: true }
+  if (!rows.length) {
+    // The tap may still be on its way (two sends crossed): remember the undo, so the tap counts as undone.
+    await db.insert(clientAction).values({ clientId: `undo:${target}`, kind: 'undo', result: null, at: now }).onConflictDoNothing()
+    return { ok: true, missing: true }
+  }
   await db.update(habitLog).set({ undoneAt: now }).where(and(eq(habitLog.clientId, target), isNull(habitLog.undoneAt)))
   return { ok: true }
 }

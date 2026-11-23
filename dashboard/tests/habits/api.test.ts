@@ -110,11 +110,6 @@ describe('habits API', () => {
     expect(h.streak.current).toBe(2)
   })
 
-  it('a goal can not start more than a day in the past', async () => {
-    const water = card(await today(), 'water')
-    expect(await statusOf(send('/habits/[id]/goal.put.ts', { target: 2500, fromDate: '2026-01-01' }, { id: String(water.id) }))).toBe(400)
-  })
-
   it('a planless workouts habit is not listed; a plan brings it in', async () => {
     expect((await today()).habits.some(h => h.key === 'workouts')).toBe(false)
     process.env.OPENGYM_DIR = 'tests/fixtures/opengym/plan'
@@ -181,5 +176,31 @@ describe('habits API', () => {
     expect(await get<PlantRow[]>('/plants/index.get.ts')).toMatchObject([{ name: 'Thai basil', everyDays: 3 }])
     await callRoute(`${R}/plants/[id].delete.ts`, { params: { id: String(p.id) } })
     expect(await get<PlantRow[]>('/plants/index.get.ts')).toEqual([])
+  })
+})
+
+describe('habits API after review', () => {
+  it('an undo that arrives before its glass still takes the glass off', async () => {
+    await send('/habits/logs/undo.post.ts', { clientId: 'u1', target: 'c1' })
+    await send('/habits/logs/index.post.ts', glass('c1'))
+    await send('/habits/logs/index.post.ts', glass('c2'))
+    expect(card(await today(), 'water').value).toBe(250)
+    expect(card(await today(), 'water').todayLogIds).toEqual(['c2'])
+  })
+
+  it('an own habit switched from N a week to chosen days needs one tick a day again', async () => {
+    const a = await send<HabitCard>('/habits/index.post.ts', { clientId: 'h3', name: 'Stretch', icon: 'self_improvement', schedule: { type: 'perWeek', n: 3 } })
+    await send('/habits/[id]/index.patch.ts', { schedule: { type: 'weekdays', days: [1, 3, 5] } }, { id: String(a.id) })
+    await send('/habits/logs/index.post.ts', { clientId: 't1', habitId: a.id, at: at('07:00'), utcOffsetMin: 180 })
+    expect((await today()).habits.find(h => h.id === a.id)).toMatchObject({ goal: { target: 1 }, status: 'met', progressText: 'Done' })
+  })
+
+  it('a goal change queued offline and sent days later counts from the day it arrives', async () => {
+    const water = card(await today(), 'water')
+    const t = localDate(new Date())
+    const old = new Date(Date.now() - 5 * 86_400_000).toISOString().slice(0, 10)
+    await send('/habits/[id]/goal.put.ts', { clientId: 'g9', target: 2500, fromDate: old }, { id: String(water.id) })
+    expect(card(await today(t), 'water').goal.target).toBe(2500)
+    expect(await statusOf(send('/habits/[id]/goal.put.ts', { target: 2500, fromDate: '2099-01-01' }, { id: String(water.id) }))).toBe(400)
   })
 })
