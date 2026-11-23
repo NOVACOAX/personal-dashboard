@@ -8,6 +8,9 @@ import 'package:personal_dashboard/core/config.dart';
 import 'fixtures.dart';
 
 /// A tiny stand-in for the dashboard's habits API: keeps glasses and ticks by client id, answers today from them.
+/// A 1×1 PNG, as a cover.
+final onePixelPng = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+
 class FakeDashboard {
   bool online = true;
   final glasses = <String>[]; // client ids, not undone
@@ -27,7 +30,7 @@ class FakeDashboard {
 
   /// Paper books being read (`/api/books`).
   List<Map<String, dynamic>> books = [
-    {'id': 2, 'title': 'The Overstory', 'authors': ['Richard Powers'], 'progressPage': 212, 'pages': 300, 'source': 'physical', 'status': 'reading'},
+    {'id': 2, 'title': 'The Overstory', 'authors': ['Richard Powers'], 'progressPage': 212, 'pages': 300, 'cover': '/api/images/openlibrary/1', 'source': 'physical', 'status': 'reading'},
     {'id': 3, 'title': 'Piranesi', 'authors': ['Susanna Clarke'], 'progressPage': 64, 'source': 'physical', 'status': 'reading'},
   ];
 
@@ -63,6 +66,7 @@ class FakeDashboard {
     }
     if (r.method == 'GET' && p == '/api/today') return _json(glance);
     if (r.method == 'GET' && p == '/api/books') return _json({'books': books, 'counts': {}});
+    if (r.method == 'GET' && p.startsWith('/api/images/')) return http.Response.bytes(onePixelPng, 200, headers: {'content-type': 'image/png'});
     if (r.method != 'GET' && loseNextAnswer) {
       loseNextAnswer = false;
       await handleQuietly(r, body);
@@ -81,6 +85,10 @@ class FakeDashboard {
           {'date': '2026-11-23', 'value': glasses.length * 250, 'goal': 2500, 'status': 'open'},
         ],
         'streak': (habit as Map)['streak'],
+        'details': {
+          '2026-11-16': ['08:10 · 250 ml', '12:40 · 500 ml'],
+          '2026-11-22': ['Basil', 'Fern'],
+        },
       });
     }
     if (p == '/api/habits/logs' && body['habitKey'] == 'plants') {

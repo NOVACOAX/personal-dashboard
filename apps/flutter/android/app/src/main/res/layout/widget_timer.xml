@@ -19,6 +19,13 @@
             android:src="@drawable/ic_w_book"
             android:tint="#FFFFFF"
             android:importantForAccessibility="no" />
+        <ImageView
+            android:id="@+id/timer_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="Book cover"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
     </FrameLayout>
 
     <LinearLayout

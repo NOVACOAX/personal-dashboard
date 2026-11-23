@@ -66,7 +66,7 @@ class PersonalDashboardApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return DynamicColorBuilder(
       builder: (light, dark) => MaterialApp(
-        title: 'Dashboard',
+        title: 'Hearth',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(Brightness.light, light),
         darkTheme: buildTheme(Brightness.dark, dark),

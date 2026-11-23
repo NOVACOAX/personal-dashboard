@@ -3,7 +3,7 @@
     <!-- Scanning the setup QR code. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <application
-        android:label="Dashboard"
+        android:label="Hearth"
         android:networkSecurityConfig="@xml/network_security_config"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

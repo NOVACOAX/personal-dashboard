@@ -205,3 +205,33 @@ describe('habits API after review', () => {
     expect(await statusOf(send('/habits/[id]/goal.put.ts', { target: 2500, fromDate: '2099-01-01' }, { id: String(water.id) }))).toBe(400)
   })
 })
+
+describe('what happened on a day (the calendar dialog)', () => {
+  const hist = (id: number, date = T) => get<HabitHistory>('/habits/[id]/history.get.ts', { from: date, to: date, date }, { id: String(id) })
+
+  it('water lists each glass with its time and size', async () => {
+    await send('/habits/logs/index.post.ts', glass('g1', '09:12', T))
+    await send('/habits/logs/index.post.ts', glass('g2', '13:05', T))
+    await send('/habits/logs/undo.post.ts', { target: 'g2' })
+    const water = card(await today(T), 'water')
+    expect((await hist(water.id)).details).toEqual({ [T]: ['09:12 · 250 ml'] })
+  })
+
+  it('plants list the plants watered that day', async () => {
+    const basil = await send<PlantRow>('/plants/index.post.ts', { clientId: 'p1', name: 'Basil', everyDays: 2 })
+    await send<PlantRow>('/plants/index.post.ts', { clientId: 'p2', name: 'Fern', everyDays: 3 })
+    await send('/habits/logs/index.post.ts', { clientId: 'w1', habitKey: 'plants', at: new Date().toISOString(), utcOffsetMin: 180, plantIds: [basil.id] })
+    const plants = card(await today(T), 'plants')
+    expect((await hist(plants.id)).details).toEqual({ [T]: ['Basil'] })
+  })
+
+  it('reading lists the books read and doom the apps', async () => {
+    await upsertEvents(db, [
+      { source: 'book', kind: 'reading', startAt: new Date(at('08:00', T)), endAt: new Date(at('08:42', T)), externalId: 'timer:a', data: { title: 'The Overstory' } },
+      { source: 'screentime', kind: 'app', startAt: new Date(at('10:00', T)), endAt: new Date(at('10:30', T)), externalId: 'ig', data: { platform: 'android', bundleId: 'com.instagram.android' } },
+    ])
+    const v = await today(T)
+    expect((await hist(card(v, 'reading').id)).details).toEqual({ [T]: ['The Overstory · 42 min'] })
+    expect((await hist(card(v, 'doom').id)).details).toEqual({ [T]: ['Instagram · 30m'] })
+  })
+})

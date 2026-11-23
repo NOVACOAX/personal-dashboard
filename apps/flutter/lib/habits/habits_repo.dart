@@ -5,6 +5,7 @@ import '../core/api.dart';
 import '../core/db.dart';
 import '../core/kv.dart';
 import '../core/outbox.dart';
+import 'covers.dart';
 import 'models.dart';
 import 'overlay.dart';
 
@@ -12,7 +13,12 @@ import 'overlay.dart';
 /// the phone's own taps on top. Every tap goes through the outbox with a client id made when tapped, so it reaches
 /// the dashboard exactly once, then the repo tries to send it and refresh without making the screen wait.
 class HabitsRepo {
-  HabitsRepo({required this.db, required this.kv, required this.api, required this.now}) : outbox = Outbox(db, clock: now);
+  HabitsRepo({required this.db, required this.kv, required this.api, required this.now, Covers? covers})
+      : outbox = Outbox(db, clock: now),
+        covers = covers ?? Covers(api: api);
+
+  /// Book covers, kept as files for offline and the widget.
+  final Covers covers;
 
   final AppDb db;
   final KeyValueStore kv;
@@ -217,21 +223,25 @@ class HabitsRepo {
 
   // ---- the paper-book timer ----
 
-  Future<void> startTimer(int bookId, String title, {int? startPage, int? pages}) async {
-    await rememberLastBook(bookId, title, startPage ?? 0);
-    await tap('/api/reading/timer', {'bookId': bookId, 'title': title, 'startPage': ?startPage, 'pages': ?pages});
+  Future<void> startTimer(int bookId, String title, {int? startPage, int? pages, String? cover}) async {
+    await rememberLastBook(bookId, title, startPage ?? 0, cover: cover);
+    await tap('/api/reading/timer', {'bookId': bookId, 'title': title, 'startPage': ?startPage, 'pages': ?pages, 'cover': ?cover});
   }
 
   static const lastBookKey = 'timer.lastBook';
 
   /// The book the widget's Start restarts.
-  Future<void> rememberLastBook(int id, String title, int page) => kv.set(lastBookKey, jsonEncode({'id': id, 'title': title, 'page': page}));
+  Future<void> rememberLastBook(int id, String title, int page, {String? cover}) async {
+    // A restart from the widget (no cover given) keeps the cover already known.
+    final keep = cover ?? ((await lastBook())?.id == id ? (await lastBook())?.cover : null);
+    await kv.set(lastBookKey, jsonEncode({'id': id, 'title': title, 'page': page, 'cover': keep}));
+  }
 
-  Future<({int id, String title, int page})?> lastBook() async {
+  Future<({int id, String title, int page, String? cover})?> lastBook() async {
     final raw = await kv.get(lastBookKey);
     if (raw == null) return null;
     final j = jsonDecode(raw) as Map<String, dynamic>;
-    return (id: (j['id'] as num).toInt(), title: j['title'] as String, page: (j['page'] as num).toInt());
+    return (id: (j['id'] as num).toInt(), title: j['title'] as String, page: (j['page'] as num).toInt(), cover: j['cover'] as String?);
   }
   /// Pause, resume and stop name the book of the timer they were made for: the dashboard refuses them for another
   /// book's timer (the phone's own start may have been refused because one was already running).

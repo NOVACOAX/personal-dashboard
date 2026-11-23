@@ -85,6 +85,15 @@ export async function dayValues(db: Db, h: HabitRow, from: string, to: string, c
  * (about 60 ms for a year on the server).
  */
 async function doomByDay(db: Db, from: string, to: string): Promise<Map<string, DayValue>> {
+  return (await doomDays(db, from, to)).values
+}
+
+/** Doom-scrolling minutes per day and per doom-list app (Instagram, X, …), for a calendar's day. */
+export async function doomAppsByDay(db: Db, from: string, to: string): Promise<Map<string, Map<string, number>>> {
+  return (await doomDays(db, from, to)).apps
+}
+
+async function doomDays(db: Db, from: string, to: string): Promise<{ values: Map<string, DayValue>; apps: Map<string, Map<string, number>> }> {
   const { list } = await getDoomSettings(db)
   // Each event is split at the local midnights it crosses (a lateral series per event), which stays fast over a
   // year; joining every day to every event took about a second on the server.
@@ -107,17 +116,24 @@ async function doomByDay(db: Db, from: string, to: string): Promise<Map<string, 
       and (e.start_at >= d.day at time zone ${HOME_TZ} or e.end_at > d.day at time zone ${HOME_TZ})
     group by 1, 2, 3, 4, 5, 6`)
   const acc = new Map<string, { app: number; web: number }>()
+  const apps = new Map<string, Map<string, number>>()
   for (const r of rows) {
     const a = acc.get(r.day) ?? { app: 0, web: 0 }
     acc.set(r.day, a)
     const e = { source: r.source, kind: r.kind, data: { platform: r.platform, bundleId: r.bundle_id, domain: r.domain } } as unknown as EventRow
     const lane = laneOf(e)
-    if (!doomLabel(e, list)) continue
+    const label = doomLabel(e, list)
+    if (!label) continue
     if (lane === 'iphone' || lane === 'android') a.app += Number(r.minutes)
     else if (lane === 'web') a.web += Number(r.minutes)
+    else continue
+    const day = apps.get(r.day) ?? new Map<string, number>()
+    day.set(label, (day.get(label) ?? 0) + Number(r.minutes))
+    apps.set(r.day, day)
   }
-  return new Map(datesBetween(from, to).map((d) => {
+  const values = new Map(datesBetween(from, to).map((d) => {
     const a = acc.get(d)
-    return [d, { value: a ? round1(round1(a.app) + round1(a.web)) : 0, due: true, hasData: !!a }]
+    return [d, { value: a ? round1(round1(a.app) + round1(a.web)) : 0, due: true, hasData: !!a }] as [string, DayValue]
   }))
+  return { values, apps }
 }

@@ -42,7 +42,9 @@ class HomeWidgetSink implements WidgetSink {
 /// Writes the app's current view to the widgets and redraws them.
 Future<void> publishWidgets(HabitsRepo repo, WidgetSink sink) async {
   final last = await repo.lastBook();
-  await sink.write(widgetData(await repo.current(), repo.now(), lastBook: last == null ? null : (last.id, last.title)));
+  final v = await repo.current();
+  final cover = await repo.covers.file(v?.timer?.cover ?? (v?.timer == null ? last?.cover : null));
+  await sink.write(widgetData(v, repo.now(), lastBook: last == null ? null : (last.id, last.title), coverFile: cover?.path));
   await sink.update();
 }
 

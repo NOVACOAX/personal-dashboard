@@ -2,7 +2,7 @@ import type { Db } from '../db/client'
 import { setting } from '../db/schema'
 import { upsertEvents } from '../events/store'
 import { getSetting, setSetting } from '../settings/store'
-import { getBook, updateBook } from './store'
+import { coverPath, getBook, updateBook } from './store'
 import { resumeStartsNewSession } from '../../shared/readingTimer'
 
 /**
@@ -10,7 +10,7 @@ import { resumeStartsNewSession } from '../../shared/readingTimer'
  * a Stop without a page, e.g. from the phone's widget).
  */
 export type Timer = { bookId: number; startedAt: string; startPage: number; pausedAt?: string | null; stopped?: boolean }
-export type TimerView = Omit<Timer, 'stopped'> & { pausedAt: string | null; title: string; needsPage: boolean; pages: number | null }
+export type TimerView = Omit<Timer, 'stopped'> & { pausedAt: string | null; title: string; needsPage: boolean; pages: number | null; cover: string | null }
 
 /** A refused timer action; `status` is the HTTP status the route answers with. */
 export class ReadingError extends Error {
@@ -26,7 +26,7 @@ export async function getTimer(db: Db): Promise<TimerView | null> {
   if (!t) return null
   const b = await getBook(db, t.bookId)
   const { stopped, ...rest } = t
-  return { ...rest, pausedAt: t.pausedAt ?? null, title: b?.title ?? 'Removed book', needsPage: !!stopped && !!t.pausedAt, pages: b?.pages ?? null }
+  return { ...rest, pausedAt: t.pausedAt ?? null, title: b?.title ?? 'Removed book', needsPage: !!stopped && !!t.pausedAt, pages: b?.pages ?? null, cover: coverPath(b?.coverRef ?? null) }
 }
 
 /**
@@ -67,7 +67,7 @@ export async function startTimer(db: Db, p: { bookId: number; startPage?: number
     const other = await getTimer(db)
     throw new ReadingError(409, clash(other?.title ?? 'another book'))
   }
-  return { ...t, pausedAt: null, title: b.title, needsPage: false, pages: b.pages ?? null }
+  return { ...t, pausedAt: null, title: b.title, needsPage: false, pages: b.pages ?? null, cover: b.cover ?? null }
 }
 
 /** One finished session as a physical `book/reading` event from the timer's start to `end`; the book moves to `endPage`. */

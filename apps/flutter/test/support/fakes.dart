@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
@@ -11,6 +12,7 @@ import 'package:personal_dashboard/core/config.dart';
 import 'package:personal_dashboard/core/db.dart';
 import 'package:personal_dashboard/core/kv.dart';
 import 'package:personal_dashboard/core/outbox.dart';
+import 'package:personal_dashboard/habits/covers.dart';
 import 'package:personal_dashboard/habits/habits_repo.dart';
 import 'package:personal_dashboard/sync/sync_runner.dart';
 
@@ -89,7 +91,7 @@ class FakeSync implements SyncService {
 const testConfig = Config(urls: [], token: 'pd_x', deviceName: 'android', installId: 'install-1');
 
 /// Deps whose HTTP calls go to [handler]. Habits keep their cache and outbox in an in-memory database ([db]).
-AppDeps fakeDeps(Future<http.Response> Function(http.Request r) handler, {MemoryConfigStore? configs, KeyValueStore? kv, FakeSync? sync, DateTime? now, DateTime Function()? clock, AppDb? db, Uri? launchedFrom, Stream<bool>? networkUp}) {
+AppDeps fakeDeps(Future<http.Response> Function(http.Request r) handler, {MemoryConfigStore? configs, KeyValueStore? kv, FakeSync? sync, DateTime? now, DateTime Function()? clock, AppDb? db, Uri? launchedFrom, Stream<bool>? networkUp, Directory? coverDir}) {
   final cfgs = configs ?? MemoryConfigStore();
   final client = MockClient(handler);
   DateTime time() => clock?.call() ?? now ?? DateTime(2026, 11, 23, 10, 44);
@@ -110,6 +112,7 @@ AppDeps fakeDeps(Future<http.Response> Function(http.Request r) handler, {Memory
       kv: DbKv(database),
       api: () async => Api(cfgs.saved ?? testConfig.withUrls([Uri.parse('https://a.ts.net:10000')]), client: client),
       now: time,
+      covers: coverDir == null ? null : Covers(dir: () async => coverDir, api: () async => Api(cfgs.saved ?? testConfig.withUrls([Uri.parse('https://a.ts.net:10000')]), client: client)),
     ),
   );
 }

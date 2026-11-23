@@ -127,4 +127,39 @@ void main() {
     expect(find.text('Due today'), findsNWidgets(2));
     expect(find.text('Water all (3 due)'), findsOneWidget);
   });
+
+  testWidgets('tapping a day in the week view shows what happened that day', (t) async {
+    await open(t, HabitDetailScreen(deps: deps, habit: await card('Water')));
+    await t.tap(find.byKey(const ValueKey('day-2026-11-16')));
+    await t.pumpAndSettle();
+    expect(find.text('Mon 16 Nov'), findsOneWidget);
+    expect(find.text('2,000 of 2,000 ml · Met'), findsOneWidget);
+    expect(find.text('08:10 · 250 ml'), findsOneWidget);
+    expect(find.text('12:40 · 500 ml'), findsOneWidget);
+  });
+
+  testWidgets('a day in the list view opens the same dialog; a quiet day says so', (t) async {
+    await open(t, HabitDetailScreen(deps: deps, habit: await card('Water')));
+    await t.tap(find.text('List'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Tue 17 Nov'));
+    await t.pumpAndSettle();
+    expect(find.text('Nothing logged that day'), findsOneWidget);
+  });
+
+  testWidgets('Plants has its calendar too, and its plant list one tap away', (t) async {
+    await open(t, HabitsScreen(deps: deps));
+    await t.tap(find.text('Plants'));
+    await t.pumpAndSettle();
+    expect(find.text('Current streak'), findsOneWidget);
+    expect(find.text('A day counts when no plant is overdue.'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('day-2026-11-22')));
+    await t.pumpAndSettle();
+    expect(find.text('Basil'), findsOneWidget);
+    await t.tap(find.text('Close'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Your plants'));
+    await t.pumpAndSettle();
+    expect(find.text('Water all (2 due)'), findsOneWidget);
+  });
 }

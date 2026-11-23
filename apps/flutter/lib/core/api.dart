@@ -51,6 +51,28 @@ class Api {
   Future<Map<String, dynamic>> get(String path) => _send('GET', path);
   Future<Map<String, dynamic>> post(String path, Object body) => _send('POST', path, body);
 
+  /// The raw bytes of a GET (a book cover).
+  Future<List<int>> bytes(String path) async {
+    final bases = _active != null ? [_active!] : config.urls;
+    Object? lastError;
+    for (final base in bases) {
+      final req = http.Request('GET', base.resolve(path))..headers['authorization'] = 'Bearer ${config.token}';
+      final http.Response res;
+      try {
+        res = await http.Response.fromStream(await _client.send(req).timeout(timeout)).timeout(timeout);
+      } on Exception catch (e) {
+        if (e is! SocketException && e is! TimeoutException && e is! http.ClientException && e is! HandshakeException) rethrow;
+        lastError = e;
+        continue;
+      }
+      _active = base;
+      if (res.statusCode < 200 || res.statusCode >= 300) throw ApiException(res.statusCode, _message(res));
+      return res.bodyBytes;
+    }
+    unreachable = true;
+    throw ApiUnreachable(lastError ?? 'no address');
+  }
+
   /// Any method; GET and DELETE go without a body.
   Future<Map<String, dynamic>> send(String method, String path, [Object? body]) =>
       _send(method, path, method == 'GET' || method == 'DELETE' ? null : body);

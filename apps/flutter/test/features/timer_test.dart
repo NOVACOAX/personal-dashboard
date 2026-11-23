@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personal_dashboard/app/deps.dart';
@@ -155,5 +157,21 @@ void main() {
     await t.tap(find.text('Later'));
     await t.pumpAndSettle();
     expect(await first.habits.linkHandled(link), isTrue);
+  });
+
+  testWidgets('books show their cover art', (t) async {
+    final dir = Directory.systemTemp.createTempSync('covers');
+    final withCovers = fakeDeps(d.handle, clock: () => clock, coverDir: dir);
+    await t.runAsync(() async {
+      await withCovers.habits.refresh();
+      await withCovers.habits.covers.file('/api/images/openlibrary/1');
+    });
+    await t.pumpWidget(MaterialApp(home: TimerScreen(deps: withCovers, config: config)));
+    await t.pumpAndSettle();
+    // Reading the cover file is real disk work.
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await t.pump();
+    expect(find.byType(Image), findsOneWidget);
+    dir.deleteSync(recursive: true);
   });
 }

@@ -51,6 +51,8 @@ export interface TimerView {
   startPage: number
   /** The book's page count, when known: the page reached can't be past it. */
   pages: number | null
+  /** `/api/images/…` path of the book's cover, or null. */
+  cover: string | null
   pausedAt: string | null
   /** Stopped without a page: waiting for the page reached (the clock stopped at `pausedAt`). */
   needsPage: boolean
@@ -66,4 +68,10 @@ export interface HabitsToday {
 
 export interface HabitDay { date: string; value: number; goal: number; status: DayStatus }
 
-export interface HabitHistory { habit: HabitCard; days: HabitDay[]; streak: Streak }
+export interface HabitHistory {
+  habit: HabitCard
+  days: HabitDay[]
+  streak: Streak
+  /** What happened on each day, as lines for the calendar's day dialog ("09:12 · 250 ml", "Basil"). */
+  details: Record<string, string[]>
+}

@@ -100,3 +100,11 @@ test('the page reached can not be past the book\'s last page, and the timer says
   await expect(stop({ clientId: 'e1', endPage: 301, at: at('09:40') })).rejects.toMatchObject({ statusCode: 400, statusMessage: 'Phone Book has 300 pages' })
   expect(await getTimer(db)).not.toBeNull()
 })
+
+test('the timer carries its book\'s cover', async () => {
+  const { book } = await import('../../server/db/schema')
+  const { eq } = await import('drizzle-orm')
+  await db.update(book).set({ coverRef: 'openlibrary:123' }).where(eq(book.id, phone))
+  await start({ clientId: 's1', bookId: phone, at: at('09:00') })
+  expect(await getTimer(db)).toMatchObject({ cover: '/api/images/openlibrary/123' })
+})

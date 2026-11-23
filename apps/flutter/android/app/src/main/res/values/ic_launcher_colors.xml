@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hearth's icon tile: deep indigo behind three habit rings. -->
+    <color name="ic_launcher_background">#1E2152</color>
+</resources>

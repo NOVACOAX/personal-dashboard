@@ -42,4 +42,9 @@ void main() {
     expect(d.keys, containsAll(['water.glasses', 'water.goalGlasses', 'water.pending', 'plants.due', 'plants.next', 'timer.state', 'timer.book', 'updatedAt']));
     expect(d['water.glasses'], 0);
   });
+
+  test('the timer widget gets the cover as a file on the phone', () {
+    expect(widgetData(today(), now, lastBook: (2, 'The Overstory'), coverFile: '/data/covers/x')['timer.cover'], '/data/covers/x');
+    expect(widgetData(today(), now)['timer.cover'], '');
+  });
 }

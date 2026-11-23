@@ -3,7 +3,15 @@ package app.hearth.dashboard.widgets
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
 import android.os.SystemClock
+import java.io.File
 import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetProvider
@@ -21,9 +29,12 @@ class TimerWidget : HomeWidgetProvider() {
         val hasBook = widgetData.getBoolean("timer.hasBook", false)
         // Links that open the app name the timer they were made for, so a re-delivered old link can't stop a new one.
         val t = widgetData.getString("timer.startedAtMs", "0")
+        val cover = loadCover(widgetData.getString("timer.cover", "") ?: "")
         for (id in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.widget_timer).apply {
                 setTextViewText(R.id.timer_book, book.ifEmpty { "Book timer" })
+                if (cover != null) setImageViewBitmap(R.id.timer_cover, cover)
+                setViewVisibility(R.id.timer_cover, if (cover != null) View.VISIBLE else View.GONE)
                 setOnClickPendingIntent(android.R.id.background, openApp(context, "homewidget://open/reading"))
                 when (state) {
                     "running", "paused" -> {
@@ -65,5 +76,27 @@ class TimerWidget : HomeWidgetProvider() {
             }
             appWidgetManager.updateAppWidget(id, views)
         }
+    }
+
+    /** The cover file the app keeps, small (a widget's bitmap must stay well under its memory limit) and rounded. */
+    private fun loadCover(path: String): Bitmap? {
+        if (path.isEmpty() || !File(path).exists()) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= 120 && bounds.outHeight / (sample * 2) >= 180) sample *= 2
+        val raw = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        val w = 120
+        val h = 180
+        val scale = maxOf(w.toFloat() / raw.width, h.toFloat() / raw.height)
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val shader = BitmapShader(raw, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+            setLocalMatrix(android.graphics.Matrix().apply {
+                setScale(scale, scale)
+                postTranslate((w - raw.width * scale) / 2f, (h - raw.height * scale) / 2f)
+            })
+        }
+        Canvas(out).drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), 14f, 14f, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader })
+        return out
     }
 }

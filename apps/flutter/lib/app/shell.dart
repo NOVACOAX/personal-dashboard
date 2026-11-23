@@ -98,7 +98,6 @@ class _MainShellState extends State<MainShell> {
           config: c,
           syncOnOpen: widget.syncOnOpen,
           onOpenHabit: (h) => openHabit(context, d, h),
-          onOpenPlants: () => openPlants(context, d),
         ),
         HabitsScreen(deps: d),
         TimerScreen(deps: d, config: c),

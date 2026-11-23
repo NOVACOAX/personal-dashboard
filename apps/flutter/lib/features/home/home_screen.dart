@@ -148,8 +148,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
       content: Text('Glass added · ${text.replaceFirst(RegExp(r' glass(es)?$'), '')}'),
-      duration: const Duration(seconds: 8),
-      // With an action Material keeps a snackbar up until it's tapped; this one goes after 8 seconds.
+      duration: const Duration(seconds: 4),
+      // With an action Material keeps a snackbar up until it's tapped; this one goes after 4 seconds.
       persist: false,
       action: SnackBarAction(label: 'Undo', onPressed: () => unawaited(widget.deps.habits.undoGlass())),
     ));
@@ -234,7 +234,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         HabitRow(
                           habit: h,
                           plants: habits.plants,
-                          onTap: h.kind == 'plants' ? widget.onOpenPlants : widget.onOpenHabit == null ? null : () => widget.onOpenHabit!(h),
+                          onTap: widget.onOpenHabit == null ? null : () => widget.onOpenHabit!(h),
                           onAdd: () => unawaited(_addGlass()),
                           onUndo: () => unawaited(_undoGlass()),
                           onWaterAll: () => unawaited(widget.deps.habits.waterPlants()),

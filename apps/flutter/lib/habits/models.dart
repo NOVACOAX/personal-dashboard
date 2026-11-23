@@ -164,7 +164,10 @@ class PlantRow {
 
 /// The one paper-book timer. Elapsed = (pausedAt ?? now) − startedAt: a short pause moves `startedAt` later.
 class TimerState {
-  const TimerState({required this.bookId, required this.title, required this.startedAt, required this.startPage, this.pages, this.pausedAt, this.needsPage = false, this.pending = false});
+  const TimerState({required this.bookId, required this.title, required this.startedAt, required this.startPage, this.pages, this.cover, this.pausedAt, this.needsPage = false, this.pending = false});
+
+  /// `/api/images/…` path of the book's cover, or null.
+  final String? cover;
   final int bookId;
   final String title;
   final DateTime startedAt;
@@ -190,6 +193,7 @@ class TimerState {
         startedAt: startedAt ?? this.startedAt,
         startPage: startPage,
         pages: pages,
+        cover: cover,
         pausedAt: clearPause ? null : pausedAt ?? this.pausedAt,
         needsPage: needsPage ?? this.needsPage,
         pending: pending ?? this.pending,
@@ -201,6 +205,7 @@ class TimerState {
         startedAt: DateTime.parse(j['startedAt'] as String),
         startPage: (j['startPage'] as num?)?.toInt() ?? 0,
         pages: (j['pages'] as num?)?.toInt(),
+        cover: j['cover'] as String?,
         pausedAt: j['pausedAt'] == null ? null : DateTime.parse(j['pausedAt'] as String),
         needsPage: j['needsPage'] == true,
         pending: j['pending'] == true,
@@ -212,6 +217,7 @@ class TimerState {
         'startedAt': startedAt.toUtc().toIso8601String(),
         'startPage': startPage,
         'pages': pages,
+        'cover': cover,
         'pausedAt': pausedAt?.toUtc().toIso8601String(),
         'needsPage': needsPage,
         if (pending) 'pending': true,
@@ -263,20 +269,30 @@ class HabitDay {
 
 /// `GET /api/habits/:id/history`: each day judged on its own goal, oldest first.
 class HabitHistory {
-  const HabitHistory(this.habit, this.days);
+  const HabitHistory(this.habit, this.days, [this.details = const {}]);
   final HabitCard habit;
   final List<HabitDay> days;
-  static HabitHistory fromJson(Map<String, dynamic> j) =>
-      HabitHistory(HabitCard.fromJson(j['habit'] as Map<String, dynamic>), [for (final d in j['days'] as List) HabitDay.fromJson(d as Map<String, dynamic>)]);
+
+  /// What happened on each day, as lines ("09:12 · 250 ml", "Basil"); days with nothing are missing.
+  final Map<String, List<String>> details;
+
+  static HabitHistory fromJson(Map<String, dynamic> j) => HabitHistory(
+        HabitCard.fromJson(j['habit'] as Map<String, dynamic>),
+        [for (final d in j['days'] as List) HabitDay.fromJson(d as Map<String, dynamic>)],
+        {for (final e in ((j['details'] as Map?) ?? const {}).entries) e.key as String: [for (final l in e.value as List) l as String]},
+      );
 }
 
 /// A paper book being read, for the timer's "Reading now" list (`GET /api/books`).
 class ReadingBook {
-  const ReadingBook({required this.id, required this.title, required this.authors, required this.page, this.pages});
+  const ReadingBook({required this.id, required this.title, required this.authors, required this.page, this.pages, this.cover});
   final int id;
   final String title;
   final List<String> authors;
   final int? pages;
+
+  /// `/api/images/…` path of the cover, or null.
+  final String? cover;
 
   /// Where the book was left.
   final int page;
@@ -287,6 +303,7 @@ class ReadingBook {
         authors: [for (final a in (j['authors'] as List?) ?? const []) a as String],
         page: (j['progressPage'] as num?)?.toInt() ?? 0,
         pages: (j['pages'] as num?)?.toInt(),
+        cover: j['cover'] as String?,
       );
-  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'authors': authors, 'progressPage': page, 'pages': pages};
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'authors': authors, 'progressPage': page, 'pages': pages, 'cover': cover};
 }

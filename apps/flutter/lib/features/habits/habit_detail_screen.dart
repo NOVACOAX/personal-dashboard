@@ -10,6 +10,7 @@ import '../../habits/models.dart';
 import '../../habits/overlay.dart';
 import 'goal_sheet.dart';
 import 'habit_editor_screen.dart';
+import 'plants_screen.dart';
 import 'status_mark.dart';
 
 /// One habit: today, its goal (and Change goal), current and best streak, and the last 12 weeks as weeks of seven
@@ -145,6 +146,15 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
         if (h.kind == 'plants') ...[
           const SizedBox(height: 8),
           Text('A day counts when no plant is overdue.', style: muted),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.tonalIcon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlantsScreen(deps: widget.deps))),
+              icon: const Icon(Icons.yard_outlined),
+              label: const Text('Your plants'),
+            ),
+          ),
         ],
         const SizedBox(height: 16),
         SegmentedButton<bool>(
@@ -165,11 +175,34 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
             ]),
           )
         else if (_list)
-          _ListView(habit: h, days: _history!.days)
+          _ListView(habit: h, days: _history!.days, onDay: _showDay)
         else
-          _WeekView(days: _history!.days, color: color),
+          _WeekView(days: _history!.days, color: color, onDay: _showDay),
       ]),
     );
+  }
+}
+
+extension on _HabitDetailScreenState {
+  /// What happened on a day: its value against that day's goal and status, then the details ("09:12 · 250 ml").
+  void _showDay(HabitDay d) {
+    final lines = _history?.details[d.date] ?? const <String>[];
+    final t = Theme.of(context);
+    unawaited(showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(dayLabel(d.date)),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${dayValueText(_habit, d)} · ${statusWord(d.status)}', style: t.textTheme.bodyLarge),
+          const SizedBox(height: 12),
+          if (lines.isEmpty)
+            Text('Nothing logged that day', style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant))
+          else
+            for (final l in lines) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(l, style: t.textTheme.bodyMedium)),
+        ]),
+        actions: [TextButton(onPressed: () => Navigator.of(c).pop(), child: const Text('Close'))],
+      ),
+    ));
   }
 }
 
@@ -198,14 +231,16 @@ class _Stat extends StatelessWidget {
 
 /// Weeks as rows of seven squares (Monday first), newest week on top.
 class _WeekView extends StatelessWidget {
-  const _WeekView({required this.days, required this.color});
+  const _WeekView({required this.days, required this.color, required this.onDay});
   final List<HabitDay> days;
   final Color color;
+  final void Function(HabitDay day) onDay;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final byDate = {for (final d in days) d.date: d.status};
+    final dayOf = {for (final d in days) d.date: d};
     if (days.isEmpty) return const SizedBox();
     final last = days.last.date;
     final weeks = <String>[];
@@ -233,7 +268,14 @@ class _WeekView extends StatelessWidget {
                       builder: (_, c) {
                         final d = addDays(w, i);
                         final st = byDate[d];
-                        return StatusMark(status: st ?? DayStatus.notDue, color: color, size: c.maxWidth, radius: 8, future: st == null && d.compareTo(last) > 0);
+                        final mark = StatusMark(status: st ?? DayStatus.notDue, color: color, size: c.maxWidth, radius: 8, future: st == null && d.compareTo(last) > 0);
+                        final day = dayOf[d];
+                        if (day == null) return mark;
+                        return Semantics(
+                          button: true,
+                          label: '${dayLabel(d)}, ${statusWord(day.status)}',
+                          child: InkWell(key: ValueKey('day-$d'), borderRadius: BorderRadius.circular(8), onTap: () => onDay(day), child: mark),
+                        );
                       },
                     ),
                   ),
@@ -254,9 +296,10 @@ class _WeekView extends StatelessWidget {
 
 /// One line per day, newest first: date, value against that day's goal, status.
 class _ListView extends StatelessWidget {
-  const _ListView({required this.habit, required this.days});
+  const _ListView({required this.habit, required this.days, required this.onDay});
   final HabitCard habit;
   final List<HabitDay> days;
+  final void Function(HabitDay day) onDay;
 
   @override
   Widget build(BuildContext context) {
@@ -268,13 +311,16 @@ class _ListView extends StatelessWidget {
       child: Column(children: [
         for (final (i, d) in days.reversed.indexed) ...[
           if (i > 0) Divider(height: 1, color: s.outlineVariant.withValues(alpha: .55)),
-          Padding(
+          InkWell(
+            onTap: () => onDay(d),
+            child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Row(children: [
               SizedBox(width: 96, child: Text(dayLabel(d.date), style: t.textTheme.bodyMedium?.copyWith(color: s.onSurfaceVariant))),
               Expanded(child: Text(dayValueText(habit, d), style: t.textTheme.bodyMedium)),
               _Pill(status: d.status),
             ]),
+          ),
           ),
         ],
       ]),

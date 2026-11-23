@@ -2,13 +2,14 @@ import { sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
 import { queryRows } from '../lib/sql'
 import { getTimer } from '../books/timer'
-import { addDays, localDate } from '../lib/dates'
+import { HOME_TZ, addDays, localDate, startOfLocalDay } from '../lib/dates'
+import { readingBooksByDay } from '../insights/reading'
 import type { DayStatus, GoalUnit, HabitCard, HabitDay, HabitHistory, HabitSchedule, HabitsToday, Streak, TimerView } from '../../shared/types/habits'
 import { type JudgedDay, judge, plantsDay, streak, weekStart, weekStreak } from './engine'
 import { activePlants, logIdsOn, plantLogs, plantRows } from './logs'
 import { type WorkoutPlan, readPlan } from './opengymPlan'
 import { type HabitRow, ensureBuiltins, glassMl, goalOn, listHabits } from './store'
-import { dayValues, ensureWorkouts, scheduleOf } from './values'
+import { dayValues, doomAppsByDay, ensureWorkouts, scheduleOf } from './values'
 
 /** Streaks look back at most this many days. */
 const WINDOW_DAYS = 400
@@ -159,7 +160,7 @@ export async function buildHabitCard(db: Db, h: HabitRow, today: string): Promis
 
 export function timerView(t: Awaited<ReturnType<typeof getTimer>>): TimerView | null {
   if (!t) return null
-  return { bookId: t.bookId, title: t.title, startedAt: t.startedAt, startPage: t.startPage, pages: t.pages, pausedAt: t.pausedAt, needsPage: t.needsPage }
+  return { bookId: t.bookId, title: t.title, startedAt: t.startedAt, startPage: t.startPage, pages: t.pages, cover: t.cover, pausedAt: t.pausedAt, needsPage: t.needsPage }
 }
 
 /** Everything the phone's Today screen and widgets show (`GET /api/habits/today`). */
@@ -169,10 +170,48 @@ export async function buildHabitsToday(db: Db, today: string): Promise<HabitsTod
   return { date: today, habits, plants: plantRows(ctx.plants, ctx.plantLogs, today), glassMl: ctx.glassMl, timer: timerView(await getTimer(db)) }
 }
 
-/** One habit's days in [from, to] (judged on each day's own goal) and its streak. */
+/** One habit's days in [from, to] (judged on each day's own goal), its streak, and what happened on each day. */
 export async function buildHistory(db: Db, h: HabitRow, from: string, to: string, today: string): Promise<HabitHistory> {
   const ctx = await context(db, today)
   const { card, days } = await score(db, h, ctx)
   const out: HabitDay[] = days.filter(d => d.date >= from && d.date <= to)
-  return { habit: card, days: out, streak: card.streak }
+  return { habit: card, days: out, streak: card.streak, details: await dayDetails(db, h, from, to) }
+}
+
+/**
+ * Lines for a calendar day's dialog: each glass with its time and size, the own habit's ticks, the plants watered,
+ * the books read, the doom-list apps, the workouts. Days with nothing to say are left out.
+ */
+export async function dayDetails(db: Db, h: HabitRow, from: string, to: string): Promise<Record<string, string[]>> {
+  const out: Record<string, string[]> = {}
+  const add = (d: string, line: string) => (out[d] ??= []).push(line)
+  const fromAt = startOfLocalDay(from).toISOString()
+  const toAt = startOfLocalDay(addDays(to, 1)).toISOString()
+  if (h.kind === 'water' || h.kind === 'custom') {
+    const rows = await queryRows<{ d: string; t: string; amount: number }>(db, sql`
+      select to_char(at at time zone ${HOME_TZ}, 'YYYY-MM-DD') as d, to_char(at at time zone ${HOME_TZ}, 'HH24:MI') as t, amount::float8 as amount
+      from habit_log where habit_id = ${h.id} and undone_at is null and at >= ${fromAt}::timestamptz and at < ${toAt}::timestamptz
+      order by at, id`)
+    for (const r of rows) add(r.d, h.kind === 'water' ? `${r.t} · ${Math.round(Number(r.amount))} ml` : `Ticked ${r.t}`)
+  } else if (h.kind === 'plants') {
+    const rows = await queryRows<{ d: string; name: string }>(db, sql`
+      select to_char(l.at at time zone ${HOME_TZ}, 'YYYY-MM-DD') as d, p.name, min(l.at) as first
+      from habit_log l join plant p on p.id = l.plant_id
+      where l.undone_at is null and l.at >= ${fromAt}::timestamptz and l.at < ${toAt}::timestamptz
+      group by 1, 2 order by 1, 3`)
+    for (const r of rows) add(r.d, r.name)
+  } else if (h.kind === 'reading') {
+    for (const [d, books] of await readingBooksByDay(db, from, to)) for (const b of books) add(d, `${b.title} · ${Math.round(b.minutes)} min`)
+  } else if (h.kind === 'doom') {
+    for (const [d, apps] of await doomAppsByDay(db, from, to)) {
+      for (const [label, m] of [...apps].sort((a, b) => b[1] - a[1])) if (Math.round(m) > 0) add(d, `${label} · ${fmtMin(m)}`)
+    }
+  } else if (h.kind === 'workouts') {
+    const rows = await queryRows<{ d: string; name: string | null }>(db, sql`
+      select to_char(start_at at time zone ${HOME_TZ}, 'YYYY-MM-DD') as d, data->>'name' as name
+      from event where source = 'opengym' and kind = 'workout' and start_at >= ${fromAt}::timestamptz and start_at < ${toAt}::timestamptz
+      order by start_at`)
+    for (const r of rows) add(r.d, r.name || 'Workout')
+  }
+  return out
 }

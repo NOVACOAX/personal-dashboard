@@ -53,6 +53,20 @@ export async function readingMinutesByDay(db: Db, from: string, to: string): Pro
   return out
 }
 
+/** The books read on each local day in [from, to], most minutes first, for a habit calendar's day. */
+export async function readingBooksByDay(db: Db, from: string, to: string): Promise<Map<string, { title: string; minutes: number }[]>> {
+  const days = new Map<string, Map<string, { title: string; minutes: number }>>()
+  for (const s of await loadSessions(db, startOfLocalDay(from), startOfLocalDay(addDays(to, 1)))) {
+    const d = localDate(s.start)
+    const books = days.get(d) ?? new Map<string, { title: string; minutes: number }>()
+    const b = books.get(s.bookKey) ?? { title: s.title, minutes: 0 }
+    b.minutes += s.min
+    books.set(s.bookKey, b)
+    days.set(d, books)
+  }
+  return new Map([...days].map(([d, books]) => [d, [...books.values()].map(b => ({ ...b, minutes: round1(b.minutes) })).sort((x, y) => y.minutes - x.minutes)]))
+}
+
 /** Longest run of consecutive dates, and the run ending at `last` (or the day before, if `last` has none). */
 function streaks(dates: Set<string>, first: string, last: string): { current: number; best: number } {
   let best = 0

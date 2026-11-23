@@ -3,7 +3,7 @@ import '../habits/models.dart';
 /// What the Android home-screen widgets show, as the flat keys they read (`HomeWidget.saveWidgetData`), from the
 /// app's view of today (the dashboard's answer plus taps still waiting). Times are strings of epoch milliseconds,
 /// so the widgets read them the same whatever their size.
-Map<String, Object> widgetData(HabitsToday? v, DateTime now, {(int, String)? lastBook}) {
+Map<String, Object> widgetData(HabitsToday? v, DateTime now, {(int, String)? lastBook, String? coverFile}) {
   final water = v?.byKey('water');
   final glass = v?.glassMl ?? 250;
   final plants = v?.plants ?? const <PlantRow>[];
@@ -26,6 +26,8 @@ Map<String, Object> widgetData(HabitsToday? v, DateTime now, {(int, String)? las
     'timer.state': state,
     'timer.book': timer?.title ?? lastBook?.$2 ?? '',
     'timer.hasBook': timer != null || lastBook != null,
+    // The cover as a file on the phone (fetched by the app), or '' for the plain book tile.
+    'timer.cover': coverFile ?? '',
     'timer.startedAtMs': timer == null ? '0' : '${timer.startedAt.millisecondsSinceEpoch}',
     'timer.elapsedMs': timer == null ? '0' : '${timer.elapsed(now).inMilliseconds}',
     'updatedAt': now.toUtc().toIso8601String(),

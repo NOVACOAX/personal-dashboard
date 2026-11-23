@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 
@@ -112,7 +113,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 leading: Radio<int>(value: b.id),
                 title: Text(b.title),
                 subtitle: Text([if (b.authors.isNotEmpty) b.authors.first, 'page ${b.page}'].join(' · ')),
-                trailing: _Cover(size: 40),
+                trailing: _Cover(size: 40, path: b.cover, deps: widget.deps),
                 onTap: () => setState(() => _picked = b.id),
               ),
           ]),
@@ -123,7 +124,7 @@ class _TimerScreenState extends State<TimerScreen> {
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
         onPressed: () {
           final b = _books.firstWhere((x) => x.id == picked);
-          unawaited(widget.deps.habits.startTimer(b.id, b.title, startPage: b.page, pages: b.pages));
+          unawaited(widget.deps.habits.startTimer(b.id, b.title, startPage: b.page, pages: b.pages, cover: b.cover));
         },
         icon: const Icon(Icons.play_arrow),
         label: const Text('Start'),
@@ -141,7 +142,7 @@ class _TimerScreenState extends State<TimerScreen> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 28, 16, 24),
         child: Column(children: [
-          _Cover(size: 56),
+          _Cover(size: 56, path: timer.cover, deps: widget.deps),
           const SizedBox(height: 12),
           Text(timer.title, style: t.textTheme.titleLarge, textAlign: TextAlign.center),
           Text('Started ${clock(timer.startedAt)} at page ${timer.startPage}', style: t.textTheme.bodyMedium?.copyWith(color: s.onSurfaceVariant)),
@@ -179,11 +180,28 @@ class _TimerScreenState extends State<TimerScreen> {
   }
 }
 
+/// The book's cover (kept on the phone for offline), or a plain book tile until there is one.
 class _Cover extends StatelessWidget {
-  const _Cover({required this.size});
+  const _Cover({required this.size, required this.path, required this.deps});
   final double size;
+  final String? path;
+  final AppDeps deps;
   @override
   Widget build(BuildContext context) {
+    return FutureBuilder<File?>(
+      future: path == null ? Future.value() : deps.habits.covers.file(path),
+      builder: (context, snap) {
+        final f = snap.data;
+        if (f == null) return _tile(context);
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: Image.file(f, width: size, height: size * 1.5, fit: BoxFit.cover, errorBuilder: (_, _, _) => _tile(context)),
+        );
+      },
+    );
+  }
+
+  Widget _tile(BuildContext context) {
     final c = context.dataColors.read;
     return Container(
       width: size,

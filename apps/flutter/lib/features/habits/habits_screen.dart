@@ -12,9 +12,8 @@ import 'habit_editor_screen.dart';
 import 'plants_screen.dart';
 import 'status_mark.dart';
 
-/// Opens a habit's detail (Plants: the plant list).
+/// Opens a habit's detail, with its calendar (Plants' detail leads on to the plant list).
 void openHabit(BuildContext context, AppDeps deps, HabitCard habit) {
-  if (habit.kind == 'plants') return openPlants(context, deps);
   unawaited(Navigator.of(context).push(MaterialPageRoute(builder: (_) => HabitDetailScreen(deps: deps, habit: habit))));
 }
 
