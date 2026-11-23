@@ -27,6 +27,7 @@ class HabitDetailScreen extends StatefulWidget {
 class _HabitDetailScreenState extends State<HabitDetailScreen> {
   late HabitCard _habit = widget.habit;
   var _glassMl = 250;
+  List<PlantRow> _plants = const [];
   HabitHistory? _history;
   var _loading = true;
   var _list = false;
@@ -40,6 +41,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
       if (!mounted || v == null) return;
       setState(() {
         _glassMl = v.glassMl;
+        _plants = v.plants;
         if (h != null) _habit = h;
       });
     });
@@ -80,7 +82,6 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
     final canChangeGoal = h.kind != 'plants' && h.kind != 'workouts';
     final muted = t.textTheme.bodyMedium?.copyWith(color: s.onSurfaceVariant);
     final streak = h.streak;
-    final unit = streak.unit == 'weeks' ? 'weeks' : 'days';
 
     return Scaffold(
       appBar: AppBar(
@@ -111,7 +112,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
                 height: 64,
                 child: Stack(alignment: Alignment.center, children: [
                   SizedBox.expand(
-                    child: CircularProgressIndicator(value: habitProgress(h, const []), strokeWidth: 5, color: color, backgroundColor: s.surfaceContainerHighest),
+                    child: CircularProgressIndicator(value: habitProgress(h, _plants), strokeWidth: 5, color: color, backgroundColor: s.surfaceContainerHighest),
                   ),
                   Icon(habitIcon(h.icon), color: color, size: 28),
                 ]),
@@ -139,9 +140,9 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
         ],
         const SizedBox(height: 12),
         Row(children: [
-          Expanded(child: _Stat(label: 'Current streak', value: '${streak.current}', unit: unit)),
+          Expanded(child: _Stat(label: 'Current streak', value: '${streak.current}', unit: streakUnitText(streak.current, streak.unit))),
           const SizedBox(width: 12),
-          Expanded(child: _Stat(label: 'Best', value: '${streak.best}', unit: unit)),
+          Expanded(child: _Stat(label: 'Best', value: '${streak.best}', unit: streakUnitText(streak.best, streak.unit))),
         ]),
         if (h.kind == 'plants') ...[
           const SizedBox(height: 8),

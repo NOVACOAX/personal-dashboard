@@ -2,11 +2,11 @@ import '../app/format.dart';
 import 'models.dart';
 import 'texts.dart';
 
+/// "day" or "days", "week" or "weeks", for a streak of `n`.
+String streakUnitText(int n, String unit) => unit == 'weeks' ? (n == 1 ? 'week' : 'weeks') : (n == 1 ? 'day' : 'days');
+
 /// Words about a habit for the Habits tab and the detail screen.
-String streakText(Streak s) {
-  final unit = s.unit == 'weeks' ? (s.current == 1 ? 'week' : 'weeks') : (s.current == 1 ? 'day' : 'days');
-  return '${s.current} $unit · best ${s.best}';
-}
+String streakText(Streak s) => '${s.current} ${streakUnitText(s.current, s.unit)} · best ${s.best}';
 
 /// The Habits tab's second line: what the habit asks for (where that isn't obvious), then the streak.
 String habitSubtitle(HabitCard h, {int plants = 0}) {

@@ -4,6 +4,7 @@ import 'package:personal_dashboard/app/deps.dart';
 import 'package:personal_dashboard/features/habits/habit_detail_screen.dart';
 import 'package:personal_dashboard/features/habits/habits_screen.dart';
 import 'package:personal_dashboard/features/habits/plants_screen.dart';
+import 'package:personal_dashboard/habits/describe.dart';
 import 'package:personal_dashboard/habits/models.dart';
 
 import '../habits/fake_dashboard.dart';
@@ -161,5 +162,17 @@ void main() {
     await t.tap(find.text('Your plants'));
     await t.pumpAndSettle();
     expect(find.text('Water all (2 due)'), findsOneWidget);
+  });
+
+  testWidgets('one day of streak says "day", and Plants\' ring is full once every plant is watered', (t) async {
+    await deps.habits.waterPlants();
+    await deps.habits.syncing;
+    final plants = await card('Plants');
+    await open(t, HabitDetailScreen(deps: deps, habit: plants));
+    final ring = t.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator).first);
+    expect(ring.value, 1);
+    expect(streakUnitText(1, 'days'), 'day');
+    expect(streakUnitText(3, 'days'), 'days');
+    expect(streakUnitText(1, 'weeks'), 'week');
   });
 }
