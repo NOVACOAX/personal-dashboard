@@ -49,6 +49,21 @@ class FakeDashboard {
       ));
     }
     if (r.method == 'GET' && p == '/api/today') return _json(glance);
+    final hist = RegExp(r'^/api/habits/(\d+)/history$').firstMatch(p);
+    if (r.method == 'GET' && hist != null) {
+      final t = todayJson(water: glasses.length * 250, waterIds: [...glasses]);
+      final habit = (t['habits'] as List).firstWhere((h) => (h as Map)['id'] == int.parse(hist[1]!));
+      return _json({
+        'habit': habit,
+        'days': [
+          {'date': '2026-11-16', 'value': 2000, 'goal': 2000, 'status': 'met'},
+          {'date': '2026-11-17', 'value': 1500, 'goal': 2000, 'status': 'missed'},
+          {'date': '2026-11-22', 'value': 2250, 'goal': 2000, 'status': 'met'},
+          {'date': '2026-11-23', 'value': glasses.length * 250, 'goal': 2500, 'status': 'open'},
+        ],
+        'streak': (habit as Map)['streak'],
+      });
+    }
     if (p == '/api/habits/logs' && body['habitKey'] == 'plants') {
       plantsWatered.addAll([11, 12]);
       return _json({'ok': true});

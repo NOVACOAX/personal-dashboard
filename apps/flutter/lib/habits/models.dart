@@ -246,3 +246,20 @@ class HabitsToday {
         'timer': timer?.toJson(),
       };
 }
+
+class HabitDay {
+  const HabitDay(this.date, this.value, this.goal, this.status);
+  final String date;
+  final num value, goal;
+  final DayStatus status;
+  static HabitDay fromJson(Map<String, dynamic> j) => HabitDay(j['date'] as String, j['value'] as num, j['goal'] as num, DayStatus.parse(j['status']));
+}
+
+/// `GET /api/habits/:id/history`: each day judged on its own goal, oldest first.
+class HabitHistory {
+  const HabitHistory(this.habit, this.days);
+  final HabitCard habit;
+  final List<HabitDay> days;
+  static HabitHistory fromJson(Map<String, dynamic> j) =>
+      HabitHistory(HabitCard.fromJson(j['habit'] as Map<String, dynamic>), [for (final d in j['days'] as List) HabitDay.fromJson(d as Map<String, dynamic>)]);
+}

@@ -91,6 +91,19 @@ class HabitsRepo {
     return null;
   }
 
+  /// A habit's last 12 weeks; null offline (history needs a connection).
+  Future<HabitHistory?> history(int habitId) async {
+    final a = await api();
+    if (a == null || habitId < 0) return null;
+    try {
+      return HabitHistory.fromJson(await a.get('/api/habits/$habitId/history?date=${ymd(now())}'));
+    } on ApiUnreachable {
+      return null;
+    } on ApiException {
+      return null;
+    }
+  }
+
   /// Sends what waits.
   Future<DrainResult> drainWith(Api a) => outbox.drain(a, onRefused: onRefused);
 
