@@ -228,3 +228,69 @@ export const healthBucket = pgTable('health_bucket', {
   max: real('max'),
   updatedAt: tsz('updated_at').notNull().defaultNow(),
 }, t => [primaryKey({ columns: [t.deviceId, t.metric, t.startAt] }), index('health_bucket_metric_start').on(t.metric, t.startAt)])
+
+/**
+ * Habits (stage 2 build 2). Built-ins carry a `key` ('water' | 'plants' | 'steps' | 'reading' | 'doom' | 'workouts');
+ * The user's own habits have none. The dashboard keeps the score: values, statuses and streaks are worked out on the
+ * server (`server/habits/`), the phone only shows them.
+ */
+export const habit = pgTable('habit', {
+  id: serial('id').primaryKey(),
+  key: text('key').unique(),
+  /** The built-in key, or 'custom'. */
+  kind: text('kind').notNull(),
+  name: text('name').notNull(),
+  /** A Material Symbols name. */
+  icon: text('icon').notNull(),
+  schedule: jsonb('schedule').$type<import('../../shared/types/habits').HabitSchedule>().notNull(),
+  position: integer('position').notNull().default(0),
+  /** The phone's id for the "new habit" tap, so a replayed create finds this row. */
+  clientId: text('client_id').unique(),
+  createdAt: tsz('created_at').notNull().defaultNow(),
+  archivedAt: tsz('archived_at'),
+})
+
+/** Goal history: a day uses the row with the latest `from_date` on or before it, so past days keep their goal. */
+export const habitGoal = pgTable('habit_goal', {
+  habitId: integer('habit_id').notNull().references(() => habit.id, { onDelete: 'cascade' }),
+  fromDate: date('from_date', { mode: 'string' }).notNull(),
+  /** water ml, steps count, reading min, doom min, custom times (per day, or per week for N-a-week) */
+  target: real('target').notNull(),
+}, t => [primaryKey({ columns: [t.habitId, t.fromDate] })])
+
+export const plant = pgTable('plant', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  everyDays: integer('every_days').notNull(),
+  clientId: text('client_id').unique(),
+  createdAt: tsz('created_at').notNull().defaultNow(),
+  archivedAt: tsz('archived_at'),
+})
+
+/**
+ * One tap: a glass, a plant watered, an own habit ticked. `client_id` is made on the phone when tapped, so a replay
+ * inserts nothing; one "Water all" tap makes one row per plant with the same `client_id`. The day is the local day
+ * of `at` (the client's time), never of when it reached the server.
+ */
+export const habitLog = pgTable('habit_log', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  clientId: text('client_id').notNull(),
+  habitId: integer('habit_id').notNull().references(() => habit.id, { onDelete: 'cascade' }),
+  plantId: integer('plant_id').references(() => plant.id, { onDelete: 'cascade' }),
+  at: tsz('at').notNull(),
+  utcOffsetMin: smallint('utc_offset_min'),
+  amount: real('amount').notNull().default(1),
+  undoneAt: tsz('undone_at'),
+  createdAt: tsz('created_at').notNull().defaultNow(),
+}, t => [
+  uniqueIndex('habit_log_client_plant').on(t.clientId, sql`coalesce(${t.plantId}, 0)`),
+  index('habit_log_habit_at').on(t.habitId, t.at),
+])
+
+/** Replay guard for phone actions that aren't logs (timer, goals, edits): the first answer is stored and repeated. */
+export const clientAction = pgTable('client_action', {
+  clientId: text('client_id').primaryKey(),
+  kind: text('kind').notNull(),
+  result: jsonb('result'),
+  at: tsz('at').notNull().defaultNow(),
+})
