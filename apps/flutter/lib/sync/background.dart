@@ -7,6 +7,8 @@ import '../app/services.dart';
 import '../core/api.dart';
 import '../core/config.dart';
 import '../core/db.dart';
+import '../habits/habits_repo.dart';
+import '../widgets/widget_actions.dart';
 
 const _task = 'sync';
 const _unique = 'pd-hourly-sync';
@@ -21,7 +23,10 @@ void callbackDispatcher() {
     final db = AppDb.open();
     final api = Api(config);
     try {
-      await (await buildRunner(db, background: true)).runAll(api, config);
+      final habits = HabitsRepo(db: db, kv: DbKv(db), api: () async => api, now: DateTime.now);
+      await (await buildRunner(db, background: true, habits: habits)).runAll(api, config);
+      // The widgets follow the hourly refresh too.
+      await publishWidgets(habits, const HomeWidgetSink());
     } catch (_) {
       // Reported by the runner where it can be; nothing to retry here, the next hour runs anyway.
     } finally {

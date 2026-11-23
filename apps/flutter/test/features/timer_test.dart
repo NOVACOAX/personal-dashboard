@@ -105,4 +105,15 @@ void main() {
     expect(find.text('Started 09:58 at page 64'), findsOneWidget);
     await t.pump(const Duration(seconds: 10));
   });
+
+  testWidgets('the widget\'s Stop opens the app, stops the timer and asks the page', (t) async {
+    await deps.habits.startTimer(2, 'The Overstory', startPage: 212);
+    await deps.habits.syncing;
+    final launched = fakeDeps(d.handle, clock: () => clock, launchedFrom: Uri.parse('homewidget://timer/stop'));
+    await launched.habits.refresh();
+    await t.pumpWidget(MaterialApp(home: MainShell(deps: launched, config: config)));
+    await t.pumpAndSettle();
+    expect(find.text('Which page did you reach in The Overstory?'), findsOneWidget);
+    expect(d.timer!['needsPage'], isTrue);
+  });
 }

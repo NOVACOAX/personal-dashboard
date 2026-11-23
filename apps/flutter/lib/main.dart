@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:http/http.dart' as http;
 
 import 'app/deps.dart';
@@ -12,6 +16,7 @@ import 'core/config.dart';
 import 'core/db.dart';
 import 'habits/habits_repo.dart';
 import 'sync/background.dart';
+import 'widgets/widget_actions.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,7 +43,14 @@ Future<void> main() async {
     onDisconnect: cancelBackgroundSync,
     now: DateTime.now,
     habits: habits,
+    initialWidgetUri: Platform.isAndroid ? HomeWidget.initiallyLaunchedFromHomeWidget : null,
+    widgetUris: Platform.isAndroid ? HomeWidget.widgetClicked : null,
   );
+  if (Platform.isAndroid) {
+    // The widgets' buttons run in the background; the widgets show what the app shows, after every tap and refresh.
+    await HomeWidget.registerInteractivityCallback(widgetBackgroundCallback);
+    habits.view().listen((_) => unawaited(publishWidgets(habits, const HomeWidgetSink()).catchError((_) {})));
+  }
   // Already set up: make sure the hourly job is registered (keeps an existing one).
   if (await configs.load() != null) await scheduleBackgroundSync();
   runApp(PersonalDashboardApp(home: AppRoot(deps: deps)));

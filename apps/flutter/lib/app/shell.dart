@@ -25,18 +25,21 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   var _tab = 0;
   StreamSubscription<String>? _notices;
+  StreamSubscription<Uri?>? _links;
 
   @override
   void initState() {
     super.initState();
     // What the dashboard refused (a start while another timer ran) is said here, wherever the person is.
     _notices = widget.deps.habits.notices.listen((_) => unawaited(_showNotice()));
+    _links = widget.deps.widgetUris?.listen((u) => unawaited(_openLink(u)));
     unawaited(_onLaunch());
   }
 
   @override
   void dispose() {
     unawaited(_notices?.cancel());
+    unawaited(_links?.cancel());
     super.dispose();
   }
 
@@ -46,10 +49,28 @@ class _MainShellState extends State<MainShell> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(n)));
   }
 
-  /// On launch: a notice left by the widgets, and the page question if the timer is waiting for it.
+  /// On launch: a notice left by the widgets, the widget link that opened the app, and the page question if the
+  /// timer is waiting for it.
   Future<void> _onLaunch() async {
     await _showNotice();
+    final link = await widget.deps.initialWidgetUri?.call();
+    if (link != null) return _openLink(link);
     final timer = (await widget.deps.habits.current())?.timer;
+    if (!mounted || timer == null || !timer.needsPage) return;
+    await showPageSheet(context, widget.deps, timer);
+  }
+
+  /// A widget button that needs the app: the timer's Stop (a widget can't take a number) and "Give the page".
+  Future<void> _openLink(Uri? uri) async {
+    final action = '${uri?.host ?? ''}${uri?.path ?? ''}';
+    if (!action.startsWith('timer/')) return;
+    setState(() => _tab = 2);
+    var timer = (await widget.deps.habits.current())?.timer;
+    if (timer == null) return;
+    if (action == 'timer/stop' && !timer.needsPage) {
+      await widget.deps.habits.stopTimer();
+      timer = (await widget.deps.habits.current())?.timer;
+    }
     if (!mounted || timer == null || !timer.needsPage) return;
     await showPageSheet(context, widget.deps, timer);
   }

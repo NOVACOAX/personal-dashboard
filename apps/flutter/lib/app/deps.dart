@@ -62,6 +62,8 @@ class AppDeps {
     required this.now,
     required this.habits,
     this.onDisconnect,
+    this.initialWidgetUri,
+    this.widgetUris,
   });
 
   final ConfigStore configs;
@@ -78,6 +80,10 @@ class AppDeps {
 
   /// Today's habits: the cache, the taps waiting to send, and the taps themselves.
   final HabitsRepo habits;
+
+  /// The home-screen widget link that opened the app (`homewidget://timer/stop`), and later ones while it runs.
+  final Future<Uri?> Function()? initialWidgetUri;
+  final Stream<Uri?>? widgetUris;
 
   Api api(Config c) => Api(c, client: client);
 }

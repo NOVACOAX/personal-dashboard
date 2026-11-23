@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#2A292F</color>
+    <color name="widget_on_bg">#E4E1E9</color>
+    <color name="widget_muted">#C7C5D0</color>
+    <color name="widget_tonal">#434659</color>
+    <color name="widget_on_tonal">#E0E1F9</color>
+    <color name="widget_on_data">#121318</color>
+    <color name="widget_water">#55B6FF</color>
+    <color name="widget_plant">#7ED36B</color>
+    <color name="widget_read">#EAB53E</color>
+</resources>

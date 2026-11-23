@@ -214,8 +214,22 @@ class HabitsRepo {
 
   // ---- the paper-book timer ----
 
-  Future<void> startTimer(int bookId, String title, {int? startPage}) =>
-      tap('/api/reading/timer', {'bookId': bookId, 'title': title, 'startPage': ?startPage});
+  Future<void> startTimer(int bookId, String title, {int? startPage}) async {
+    await rememberLastBook(bookId, title, startPage ?? 0);
+    await tap('/api/reading/timer', {'bookId': bookId, 'title': title, 'startPage': ?startPage});
+  }
+
+  static const lastBookKey = 'timer.lastBook';
+
+  /// The book the widget's Start restarts.
+  Future<void> rememberLastBook(int id, String title, int page) => kv.set(lastBookKey, jsonEncode({'id': id, 'title': title, 'page': page}));
+
+  Future<({int id, String title, int page})?> lastBook() async {
+    final raw = await kv.get(lastBookKey);
+    if (raw == null) return null;
+    final j = jsonDecode(raw) as Map<String, dynamic>;
+    return (id: (j['id'] as num).toInt(), title: j['title'] as String, page: (j['page'] as num).toInt());
+  }
   Future<void> pauseTimer() => tap('/api/reading/timer/pause', {});
 
   /// After more than 10 minutes paused the session ends at the pause: `endPage` then says where, and a new one starts.

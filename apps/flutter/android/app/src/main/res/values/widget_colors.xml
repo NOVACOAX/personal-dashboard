@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widgets. Surfaces follow the wallpaper on Android 12+ (values-v31); data colours are the dashboard's. -->
+<resources>
+    <color name="widget_bg">#F5F2FA</color>
+    <color name="widget_on_bg">#1B1B21</color>
+    <color name="widget_muted">#46464F</color>
+    <color name="widget_tonal">#E0E1F9</color>
+    <color name="widget_on_tonal">#181A2C</color>
+    <color name="widget_on_data">#FFFFFF</color>
+    <color name="widget_water">#1B7DCF</color>
+    <color name="widget_plant">#3B8B2F</color>
+    <color name="widget_read">#A77406</color>
+    <dimen name="widget_radius">24dp</dimen>
+    <string name="widget_water_desc">Glasses of water today, and +1</string>
+    <string name="widget_plants_desc">Plants that need water, and Water all</string>
+    <string name="widget_timer_desc">The paper-book timer: start, pause, stop</string>
+</resources>
