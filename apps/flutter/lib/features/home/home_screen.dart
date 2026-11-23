@@ -149,6 +149,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     messenger.showSnackBar(SnackBar(
       content: Text('Glass added · ${text.replaceFirst(RegExp(r' glass(es)?$'), '')}'),
       duration: const Duration(seconds: 8),
+      // With an action Material keeps a snackbar up until it's tapped; this one goes after 8 seconds.
+      persist: false,
       action: SnackBarAction(label: 'Undo', onPressed: () => unawaited(widget.deps.habits.undoGlass())),
     ));
   }

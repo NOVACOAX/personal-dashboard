@@ -160,7 +160,7 @@ HabitsToday _applyTimer(HabitsToday v, PendingItem item, bool mark) {
     case '/api/reading/timer':
       if (t != null) return v;
       return v.copyWith(
-        timer: TimerState(bookId: (b['bookId'] as num).toInt(), title: (b['title'] as String?) ?? 'Book', startedAt: at, startPage: (b['startPage'] as num?)?.toInt() ?? 0, pending: mark),
+        timer: TimerState(bookId: (b['bookId'] as num).toInt(), title: (b['title'] as String?) ?? 'Book', startedAt: at, startPage: (b['startPage'] as num?)?.toInt() ?? 0, pages: (b['pages'] as num?)?.toInt(), pending: mark),
       );
     case '/api/reading/timer/pause':
       if (t == null || t.pausedAt != null) return v;
@@ -173,7 +173,7 @@ HabitsToday _applyTimer(HabitsToday v, PendingItem item, bool mark) {
       }
       final page = (b['endPage'] as num?)?.toInt();
       if (page == null) return v;
-      return v.copyWith(timer: TimerState(bookId: t.bookId, title: t.title, startedAt: at, startPage: page, pending: mark));
+      return v.copyWith(timer: TimerState(bookId: t.bookId, title: t.title, startedAt: at, startPage: page, pages: t.pages, pending: mark));
     case '/api/reading/timer/stop':
       if (t == null) return v;
       if (b['endPage'] != null) return v.copyWith(clearTimer: true);

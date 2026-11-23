@@ -89,7 +89,7 @@ class FakeSync implements SyncService {
 const testConfig = Config(urls: [], token: 'pd_x', deviceName: 'android', installId: 'install-1');
 
 /// Deps whose HTTP calls go to [handler]. Habits keep their cache and outbox in an in-memory database ([db]).
-AppDeps fakeDeps(Future<http.Response> Function(http.Request r) handler, {MemoryConfigStore? configs, KeyValueStore? kv, FakeSync? sync, DateTime? now, DateTime Function()? clock, AppDb? db, Uri? launchedFrom}) {
+AppDeps fakeDeps(Future<http.Response> Function(http.Request r) handler, {MemoryConfigStore? configs, KeyValueStore? kv, FakeSync? sync, DateTime? now, DateTime Function()? clock, AppDb? db, Uri? launchedFrom, Stream<bool>? networkUp}) {
   final cfgs = configs ?? MemoryConfigStore();
   final client = MockClient(handler);
   DateTime time() => clock?.call() ?? now ?? DateTime(2026, 11, 23, 10, 44);
@@ -103,6 +103,7 @@ AppDeps fakeDeps(Future<http.Response> Function(http.Request r) handler, {Memory
     health: FakeHealth(),
     onFirstSetup: () async {},
     initialWidgetUri: () async => launchedFrom,
+    networkUp: networkUp,
     now: time,
     habits: HabitsRepo(
       db: database,

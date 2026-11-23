@@ -164,11 +164,14 @@ class PlantRow {
 
 /// The one paper-book timer. Elapsed = (pausedAt ?? now) − startedAt: a short pause moves `startedAt` later.
 class TimerState {
-  const TimerState({required this.bookId, required this.title, required this.startedAt, required this.startPage, this.pausedAt, this.needsPage = false, this.pending = false});
+  const TimerState({required this.bookId, required this.title, required this.startedAt, required this.startPage, this.pages, this.pausedAt, this.needsPage = false, this.pending = false});
   final int bookId;
   final String title;
   final DateTime startedAt;
   final int startPage;
+
+  /// The book's page count, when known: the page reached can't be past it.
+  final int? pages;
   final DateTime? pausedAt;
 
   /// Stopped without a page: waiting for the page reached.
@@ -186,6 +189,7 @@ class TimerState {
         title: title,
         startedAt: startedAt ?? this.startedAt,
         startPage: startPage,
+        pages: pages,
         pausedAt: clearPause ? null : pausedAt ?? this.pausedAt,
         needsPage: needsPage ?? this.needsPage,
         pending: pending ?? this.pending,
@@ -196,6 +200,7 @@ class TimerState {
         title: j['title'] as String,
         startedAt: DateTime.parse(j['startedAt'] as String),
         startPage: (j['startPage'] as num?)?.toInt() ?? 0,
+        pages: (j['pages'] as num?)?.toInt(),
         pausedAt: j['pausedAt'] == null ? null : DateTime.parse(j['pausedAt'] as String),
         needsPage: j['needsPage'] == true,
         pending: j['pending'] == true,
@@ -206,6 +211,7 @@ class TimerState {
         'title': title,
         'startedAt': startedAt.toUtc().toIso8601String(),
         'startPage': startPage,
+        'pages': pages,
         'pausedAt': pausedAt?.toUtc().toIso8601String(),
         'needsPage': needsPage,
         if (pending) 'pending': true,
@@ -266,10 +272,11 @@ class HabitHistory {
 
 /// A paper book being read, for the timer's "Reading now" list (`GET /api/books`).
 class ReadingBook {
-  const ReadingBook({required this.id, required this.title, required this.authors, required this.page});
+  const ReadingBook({required this.id, required this.title, required this.authors, required this.page, this.pages});
   final int id;
   final String title;
   final List<String> authors;
+  final int? pages;
 
   /// Where the book was left.
   final int page;
@@ -279,6 +286,7 @@ class ReadingBook {
         title: j['title'] as String,
         authors: [for (final a in (j['authors'] as List?) ?? const []) a as String],
         page: (j['progressPage'] as num?)?.toInt() ?? 0,
+        pages: (j['pages'] as num?)?.toInt(),
       );
-  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'authors': authors, 'progressPage': page};
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'authors': authors, 'progressPage': page, 'pages': pages};
 }

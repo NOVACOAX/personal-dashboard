@@ -1,7 +1,7 @@
 // The one reading timer, shared by the Reading pages and Today's card. State lives on the server
 // (setting `reading.timer`), so a timer started on the phone shows here too.
 /** `pausedAt` is set while the clock is stopped (paused, or stopped and waiting for the page reached). */
-export type RunningTimer = { bookId: number; title: string; startedAt: string; startPage: number; pausedAt: string | null; needsPage?: boolean }
+export type RunningTimer = { bookId: number; title: string; startedAt: string; startPage: number; pausedAt: string | null; needsPage?: boolean; pages?: number | null }
 
 
 export function useReadingTimer() {

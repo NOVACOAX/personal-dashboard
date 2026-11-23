@@ -93,3 +93,10 @@ test('a queued stop for another book than the running timer is refused and chang
   expect(await getTimer(db)).toMatchObject({ bookId: web, pausedAt: null, needsPage: false })
   expect(await sessions()).toEqual([])
 })
+
+test('the page reached can not be past the book\'s last page, and the timer says how many pages the book has', async () => {
+  await start({ clientId: 's1', bookId: phone, startPage: 10, at: at('09:00') })
+  expect(await getTimer(db)).toMatchObject({ pages: 300 })
+  await expect(stop({ clientId: 'e1', endPage: 301, at: at('09:40') })).rejects.toMatchObject({ statusCode: 400, statusMessage: 'Phone Book has 300 pages' })
+  expect(await getTimer(db)).not.toBeNull()
+})

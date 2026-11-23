@@ -64,6 +64,7 @@ class AppDeps {
     this.onDisconnect,
     this.initialWidgetUri,
     this.widgetUris,
+    this.networkUp,
   });
 
   final ConfigStore configs;
@@ -84,6 +85,9 @@ class AppDeps {
   /// The home-screen widget link that opened the app (`homewidget://timer/stop`), and later ones while it runs.
   final Future<Uri?> Function()? initialWidgetUri;
   final Stream<Uri?>? widgetUris;
+
+  /// True each time the phone gets a network back: taps that waited offline go out then (spec §7.2: on reconnect).
+  final Stream<bool>? networkUp;
 
   Api api(Config c) => Api(c, client: client);
 }

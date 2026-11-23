@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
@@ -45,6 +46,7 @@ Future<void> main() async {
     habits: habits,
     initialWidgetUri: Platform.isAndroid ? HomeWidget.initiallyLaunchedFromHomeWidget : null,
     widgetUris: Platform.isAndroid ? HomeWidget.widgetClicked : null,
+    networkUp: Connectivity().onConnectivityChanged.map((r) => r.any((c) => c != ConnectivityResult.none)).distinct().where((up) => up),
   );
   if (Platform.isAndroid) {
     // The widgets' buttons run in the background; the widgets show what the app shows, after every tap and refresh.

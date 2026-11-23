@@ -47,6 +47,7 @@ dependencies:
   pd_native:
     path: packages/pd_native
   home_widget: ^0.10.0
+  connectivity_plus: ^7.3.2
 
 dev_dependencies:
   flutter_test:

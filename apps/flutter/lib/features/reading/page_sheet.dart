@@ -32,7 +32,14 @@ class _PageSheetState extends State<_PageSheet> {
   void _save() {
     final p = int.tryParse(_page.text.trim());
     final start = widget.timer.startPage;
-    setState(() => _error = p == null ? 'Which page?' : p < start ? "It can't be before page $start" : null);
+    final last = widget.timer.pages;
+    setState(() => _error = p == null
+        ? 'Which page?'
+        : p < start
+            ? "It can't be before page $start"
+            : last != null && p > last
+                ? '${widget.timer.title} has $last pages'
+                : null);
     if (_error != null) return;
     final h = widget.deps.habits;
     unawaited(widget.forResume ? h.resumeTimer(endPage: p) : h.stopTimer(endPage: p));

@@ -67,6 +67,18 @@ void main() {
     await t.pump(const Duration(seconds: 10));
   });
 
+  testWidgets('the glass snackbar goes away by itself', (t) async {
+    final d = FakeDashboard()..glance = today();
+    await t.pumpWidget(home(d));
+    await t.pumpAndSettle();
+    await t.tap(find.text('+1'));
+    await t.pumpAndSettle();
+    expect(find.text('Glass added · 1 of 8'), findsOneWidget);
+    await t.pump(const Duration(seconds: 9));
+    await t.pumpAndSettle();
+    expect(find.text('Glass added · 1 of 8'), findsNothing);
+  });
+
   testWidgets('a long press on +1 takes the last glass back', (t) async {
     final d = FakeDashboard()..glance = today();
     await t.pumpWidget(home(d));

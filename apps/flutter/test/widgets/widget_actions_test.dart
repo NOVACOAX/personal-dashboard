@@ -81,4 +81,12 @@ void main() {
     await handleWidgetAction(Uri.parse('homewidget://nothing'), repo, sink);
     expect(await repo.outbox.pending(), 0);
   });
+
+  test('taps that come in while another is still running are all kept', () async {
+    dash.online = false;
+    final runner = WidgetRunner(() async => repo, sink);
+    await Future.wait([for (var i = 0; i < 3; i++) runner.run(Uri.parse('homewidget://water/add'))]);
+    expect(await repo.outbox.pending(), 3);
+    expect(sink.writes.last['water.glasses'], 3);
+  });
 }

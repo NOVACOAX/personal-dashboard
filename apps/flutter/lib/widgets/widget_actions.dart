@@ -78,26 +78,40 @@ Future<void> handleWidgetAction(Uri? uri, HabitsRepo repo, WidgetSink sink, {Dur
   await publishWidgets(repo, sink);
 }
 
+/// Runs widget taps one after another on one repo. Taps can come in while an earlier one is still sending; each
+/// is kept (a tap is never lost because another one closed the database under it).
+class WidgetRunner {
+  WidgetRunner(this._repo, this._sink);
+  final Future<HabitsRepo> Function() _repo;
+  final WidgetSink _sink;
+  Future<void> _last = Future.value();
+  HabitsRepo? _made;
+
+  Future<void> run(Uri? uri) {
+    final next = _last.catchError((_) {}).then((_) async => handleWidgetAction(uri, _made ??= await _repo(), _sink));
+    _last = next;
+    return next;
+  }
+}
+
+/// One runner for the background engine: the database stays open for the engine's life.
+final _background = WidgetRunner(() async {
+  final db = AppDb.open();
+  final configs = ConfigStore();
+  return HabitsRepo(
+    db: db,
+    kv: DbKv(db),
+    api: () async {
+      final c = await configs.load();
+      return c == null ? null : Api(c);
+    },
+    now: DateTime.now,
+  );
+}, const HomeWidgetSink());
+
 /// The widgets' buttons run this in a background Flutter engine, with the app possibly killed.
 @pragma('vm:entry-point')
 Future<void> widgetBackgroundCallback(Uri? uri) async {
   WidgetsFlutterBinding.ensureInitialized();
-  final db = AppDb.open();
-  final configs = ConfigStore();
-  Api? api;
-  try {
-    final repo = HabitsRepo(
-      db: db,
-      kv: DbKv(db),
-      api: () async {
-        final c = await configs.load();
-        return api = c == null ? null : Api(c);
-      },
-      now: DateTime.now,
-    );
-    await handleWidgetAction(uri, repo, const HomeWidgetSink());
-  } finally {
-    api?.close();
-    await db.close();
-  }
+  await _background.run(uri);
 }

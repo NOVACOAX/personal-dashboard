@@ -217,9 +217,9 @@ class HabitsRepo {
 
   // ---- the paper-book timer ----
 
-  Future<void> startTimer(int bookId, String title, {int? startPage}) async {
+  Future<void> startTimer(int bookId, String title, {int? startPage, int? pages}) async {
     await rememberLastBook(bookId, title, startPage ?? 0);
-    await tap('/api/reading/timer', {'bookId': bookId, 'title': title, 'startPage': ?startPage});
+    await tap('/api/reading/timer', {'bookId': bookId, 'title': title, 'startPage': ?startPage, 'pages': ?pages});
   }
 
   static const lastBookKey = 'timer.lastBook';

@@ -26,6 +26,7 @@ class _MainShellState extends State<MainShell> {
   var _tab = 0;
   StreamSubscription<String>? _notices;
   StreamSubscription<Uri?>? _links;
+  StreamSubscription<bool>? _network;
 
   @override
   void initState() {
@@ -33,6 +34,10 @@ class _MainShellState extends State<MainShell> {
     // What the dashboard refused (a start while another timer ran) is said here, wherever the person is.
     _notices = widget.deps.habits.notices.listen((_) => unawaited(_showNotice()));
     _links = widget.deps.widgetUris?.listen((u) => unawaited(_openLink(u)));
+    // Back online: send what waited and refresh, without waiting for the next open or the hourly job.
+    _network = widget.deps.networkUp?.listen((up) {
+      if (up) unawaited(widget.deps.habits.sync().catchError((_) {}));
+    });
     unawaited(_onLaunch());
   }
 
@@ -40,6 +45,7 @@ class _MainShellState extends State<MainShell> {
   void dispose() {
     unawaited(_notices?.cancel());
     unawaited(_links?.cancel());
+    unawaited(_network?.cancel());
     super.dispose();
   }
 

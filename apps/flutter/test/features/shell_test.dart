@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -23,5 +24,22 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Disconnect this phone'), findsOneWidget);
     expect(jsonEncode(d.requests).contains('/api/habits/today'), isTrue);
+  });
+
+  testWidgets('taps that waited offline go out as soon as the network is back', (t) async {
+    final d = FakeDashboard();
+    final net = StreamController<bool>.broadcast();
+    final deps = fakeDeps(d.handle, networkUp: net.stream);
+    await t.pumpWidget(MaterialApp(home: MainShell(deps: deps, config: config)));
+    await t.pumpAndSettle();
+    d.online = false;
+    await deps.habits.addGlass();
+    await t.pumpAndSettle();
+    expect(d.glasses, isEmpty);
+    d.online = true;
+    net.add(true);
+    await t.pumpAndSettle();
+    expect(d.glasses, hasLength(1));
+    await net.close();
   });
 }

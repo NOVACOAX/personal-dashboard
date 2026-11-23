@@ -49,6 +49,8 @@ export interface TimerView {
   title: string
   startedAt: string
   startPage: number
+  /** The book's page count, when known: the page reached can't be past it. */
+  pages: number | null
   pausedAt: string | null
   /** Stopped without a page: waiting for the page reached (the clock stopped at `pausedAt`). */
   needsPage: boolean

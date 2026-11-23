@@ -68,7 +68,7 @@ async function save() {
     <span class="clock" role="timer">{{ clock }}<small v-if="paused"> paused</small></span>
     <form v-if="asking" class="ask" @submit.prevent="save">
       <p v-if="asking === 'resume'" class="why">Paused for more than 10 minutes, so this was one session and a new one starts now.</p>
-      <label>Page you reached <UiInput v-model.number="endPage" type="number" inputmode="numeric" :min="timer.startPage" required style="width: 90px" /></label>
+      <label>Page you reached <UiInput v-model.number="endPage" type="number" inputmode="numeric" :min="timer.startPage" :max="timer.pages ?? undefined" required style="width: 90px" /></label>
       <UiButton type="submit" class="primary" :disabled="busy">{{ asking === 'resume' ? 'Save and resume' : 'Save' }}</UiButton>
       <UiButton type="button" variant="outline" :disabled="busy" @click="asking = null">Cancel</UiButton>
     </form>

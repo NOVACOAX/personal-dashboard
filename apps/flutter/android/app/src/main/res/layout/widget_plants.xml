@@ -68,7 +68,8 @@
         android:textColor="@color/widget_muted"
         android:textSize="14sp" />
 
-    <View
+    <!-- A spacer: widgets may only use the views RemoteViews allows (no plain View). -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />

@@ -27,7 +27,7 @@ class FakeDashboard {
 
   /// Paper books being read (`/api/books`).
   List<Map<String, dynamic>> books = [
-    {'id': 2, 'title': 'The Overstory', 'authors': ['Richard Powers'], 'progressPage': 212, 'source': 'physical', 'status': 'reading'},
+    {'id': 2, 'title': 'The Overstory', 'authors': ['Richard Powers'], 'progressPage': 212, 'pages': 300, 'source': 'physical', 'status': 'reading'},
     {'id': 3, 'title': 'Piranesi', 'authors': ['Susanna Clarke'], 'progressPage': 64, 'source': 'physical', 'status': 'reading'},
   ];
 
@@ -102,7 +102,7 @@ class FakeDashboard {
       if (clashWith != null) return http.Response(jsonEncode({'statusMessage': 'A timer was already running for $clashWith'}), 409);
       if (timer != null) return http.Response(jsonEncode({'statusMessage': 'A timer was already running for ${timer!['title']}'}), 409);
       final b = books.firstWhere((x) => x['id'] == body['bookId'], orElse: () => {'title': 'Phone Book', 'progressPage': 10});
-      timer = {'bookId': body['bookId'], 'title': b['title'], 'startedAt': body['at'], 'startPage': b['progressPage'], 'pausedAt': null, 'needsPage': false};
+      timer = {'bookId': body['bookId'], 'title': b['title'], 'startedAt': body['at'], 'startPage': b['progressPage'], 'pages': b['pages'], 'pausedAt': null, 'needsPage': false};
       return _json(timer!);
     }
     if (p.startsWith('/api/reading/timer/') && body['bookId'] != null && timer != null && timer!['bookId'] != body['bookId']) {

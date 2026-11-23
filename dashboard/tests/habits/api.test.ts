@@ -4,7 +4,7 @@ import type { Db } from '../../server/db/client'
 import { habitLog, healthBucket } from '../../server/db/schema'
 import { upsertEvents } from '../../server/events/store'
 import { getSetting } from '../../server/settings/store'
-import { localDate } from '../../server/lib/dates'
+import { addDays, localDate } from '../../server/lib/dates'
 import type { HabitCard, HabitHistory, HabitsToday, PlantRow } from '../../shared/types/habits'
 import { createTestDb } from '../helpers/db'
 import { callRoute, statusOf } from '../helpers/route'
@@ -89,23 +89,24 @@ describe('habits API', () => {
   })
 
   it('a doom goal change updates the web limit, and the web limit updates the goal', async () => {
-    const doom = card(await today(), 'doom')
+    const doom = card(await today(T), 'doom')
     await send('/habits/[id]/goal.put.ts', { clientId: 'g1', target: 45 }, { id: String(doom.id) })
     expect(await getSetting(db, 'screentime.doomLimitMin')).toBe(45)
-    expect(card(await today(), 'doom').goal).toEqual({ target: 45, unit: 'min' })
+    expect(card(await today(T), 'doom').goal).toEqual({ target: 45, unit: 'min' })
     await send('/settings/doom-list.put.ts', { list: [], limitMin: 90 })
-    expect(card(await today(), 'doom').goal.target).toBe(90)
+    expect(card(await today(T), 'doom').goal.target).toBe(90)
   })
 
   it('a goal raised today keeps yesterday on its old goal and its streak', async () => {
-    for (const d of ['2026-11-21', '2026-11-22']) for (let i = 0; i < 8; i++) await send('/habits/logs/index.post.ts', glass(`${d}-${i}`, '09:00', d))
-    const water = card(await today(), 'water')
-    await send('/habits/[id]/goal.put.ts', { clientId: 'g1', target: 2500, fromDate: D }, { id: String(water.id) })
-    const h = await get<HabitHistory>('/habits/[id]/history.get.ts', { from: '2026-11-21', to: D, date: D }, { id: String(water.id) })
+    const [d2, d1] = [addDays(T, -2), addDays(T, -1)]
+    for (const d of [d2, d1]) for (let i = 0; i < 8; i++) await send('/habits/logs/index.post.ts', glass(`${d}-${i}`, '09:00', d))
+    const water = card(await today(T), 'water')
+    await send('/habits/[id]/goal.put.ts', { clientId: 'g1', target: 2500, fromDate: T }, { id: String(water.id) })
+    const h = await get<HabitHistory>('/habits/[id]/history.get.ts', { from: d2, to: T, date: T }, { id: String(water.id) })
     expect(h.days).toEqual([
-      { date: '2026-11-21', value: 2000, goal: 2000, status: 'met' },
-      { date: '2026-11-22', value: 2000, goal: 2000, status: 'met' },
-      { date: D, value: 0, goal: 2500, status: 'open' },
+      { date: d2, value: 2000, goal: 2000, status: 'met' },
+      { date: d1, value: 2000, goal: 2000, status: 'met' },
+      { date: T, value: 0, goal: 2500, status: 'open' },
     ])
     expect(h.streak.current).toBe(2)
   })
@@ -191,8 +192,8 @@ describe('habits API after review', () => {
   it('an own habit switched from N a week to chosen days needs one tick a day again', async () => {
     const a = await send<HabitCard>('/habits/index.post.ts', { clientId: 'h3', name: 'Stretch', icon: 'self_improvement', schedule: { type: 'perWeek', n: 3 } })
     await send('/habits/[id]/index.patch.ts', { schedule: { type: 'weekdays', days: [1, 3, 5] } }, { id: String(a.id) })
-    await send('/habits/logs/index.post.ts', { clientId: 't1', habitId: a.id, at: at('07:00'), utcOffsetMin: 180 })
-    expect((await today()).habits.find(h => h.id === a.id)).toMatchObject({ goal: { target: 1 }, status: 'met', progressText: 'Done' })
+    await send('/habits/logs/index.post.ts', { clientId: 't1', habitId: a.id, at: new Date().toISOString(), utcOffsetMin: 180 })
+    expect((await today(T)).habits.find(h => h.id === a.id)).toMatchObject({ goal: { target: 1 }, status: 'met', progressText: 'Done' })
   })
 
   it('a goal change queued offline and sent days later counts from the day it arrives', async () => {

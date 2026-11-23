@@ -76,6 +76,23 @@ void main() {
     expect(find.text('Start'), findsOneWidget);
   });
 
+  testWidgets('the page can be neither before the start nor past the book\'s last page', (t) async {
+    await show(t);
+    d.online = false;
+    await t.tap(find.text('Start'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Stop'));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Page'), '301');
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    expect(find.text('The Overstory has 300 pages'), findsOneWidget);
+    await t.enterText(find.widgetWithText(TextField, 'Page'), '200');
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    expect(find.text("It can't be before page 212"), findsOneWidget);
+  });
+
   testWidgets('"Later" keeps the page question for the next launch', (t) async {
     await show(t);
     await t.tap(find.text('Start'));

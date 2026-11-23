@@ -123,7 +123,7 @@ class _TimerScreenState extends State<TimerScreen> {
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
         onPressed: () {
           final b = _books.firstWhere((x) => x.id == picked);
-          unawaited(widget.deps.habits.startTimer(b.id, b.title, startPage: b.page));
+          unawaited(widget.deps.habits.startTimer(b.id, b.title, startPage: b.page, pages: b.pages));
         },
         icon: const Icon(Icons.play_arrow),
         label: const Text('Start'),
