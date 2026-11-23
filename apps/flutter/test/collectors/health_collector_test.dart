@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -202,6 +203,23 @@ void main() {
     final steps = h.asked.where((a) => a.startsWith('steps ')).toList();
     expect(steps.any((a) => a.startsWith('steps 2026-11-22T00:00:00.000Z')), isTrue, reason: steps.take(8).join('\n'));
   });
+  test('a read Health Connect refuses is named, and the other metrics still go', () async {
+    final h = _Refusing({'heart_rate'});
+    final r = recordingApi();
+    final res = await HealthCollector(h, MemoryKv(), appVersion: '1').run(r.api, config, now: now);
+    expect(res.ok, isTrue);
+    expect(res.problem, contains("Health Connect wouldn't read heart rate"));
+    expect((r.bodies.first['buckets'] as List).where((b) => (b as Map)['metric'] == 'steps'), isNotEmpty);
+  });
+
+  test('when every read is refused the run fails with Health Connect\'s reason', () async {
+    final h = _Refusing({...HealthPerm.metric.keys, 'workouts'});
+    final r = recordingApi();
+    final res = await HealthCollector(h, MemoryKv(), appVersion: '1').run(r.api, config, now: now);
+    expect(res.ok, isFalse);
+    expect(res.problem, contains('Permission denial'));
+    expect(r.bodies, isEmpty);
+  });
 }
 
 
@@ -215,4 +233,28 @@ class _ManyBuckets extends FakeHealth {
     return [for (var i = 0; i < n; i++) HealthBucket(start: start.add(Duration(minutes: i)), value: 1)];
   }
 
+}
+
+/// Health Connect refusing some reads (as a SecurityException through the channel).
+class _Refusing extends FakeHealth {
+  _Refusing(this.refused);
+  final Set<String> refused;
+  PlatformException _no() => PlatformException(code: 'denied', message: 'Permission denial: reading from settings requires:android.permission.READ_DEVICE_CONFIG');
+  @override
+  Future<List<HealthBucket>> buckets(String metric, DateTime start, DateTime end, int bucketSec) async {
+    if (refused.contains(metric)) throw _no();
+    return super.buckets(metric, start, end, bucketSec);
+  }
+
+  @override
+  Future<List<HealthSample>> samples(String metric, DateTime start, DateTime end) async {
+    if (refused.contains(metric)) throw _no();
+    return super.samples(metric, start, end);
+  }
+
+  @override
+  Future<List<HealthWorkout>> workouts(DateTime start, DateTime end) async {
+    if (refused.contains('workouts')) throw _no();
+    return super.workouts(start, end);
+  }
 }

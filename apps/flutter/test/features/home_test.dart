@@ -65,6 +65,23 @@ void main() {
     expect(find.text('6,214'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+  testWidgets('asks the dashboard for today by date', (t) async {
+    final asked = <Uri>[];
+    await t.pumpWidget(MaterialApp(home: HomeScreen(deps: fakeDeps((r) async {
+      asked.add(r.url);
+      return http.Response(jsonEncode(today()), 200);
+    }), config: config)));
+    await t.pumpAndSettle();
+    expect(asked.first.path, '/api/today');
+    expect(asked.first.queryParameters, {'date': '2026-11-23'});
+  });
+
+  testWidgets('an error answer is not called offline', (t) async {
+    await t.pumpWidget(MaterialApp(home: HomeScreen(deps: fakeDeps((r) async => http.Response('{"statusMessage":"Bad"}', 400)), config: config)));
+    await t.pumpAndSettle();
+    expect(find.text("Couldn't load today"), findsOneWidget);
+    expect(find.textContaining('Offline'), findsNothing);
+  });
 }
 
 class _ThrowingSync extends FakeSync {

@@ -30,6 +30,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, dynamic>? _today;
   DateTime? _fetchedAt;
   var _offline = false;
+
+  /// The dashboard answered, but with an error.
+  var _loadFailed = false;
   SyncReport? _report;
 
   @override
@@ -69,7 +72,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _refresh() async {
     try {
-      final today = await widget.deps.api(widget.config).get('/api/today');
+      final n = widget.deps.now();
+      final date = '${n.year}-${two(n.month)}-${two(n.day)}';
+      final today = await widget.deps.api(widget.config).get('/api/today?date=$date');
       final at = widget.deps.now();
       await widget.deps.kv.set(cacheKey, jsonEncode({'fetchedAt': at.toIso8601String(), 'today': today}));
       if (!mounted) return;
@@ -77,11 +82,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _today = today;
         _fetchedAt = at;
         _offline = false;
+        _loadFailed = false;
       });
     } on ApiUnreachable {
       if (mounted) setState(() => _offline = true);
     } on ApiException {
-      if (mounted) setState(() => _offline = true);
+      if (mounted) {
+        setState(() {
+          _offline = false;
+          _loadFailed = true;
+        });
+      }
     }
   }
 
@@ -102,7 +113,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _openStatus() => Navigator.of(context)
-      .push(MaterialPageRoute(builder: (_) => StatusScreen(deps: widget.deps, config: widget.config)))
+      .push(
+        MaterialPageRoute(
+          builder: (_) => StatusScreen(deps: widget.deps, config: widget.config),
+        ),
+      )
       .then((_) async {
         _report = await widget.deps.sync.lastReport();
         if (mounted) setState(() {});
@@ -126,11 +141,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final problem = _report?.items.where((i) => !i.ok).firstOrNull;
     final (IconData chipIcon, Color chipColor, String chipText) = _offline
         ? (Icons.cloud_off, scheme.error, _fetchedAt == null ? 'Offline' : 'Offline · updated ${clock(_fetchedAt!)}')
+        : _loadFailed
+        ? (Icons.error_outline, scheme.error, "Couldn't load today")
         : problem != null
-            ? (Icons.error_outline, scheme.error, '${problem.label} needs attention')
-            : _report != null
-                ? (Icons.cloud_done_outlined, colors.good, 'Synced ${clock(_report!.at)} · via ${viaName(_report!.via)}')
-                : (Icons.cloud_queue, scheme.onSurfaceVariant, _fetchedAt == null ? 'Not synced yet' : 'Updated ${clock(_fetchedAt!)}');
+        ? (Icons.error_outline, scheme.error, '${problem.label} needs attention')
+        : _report != null
+        ? (Icons.cloud_done_outlined, colors.good, 'Synced ${clock(_report!.at)} · via ${viaName(_report!.via)}')
+        : (Icons.cloud_queue, scheme.onSurfaceVariant, _fetchedAt == null ? 'Not synced yet' : 'Updated ${clock(_fetchedAt!)}');
 
     final steps = _tile('steps');
     final screen = _tile('screen');
@@ -138,14 +155,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final limit = ((_today?['screen'] as Map?)?['doom'] as Map?)?['limitMin'] as num? ?? 60;
 
     return Scaffold(
-      appBar: AppBar(actions: [
-        IconButton(tooltip: 'Sync', onPressed: _openStatus, icon: const Icon(Icons.sync)),
-        IconButton(
-          tooltip: 'Settings',
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsScreen(deps: widget.deps, config: widget.config))),
-          icon: const Icon(Icons.settings_outlined),
-        ),
-      ]),
+      appBar: AppBar(
+        actions: [
+          IconButton(tooltip: 'Sync', onPressed: _openStatus, icon: const Icon(Icons.sync)),
+          IconButton(
+            tooltip: 'Settings',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => SettingsScreen(deps: widget.deps, config: widget.config),
+              ),
+            ),
+            icon: const Icon(Icons.settings_outlined),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: _sync,
         child: ListView(
@@ -156,17 +179,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerLeft,
-              child: ActionChip(avatar: Icon(chipIcon, color: chipColor, size: 18), label: Text(chipText), onPressed: _openStatus),
+              child: ActionChip(
+                avatar: Icon(chipIcon, color: chipColor, size: 18),
+                label: Text(chipText),
+                onPressed: _openStatus,
+              ),
             ),
             const SizedBox(height: 12),
             _StepsCard(tile: steps, color: colors.steps),
             const SizedBox(height: 12),
             IntrinsicHeight(
-              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Expanded(child: _ScreenCard(tile: screen, color: colors.screen)),
-                const SizedBox(width: 12),
-                Expanded(child: _DoomCard(tile: doom, limit: limit, color: colors.doom)),
-              ]),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _ScreenCard(tile: screen, color: colors.screen),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _DoomCard(tile: doom, limit: limit, color: colors.doom),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             const _HabitsPlaceholder(),
@@ -191,15 +225,26 @@ class _Metric extends StatelessWidget {
       color: t.colorScheme.surfaceContainerLow,
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-            const SizedBox(width: 8),
-            Flexible(child: Text(label, style: t.textTheme.titleSmall?.copyWith(color: t.colorScheme.onSurfaceVariant))),
-          ]),
-          const SizedBox(height: 6),
-          ...children,
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(label, style: t.textTheme.titleSmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ...children,
+          ],
+        ),
       ),
     );
   }
@@ -211,14 +256,14 @@ class _Bar extends StatelessWidget {
   final Color color;
   @override
   Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(4),
-        child: LinearProgressIndicator(
-          value: value.clamp(0, 1),
-          minHeight: 8,
-          color: color,
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        ),
-      );
+    borderRadius: BorderRadius.circular(4),
+    child: LinearProgressIndicator(
+      value: value.clamp(0, 1),
+      minHeight: 8,
+      color: color,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+    ),
+  );
 }
 
 TextStyle? _small(BuildContext c) => Theme.of(c).textTheme.bodyMedium?.copyWith(color: Theme.of(c).colorScheme.onSurfaceVariant);
@@ -232,16 +277,24 @@ class _StepsCard extends StatelessWidget {
     final t = Theme.of(context);
     final count = tile?['count'] as num?;
     final avg = tile?['avg30'] as num?;
-    return _Metric(label: 'Steps', color: color, children: [
-      Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-        Text(count == null ? '—' : grouped(count), style: t.textTheme.displaySmall),
-        if (avg != null) ...[const SizedBox(width: 8), Text('avg ${grouped(avg)}', style: _small(context))],
-      ]),
-      const SizedBox(height: 8),
-      _Bar(value: count == null || avg == null || avg == 0 ? 0 : count / avg, color: color),
-      const SizedBox(height: 6),
-      Text(count == null ? 'No steps yet — allow Health Connect' : ((tile?['note'] as String?) ?? ''), style: _small(context)),
-    ]);
+    return _Metric(
+      label: 'Steps',
+      color: color,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(count == null ? '—' : grouped(count), style: t.textTheme.displaySmall),
+            if (avg != null) ...[const SizedBox(width: 8), Text('avg ${grouped(avg)}', style: _small(context))],
+          ],
+        ),
+        const SizedBox(height: 8),
+        _Bar(value: count == null || avg == null || avg == 0 ? 0 : count / avg, color: color),
+        const SizedBox(height: 6),
+        Text(count == null ? 'No steps yet — allow Health Connect' : ((tile?['note'] as String?) ?? ''), style: _small(context)),
+      ],
+    );
   }
 }
 
@@ -253,11 +306,15 @@ class _ScreenCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final mins = tile?['minutes'] as num?;
     final note = (tile?['note'] as String?) ?? '';
-    return _Metric(label: 'Screen time', color: color, children: [
-      Text(mins == null ? '—' : minutes(mins), style: Theme.of(context).textTheme.headlineMedium),
-      const SizedBox(height: 4),
-      for (final part in note.split(' · ').where((p) => p.isNotEmpty)) Text(part, style: _small(context)),
-    ]);
+    return _Metric(
+      label: 'Screen time',
+      color: color,
+      children: [
+        Text(mins == null ? '—' : minutes(mins), style: Theme.of(context).textTheme.headlineMedium),
+        const SizedBox(height: 4),
+        for (final part in note.split(' · ').where((p) => p.isNotEmpty)) Text(part, style: _small(context)),
+      ],
+    );
   }
 }
 
@@ -271,20 +328,28 @@ class _DoomCard extends StatelessWidget {
     final t = Theme.of(context);
     final mins = tile?['minutes'] as num?;
     final left = limit - (mins ?? 0);
-    return _Metric(label: 'Doom-scrolling', color: color, children: [
-      Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-        Text(mins == null ? '—' : minutes(mins), style: t.textTheme.headlineMedium),
-        const SizedBox(width: 6),
-        Text('of ${minutes(limit)}', style: _small(context)),
-      ]),
-      const SizedBox(height: 8),
-      _Bar(value: mins == null || limit == 0 ? 0 : mins / limit, color: color),
-      const SizedBox(height: 6),
-      if (mins != null)
-        left >= 0
-            ? Text('${minutes(left)} left', style: _small(context))
-            : Text('${minutes(-left)} over', style: _small(context)?.copyWith(color: t.colorScheme.error)),
-    ]);
+    return _Metric(
+      label: 'Doom-scrolling',
+      color: color,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(mins == null ? '—' : minutes(mins), style: t.textTheme.headlineMedium),
+            const SizedBox(width: 6),
+            Text('of ${minutes(limit)}', style: _small(context)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _Bar(value: mins == null || limit == 0 ? 0 : mins / limit, color: color),
+        const SizedBox(height: 6),
+        if (mins != null)
+          left >= 0
+              ? Text('${minutes(left)} left', style: _small(context))
+              : Text('${minutes(-left)} over', style: _small(context)?.copyWith(color: t.colorScheme.error)),
+      ],
+    );
   }
 }
 
@@ -297,11 +362,14 @@ class _HabitsPlaceholder extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Habits', style: t.textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text('Water, plants, reading and workouts arrive here in the next update.', style: _small(context)),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Habits', style: t.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text('Water, plants, reading and workouts arrive here in the next update.', style: _small(context)),
+          ],
+        ),
       ),
     );
   }

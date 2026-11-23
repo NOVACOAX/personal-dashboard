@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart' show DateTimeRange;
+import 'package:flutter/services.dart' show PlatformException;
 
 import '../../core/api.dart';
 import '../../core/config.dart';
@@ -66,10 +67,16 @@ class HealthCollector implements Collector {
     }
 
     var steps = 0, hr = 0, samples = 0, workouts = 0;
+    final refused = <String, String>{};
     try {
       final chunks = cursor.nextChunks(at);
       for (final (i, chunk) in chunks.indexed) {
         final payload = await _read(chunk, metrics, canWorkouts);
+        refused.addAll(payload.refused);
+        // Health Connect refused every read: nothing to send, and the backfill stays where it is.
+        if (payload.okReads == 0 && payload.refused.isNotEmpty) {
+          return CollectResult(ok: false, problem: 'Health Connect refused to read: ${payload.refused.values.first}');
+        }
         for (final body in _split(payload, config)) {
           await api.post('/api/ingest/health', body);
         }
@@ -104,10 +111,14 @@ class HealthCollector implements Collector {
       if (samples > 0) plural(samples, 'reading'),
       plural(workouts, 'workout'),
     ];
+    final problems = [
+      if (denied.isNotEmpty) 'Not allowed in Health Connect: ${denied.join(', ')}',
+      if (refused.isNotEmpty) "Health Connect wouldn't read ${refused.keys.join(', ')}: ${refused.values.first}",
+    ];
     return CollectResult(
       ok: true,
       summary: 'Sent ${parts.join(', ')}',
-      problem: denied.isEmpty ? null : 'Not allowed in Health Connect: ${denied.join(', ')}',
+      problem: problems.isEmpty ? null : problems.join('. '),
       action: denied.isEmpty ? null : 'health_permissions',
     );
   }
@@ -122,9 +133,23 @@ class HealthCollector implements Collector {
   Future<_Payload> _read(DateTimeRange chunk, List<String> metrics, bool canWorkouts) async {
     final p = _Payload();
     final days = _days(chunk);
+
+    /// One read; a refusal (Health Connect's SecurityException) is noted for that metric and the rest go on.
+    Future<List<T>> read<T>(String name, Future<List<T>> Function() call) async {
+      if (p.refused.containsKey(name)) return const [];
+      try {
+        final out = await call();
+        p.okReads++;
+        return out;
+      } on PlatformException catch (e) {
+        p.refused[name] = e.message ?? e.code;
+        return const [];
+      }
+    }
+
     for (final m in metrics.where(_bucketSec.containsKey)) {
       for (final d in days) {
-        for (final b in await health.buckets(m, d.start, d.end, _bucketSec[m]!)) {
+        for (final b in await read(_names[m]!, () => health.buckets(m, d.start, d.end, _bucketSec[m]!))) {
           p.buckets.add({
             'metric': m,
             'start': b.start.millisecondsSinceEpoch ~/ 1000,
@@ -137,7 +162,7 @@ class HealthCollector implements Collector {
       }
     }
     for (final m in metrics.where(_samples.contains)) {
-      for (final s in await health.samples(m, chunk.start, chunk.end)) {
+      for (final s in await read(_names[m]!, () => health.samples(m, chunk.start, chunk.end))) {
         p.samples.add({
           'id': s.id,
           'metric': m,
@@ -148,7 +173,7 @@ class HealthCollector implements Collector {
       }
     }
     if (canWorkouts) {
-      for (final w in await health.workouts(chunk.start, chunk.end)) {
+      for (final w in await read('workouts', () => health.workouts(chunk.start, chunk.end))) {
         p.workouts.add({
           'id': w.id,
           'start': w.start.millisecondsSinceEpoch ~/ 1000,
@@ -198,6 +223,10 @@ class HealthCollector implements Collector {
 }
 
 class _Payload {
+  var okReads = 0;
+
+  /// Reads Health Connect refused, by name, with its message.
+  final refused = <String, String>{};
   final buckets = <Map<String, dynamic>>[];
   final samples = <Map<String, dynamic>>[];
   final workouts = <Map<String, dynamic>>[];

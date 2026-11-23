@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.aggregate.AggregateMetric
@@ -99,6 +100,8 @@ class HealthChannel(private val context: Context, messenger: BinaryMessenger) :
       try {
         result.success(work())
       } catch (e: Exception) {
+        // The whole trace goes to logcat (adb logcat -s pd/health): Health Connect's errors rarely say which call.
+        Log.w(TAG, "Health Connect call failed", e)
         val msg = e.message ?: e.javaClass.simpleName
         val quota = msg.contains("quota", ignoreCase = true) || msg.contains("rate limit", ignoreCase = true)
         result.error(if (quota) "quota" else if (e is SecurityException) "denied" else "health", msg, null)
@@ -225,5 +228,6 @@ class HealthChannel(private val context: Context, messenger: BinaryMessenger) :
   companion object {
     const val PROVIDER = "com.google.android.apps.healthdata"
     const val REQUEST = 7301
+    const val TAG = "pd/health"
   }
 }
