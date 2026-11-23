@@ -17,7 +17,13 @@ class ScreenTimeCollector implements Collector {
   final String appVersion;
   final String? osBuild;
 
+  /// Sessions starting in the last 7 days are sent...
   static const window = Duration(days: 7);
+
+  /// ...but events are read from a day earlier, so a visit the window's edge cuts (screens of one app are joined
+  /// into one session, keyed by its first start) is always built from its true first piece, and never sent again
+  /// under a later start.
+  static const _lookBack = Duration(days: 8);
 
   /// The dashboard keeps at most 20 icons per upload; the rest go next run.
   static const maxIcons = 20;
@@ -34,9 +40,10 @@ class ScreenTimeCollector implements Collector {
       return const CollectResult(ok: false, problem: 'Usage access is off', action: 'usage_access');
     }
     final end = (now ?? DateTime.now()).toUtc();
-    final events = await usage.queryEvents(end.subtract(window), end);
+    final events = await usage.queryEvents(end.subtract(_lookBack), end);
     final home = await usage.homePackage();
-    final sessions = sessionize(events, windowEnd: end, ignore: {?home});
+    final from = end.subtract(window);
+    final sessions = sessionize(events, windowEnd: end, ignore: {?home}).where((s) => !s.start.isBefore(from)).toList();
     final pkgs = {for (final s in sessions) s.pkg}.toList()..sort();
     final names = pkgs.isEmpty ? <String, String>{} : await usage.labels(pkgs);
 

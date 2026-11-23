@@ -3,7 +3,7 @@ import { type NewEvent, upsertEvents } from '../../server/events/store'
 import { setSetting } from '../../server/settings/store'
 import { latestSnapshot, putSnapshot } from '../../server/snapshots/store'
 import { buildToday } from '../../server/insights/today'
-import { DEFAULT_DOOM_LIST, DoomSettingsSchema, getDoomSettings } from '../../server/insights/doom'
+import { DEFAULT_DOOM_LIST, DoomSettingsSchema, getDoomSettings, withAndroidTwins } from '../../server/insights/doom'
 import type { Tile, TodayView } from '../../shared/types/insights'
 
 // Tests run in Africa/Nairobi (UTC+3): 09:00 local is 06:00Z.
@@ -207,7 +207,7 @@ test('a malformed stored doom list falls back to the default instead of failing'
   const db = await createTestDb()
   await setSetting(db, 'screentime.doomList', [{ label: 'Bad', bundleIds: 'nope', domains: ['https://x.com/path'] }])
   await setSetting(db, 'screentime.doomLimitMin', 'lots')
-  expect(await getDoomSettings(db)).toEqual({ list: DEFAULT_DOOM_LIST, limitMin: 60 })
+  expect(await getDoomSettings(db)).toEqual({ list: withAndroidTwins(DEFAULT_DOOM_LIST), limitMin: 60 })
   await expect(buildToday(db, D, NOW)).resolves.toBeDefined()
 })
 

@@ -77,11 +77,11 @@ void main() {
     expect((body['icons'] as Map).keys, ['com.instagram.android']);
   });
 
-  test('asks for the last 7 days up to now', () async {
+  test('reads 8 days up to now (sends 7)', () async {
     final usage = FakeUsage(events: events);
     await ScreenTimeCollector(usage, MemoryKv(), appVersion: '1', osBuild: '16').run(recordingApi().api, config, now: now);
     expect(usage.askedTo, now);
-    expect(usage.askedFrom, now.subtract(const Duration(days: 7)));
+    expect(usage.askedFrom, now.subtract(const Duration(days: 8)));
   });
 
   test('icons are sent once, and only after the dashboard took them', () async {
@@ -116,4 +116,35 @@ void main() {
     expect(res.problem, 'Usage access is off');
     expect(r.bodies, isEmpty);
   });
+
+  test('a same-app chain cut by the sliding window edge is never sent again under a new start (no double count)', () async {
+    // A YouTube visit in two pieces 1 s apart, 6 days before the first run. A day and 2 minutes later the 7-day
+    // query window starts between the two pieces.
+    final run1 = now;
+    final s = run1.subtract(const Duration(days: 6));
+    final all = [
+      UsageEvent(pkg: 'yt', type: UsageEvent.activityResumed, ts: s),
+      UsageEvent(pkg: 'yt', type: UsageEvent.activityPaused, ts: s.add(const Duration(minutes: 5))),
+      UsageEvent(pkg: 'yt', type: UsageEvent.activityResumed, ts: s.add(const Duration(minutes: 5, seconds: 1))),
+      UsageEvent(pkg: 'yt', type: UsageEvent.activityPaused, ts: s.add(const Duration(minutes: 30))),
+    ];
+    final usage = _WindowedUsage(all);
+    final starts = <num>{};
+    for (final at in [run1, run1.add(const Duration(days: 1, minutes: 2)), run1.add(const Duration(days: 1, minutes: 4))]) {
+      final r = recordingApi();
+      await ScreenTimeCollector(usage, MemoryKv(), appVersion: '1', osBuild: '16').run(r.api, config, now: at);
+      for (final x in ((r.bodies.single['devices'] as List).single as Map)['sessions'] as List) {
+        starts.add((x as Map)['start'] as num);
+      }
+    }
+    expect(starts, {s.millisecondsSinceEpoch / 1000});
+  });
+}
+
+/// Returns only the events inside the asked range, as Android does.
+class _WindowedUsage extends FakeUsage {
+  _WindowedUsage(List<UsageEvent> all) : super(events: all);
+  @override
+  Future<List<UsageEvent>> queryEvents(DateTime start, DateTime end) async =>
+      events.where((e) => !e.ts.isBefore(start) && !e.ts.isAfter(end)).toList();
 }

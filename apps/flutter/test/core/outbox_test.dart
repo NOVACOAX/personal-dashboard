@@ -107,4 +107,9 @@ void main() {
     await kv.set('x', '2');
     expect(await kv.get('x'), '2');
   });
+
+  test('waits for the other connection instead of failing with "database is locked"', () async {
+    final row = await db.customSelect('pragma busy_timeout').getSingle();
+    expect(row.data.values.single, 5000);
+  });
 }

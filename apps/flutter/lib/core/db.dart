@@ -9,7 +9,8 @@ class AppDb extends GeneratedDatabase {
   AppDb(super.executor);
 
   /// The on-device database file, shared by the app and the background job.
-  factory AppDb.open() => AppDb(driftDatabase(name: 'dashboard'));
+  /// The app and the WorkManager job run in different isolates: share one connection between them.
+  factory AppDb.open() => AppDb(driftDatabase(name: 'dashboard', native: const DriftNativeOptions(shareAcrossIsolates: true)));
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
@@ -33,6 +34,8 @@ class AppDb extends GeneratedDatabase {
         },
         beforeOpen: (details) async {
           await customStatement('pragma journal_mode = wal');
+          // If another connection is writing, wait for it rather than failing with "database is locked".
+          await customStatement('pragma busy_timeout = 5000');
         },
       );
 }

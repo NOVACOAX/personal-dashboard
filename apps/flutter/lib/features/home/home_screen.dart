@@ -90,9 +90,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _sync() async {
-    final report = await widget.deps.sync.syncNow(widget.config);
-    if (!mounted) return;
-    setState(() => _report = report);
+    try {
+      final report = await widget.deps.sync.syncNow(widget.config);
+      if (!mounted) return;
+      setState(() => _report = report);
+    } catch (_) {
+      // A failed run (e.g. the database busy) leaves the last report; the status screen shows it, and the next run
+      // tries again.
+    }
     await _refresh();
   }
 

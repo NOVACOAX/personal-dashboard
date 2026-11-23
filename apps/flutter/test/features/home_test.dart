@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:personal_dashboard/core/config.dart';
 import 'package:personal_dashboard/core/kv.dart';
 import 'package:personal_dashboard/features/home/home_screen.dart';
+import 'package:personal_dashboard/sync/sync_runner.dart';
 
 import '../support/fakes.dart';
 
@@ -56,4 +57,17 @@ void main() {
     expect(find.text('—'), findsOneWidget);
     expect(find.text('No steps yet — allow Health Connect'), findsOneWidget);
   });
+
+  testWidgets('a sync that throws (e.g. a locked database) leaves the screen working', (t) async {
+    final sync = _ThrowingSync();
+    await t.pumpWidget(MaterialApp(home: HomeScreen(deps: fakeDeps((r) async => http.Response(jsonEncode(today()), 200), sync: sync), config: config, syncOnOpen: true)));
+    await t.pumpAndSettle();
+    expect(find.text('6,214'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+}
+
+class _ThrowingSync extends FakeSync {
+  @override
+  Future<SyncReport> syncNow(Config c) async => throw StateError('database is locked');
 }

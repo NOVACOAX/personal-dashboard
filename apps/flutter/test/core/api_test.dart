@@ -85,4 +85,22 @@ void main() {
     expect(seen.headers['content-type'], startsWith('application/json'));
     expect(jsonDecode(seen.body), {'a': 1});
   });
+
+  test('a slow upload is not taken for an unreachable address', () async {
+    final hosts = <String>[];
+    final api = Api(config(), timeout: const Duration(milliseconds: 20), uploadTimeout: const Duration(seconds: 2), client: MockClient((r) async {
+      hosts.add(r.url.host);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      return http.Response('{}', 200);
+    }));
+    await api.post('/api/ingest/health', {'big': true});
+    expect(hosts, ['a.ts.net']);
+  });
+
+  test('remembers that no address answered', () async {
+    final api = Api(config(), client: MockClient((r) async => throw const SocketException('down')));
+    expect(api.unreachable, isFalse);
+    await expectLater(api.get('/x'), throwsA(isA<ApiUnreachable>()));
+    expect(api.unreachable, isTrue);
+  });
 }

@@ -88,4 +88,19 @@ void main() {
     expect(await SyncRunner([], Outbox(db), db, clock: () => at.add(const Duration(minutes: 10))).due(), isFalse);
     expect(await SyncRunner([], Outbox(db), db, clock: () => at.add(const Duration(minutes: 16))).due(), isTrue);
   });
+
+  test('not offline when nothing needed the dashboard (every collector skipped)', () async {
+    final off = FakeCollector('screentime', 'Screen time', () async => const CollectResult(ok: false, problem: 'Usage access is off'));
+    final quiet = Api(config.withUrls([Uri.parse('https://a.ts.net')]), client: MockClient((r) async => throw StateError('no request expected')));
+    final report = await SyncRunner([off], Outbox(db), db, clock: () => at).runAll(quiet, config);
+    expect(report.offline, isFalse);
+  });
+
+  test('offline when the dashboard could not be reached', () async {
+    final c = FakeCollector('screentime', 'Screen time', () async => const CollectResult(ok: false, problem: 'x'));
+    final down = Api(config.withUrls([Uri.parse('https://a.ts.net')]), client: MockClient((r) async => throw http.ClientException('down')));
+    await Outbox(db).enqueue('/p', {'a': 1});
+    final report = await SyncRunner([c], Outbox(db), db, clock: () => at).runAll(down, config);
+    expect(report.offline, isTrue);
+  });
 }

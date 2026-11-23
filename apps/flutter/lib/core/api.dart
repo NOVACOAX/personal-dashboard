@@ -26,10 +26,19 @@ class ApiUnreachable implements Exception {
 /// Talks to the dashboard with the device token. Tries the addresses in order on connection errors and timeouts
 /// only, then sticks to the first one that answered for the rest of its life (one sync run).
 class Api {
-  Api(this.config, {http.Client? client, this.timeout = const Duration(seconds: 8)}) : _client = client ?? http.Client();
+  Api(this.config, {http.Client? client, this.timeout = const Duration(seconds: 8), this.uploadTimeout = const Duration(seconds: 60)})
+      : _client = client ?? http.Client();
 
   final Config config;
+
+  /// For GETs: an address that doesn't answer in this time counts as unreachable.
   final Duration timeout;
+
+  /// For POSTs, whose bodies (a chunk of health minutes) can take a while on a slow uplink.
+  final Duration uploadTimeout;
+
+  /// True once a request found no address answering (for the sync report: offline, not merely idle).
+  bool unreachable = false;
   final http.Client _client;
   Uri? _active;
 
@@ -54,8 +63,9 @@ class Api {
         req.body = jsonEncode(body);
       }
       final http.Response res;
+      final limit = body == null ? timeout : uploadTimeout;
       try {
-        res = await http.Response.fromStream(await _client.send(req).timeout(timeout)).timeout(timeout);
+        res = await http.Response.fromStream(await _client.send(req).timeout(limit)).timeout(limit);
       } on SocketException catch (e) {
         lastError = e;
         continue;
@@ -75,6 +85,7 @@ class Api {
       final decoded = jsonDecode(res.body);
       return decoded is Map<String, dynamic> ? decoded : {'data': decoded};
     }
+    unreachable = true;
     throw ApiUnreachable(lastError ?? 'no address');
   }
 

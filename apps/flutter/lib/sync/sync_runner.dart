@@ -133,7 +133,8 @@ class SyncRunner {
       items: items,
       outboxSent: drained.sent,
       outboxFailed: drained.failed,
-      offline: api.activeBase == null && (drained.offline || items.isNotEmpty),
+      // Offline only when a request found no address; collectors all skipped (permissions off) is not offline.
+      offline: api.unreachable && api.activeBase == null,
       via: api.activeBase?.toString(),
     );
     await DbKv(db).set(_kReport, jsonEncode(report.toJson()));

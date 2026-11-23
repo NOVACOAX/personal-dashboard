@@ -58,7 +58,12 @@ class HealthCollector implements Collector {
     final cursor = await _cursor();
     // Without the history permission Health Connect reads back only 30 days before access was first granted.
     if (!granted.contains(HealthPerm.history)) cursor.historyLimit ??= DateTime.utc(at.year, at.month, at.day).subtract(const Duration(days: 30));
-    if (granted.contains(HealthPerm.history)) cursor.historyLimit = null;
+    if (granted.contains(HealthPerm.history) && cursor.historyLimit != null) {
+      // "Access past data" was allowed after the backfill stopped at the 30-day limit: carry on from there.
+      cursor.historyLimit = null;
+      cursor.done = false;
+      cursor.emptyDays = 0;
+    }
 
     var steps = 0, hr = 0, samples = 0, workouts = 0;
     try {
@@ -73,10 +78,12 @@ class HealthCollector implements Collector {
         hr += buckets.where((b) => b['metric'] == 'heart_rate').length;
         samples += payload.samples.length;
         workouts += payload.workouts.length;
-        if (i > 0) {
+        if (i == 0) {
+          cursor.recentDoneUntil = at;
+        } else {
           cursor.advance(chunk, empty: buckets.isEmpty && payload.samples.isEmpty && payload.workouts.isEmpty);
-          await kv.set(cursorKey, jsonEncode(cursor.toJson()));
         }
+        await kv.set(cursorKey, jsonEncode(cursor.toJson()));
       }
     } on HealthQuotaException {
       return const CollectResult(ok: false, problem: "Health Connect's read limit was reached — continuing next hour");

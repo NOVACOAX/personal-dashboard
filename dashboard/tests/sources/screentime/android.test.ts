@@ -92,3 +92,25 @@ it('the app-name job never asks the App Store about android packages (the phone 
   const job = makeScreentimeAppNames({ sleep: async () => {} })
   expect((await runJob(db, job, { fetch: fakeFetch({}), now: () => new Date('2026-11-18T10:00:00Z') })).stats).toMatchObject({ looked: 0 })
 })
+
+it('android apps count as doom-scrolling under a saved list that has only the iPhone ids', async () => {
+  const { getDoomSettings, doomLabel } = await import('../../../server/insights/doom')
+  const db = await createTestDb()
+  await setSetting(db, 'screentime.doomList', [
+    { label: 'Instagram', bundleIds: ['com.burbn.instagram'], domains: ['instagram.com'] },
+    { label: 'YouTube', bundleIds: ['com.google.ios.youtube'], domains: ['youtube.com'] },
+  ])
+  const { list } = await getDoomSettings(db)
+  const ev = (bundleId: string) => ({ source: 'screentime', kind: 'app', data: { bundleId, platform: 'android' } }) as never
+  expect(doomLabel(ev('com.instagram.android'), list)).toBe('Instagram')
+  expect(doomLabel(ev('com.google.android.youtube'), list)).toBe('YouTube')
+  expect(doomLabel(ev('com.whatsapp'), list)).toBeNull()
+})
+
+it('the default doom list includes the Android apps', async () => {
+  const { getDoomSettings, doomLabel } = await import('../../../server/insights/doom')
+  const { list } = await getDoomSettings(await createTestDb())
+  for (const pkg of ['com.instagram.android', 'com.twitter.android', 'com.reddit.frontpage', 'com.google.android.youtube', 'com.zhiliaoapp.musically']) {
+    expect(doomLabel({ source: 'screentime', kind: 'app', data: { bundleId: pkg } } as never, list), pkg).not.toBeNull()
+  }
+})

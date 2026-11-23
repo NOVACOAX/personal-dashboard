@@ -55,4 +55,14 @@ void main() {
     expect(back.emptyDays, 30);
     expect(back.done, isFalse);
   });
+
+  test('the recent chunk starts at the day of the last accepted upload when that is older than 3 days', () {
+    final c = BackfillCursor(recentDoneUntil: DateTime.utc(2026, 11, 15, 22));
+    expect(r(c.nextChunks(now).first), '2026-11-15..2026-11-22T10:00');
+  });
+
+  test('the recent chunk never reaches back more than 30 days', () {
+    final c = BackfillCursor(recentDoneUntil: DateTime.utc(2026, 1, 1));
+    expect(r(c.nextChunks(now).first), '2026-10-23..2026-11-22T10:00');
+  });
 }

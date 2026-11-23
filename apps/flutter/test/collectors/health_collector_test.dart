@@ -176,7 +176,34 @@ void main() {
     expect(r.bodies.every((b) => (b['buckets'] as List).length <= HealthCollector.maxBucketsPerRequest), isTrue);
     expect(r.bodies.fold<int>(0, (n, b) => n + (b['buckets'] as List).length), h.total);
   });
+  test('allowing past data later restarts a backfill that stopped at the 30-day limit', () async {
+    final kv = MemoryKv();
+    final h = FakeHealth(granted: HealthPerm.all.toSet()..remove(HealthPerm.history));
+    final c = HealthCollector(h, kv, appVersion: '1');
+    await c.run(recordingApi().api, config, now: now);
+    expect((await cursorOf(kv)).done, isTrue);
+    h.grantedSet = HealthPerm.all.toSet();
+    final r = recordingApi();
+    await c.run(r.api, config, now: now.add(const Duration(hours: 1)));
+    expect(r.bodies, hasLength(2));
+    final cur = await cursorOf(kv);
+    expect(cur.historyLimit, isNull);
+    expect(cur.oldestDone, DateTime.utc(2026, 9, 23));
+  });
+
+  test('after days without an upload, the recent window reaches back to the last one that went through', () async {
+    final kv = MemoryKv();
+    final c = HealthCollector(FakeHealth(), kv, appVersion: '1');
+    await c.run(recordingApi().api, config, now: now);
+    // Five days unreachable, then back.
+    final h = FakeHealth();
+    final later = now.add(const Duration(days: 5));
+    await HealthCollector(h, kv, appVersion: '1').run(recordingApi().api, config, now: later);
+    final steps = h.asked.where((a) => a.startsWith('steps ')).toList();
+    expect(steps.any((a) => a.startsWith('steps 2026-11-22T00:00:00.000Z')), isTrue, reason: steps.take(8).join('\n'));
+  });
 }
+
 
 class _ManyBuckets extends FakeHealth {
   int total = 0;
@@ -187,5 +214,5 @@ class _ManyBuckets extends FakeHealth {
     total += n;
     return [for (var i = 0; i < n; i++) HealthBucket(start: start.add(Duration(minutes: i)), value: 1)];
   }
-}
 
+}
