@@ -36,7 +36,7 @@ class ScreenTimeCollector implements Collector {
     final end = (now ?? DateTime.now()).toUtc();
     final events = await usage.queryEvents(end.subtract(window), end);
     final home = await usage.homePackage();
-    final sessions = sessionize(events, windowEnd: end, ignore: {if (home != null) home});
+    final sessions = sessionize(events, windowEnd: end, ignore: {?home});
     final pkgs = {for (final s in sessions) s.pkg}.toList()..sort();
     final names = pkgs.isEmpty ? <String, String>{} : await usage.labels(pkgs);
 
