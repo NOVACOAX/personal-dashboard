@@ -43,14 +43,14 @@ export interface PlantRow {
   dueInDays: number
 }
 
+/** The one paper-book timer. Elapsed = (pausedAt ?? now) − startedAt: a short pause moves `startedAt` later. */
 export interface TimerView {
   bookId: number
   title: string
   startedAt: string
+  startPage: number
   pausedAt: string | null
-  pausedMs: number
-  startPage: number | null
-  /** Stopped without a page: waiting for the page reached. */
+  /** Stopped without a page: waiting for the page reached (the clock stopped at `pausedAt`). */
   needsPage: boolean
 }
 
