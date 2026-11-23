@@ -6,7 +6,9 @@ import 'package:personal_dashboard/collectors/collector.dart';
 import 'package:personal_dashboard/core/api.dart';
 import 'package:personal_dashboard/core/config.dart';
 import 'package:personal_dashboard/core/db.dart';
+import 'package:personal_dashboard/core/kv.dart';
 import 'package:personal_dashboard/core/outbox.dart';
+import 'package:personal_dashboard/habits/habits_repo.dart';
 import 'package:personal_dashboard/sync/sync_runner.dart';
 
 const config = Config(urls: [], token: 'pd_x', deviceName: 'android', installId: 'i');
@@ -50,6 +52,24 @@ void main() {
     expect(report.items.first.problem, 'Usage access is off');
     expect(report.items.first.action, 'usage_access');
     expect(fine.runs, 1);
+  });
+
+  test('after the run, today\'s habits are fetched and cached', () async {
+    final seen = <String>[];
+    final api2 = Api(config.withUrls([Uri.parse('https://a.ts.net')]), client: MockClient((r) async {
+      seen.add('${r.method} ${r.url.path}');
+      if (r.url.path == '/api/habits/today') {
+        return http.Response('{"date":"2026-11-22","habits":[],"plants":[],"glassMl":250,"timer":null}', 200);
+      }
+      return http.Response('{}', 200);
+    }));
+    final kv = MemoryKv();
+    final habits = HabitsRepo(db: db, kv: kv, api: () async => api2, now: () => at);
+    final outbox = Outbox(db);
+    await outbox.enqueue('/api/habits/logs', {'habitKey': 'water'});
+    await SyncRunner([], outbox, db, clock: () => at, habits: habits).runAll(api2, config);
+    expect(seen, ['POST /api/habits/logs', 'GET /api/habits/today']);
+    expect((await habits.cached())?.glassMl, 250);
   });
 
   test('drains the outbox first', () async {

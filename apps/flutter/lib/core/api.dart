@@ -51,6 +51,10 @@ class Api {
   Future<Map<String, dynamic>> get(String path) => _send('GET', path);
   Future<Map<String, dynamic>> post(String path, Object body) => _send('POST', path, body);
 
+  /// Any method; GET and DELETE go without a body.
+  Future<Map<String, dynamic>> send(String method, String path, [Object? body]) =>
+      _send(method, path, method == 'GET' || method == 'DELETE' ? null : body);
+
   Future<Map<String, dynamic>> _send(String method, String path, [Object? body]) async {
     final bases = _active != null ? [_active!] : config.urls;
     Object? lastError;

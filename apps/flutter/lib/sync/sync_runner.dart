@@ -5,6 +5,7 @@ import '../core/api.dart';
 import '../core/config.dart';
 import '../core/db.dart';
 import '../core/outbox.dart';
+import '../habits/habits_repo.dart';
 
 /// One collector's line on the status screen.
 class CollectorReport {
@@ -91,10 +92,13 @@ class SyncReport {
 /// Drains the outbox, then runs every collector, each on its own: one failing (a permission turned off, a crash)
 /// never stops the others. The report is kept for the status screen and the home screen.
 class SyncRunner {
-  SyncRunner(this.collectors, this.outbox, this.db, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  SyncRunner(this.collectors, this.outbox, this.db, {DateTime Function()? clock, this.habits}) : _clock = clock ?? DateTime.now;
 
   final List<Collector> collectors;
   final Outbox outbox;
+
+  /// Drains the taps (handling a refused timer start) and refreshes today's habits after the run.
+  final HabitsRepo? habits;
   final AppDb db;
   final DateTime Function() _clock;
 
@@ -106,7 +110,7 @@ class SyncRunner {
   Future<SyncReport> runAll(Api api, Config config) async {
     final at = _clock().toUtc();
     final previous = {for (final i in (await lastReport())?.items ?? const <CollectorReport>[]) i.key: i};
-    final drained = await outbox.drain(api);
+    final drained = habits != null ? await habits!.drainWith(api) : await outbox.drain(api);
     final items = <CollectorReport>[];
     for (final c in collectors) {
       CollectResult r;
@@ -128,6 +132,8 @@ class SyncRunner {
         lastOkSummary: r.ok ? r.summary : before?.lastOkSummary,
       ));
     }
+    // Today's habits for the app and its widgets, after the taps went out (none of it if the dashboard is away).
+    if (habits != null && !(api.unreachable && api.activeBase == null)) await habits!.refreshWith(api);
     final report = SyncReport(
       at: at,
       items: items,

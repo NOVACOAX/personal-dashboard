@@ -1,13 +1,17 @@
 import 'dart:typed_data';
 
+import 'package:drift/native.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:personal_dashboard/app/deps.dart';
 import 'package:personal_dashboard/collectors/health/health_channel.dart';
 import 'package:personal_dashboard/collectors/screen_time/usage_channel.dart';
+import 'package:personal_dashboard/core/api.dart';
 import 'package:personal_dashboard/core/config.dart';
+import 'package:personal_dashboard/core/db.dart';
 import 'package:personal_dashboard/core/kv.dart';
 import 'package:personal_dashboard/core/outbox.dart';
+import 'package:personal_dashboard/habits/habits_repo.dart';
 import 'package:personal_dashboard/sync/sync_runner.dart';
 
 class MemoryConfigStore implements ConfigStore {
@@ -82,14 +86,28 @@ class FakeSync implements SyncService {
   Future<List<FailedItem>> failed() async => const [];
 }
 
-/// Deps whose HTTP calls go to [handler].
-AppDeps fakeDeps(Future<http.Response> Function(http.Request r) handler, {MemoryConfigStore? configs, KeyValueStore? kv, FakeSync? sync, DateTime? now}) => AppDeps(
-      configs: configs ?? MemoryConfigStore(),
-      client: MockClient(handler),
-      kv: kv ?? MemoryKv(),
-      sync: sync ?? FakeSync(),
-      usage: FakeUsage(),
-      health: FakeHealth(),
-      onFirstSetup: () async {},
-      now: () => now ?? DateTime(2026, 11, 23, 10, 44),
-    );
+const testConfig = Config(urls: [], token: 'pd_x', deviceName: 'android', installId: 'install-1');
+
+/// Deps whose HTTP calls go to [handler]. Habits keep their cache and outbox in an in-memory database ([db]).
+AppDeps fakeDeps(Future<http.Response> Function(http.Request r) handler, {MemoryConfigStore? configs, KeyValueStore? kv, FakeSync? sync, DateTime? now, AppDb? db}) {
+  final cfgs = configs ?? MemoryConfigStore();
+  final client = MockClient(handler);
+  DateTime clock() => now ?? DateTime(2026, 11, 23, 10, 44);
+  final database = db ?? AppDb(NativeDatabase.memory());
+  return AppDeps(
+    configs: cfgs,
+    client: client,
+    kv: kv ?? MemoryKv(),
+    sync: sync ?? FakeSync(),
+    usage: FakeUsage(),
+    health: FakeHealth(),
+    onFirstSetup: () async {},
+    now: clock,
+    habits: HabitsRepo(
+      db: database,
+      kv: DbKv(database),
+      api: () async => Api(cfgs.saved ?? testConfig.withUrls([Uri.parse('https://a.ts.net:10000')]), client: client),
+      now: clock,
+    ),
+  );
+}

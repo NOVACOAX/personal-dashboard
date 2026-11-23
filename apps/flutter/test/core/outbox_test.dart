@@ -100,6 +100,71 @@ void main() {
     }
   });
 
+  test('pendingItems lists what waits, with its method, path and body', () async {
+    final a = await outbox.enqueue('/api/habits/logs', {'habitKey': 'water'});
+    final b = await outbox.enqueue('/api/habits/3/goal', {'target': 2500}, method: 'PUT');
+    final items = await outbox.pendingItems();
+    expect(items.map((i) => (i.clientId, i.method, i.path)), [(a, 'POST', '/api/habits/logs'), (b, 'PUT', '/api/habits/3/goal')]);
+    expect(items.first.body, {'habitKey': 'water', 'clientId': a});
+  });
+
+  test('a PUT, PATCH or DELETE is sent with its own method', () async {
+    await outbox.enqueue('/api/habits/3/goal', {'target': 2500}, method: 'PUT');
+    await outbox.enqueue('/api/habits/3', {}, method: 'DELETE');
+    final seen = <String>[];
+    await outbox.drain(apiWith((r) async {
+      seen.add('${r.method} ${r.url.path}');
+      return http.Response('{}', 200);
+    }));
+    expect(seen, ['PUT /api/habits/3/goal', 'DELETE /api/habits/3']);
+  });
+
+  test('cancel takes back an item still waiting, and says false once it was sent', () async {
+    final a = await outbox.enqueue('/p', {'a': 1});
+    final b = await outbox.enqueue('/p', {'a': 2});
+    expect(await outbox.cancel(a), isTrue);
+    final sent = <Object?>[];
+    await outbox.drain(apiWith((r) async {
+      sent.add((jsonDecode(r.body) as Map)['clientId']);
+      return http.Response('{}', 200);
+    }));
+    expect(sent, [b]);
+    expect(await outbox.cancel(b), isFalse);
+  });
+
+  test('an item being sent can not be cancelled', () async {
+    final a = await outbox.enqueue('/p', {'a': 1});
+    late bool cancelled;
+    await outbox.drain(apiWith((r) async {
+      cancelled = await outbox.cancel(a);
+      return http.Response('{}', 200);
+    }));
+    expect(cancelled, isFalse);
+  });
+
+  test('an item that went offline while sending waits again', () async {
+    await outbox.enqueue('/p', {'a': 1});
+    await outbox.drain(apiWith((r) async => throw const SocketException('down')));
+    expect((await outbox.pendingItems()).length, 1);
+    expect(await outbox.pending(), 1);
+  });
+
+  test('a refused item can be handled by the caller instead of failing', () async {
+    await outbox.enqueue('/api/reading/timer', {'bookId': 1});
+    final refused = <(String, int, String)>[];
+    final res = await outbox.drain(
+      apiWith((r) async => http.Response('{"statusMessage":"A timer was already running for Web Book"}', 409)),
+      onRefused: (item, e) async {
+        refused.add((item.path, e.status, e.message));
+        return true;
+      },
+    );
+    expect(refused, [('/api/reading/timer', 409, 'A timer was already running for Web Book')]);
+    expect(res.failed, 0);
+    expect(await outbox.failedItems(), isEmpty);
+    expect(await outbox.pending(), 0);
+  });
+
   test('the key-value store keeps values', () async {
     final kv = DbKv(db);
     expect(await kv.get('x'), isNull);

@@ -16,7 +16,7 @@ class AppDb extends GeneratedDatabase {
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -28,9 +28,14 @@ class AppDb extends GeneratedDatabase {
               body text not null,
               created_at integer not null,
               status text not null default 'pending',
-              error text
+              error text,
+              sending_at integer
             )''');
           await customStatement('create table kv (key text primary key, value text not null)');
+        },
+        onUpgrade: (m, from, to) async {
+          // 2 (build 2): an item being sent is claimed, so Undo can't take it back mid-send.
+          if (from < 2) await customStatement('alter table outbox add column sending_at integer');
         },
         beforeOpen: (details) async {
           await customStatement('pragma journal_mode = wal');

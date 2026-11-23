@@ -1,0 +1,175 @@
+import 'dart:async';
+import 'dart:convert';
+
+import '../core/api.dart';
+import '../core/db.dart';
+import '../core/kv.dart';
+import '../core/outbox.dart';
+import 'models.dart';
+import 'overlay.dart';
+
+/// Habits on the phone: the dashboard's last `/api/habits/today` answer (cached for an instant, offline start) with
+/// the phone's own taps on top. Every tap goes through the outbox with a client id made when tapped, so it reaches
+/// the dashboard exactly once, then the repo tries to send it and refresh without making the screen wait.
+class HabitsRepo {
+  HabitsRepo({required this.db, required this.kv, required this.api, required this.now}) : outbox = Outbox(db, clock: now);
+
+  final AppDb db;
+  final KeyValueStore kv;
+
+  /// The dashboard, or null when the phone isn't connected.
+  final Future<Api?> Function() api;
+  final DateTime Function() now;
+  final Outbox outbox;
+
+  static const cacheKey = 'habits.today';
+  static const fallbackGlassMl = 250;
+
+  final _changes = StreamController<HabitsToday?>.broadcast();
+
+  /// The last refresh found no dashboard (the cached view is shown).
+  bool offline = false;
+
+  /// When the cached answer came from the dashboard.
+  DateTime? fetchedAt;
+
+  /// The send-and-refresh started by the last tap, for tests and for anyone who wants to wait for it.
+  Future<void>? syncing;
+
+  Future<HabitsToday?> cached() async {
+    final raw = await kv.get(cacheKey);
+    if (raw == null) return null;
+    final j = jsonDecode(raw) as Map<String, dynamic>;
+    fetchedAt = DateTime.tryParse(j['fetchedAt'] as String? ?? '');
+    return HabitsToday.fromJson(j['today'] as Map<String, dynamic>);
+  }
+
+  /// What the screens show: the cache moved to today, with the taps still waiting on top. Null before the first answer.
+  Future<HabitsToday?> current() async {
+    final c = await cached();
+    if (c == null) return null;
+    return applyPending(c, await outbox.pendingItems(), now());
+  }
+
+  /// The current view, then again after every tap and refresh.
+  Stream<HabitsToday?> view() async* {
+    yield await current();
+    yield* _changes.stream;
+  }
+
+  Future<void> _emit() async {
+    if (!_changes.isClosed) _changes.add(await current());
+  }
+
+  /// Fetches today's habits from the dashboard and caches them. Offline or refused: the cache stays.
+  Future<HabitsToday?> refresh() async {
+    final a = await api();
+    if (a == null) return null;
+    return refreshWith(a);
+  }
+
+  Future<HabitsToday?> refreshWith(Api a) async {
+    try {
+      final j = await a.get('/api/habits/today?date=${ymd(now())}');
+      final today = HabitsToday.fromJson(j);
+      fetchedAt = now();
+      await kv.set(cacheKey, jsonEncode({'fetchedAt': fetchedAt!.toIso8601String(), 'today': today.toJson()}));
+      offline = false;
+      await _emit();
+      return today;
+    } on ApiUnreachable {
+      offline = true;
+      await _emit();
+    } on ApiException {
+      offline = false;
+      await _emit();
+    }
+    return null;
+  }
+
+  /// Sends what waits.
+  Future<DrainResult> drainWith(Api a) => outbox.drain(a, onRefused: onRefused);
+
+  /// Decides about a tap the dashboard refused; true when it was handled (dropped) rather than failed.
+  Future<bool> onRefused(PendingItem item, ApiException e) async => false;
+
+  /// Send what waits, then refresh. One at a time: a second call waits for the first and runs again.
+  Future<void> sync() async {
+    final previous = syncing;
+    final run = () async {
+      if (previous != null) await previous.catchError((_) {});
+      final a = await api();
+      if (a == null) return;
+      final drained = await drainWith(a);
+      if (drained.offline) {
+        offline = true;
+        await _emit();
+        return;
+      }
+      await refreshWith(a);
+    }();
+    syncing = run;
+    await run;
+  }
+
+  Map<String, dynamic> _stamp(Map<String, dynamic> body) {
+    final t = now();
+    return {...body, 'at': t.toUtc().toIso8601String(), 'utcOffsetMin': t.timeZoneOffset.inMinutes};
+  }
+
+  /// Queues one tap, shows it at once, and tries to send it in the background.
+  Future<String> tap(String path, Map<String, dynamic> body, {String method = 'POST', bool stamp = true}) async {
+    final id = await outbox.enqueue(path, stamp ? _stamp(body) : body, method: method);
+    await _emit();
+    unawaited(sync().catchError((_) {}));
+    return id;
+  }
+
+  // ---- water ----
+
+  Future<void> addGlass() async {
+    final glass = (await current())?.glassMl ?? fallbackGlassMl;
+    await tap('/api/habits/logs', {'habitKey': 'water', 'amount': glass});
+  }
+
+  /// Takes the newest glass of today back: a glass still waiting is just dropped (never sent); one the dashboard
+  /// has is undone there. False when there's nothing to undo.
+  Future<bool> undoGlass() async => _undoNewest((await current())?.byKey('water'));
+
+  // ---- own habits ----
+
+  Future<void> tick(int habitId) => tap('/api/habits/logs', {'habitId': habitId});
+  Future<bool> untick(int habitId) async => _undoNewest((await current())?.habits.where((h) => h.id == habitId).firstOrNull);
+
+  Future<bool> _undoNewest(HabitCard? card) async {
+    if (card == null || card.todayLogIds.isEmpty) return false;
+    final target = card.todayLogIds.last;
+    if (await outbox.cancel(target)) {
+      await _emit();
+      return true;
+    }
+    await tap('/api/habits/logs/undo', {'target': target}, stamp: false);
+    return true;
+  }
+
+  // ---- plants ----
+
+  /// No ids: every plant that's due (all of them when none is).
+  Future<void> waterPlants([List<int> ids = const []]) => tap('/api/habits/logs', {'habitKey': 'plants', if (ids.isNotEmpty) 'plantIds': ids});
+  Future<void> addPlant(String name, int everyDays) => tap('/api/plants', {'name': name, 'everyDays': everyDays}, stamp: false);
+  Future<void> editPlant(int id, {String? name, int? everyDays}) =>
+      tap('/api/plants/$id', {'name': ?name, 'everyDays': ?everyDays}, method: 'PATCH', stamp: false);
+  Future<void> deletePlant(int id) => tap('/api/plants/$id', {}, method: 'DELETE', stamp: false);
+
+  // ---- goals and habits ----
+
+  Future<void> setGoal(int habitId, num target, {int? glassMl}) =>
+      tap('/api/habits/$habitId/goal', {'target': target, 'glassMl': ?glassMl, 'fromDate': ymd(now())}, method: 'PUT', stamp: false);
+  Future<void> createHabit({required String name, required String icon, required Map<String, dynamic> schedule}) =>
+      tap('/api/habits', {'name': name, 'icon': icon, 'schedule': schedule}, stamp: false);
+  Future<void> updateHabit(int id, {String? name, String? icon, Map<String, dynamic>? schedule}) =>
+      tap('/api/habits/$id', {'name': ?name, 'icon': ?icon, 'schedule': ?schedule}, method: 'PATCH', stamp: false);
+  Future<void> deleteHabit(int id) => tap('/api/habits/$id', {}, method: 'DELETE', stamp: false);
+
+  void dispose() => _changes.close();
+}

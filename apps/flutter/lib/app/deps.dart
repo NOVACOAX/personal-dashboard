@@ -7,6 +7,7 @@ import '../core/config.dart';
 import '../core/db.dart';
 import '../core/kv.dart';
 import '../core/outbox.dart';
+import '../habits/habits_repo.dart';
 import '../sync/sync_runner.dart';
 import 'services.dart';
 
@@ -20,9 +21,12 @@ abstract class SyncService {
 }
 
 class DbSyncService implements SyncService {
-  DbSyncService(this.db, this.client);
+  DbSyncService(this.db, this.client, {this.habits});
   final AppDb db;
   final http.Client client;
+
+  /// The screens' habits, so a sync's refresh shows on them at once.
+  final HabitsRepo? habits;
   Future<SyncReport>? _running;
 
   @override
@@ -38,7 +42,7 @@ class DbSyncService implements SyncService {
   @override
   Future<SyncReport> syncNow(Config config) => _running ??= () async {
         try {
-          return await (await buildRunner(db, background: false)).runAll(Api(config, client: client), config);
+          return await (await buildRunner(db, background: false, habits: habits)).runAll(Api(config, client: client), config);
         } finally {
           _running = null;
         }
@@ -56,6 +60,7 @@ class AppDeps {
     required this.health,
     required this.onFirstSetup,
     required this.now,
+    required this.habits,
     this.onDisconnect,
   });
 
@@ -70,6 +75,9 @@ class AppDeps {
   final Future<void> Function() onFirstSetup;
   final Future<void> Function()? onDisconnect;
   final DateTime Function() now;
+
+  /// Today's habits: the cache, the taps waiting to send, and the taps themselves.
+  final HabitsRepo habits;
 
   Api api(Config c) => Api(c, client: client);
 }

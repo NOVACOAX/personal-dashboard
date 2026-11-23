@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Variable;
 import 'package:uuid/uuid.dart';
 
 import 'api.dart';
@@ -21,44 +22,102 @@ class FailedItem {
   final String? error;
 }
 
+/// A tap still on the phone: waiting, or being sent right now.
+class PendingItem {
+  const PendingItem({required this.clientId, required this.method, required this.path, required this.body, required this.createdAt});
+  final String clientId;
+  final String method;
+  final String path;
+  final Map<String, dynamic> body;
+  final DateTime createdAt;
+}
+
+/// Decides about an item the dashboard refused (4xx): true when the caller dealt with it (it's dropped), false to
+/// keep it as failed for the status screen.
+typedef OnRefused = Future<bool> Function(PendingItem item, ApiException e);
+
 /// Taps made offline wait here and go to the dashboard exactly once (spec §7.2): each gets a client UUID at once,
-/// sent as `clientId`, and the dashboard stores it as the external id, so a retry is a no-op. Build 2 posts its
-/// logs through it.
+/// sent as `clientId`, and the dashboard stores it, so a retry is a no-op. Items carry their HTTP method in the
+/// path column ("PUT /api/…"); a plain path is a POST.
 class Outbox {
-  Outbox(this.db);
+  Outbox(this.db, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
   final AppDb db;
+  final DateTime Function() _clock;
 
   /// Statuses that mean "try again later", not "this item is bad".
   static const _retry = {401, 408, 429};
 
-  Future<String> enqueue(String path, Map<String, dynamic> body) async {
+  /// An item left "sending" this long (the app was killed mid-send) is sent again; the dashboard ignores a repeat.
+  static const staleSend = Duration(minutes: 2);
+
+  Future<String> enqueue(String path, Map<String, dynamic> body, {String method = 'POST'}) async {
     final id = const Uuid().v4();
     await db.customStatement(
       'insert into outbox (client_id, path, body, created_at) values (?, ?, ?, ?)',
-      [id, path, jsonEncode({...body, 'clientId': id}), DateTime.now().millisecondsSinceEpoch],
+      [id, method == 'POST' ? path : '$method $path', jsonEncode({...body, 'clientId': id}), _clock().millisecondsSinceEpoch],
     );
     return id;
   }
 
   Future<int> pending() async =>
-      (await db.customSelect("select count(*) as n from outbox where status = 'pending'").getSingle()).read<int>('n');
+      (await db.customSelect("select count(*) as n from outbox where status in ('pending', 'sending')").getSingle()).read<int>('n');
+
+  /// Everything not yet confirmed by the dashboard, oldest first.
+  Future<List<PendingItem>> pendingItems() async => [
+        for (final r in await db.customSelect("select client_id, path, body, created_at from outbox where status in ('pending', 'sending') order by created_at, rowid").get())
+          _item(r.read<String>('client_id'), r.read<String>('path'), r.read<String>('body'), r.read<int>('created_at')),
+      ];
+
+  /// Takes back an item that is still waiting. False once it is being sent or was sent: undo it on the dashboard then.
+  Future<bool> cancel(String clientId) async =>
+      await db.customUpdate("delete from outbox where client_id = ? and status = 'pending'", variables: [Variable.withString(clientId)], updates: {}) > 0;
 
   Future<List<FailedItem>> failedItems() async => [
         for (final r in await db.customSelect("select client_id, path, error from outbox where status = 'failed' order by created_at").get())
-          FailedItem(r.read<String>('client_id'), r.read<String>('path'), r.readNullable<String>('error')),
+          FailedItem(r.read<String>('client_id'), _split(r.read<String>('path')).$2, r.readNullable<String>('error')),
       ];
 
-  Future<DrainResult> drain(Api api) async {
-    final rows = await db.customSelect("select client_id, path, body from outbox where status = 'pending' order by created_at").get();
+  static (String, String) _split(String stored) {
+    final i = stored.indexOf(' ');
+    return i > 0 ? (stored.substring(0, i), stored.substring(i + 1)) : ('POST', stored);
+  }
+
+  static PendingItem _item(String id, String path, String body, int createdAt) {
+    final (method, p) = _split(path);
+    return PendingItem(clientId: id, method: method, path: p, body: jsonDecode(body) as Map<String, dynamic>, createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt));
+  }
+
+  Future<DrainResult> drain(Api api, {OnRefused? onRefused}) async {
+    final stale = _clock().subtract(staleSend).millisecondsSinceEpoch;
+    final rows = await db.customSelect(
+      "select client_id, path, body, created_at from outbox where status = 'pending' or (status = 'sending' and coalesce(sending_at, 0) < ?) order by created_at, rowid",
+      variables: [Variable.withInt(stale)],
+    ).get();
     var sent = 0, failed = 0;
     for (final r in rows) {
-      final id = r.read<String>('client_id');
+      final item = _item(r.read<String>('client_id'), r.read<String>('path'), r.read<String>('body'), r.read<int>('created_at'));
+      final id = item.clientId;
+      // Claim it, so an Undo now can't take it back while it's on its way (and another drain skips it).
+      final claimed = await db.customUpdate(
+        "update outbox set status = 'sending', sending_at = ? where client_id = ? and (status = 'pending' or (status = 'sending' and coalesce(sending_at, 0) < ?))",
+        variables: [Variable.withInt(_clock().millisecondsSinceEpoch), Variable.withString(id), Variable.withInt(stale)],
+        updates: {},
+      );
+      if (claimed == 0) continue;
       try {
-        await api.post(r.read<String>('path'), jsonDecode(r.read<String>('body')) as Object);
+        await api.send(item.method, item.path, item.body);
       } on ApiUnreachable {
+        await _release(id);
         return DrainResult(sent: sent, failed: failed, offline: true);
       } on ApiException catch (e) {
-        if (_retry.contains(e.status) || e.status >= 500) return DrainResult(sent: sent, failed: failed, offline: true);
+        if (_retry.contains(e.status) || e.status >= 500) {
+          await _release(id);
+          return DrainResult(sent: sent, failed: failed, offline: true);
+        }
+        if (onRefused != null && await onRefused(item, e)) {
+          await db.customStatement('delete from outbox where client_id = ?', [id]);
+          continue;
+        }
         await db.customStatement("update outbox set status = 'failed', error = ? where client_id = ?", [e.message, id]);
         failed++;
         continue;
@@ -68,5 +127,6 @@ class Outbox {
     }
     return DrainResult(sent: sent, failed: failed);
   }
-}
 
+  Future<void> _release(String id) => db.customStatement("update outbox set status = 'pending', sending_at = null where client_id = ? and status = 'sending'", [id]);
+}
