@@ -162,4 +162,35 @@ void main() {
     dash.online = false;
     expect((await repo.readingBooks()).length, 2);
   });
+
+  test('after a refused start, the queued stop is not applied to the timer that was running', () async {
+    await repo.refresh();
+    dash.online = false;
+    await repo.startTimer(2, 'The Overstory', startPage: 212);
+    await repo.stopTimer(endPage: 230);
+    dash.timer = {'bookId': 9, 'title': 'Web Book', 'startedAt': '2026-11-23T06:00:00.000Z', 'startPage': 1, 'pausedAt': null, 'needsPage': false};
+    dash.online = true;
+    await repo.sync();
+    expect(dash.timer, isNotNull);
+    expect(dash.timer!['pausedAt'], isNull);
+    expect(await outbox.pending(), 0);
+    expect(await outbox.failedItems(), isEmpty);
+    expect((await view()).timer!.title, 'Web Book');
+  });
+
+  test('a glass the dashboard took stays counted when the refresh after it fails', () async {
+    await repo.refresh();
+    dash.failToday = true;
+    await repo.addGlass();
+    await settle();
+    expect(dash.glasses, hasLength(1));
+    expect(await outbox.pending(), 0);
+    final w = cardOf(await view(), 'Water');
+    expect(w.value, 250);
+    expect(w.pending, isFalse);
+    dash.failToday = false;
+    await repo.refresh();
+    expect(cardOf(await view(), 'Water').value, 250);
+    expect(await outbox.pendingItems(), isEmpty);
+  });
 }

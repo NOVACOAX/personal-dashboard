@@ -19,6 +19,9 @@ class FakeDashboard {
   String? clashWith;
   int todayCalls = 0;
 
+  /// `/api/habits/today` answers 503.
+  bool failToday = false;
+
   /// The dashboard does the next POST, then the answer is lost on the way back.
   bool loseNextAnswer = false;
 
@@ -39,6 +42,7 @@ class FakeDashboard {
     final body = r.body.isEmpty ? <String, dynamic>{} : jsonDecode(r.body) as Map<String, dynamic>;
     requests.add('${r.method} ${r.url.path}');
     final p = r.url.path;
+    if (r.method == 'GET' && p == '/api/habits/today' && failToday) return http.Response('{"statusMessage":"busy"}', 503);
     if (r.method == 'GET' && p == '/api/habits/today') {
       todayCalls++;
       return _json(todayJson(
@@ -100,6 +104,9 @@ class FakeDashboard {
       final b = books.firstWhere((x) => x['id'] == body['bookId'], orElse: () => {'title': 'Phone Book', 'progressPage': 10});
       timer = {'bookId': body['bookId'], 'title': b['title'], 'startedAt': body['at'], 'startPage': b['progressPage'], 'pausedAt': null, 'needsPage': false};
       return _json(timer!);
+    }
+    if (p.startsWith('/api/reading/timer/') && body['bookId'] != null && timer != null && timer!['bookId'] != body['bookId']) {
+      return http.Response(jsonEncode({'statusMessage': 'The timer running now is for ${timer!['title']}'}), 409);
     }
     if (p == '/api/reading/timer/pause') {
       if (timer != null) timer = {...timer!, 'pausedAt': timer!['pausedAt'] ?? body['at']};

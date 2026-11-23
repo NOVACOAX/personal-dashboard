@@ -116,4 +116,27 @@ void main() {
     expect(find.text('Which page did you reach in The Overstory?'), findsOneWidget);
     expect(d.timer!['needsPage'], isTrue);
   });
+
+  testWidgets('a widget link is handled once, and never for another timer', (t) async {
+    await deps.habits.startTimer(2, 'The Overstory', startPage: 212);
+    await deps.habits.syncing;
+    final startedMs = DateTime.parse(d.timer!['startedAt'] as String).millisecondsSinceEpoch;
+    // A Stop link from an older timer: ignored.
+    final stale = fakeDeps(d.handle, clock: () => clock, launchedFrom: Uri.parse('homewidget://timer/stop?t=${startedMs - 60000}'));
+    await stale.habits.refresh();
+    await t.pumpWidget(MaterialApp(home: MainShell(deps: stale, config: config)));
+    await t.pumpAndSettle();
+    expect(d.timer!['needsPage'], isFalse);
+    // This timer's link works once; the same link again (Android re-delivers it after a restart) does nothing.
+    final link = Uri.parse('homewidget://timer/stop?t=$startedMs');
+    final first = fakeDeps(d.handle, clock: () => clock, launchedFrom: link, db: stale.habits.db);
+    await first.habits.refresh();
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(MaterialApp(home: MainShell(deps: first, config: config)));
+    await t.pumpAndSettle();
+    expect(find.text('Which page did you reach in The Overstory?'), findsOneWidget);
+    await t.tap(find.text('Later'));
+    await t.pumpAndSettle();
+    expect(await first.habits.linkHandled(link), isTrue);
+  });
 }

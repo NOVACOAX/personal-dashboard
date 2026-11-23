@@ -76,11 +76,14 @@ class HabitsRepo {
   }
 
   Future<HabitsToday?> refreshWith(Api a) async {
+    final asked = now();
     try {
       final j = await a.get('/api/habits/today?date=${ymd(now())}');
       final today = HabitsToday.fromJson(j);
       fetchedAt = now();
       await kv.set(cacheKey, jsonEncode({'fetchedAt': fetchedAt!.toIso8601String(), 'today': today.toJson()}));
+      // The answer has every tap sent before it was asked for.
+      await outbox.purgeSent(asked);
       offline = false;
       await _emit();
       return today;
@@ -230,13 +233,23 @@ class HabitsRepo {
     final j = jsonDecode(raw) as Map<String, dynamic>;
     return (id: (j['id'] as num).toInt(), title: j['title'] as String, page: (j['page'] as num).toInt());
   }
-  Future<void> pauseTimer() => tap('/api/reading/timer/pause', {});
+  /// Pause, resume and stop name the book of the timer they were made for: the dashboard refuses them for another
+  /// book's timer (the phone's own start may have been refused because one was already running).
+  Future<int?> _timerBook() async => (await current())?.timer?.bookId;
+
+  Future<void> pauseTimer() async => tap('/api/reading/timer/pause', {'bookId': ?await _timerBook()});
 
   /// After more than 10 minutes paused the session ends at the pause: `endPage` then says where, and a new one starts.
-  Future<void> resumeTimer({int? endPage}) => tap('/api/reading/timer/resume', {'endPage': ?endPage});
+  Future<void> resumeTimer({int? endPage}) async => tap('/api/reading/timer/resume', {'endPage': ?endPage, 'bookId': ?await _timerBook()});
 
   /// No page: the clock stops and the timer waits for the page (asked at once, or later).
-  Future<void> stopTimer({int? endPage}) => tap('/api/reading/timer/stop', {'endPage': ?endPage});
+  Future<void> stopTimer({int? endPage}) async => tap('/api/reading/timer/stop', {'endPage': ?endPage, 'bookId': ?await _timerBook()});
+
+  static const lastLinkKey = 'widget.lastLink';
+
+  /// A widget link the app already acted on (Android may hand the same one over again after a restart).
+  Future<bool> linkHandled(Uri link) async => await kv.get(lastLinkKey) == link.toString();
+  Future<void> markLinkHandled(Uri link) => kv.set(lastLinkKey, link.toString());
 
   /// The paper books being read, newest first; the last answer when offline.
   Future<List<ReadingBook>> readingBooks() async {

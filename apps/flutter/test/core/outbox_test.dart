@@ -165,6 +165,50 @@ void main() {
     expect(await outbox.pending(), 0);
   });
 
+  test('an item another drain is sending holds back the ones after it (first in, first out)', () async {
+    final a = await outbox.enqueue('/p', {'a': 1});
+    await outbox.enqueue('/undo', {'target': a});
+    // Another drain (the widget's background run, say) has claimed the first item and is still sending it.
+    await db.customStatement("update outbox set status = 'sending', sending_at = ? where client_id = ?", [DateTime.now().millisecondsSinceEpoch, a]);
+    final sent = <String>[];
+    await outbox.drain(apiWith((r) async {
+      sent.add(r.url.path);
+      return http.Response('{}', 200);
+    }));
+    expect(sent, isEmpty);
+  });
+
+  test('sent items wait as sent until a refresh after them, and are not sent again', () async {
+    await outbox.enqueue('/p', {'a': 1});
+    await outbox.drain(apiWith((r) async => http.Response('{}', 200)));
+    expect(await outbox.pending(), 0);
+    expect((await outbox.pendingItems()).single.sent, isTrue);
+    var calls = 0;
+    await outbox.drain(apiWith((r) async {
+      calls++;
+      return http.Response('{}', 200);
+    }));
+    expect(calls, 0);
+    await outbox.purgeSent(DateTime.now().add(const Duration(seconds: 1)));
+    expect(await outbox.pendingItems(), isEmpty);
+  });
+
+  test('build 1\'s database (schema 1) upgrades: its waiting items stay and can be sent and cancelled', () async {
+    final old = AppDb(NativeDatabase.memory(setup: (raw) {
+      raw.execute("create table outbox (client_id text primary key, path text not null, body text not null, created_at integer not null, status text not null default 'pending', error text)");
+      raw.execute('create table kv (key text primary key, value text not null)');
+      raw.execute("insert into outbox (client_id, path, body, created_at) values ('old', '/p', '{\"clientId\":\"old\"}', 1)");
+      raw.execute('pragma user_version = 1');
+    }));
+    final o = Outbox(old);
+    expect((await o.pendingItems()).single.clientId, 'old');
+    final b = await o.enqueue('/p', {'a': 2});
+    expect(await o.cancel(b), isTrue);
+    final res = await o.drain(apiWith((r) async => http.Response('{}', 200)));
+    expect(res.sent, 1);
+    await old.close();
+  });
+
   test('the key-value store keeps values', () async {
     final kv = DbKv(db);
     expect(await kv.get('x'), isNull);

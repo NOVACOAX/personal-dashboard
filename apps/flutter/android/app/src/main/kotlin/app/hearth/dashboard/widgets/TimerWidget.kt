@@ -19,6 +19,8 @@ class TimerWidget : HomeWidgetProvider() {
         val state = widgetData.getString("timer.state", "idle") ?: "idle"
         val book = widgetData.getString("timer.book", "") ?: ""
         val hasBook = widgetData.getBoolean("timer.hasBook", false)
+        // Links that open the app name the timer they were made for, so a re-delivered old link can't stop a new one.
+        val t = widgetData.getString("timer.startedAtMs", "0")
         for (id in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.widget_timer).apply {
                 setTextViewText(R.id.timer_book, book.ifEmpty { "Book timer" })
@@ -36,7 +38,7 @@ class TimerWidget : HomeWidgetProvider() {
                         setContentDescription(R.id.timer_pause, if (running) "Pause" else "Resume")
                         setOnClickPendingIntent(R.id.timer_pause, background(context, if (running) "homewidget://timer/pause" else "homewidget://timer/resume"))
                         setViewVisibility(R.id.timer_stop, View.VISIBLE)
-                        setOnClickPendingIntent(R.id.timer_stop, openApp(context, "homewidget://timer/stop"))
+                        setOnClickPendingIntent(R.id.timer_stop, openApp(context, "homewidget://timer/stop?t=$t"))
                         setViewVisibility(R.id.timer_action, View.GONE)
                     }
                     "needsPage" -> {
@@ -47,7 +49,7 @@ class TimerWidget : HomeWidgetProvider() {
                         setViewVisibility(R.id.timer_stop, View.GONE)
                         setViewVisibility(R.id.timer_action, View.VISIBLE)
                         setTextViewText(R.id.timer_action, "Page")
-                        setOnClickPendingIntent(R.id.timer_action, openApp(context, "homewidget://timer/page"))
+                        setOnClickPendingIntent(R.id.timer_action, openApp(context, "homewidget://timer/page?t=$t"))
                     }
                     else -> {
                         setViewVisibility(R.id.timer_clock, View.GONE)

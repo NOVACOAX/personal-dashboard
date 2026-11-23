@@ -22,14 +22,17 @@ class FailedItem {
   final String? error;
 }
 
-/// A tap still on the phone: waiting, or being sent right now.
+/// A tap the dashboard's answer doesn't show yet: waiting, being sent, or sent but not yet in a refreshed answer.
 class PendingItem {
-  const PendingItem({required this.clientId, required this.method, required this.path, required this.body, required this.createdAt});
+  const PendingItem({required this.clientId, required this.method, required this.path, required this.body, required this.createdAt, this.sent = false});
   final String clientId;
   final String method;
   final String path;
   final Map<String, dynamic> body;
   final DateTime createdAt;
+
+  /// The dashboard has it; it stays shown until a refresh made after it (then `purgeSent`).
+  final bool sent;
 }
 
 /// Decides about an item the dashboard refused (4xx): true when the caller dealt with it (it's dropped), false to
@@ -62,11 +65,15 @@ class Outbox {
   Future<int> pending() async =>
       (await db.customSelect("select count(*) as n from outbox where status in ('pending', 'sending')").getSingle()).read<int>('n');
 
-  /// Everything not yet confirmed by the dashboard, oldest first.
+  /// Everything the cached answer may not show yet, oldest first: waiting, being sent, and sent since the last refresh.
   Future<List<PendingItem>> pendingItems() async => [
-        for (final r in await db.customSelect("select client_id, path, body, created_at from outbox where status in ('pending', 'sending') order by created_at, rowid").get())
-          _item(r.read<String>('client_id'), r.read<String>('path'), r.read<String>('body'), r.read<int>('created_at')),
+        for (final r in await db.customSelect("select client_id, path, body, created_at, status from outbox where status in ('pending', 'sending', 'sent') order by created_at, rowid").get())
+          _item(r.read<String>('client_id'), r.read<String>('path'), r.read<String>('body'), r.read<int>('created_at'), sent: r.read<String>('status') == 'sent'),
       ];
+
+  /// A refresh started at [before] shows every item sent by then: they needn't be laid on top any more.
+  Future<void> purgeSent(DateTime before) =>
+      db.customStatement("delete from outbox where status = 'sent' and coalesce(sending_at, 0) <= ?", [before.millisecondsSinceEpoch]);
 
   /// Takes back an item that is still waiting. False once it is being sent or was sent: undo it on the dashboard then.
   Future<bool> cancel(String clientId) async =>
@@ -82,19 +89,21 @@ class Outbox {
     return i > 0 ? (stored.substring(0, i), stored.substring(i + 1)) : ('POST', stored);
   }
 
-  static PendingItem _item(String id, String path, String body, int createdAt) {
+  static PendingItem _item(String id, String path, String body, int createdAt, {bool sent = false}) {
     final (method, p) = _split(path);
-    return PendingItem(clientId: id, method: method, path: p, body: jsonDecode(body) as Map<String, dynamic>, createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt));
+    return PendingItem(clientId: id, method: method, path: p, body: jsonDecode(body) as Map<String, dynamic>, createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt), sent: sent);
   }
 
   Future<DrainResult> drain(Api api, {OnRefused? onRefused}) async {
     final stale = _clock().subtract(staleSend).millisecondsSinceEpoch;
     final rows = await db.customSelect(
-      "select client_id, path, body, created_at from outbox where status = 'pending' or (status = 'sending' and coalesce(sending_at, 0) < ?) order by created_at, rowid",
-      variables: [Variable.withInt(stale)],
+      "select client_id, path, body, created_at, status, sending_at from outbox where status in ('pending', 'sending') order by created_at, rowid",
     ).get();
     var sent = 0, failed = 0;
     for (final r in rows) {
+      // First in, first out: while another drain is sending an earlier item, the later ones wait (an Undo must
+      // never reach the dashboard before its glass).
+      if (r.read<String>('status') == 'sending' && (r.readNullable<int>('sending_at') ?? 0) >= stale) break;
       final item = _item(r.read<String>('client_id'), r.read<String>('path'), r.read<String>('body'), r.read<int>('created_at'));
       final id = item.clientId;
       // Claim it, so an Undo now can't take it back while it's on its way (and another drain skips it).
@@ -103,7 +112,7 @@ class Outbox {
         variables: [Variable.withInt(_clock().millisecondsSinceEpoch), Variable.withString(id), Variable.withInt(stale)],
         updates: {},
       );
-      if (claimed == 0) continue;
+      if (claimed == 0) break;
       try {
         await api.send(item.method, item.path, item.body);
       } on ApiUnreachable {
@@ -122,7 +131,8 @@ class Outbox {
         failed++;
         continue;
       }
-      await db.customStatement('delete from outbox where client_id = ?', [id]);
+      // Kept (as sent) until a refresh shows it, so the count never drops back meanwhile.
+      await db.customStatement("update outbox set status = 'sent', sending_at = ? where client_id = ?", [_clock().millisecondsSinceEpoch, id]);
       sent++;
     }
     return DrainResult(sent: sent, failed: failed);

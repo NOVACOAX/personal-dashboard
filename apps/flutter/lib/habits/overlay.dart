@@ -55,6 +55,8 @@ HabitsToday rollover(HabitsToday c, String today) {
 }
 
 HabitsToday _apply(HabitsToday v, PendingItem item, String today) {
+  // A sent item is shown until a refresh has it, but it no longer waits to send.
+  final mark = !item.sent;
   final b = item.body;
   final at = b['at'] is String ? DateTime.tryParse(b['at'] as String) : null;
   final onToday = at == null || ymd(at) == today;
@@ -65,17 +67,17 @@ HabitsToday _apply(HabitsToday v, PendingItem item, String today) {
     if (!onToday) return v;
     final card = b['habitKey'] != null ? v.byKey(b['habitKey'] as String) : _byId(v, b['habitId']);
     if (card == null) return v;
-    if (card.kind == 'plants') return _waterPlants(v, (b['plantIds'] as List?)?.map((e) => (e as num).toInt()).toList(), today);
+    if (card.kind == 'plants') return _waterPlants(v, (b['plantIds'] as List?)?.map((e) => (e as num).toInt()).toList(), today, mark);
     if (card.todayLogIds.contains(item.clientId)) return v;
     final add = card.kind == 'water' ? (b['amount'] as num?) ?? v.glassMl : 1;
-    return _replace(v, card.copyWith(value: card.value + add, todayLogIds: [...card.todayLogIds, item.clientId]), today, perWeekDelta: 1);
+    return _replace(v, card.copyWith(value: card.value + add, todayLogIds: [...card.todayLogIds, item.clientId]), today, perWeekDelta: 1, mark: mark);
   }
   if (item.method == 'POST' && path == '/api/habits/logs/undo') {
     final target = b['target'];
     for (final card in v.habits) {
       if (!card.todayLogIds.contains(target)) continue;
       final less = card.kind == 'water' ? v.glassMl : 1;
-      return _replace(v, card.copyWith(value: card.value - less, todayLogIds: [...card.todayLogIds]..remove(target)), today, perWeekDelta: -1);
+      return _replace(v, card.copyWith(value: card.value - less, todayLogIds: [...card.todayLogIds]..remove(target)), today, perWeekDelta: -1, mark: mark);
     }
     return v;
   }
@@ -84,7 +86,7 @@ HabitsToday _apply(HabitsToday v, PendingItem item, String today) {
     if (card == null) return v;
     final glass = (b['glassMl'] as num?)?.toInt() ?? v.glassMl;
     final v2 = v.copyWith(glassMl: glass);
-    return _replace(v2, card.copyWith(goal: Goal(b['target'] as num, card.goal.unit), schedule: card.perWeek ? {'type': 'perWeek', 'n': b['target']} : null), today);
+    return _replace(v2, card.copyWith(goal: Goal(b['target'] as num, card.goal.unit), schedule: card.perWeek ? {'type': 'perWeek', 'n': b['target']} : null), today, mark: mark);
   }
   if (item.method == 'POST' && path == '/api/habits') {
     final schedule = Map<String, dynamic>.from(b['schedule'] as Map);
@@ -114,7 +116,7 @@ HabitsToday _apply(HabitsToday v, PendingItem item, String today) {
     if (item.method == 'DELETE') return v.copyWith(habits: [for (final h in v.habits) if (h.id != card.id) h]);
     if (item.method == 'PATCH') {
       final s = b['schedule'] == null ? null : Map<String, dynamic>.from(b['schedule'] as Map);
-      return _replace(v, card.copyWith(name: b['name'] as String?, icon: b['icon'] as String?, schedule: s), today);
+      return _replace(v, card.copyWith(name: b['name'] as String?, icon: b['icon'] as String?, schedule: s), today, mark: mark);
     }
   }
   if (item.method == 'POST' && path == '/api/plants') {
@@ -138,7 +140,7 @@ HabitsToday _apply(HabitsToday v, PendingItem item, String today) {
       );
     }
   }
-  return _applyTimer(v, item);
+  return _applyTimer(v, item, mark);
 }
 
 /// Pauses longer than this end the session (the dashboard's `PAUSE_ENDS_SESSION_MS`).
@@ -146,34 +148,36 @@ const pauseEndsSession = Duration(minutes: 10);
 
 /// Timer actions the phone queued, on top of the cached timer, with the phone's times. A start while a timer is
 /// already known to run changes nothing: the dashboard will refuse it and the running timer wins.
-HabitsToday _applyTimer(HabitsToday v, PendingItem item) {
+HabitsToday _applyTimer(HabitsToday v, PendingItem item, bool mark) {
   if (!item.path.startsWith('/api/reading/timer') || item.method != 'POST') return v;
   final b = item.body;
   final at = DateTime.tryParse(b['at'] as String? ?? '')?.toUtc();
   if (at == null) return v;
-  final t = v.timer;
+  var t = v.timer;
+  // A pause, resume or stop made for another book's timer: the dashboard refuses it, and so does the view.
+  if (item.path != '/api/reading/timer' && t != null && b['bookId'] != null && b['bookId'] != t.bookId) return v;
   switch (item.path) {
     case '/api/reading/timer':
       if (t != null) return v;
       return v.copyWith(
-        timer: TimerState(bookId: (b['bookId'] as num).toInt(), title: (b['title'] as String?) ?? 'Book', startedAt: at, startPage: (b['startPage'] as num?)?.toInt() ?? 0, pending: true),
+        timer: TimerState(bookId: (b['bookId'] as num).toInt(), title: (b['title'] as String?) ?? 'Book', startedAt: at, startPage: (b['startPage'] as num?)?.toInt() ?? 0, pending: mark),
       );
     case '/api/reading/timer/pause':
       if (t == null || t.pausedAt != null) return v;
-      return v.copyWith(timer: t.copyWith(pausedAt: at, pending: true));
+      return v.copyWith(timer: t.copyWith(pausedAt: at, pending: mark || t.pending));
     case '/api/reading/timer/resume':
       if (t == null || t.pausedAt == null) return v;
       final paused = at.difference(t.pausedAt!);
       if (paused <= pauseEndsSession) {
-        return v.copyWith(timer: t.copyWith(startedAt: t.startedAt.add(paused), clearPause: true, needsPage: false, pending: true));
+        return v.copyWith(timer: t.copyWith(startedAt: t.startedAt.add(paused), clearPause: true, needsPage: false, pending: mark || t.pending));
       }
       final page = (b['endPage'] as num?)?.toInt();
       if (page == null) return v;
-      return v.copyWith(timer: TimerState(bookId: t.bookId, title: t.title, startedAt: at, startPage: page, pending: true));
+      return v.copyWith(timer: TimerState(bookId: t.bookId, title: t.title, startedAt: at, startPage: page, pending: mark));
     case '/api/reading/timer/stop':
       if (t == null) return v;
       if (b['endPage'] != null) return v.copyWith(clearTimer: true);
-      return v.copyWith(timer: t.copyWith(pausedAt: t.pausedAt ?? at, needsPage: true, pending: true));
+      return v.copyWith(timer: t.copyWith(pausedAt: t.pausedAt ?? at, needsPage: true, pending: mark || t.pending));
   }
   return v;
 }
@@ -186,28 +190,29 @@ HabitCard? _byId(HabitsToday v, Object? id) {
 PlantRow _replan(PlantRow p, String today) =>
     p.lastWatered == null ? p : p.copyWith(dueInDays: daysBetween(today, addDays(p.lastWatered!, p.everyDays)));
 
-HabitsToday _waterPlants(HabitsToday v, List<int>? ids, String today) {
+HabitsToday _waterPlants(HabitsToday v, List<int>? ids, String today, bool mark) {
   final due = v.plants.where((p) => p.dueInDays <= 0).map((p) => p.id).toList();
   final which = (ids != null && ids.isNotEmpty) ? ids : (due.isNotEmpty ? due : v.plants.map((p) => p.id).toList());
   return _plantsChanged(
-    v.copyWith(plants: [for (final p in v.plants) which.contains(p.id) ? p.copyWith(lastWatered: today, dueInDays: p.everyDays, pending: true) : p]),
+    v.copyWith(plants: [for (final p in v.plants) which.contains(p.id) ? p.copyWith(lastWatered: today, dueInDays: p.everyDays, pending: mark || p.pending) : p]),
     today,
+    mark: mark,
   );
 }
 
-HabitsToday _plantsChanged(HabitsToday v, String today) {
+HabitsToday _plantsChanged(HabitsToday v, String today, {bool mark = true}) {
   final card = v.byKey('plants');
   if (card == null) return v;
-  return _replace(v, card, today);
+  return _replace(v, card, today, mark: mark);
 }
 
-HabitsToday _replace(HabitsToday v, HabitCard card, String today, {int perWeekDelta = 0}) {
+HabitsToday _replace(HabitsToday v, HabitCard card, String today, {int perWeekDelta = 0, bool mark = true}) {
   var c = card;
   if (c.perWeek && perWeekDelta != 0) {
     final m = _perWeekText.firstMatch(c.progressText);
     if (m != null) c = c.copyWith(progressText: '${int.parse(m[1]!) + perWeekDelta} of ${m[2]} this week');
   }
-  final scored = _rescore(c.copyWith(pending: true), v, today);
+  final scored = _rescore(c.copyWith(pending: mark || c.pending), v, today);
   return v.copyWith(habits: [for (final h in v.habits) h.id == card.id ? scored : h]);
 }
 

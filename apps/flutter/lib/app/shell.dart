@@ -61,12 +61,19 @@ class _MainShellState extends State<MainShell> {
   }
 
   /// A widget button that needs the app: the timer's Stop (a widget can't take a number) and "Give the page".
+  /// The link carries the timer's start (`?t=` epoch ms): a link from an older timer, or one already handled (Android
+  /// re-delivers the link that opened the app after a restart), does nothing.
   Future<void> _openLink(Uri? uri) async {
     final action = '${uri?.host ?? ''}${uri?.path ?? ''}';
-    if (!action.startsWith('timer/')) return;
-    setState(() => _tab = 2);
-    var timer = (await widget.deps.habits.current())?.timer;
+    if (uri == null || !action.startsWith('timer/')) return;
+    final h = widget.deps.habits;
+    if (await h.linkHandled(uri)) return;
+    await h.markLinkHandled(uri);
+    var timer = (await h.current())?.timer;
     if (timer == null) return;
+    final t = int.tryParse(uri.queryParameters['t'] ?? '');
+    if (t != null && t != timer.startedAt.millisecondsSinceEpoch) return;
+    if (mounted) setState(() => _tab = 2);
     if (action == 'timer/stop' && !timer.needsPage) {
       await widget.deps.habits.stopTimer();
       timer = (await widget.deps.habits.current())?.timer;
