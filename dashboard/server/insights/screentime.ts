@@ -102,7 +102,8 @@ export async function buildScreenSummary(db: Db, from: string, to: string, devic
     perDay.set(d, row)
   }
   const [latest] = await queryRows<{ at: Date | string | null }>(db, sql`
-    select max(start_at) as at from event where source = 'screentime' and kind = 'app' and data->>'platform' = 'ios'`)
+    select max(start_at) as at from event where source = 'screentime' and kind = 'app' and data->>'platform' = 'ios'
+      and coalesce(data->>'via', '') <> 'shortcuts'`)
   const c = <T>(value: T, previous: T) => ({ value, previous })
   return {
     tiles: { total: c(a.total, b.total), mac: c(a.mac, b.mac), iphone: c(a.iphone, b.iphone), android: c(a.android, b.android), doom: c(a.doom, b.doom), youtube: c(a.youtube, b.youtube), web: c(a.web, b.web) },

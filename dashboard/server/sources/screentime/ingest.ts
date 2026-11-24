@@ -4,6 +4,7 @@ import { type NewEvent, upsertEvents } from '../../events/store'
 import { getSetting, setSetting } from '../../settings/store'
 import { iconCacheDir, saveAppIcons } from '../../images/icons'
 import { touchAppDevices } from '../../settings/appDevices'
+import { dropCoveredShortcutSessions } from './appEvents'
 
 /** What mac-helper/screentime-helper sends (Sources/ScreenTimeCore/Report.swift `Payload`). */
 const Session = z.object({ bundleId: z.string().min(1).max(300), start: z.number(), end: z.number() })
@@ -48,6 +49,8 @@ export async function ingestScreentime(db: Db, body: unknown, opts: { iconDir?: 
   const icons = Object.keys(p.icons).length ? await saveAppIcons(p.icons, opts.iconDir ?? iconCacheDir()) : { saved: 0 }
   const events = screentimeToEvents(p)
   await upsertEvents(db, events)
+  // Biome's exact iPhone sessions win over the live Shortcuts feed for the period they cover.
+  for (const d of p.devices.filter(d => d.platform === 'ios')) await dropCoveredShortcutSessions(db, validSessions(d.sessions))
   if (Object.keys(p.names).length) {
     const known = (await getSetting<Record<string, string | null>>(db, 'screentime.appNames')) ?? {}
     await setSetting(db, 'screentime.appNames', { ...known, ...p.names })
