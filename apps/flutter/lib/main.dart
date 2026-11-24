@@ -54,6 +54,7 @@ Future<void> main() async {
             if (group != null) await WidgetInbox(group).drain(habits, const HomeWidgetSink());
           }
         : null,
+    appGroup: Platform.isIOS ? appGroupDir : null,
     platform: hostPlatform,
     networkUp: Connectivity().onConnectivityChanged.map((r) => r.any((c) => c != ConnectivityResult.none)).distinct().where((up) => up),
   );

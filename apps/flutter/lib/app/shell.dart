@@ -7,6 +7,7 @@ import '../features/habits/habits_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/reading/page_sheet.dart';
 import '../features/reading/timer_screen.dart';
+import '../features/settings/live_tracking_screen.dart';
 import '../features/settings/settings_screen.dart';
 import 'deps.dart';
 
@@ -55,6 +56,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     } catch (_) {
       // A bad queue never stops the refresh.
     }
+    // The Shortcuts action's app picker follows the dashboard's doom-scroll list.
+    if (widget.deps.platform.isIos) unawaited(cacheTrackedApps(widget.deps, widget.config));
     await widget.deps.habits.refresh().catchError((_) => null);
   }
 

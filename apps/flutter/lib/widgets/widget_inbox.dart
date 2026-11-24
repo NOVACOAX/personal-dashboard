@@ -1,10 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import '../habits/habits_repo.dart';
 import 'widget_actions.dart';
 
-/// Taps the iPhone widgets queued while Hearth wasn't running.
+/// What the iPhone widgets and the Shortcuts action queued in the App Group while Hearth wasn't running.
 ///
 /// A widget button's App Intent runs in the widget extension, which has no Flutter: it writes the tap, with its own
 /// UUID and the time it was made, as one file in the App Group (`pending-taps/<uuid>.json`, see
@@ -19,7 +20,37 @@ class WidgetInbox {
 
   static const tapsDir = 'pending-taps';
 
+  /// App opened/closed events the "Log app event" action couldn't send (`ios/Runner/LogAppEventIntent.swift`): each
+  /// is the request body, with its client id. They go out through the outbox, in the order they happened.
+  static const appEventsDir = 'pending-app-events';
+
   Future<void> drain(HabitsRepo repo, WidgetSink sink) async {
+    await _drainAppEvents(repo);
+    await _drainTaps(repo, sink);
+  }
+
+  Future<void> _drainAppEvents(HabitsRepo repo) async {
+    final dir = Directory('${group.path}/$appEventsDir');
+    if (!dir.existsSync()) return;
+    final events = <({Map<String, dynamic> body, DateTime at, File file})>[];
+    for (final f in dir.listSync().whereType<File>().where((f) => f.path.endsWith('.json'))) {
+      try {
+        final j = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+        events.add((body: j, at: DateTime.parse(j['at'] as String), file: f));
+      } catch (_) {
+        f.deleteSync();
+      }
+    }
+    if (events.isEmpty) return;
+    events.sort((a, b) => a.at.compareTo(b.at));
+    for (final e in events) {
+      await repo.outbox.enqueue('/api/ingest/app-event', e.body, id: e.body['clientId'] as String);
+      e.file.deleteSync();
+    }
+    unawaited(repo.sync().catchError((_) {}));
+  }
+
+  Future<void> _drainTaps(HabitsRepo repo, WidgetSink sink) async {
     final dir = Directory('${group.path}/$tapsDir');
     if (!dir.existsSync()) return;
     final taps = <({String id, Uri url, DateTime at, File file})>[];

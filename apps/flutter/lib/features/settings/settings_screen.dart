@@ -4,6 +4,7 @@ import '../../app/deps.dart';
 import '../../app/router.dart';
 import '../../core/config.dart';
 import '../setup/permissions_screen.dart';
+import 'live_tracking_screen.dart';
 import '../status/status_screen.dart';
 
 /// The Settings tab: permissions, sync, and disconnecting the phone.
@@ -39,9 +40,16 @@ class SettingsScreen extends StatelessWidget {
         ListTile(
           leading: const Icon(Icons.verified_user_outlined),
           title: const Text('Permissions'),
-          subtitle: const Text('Usage access and Health Connect'),
+          subtitle: Text(deps.platform.isIos ? 'Apple Health and Live app tracking' : 'Usage access and Health Connect'),
           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PermissionsScreen(deps: deps, onDone: (c) => Navigator.of(c).pop()))),
         ),
+        if (deps.platform.isIos)
+          ListTile(
+            leading: const Icon(Icons.bolt),
+            title: const Text('Live app tracking'),
+            subtitle: const Text('Doom-scroll apps opening and closing, through Shortcuts'),
+            onTap: () => openLiveTracking(context, deps),
+          ),
         ListTile(
           leading: const Icon(Icons.sync),
           title: const Text('Sync'),

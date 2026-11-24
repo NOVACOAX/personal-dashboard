@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:http/http.dart' as http;
 
 import '../collectors/health/health_channel.dart';
@@ -68,6 +70,7 @@ class AppDeps {
     this.networkUp,
     this.platform = AppPlatform.android,
     this.drainWidgets,
+    this.appGroup,
   });
 
   final ConfigStore configs;
@@ -97,6 +100,9 @@ class AppDeps {
 
   /// The iPhone: moves what the widgets and the Shortcuts action queued in the App Group into the outbox.
   final Future<void> Function()? drainWidgets;
+
+  /// The iPhone's App Group container, shared with the widgets and the Shortcuts action (null elsewhere).
+  final Future<Directory?> Function()? appGroup;
 
   Api api(Config c) => Api(c, client: client);
 }

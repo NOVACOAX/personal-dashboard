@@ -1,16 +1,25 @@
-# Adds the HearthWidgets WidgetKit extension (ios/HearthWidgets/) to ios/Runner.xcodeproj and embeds it in the app.
-# Run once from apps/flutter: ruby tool/ios_add_widgets.rb (does nothing if the target is already there).
+# Adds the HearthWidgets WidgetKit extension (ios/HearthWidgets/) to ios/Runner.xcodeproj and embeds it in the app,
+# and the Shortcuts action (ios/Runner/LogAppEventIntent.swift) to the app. Run from apps/flutter:
+# ruby tool/ios_add_widgets.rb (each part is skipped when it's already there).
 # Bundle id app.hearth.dashboard.widgets, App Group group.app.hearth.dashboard, team TEAMID0000 (free account: keep
 # the ids; it allows 10 new App IDs a week).
 require 'xcodeproj'
 
 proj = Xcodeproj::Project.open(File.join(__dir__, '..', 'ios', 'Runner.xcodeproj'))
+runner = proj.targets.find { |t| t.name == 'Runner' }
+
+# The Shortcuts action runs in the app's process (it reads the token from the app's Keychain).
+unless runner.source_build_phase.files_references.any? { |f| f.path == 'LogAppEventIntent.swift' }
+  runner_group = proj.main_group.groups.find { |g| g.path == 'Runner' || g.name == 'Runner' }
+  runner.add_file_references([runner_group.new_file('LogAppEventIntent.swift')])
+  proj.save
+  puts 'Added LogAppEventIntent.swift to Runner'
+end
+
 if proj.targets.any? { |t| t.name == 'HearthWidgets' }
   puts 'HearthWidgets is already in the project'
   exit 0
 end
-
-runner = proj.targets.find { |t| t.name == 'Runner' }
 ext = proj.new_target(:app_extension, 'HearthWidgets', :ios, '17.0')
 
 group = proj.main_group.new_group('HearthWidgets', 'HearthWidgets')
