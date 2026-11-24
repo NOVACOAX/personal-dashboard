@@ -67,7 +67,10 @@ enum AppEventSender {
 
   /// Queues the event, then sends everything queued, oldest first, stopping at the first that can't go.
   static func log(app: String, event: String) async {
-    guard let install = keychain("installId"), let dir = queue() else { return }
+    guard let install = keychain("installId"), let dir = queue() else {
+      note(app, event, "no Hearth token or App Group")
+      return
+    }
     let clientId = UUID().uuidString
     let f = ISO8601DateFormatter()
     f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -82,9 +85,21 @@ enum AppEventSender {
       try FileManager.default.moveItem(at: tmp, to: dir.appendingPathComponent("\(clientId).json"))
     } catch {
       try? FileManager.default.removeItem(at: tmp)
+      note(app, event, "couldn't queue: \(error.localizedDescription)")
       return
     }
-    await flush(dir)
+    let left = await flush(dir)
+    note(app, event, left == 0 ? "sent" : "\(left) waiting")
+  }
+
+  /// The last 50 runs (time, app, event, result) in the App Group (`Library/Caches/app-events-log.txt`), readable from the Mac
+  /// with devicectl, to see whether an automation ran and what it sent.
+  static func note(_ app: String, _ event: String, _ result: String) {
+    guard let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return }
+    let url = root.appendingPathComponent("Library/Caches/app-events-log.txt")
+    let line = "\(ISO8601DateFormatter().string(from: Date())) \(app) \(event) \(result)"
+    let old = (try? String(contentsOf: url, encoding: .utf8))?.split(separator: "\n").suffix(49).map(String.init) ?? []
+    try? (old + [line]).joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
   }
 
   private static func queue() -> URL? {
@@ -94,8 +109,9 @@ enum AppEventSender {
     return dir
   }
 
-  private static func flush(_ dir: URL) async {
-    guard let (base, token) = dashboard() else { return }
+  /// Sends the queue in order; returns how many are still waiting.
+  @discardableResult
+  private static func flush(_ dir: URL) async -> Int {
     let files = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [])
       .filter { $0.pathExtension == "json" }
       .compactMap { url -> (URL, String, Data)? in
@@ -105,26 +121,28 @@ enum AppEventSender {
         return (url, at, data)
       }
       .sorted { $0.1 < $1.1 }
+    guard let (base, token) = dashboard() else { return files.count }
     let session = URLSession(configuration: {
       let c = URLSessionConfiguration.ephemeral
       c.timeoutIntervalForRequest = 6
       c.timeoutIntervalForResource = 8
       return c
     }())
-    for (url, _, data) in files {
+    for (i, (url, _, data)) in files.enumerated() {
       var req = URLRequest(url: base.appendingPathComponent("api/ingest/app-event"))
       req.httpMethod = "POST"
       req.setValue("application/json", forHTTPHeaderField: "Content-Type")
       req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
       req.httpBody = data
-      guard let (_, res) = try? await session.data(for: req), let http = res as? HTTPURLResponse else { return }
+      guard let (_, res) = try? await session.data(for: req), let http = res as? HTTPURLResponse else { return files.count - i }
       // Sent, or refused as malformed (it would never go): either way it leaves the queue. Anything else waits.
       if (200..<300).contains(http.statusCode) || http.statusCode == 400 {
         try? FileManager.default.removeItem(at: url)
       } else {
-        return
+        return files.count - i
       }
     }
+    return 0
   }
 
   /// Hearth's dashboard address (the Tailscale https one; iOS refuses plain http) and device token.
