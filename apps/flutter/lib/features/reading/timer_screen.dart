@@ -53,7 +53,22 @@ class _TimerScreenState extends State<TimerScreen> {
 
   Future<void> _loadBooks() async {
     final books = await widget.deps.habits.readingBooks();
-    if (mounted) setState(() => _books = books);
+    if (!mounted) return;
+    // The widget's book: the one picked last time if it's still being read, else the first.
+    final last = await widget.deps.habits.lastBook();
+    final keep = books.where((b) => b.id == last?.id).firstOrNull;
+    if (books.isNotEmpty && keep == null) await _pick(books.first);
+    if (!mounted) return;
+    setState(() {
+      _books = books;
+      _picked = keep?.id ?? _picked;
+    });
+  }
+
+  /// Picking a book makes it the widgets' book at once, before a timer runs.
+  Future<void> _pick(ReadingBook b) async {
+    setState(() => _picked = b.id);
+    await widget.deps.habits.pickBook(b.id, b.title, b.page, cover: b.cover);
   }
 
   Future<void> _stop(TimerState t) async {
@@ -114,7 +129,7 @@ class _TimerScreenState extends State<TimerScreen> {
         clipBehavior: Clip.antiAlias,
         child: RadioGroup<int>(
           groupValue: picked,
-          onChanged: (id) => setState(() => _picked = id),
+          onChanged: (id) => unawaited(_pick(_books.firstWhere((b) => b.id == id))),
           child: Column(children: [
             for (final b in _books)
               ListTile(
@@ -122,7 +137,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 title: Text(b.title),
                 subtitle: Text([if (b.authors.isNotEmpty) b.authors.first, 'page ${b.page}'].join(' · ')),
                 trailing: _Cover(size: 40, path: b.cover, deps: widget.deps),
-                onTap: () => setState(() => _picked = b.id),
+                onTap: () => unawaited(_pick(b)),
               ),
           ]),
         ),

@@ -194,4 +194,18 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Piranesi'), findsOneWidget);
   });
+
+  testWidgets('the book picked in the Reading tab is the widget\'s book, before any timer', (t) async {
+    await show(t);
+    // Nothing picked yet: the first book of "Reading now" is the widget's.
+    expect((await deps.habits.lastBook())?.title, 'The Overstory');
+    await t.tap(find.text('Piranesi'));
+    await t.pumpAndSettle();
+    expect((await deps.habits.lastBook())?.title, 'Piranesi');
+    // Back in the tab later, the pick is kept.
+    await t.pumpWidget(const SizedBox());
+    await show(t);
+    final radio = t.widget<RadioGroup<int>>(find.byType(RadioGroup<int>));
+    expect(radio.groupValue, 3);
+  });
 }

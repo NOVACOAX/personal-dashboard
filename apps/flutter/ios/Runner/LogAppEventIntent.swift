@@ -12,8 +12,10 @@ struct LogAppEventIntent: AppIntent {
   static let description = IntentDescription("Tells your dashboard that an app opened or closed, for Hearth's live app tracking.")
   static let openAppWhenRun = false
 
-  @Parameter(title: "App", optionsProvider: TrackedAppOptions())
-  var app: String
+  // A default for both: a parameter without one is left on "Ask Each Time", and Shortcuts then asks for it on every
+  // run (found on the iPhone). The App trigger doesn't hand the app over, so each app gets its own automation.
+  @Parameter(title: "App", default: .instagram)
+  var app: TrackedApp
 
   @Parameter(title: "Event", default: .opened)
   var event: AppEventKind
@@ -23,7 +25,7 @@ struct LogAppEventIntent: AppIntent {
   }
 
   func perform() async throws -> some IntentResult {
-    await AppEventSender.log(app: app, event: event.rawValue)
+    await AppEventSender.log(app: app.label, event: event.rawValue)
     return .result()
   }
 }
@@ -34,22 +36,34 @@ enum AppEventKind: String, AppEnum {
   static let caseDisplayRepresentations: [AppEventKind: DisplayRepresentation] = [.opened: "Opened", .closed: "Closed"]
 }
 
-/// The doom-scroll apps Hearth cached from the dashboard (`tracked-apps.json`), as the action's app picker.
-struct TrackedAppOptions: DynamicOptionsProvider {
-  func results() async throws -> [String] { AppEventSender.trackedApps() }
+/// The doom-scroll apps (the dashboard's default list and the iPhone apps it knows the Android twins of). The
+/// dashboard matches the name against its doom list, so an app added there by the same name counts too.
+enum TrackedApp: String, AppEnum {
+  case instagram, tiktok, x, reddit, youtube, facebook, snapchat, threads
+  static let typeDisplayRepresentation: TypeDisplayRepresentation = "App"
+  static let caseDisplayRepresentations: [TrackedApp: DisplayRepresentation] = [
+    .instagram: "Instagram", .tiktok: "TikTok", .x: "X", .reddit: "Reddit", .youtube: "YouTube",
+    .facebook: "Facebook", .snapchat: "Snapchat", .threads: "Threads",
+  ]
+
+  /// The name the dashboard's doom list uses.
+  var label: String {
+    switch self {
+    case .instagram: "Instagram"
+    case .tiktok: "TikTok"
+    case .x: "X"
+    case .reddit: "Reddit"
+    case .youtube: "YouTube"
+    case .facebook: "Facebook"
+    case .snapchat: "Snapchat"
+    case .threads: "Threads"
+    }
+  }
 }
 
 enum AppEventSender {
   static let group = "group.app.hearth.dashboard"
   static let queueDir = "pending-app-events"
-
-  static func trackedApps() -> [String] {
-    guard let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
-          let data = try? Data(contentsOf: root.appendingPathComponent("tracked-apps.json")),
-          let list = try? JSONSerialization.jsonObject(with: data) as? [String]
-    else { return ["Instagram", "TikTok", "X", "Reddit", "YouTube"] }
-    return list
-  }
 
   /// Queues the event, then sends everything queued, oldest first, stopping at the first that can't go.
   static func log(app: String, event: String) async {

@@ -239,6 +239,12 @@ class HabitsRepo {
     await kv.set(lastBookKey, jsonEncode({'id': id, 'title': title, 'page': page, 'cover': keep}));
   }
 
+  /// The book picked in the Reading tab: the widgets show it (and their Start starts it) before any timer has run.
+  Future<void> pickBook(int id, String title, int page, {String? cover}) async {
+    await rememberLastBook(id, title, page, cover: cover);
+    await _emit();
+  }
+
   Future<({int id, String title, int page, String? cover})?> lastBook() async {
     final raw = await kv.get(lastBookKey);
     if (raw == null) return null;
