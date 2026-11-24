@@ -108,6 +108,52 @@ describe('POST /api/ingest/app-event', () => {
   })
 })
 
+describe('order and overlap', () => {
+  it('events that arrive late (queued while Tailscale was off) still make their session', async () => {
+    const igOpen = ev('opened', '10:00:00')
+    const igClose = ev('closed', '10:05:00')
+    // TikTok, made later, gets through first; the Instagram pair arrives after it.
+    await ingestAppEvent(db, ev('opened', '11:10:00', { appName: 'TikTok' }))
+    await ingestAppEvent(db, igOpen)
+    await ingestAppEvent(db, igClose)
+    await ingestAppEvent(db, ev('closed', '11:12:00', { appName: 'TikTok' }))
+    const rows = (await shortcutRows(db)).sort((a, b) => +a.startAt - +b.startAt)
+    expect(rows.map(r => [(r.data as { bundleId: string }).bundleId, (r.data as { durationSec: number }).durationSec])).toEqual([
+      ['com.burbn.instagram', 300],
+      ['com.zhiliaoapp.musically', 120],
+    ])
+  })
+
+  it('a late "closed" shortens a session that was cut at the next app', async () => {
+    await ingestAppEvent(db, ev('opened', '10:00:00'))
+    await ingestAppEvent(db, ev('opened', '10:20:00', { appName: 'TikTok' }))
+    // Instagram's own close (10:03) arrives last: Instagram ran 3 minutes, not 20.
+    await ingestAppEvent(db, ev('closed', '10:03:00'))
+    const ig = (await shortcutRows(db)).find(r => (r.data as { bundleId: string }).bundleId === 'com.burbn.instagram')!
+    expect((ig.data as { durationSec: number }).durationSec).toBe(180)
+    expect(await shortcutRows(db)).toHaveLength(1)
+  })
+
+  it('two events at once (switching apps) are both kept', async () => {
+    await ingestAppEvent(db, ev('opened', '10:00:00'))
+    await Promise.all([
+      ingestAppEvent(db, ev('closed', '10:04:00')),
+      ingestAppEvent(db, ev('opened', '10:04:01', { appName: 'TikTok' })),
+    ])
+    await ingestAppEvent(db, ev('closed', '10:06:01', { appName: 'TikTok' }))
+    const rows = (await shortcutRows(db)).sort((a, b) => +a.startAt - +b.startAt)
+    expect(rows.map(r => (r.data as { durationSec: number }).durationSec)).toEqual([240, 120])
+  })
+
+  it('the same event sent twice at once is counted once', async () => {
+    const open = ev('opened', '10:00:00')
+    const close = ev('closed', '10:02:00')
+    await ingestAppEvent(db, open)
+    await Promise.all([ingestAppEvent(db, close), ingestAppEvent(db, close)])
+    expect(await shortcutRows(db)).toHaveLength(1)
+  })
+})
+
 describe('the Mac helper batch for the iPhone', () => {
   const mac = (sessions: { bundleId: string; start: number; end: number }[]) => ({
     helperVersion: '1.0.0', sentAt: sec('23:00'),

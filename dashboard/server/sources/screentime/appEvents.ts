@@ -1,6 +1,7 @@
-import { sql } from 'drizzle-orm'
+import { inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '../../db/client'
+import { event } from '../../db/schema'
 import { upsertEvents } from '../../events/store'
 import { getSetting, setSetting } from '../../settings/store'
 import { getDoomSettings } from '../../insights/doom'
@@ -12,6 +13,11 @@ import { queryRows } from '../../lib/sql'
  * action, which posts here. Each opened → closed pair becomes a **provisional** iPhone screen-time session
  * (`via: 'shortcuts'`), counted like any iPhone session until the Mac helper's Biome batch for that period replaces
  * it (`dropCoveredShortcutSessions`, main design §5.3).
+ *
+ * Events can arrive late and out of order (the action queues them while Tailscale is off, and the app sends the
+ * queue later, while newer events go straight out). So each phone's recent events are kept in a log, and its
+ * sessions are rebuilt from the log in time order on every event. All of it runs under one advisory lock, so two
+ * events at once (switching apps fires "closed" and "opened" together) never lose each other.
  */
 export const AppEventPayload = z.object({
   clientId: z.string().min(1).max(100),
@@ -26,14 +32,17 @@ export type AppEventPayload = z.infer<typeof AppEventPayload>
 
 /** A session with no "closed" (the phone locked, the app was killed) ends after this long. */
 export const OPEN_CAP_MS = 30 * 60_000
+/** How far back a phone's events are kept to rebuild its sessions; a later arrival than this is too late. */
+export const LOG_WINDOW_MS = 48 * 3600_000
 /** Shortcut sessions are stored under the iPhone's name, as the Mac helper's Biome sessions are. */
 const IPHONE = 'iPhone'
 
-type OpenApp = { bundleId: string; appName: string; at: string; clientId: string; utcOffsetMin: number }
-type OpenApps = Record<string, OpenApp>
-const OPEN_KEY = 'screentime.iosOpen'
+type LoggedEvent = { clientId: string; bundleId: string; appName: string; event: 'opened' | 'closed'; at: string; utcOffsetMin: number }
+type EventLog = Record<string, LoggedEvent[]>
+const LOG_KEY = 'screentime.iosEvents'
 
 export type AppEventResult = { ok: true; session?: { start: string; end: string } }
+type Session = { open: LoggedEvent; end: number }
 
 /** An app name from Shortcuts → the bundle id the rest of the dashboard knows it by. */
 async function resolveApp(db: Db, p: AppEventPayload): Promise<{ bundleId: string; appName: string }> {
@@ -50,66 +59,115 @@ async function resolveApp(db: Db, p: AppEventPayload): Promise<{ bundleId: strin
   return { bundleId: `shortcut:${name}`, appName: name }
 }
 
-/** Store one opened → ended session; a session longer than the cap is cut at the cap. */
-async function closeSession(db: Db, deviceId: string, open: OpenApp, endMs: number): Promise<{ start: string; end: string } | undefined> {
-  const startMs = Date.parse(open.at)
-  const end = Math.min(endMs, startMs + OPEN_CAP_MS)
-  if (end <= startMs) return undefined
-  await upsertEvents(db, [{
-    source: 'screentime',
-    kind: 'app',
-    startAt: new Date(startMs),
-    endAt: new Date(end),
-    utcOffsetMin: open.utcOffsetMin,
-    device: IPHONE,
-    externalId: `shortcut:${open.clientId}`,
-    provisional: true,
-    data: { platform: 'ios', bundleId: open.bundleId, appName: open.appName, deviceId, durationSec: Math.round((end - startMs) / 100) / 10, via: 'shortcuts' },
-  }])
-  return { start: new Date(startMs).toISOString(), end: new Date(end).toISOString() }
+/**
+ * The sessions a phone's events make, in time order: `closed` ends the open app's session; `opened` while another
+ * app is open ends that one first; a session with no close ends at the cap; `closed` with nothing (or another app)
+ * open is ignored. Also returns the app still open.
+ */
+function sessionsOf(log: LoggedEvent[]): { sessions: Session[]; open: LoggedEvent | null } {
+  const sorted = [...log].sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || (a.event === b.event ? 0 : a.event === 'closed' ? -1 : 1))
+  const sessions: Session[] = []
+  let open: LoggedEvent | null = null
+  const end = (o: LoggedEvent, at: number) => {
+    const e = Math.min(at, Date.parse(o.at) + OPEN_CAP_MS)
+    if (e > Date.parse(o.at)) sessions.push({ open: o, end: e })
+  }
+  for (const e of sorted) {
+    const t = Date.parse(e.at)
+    if (e.event === 'opened') {
+      if (open) end(open, t)
+      open = e
+    } else if (open && open.bundleId === e.bundleId) {
+      end(open, t)
+      open = null
+    }
+  }
+  return { sessions, open }
 }
 
-/**
- * One opened/closed event. `closed` ends the open app's session; `opened` while another app is open ends that one
- * first; a session with no close ends at the cap; a replayed client id changes nothing; `closed` with nothing (or
- * another app) open is ignored. Throws (→ 400) on a malformed payload.
- */
+const externalId = (s: Session) => `shortcut:${s.open.clientId}`
+
+/** Rebuilds one phone's provisional sessions from its log: stores the sessions it makes, drops the ones it no longer makes. */
+async function rebuild(db: Db, deviceId: string, log: LoggedEvent[]): Promise<Session[]> {
+  const { sessions } = sessionsOf(log)
+  if (log.length) {
+    const from = new Date(Math.min(...log.map(e => Date.parse(e.at)))).toISOString()
+    const keep = new Set(sessions.map(externalId))
+    const stored = await queryRows<{ id: number; external_id: string }>(db, sql`select id, external_id from event
+      where source = 'screentime' and kind = 'app' and provisional and data->>'via' = 'shortcuts'
+        and data->>'deviceId' = ${deviceId} and start_at >= ${from}::timestamptz`)
+    const drop = stored.filter(r => !keep.has(r.external_id)).map(r => Number(r.id))
+    if (drop.length) await db.delete(event).where(inArray(event.id, drop))
+  }
+  await upsertEvents(db, sessions.map(s => {
+    const startMs = Date.parse(s.open.at)
+    return {
+      source: 'screentime',
+      kind: 'app',
+      startAt: new Date(startMs),
+      endAt: new Date(s.end),
+      utcOffsetMin: s.open.utcOffsetMin,
+      device: IPHONE,
+      externalId: externalId(s),
+      provisional: true,
+      data: { platform: 'ios', bundleId: s.open.bundleId, appName: s.open.appName, deviceId, durationSec: Math.round((s.end - startMs) / 100) / 10, via: 'shortcuts' },
+    }
+  }))
+  return sessions
+}
+
+/** Runs [fn] in a transaction holding the live feed's lock: one event (or Mac batch) at a time. */
+const locked = <T>(db: Db, fn: (tx: Db) => Promise<T>): Promise<T> =>
+  db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('screentime.iosEvents'))`)
+    return fn(tx as unknown as Db)
+  }) as Promise<T>
+
+/** One opened/closed event. A replayed client id changes nothing. Throws (→ 400) on a malformed payload. */
 export async function ingestAppEvent(db: Db, body: unknown): Promise<AppEventResult> {
   const p = AppEventPayload.parse(body)
-  return once(db, p.clientId, 'app-event', async () => {
-    const app = await resolveApp(db, p)
+  return locked(db, tx => once(tx, p.clientId, 'app-event', async () => {
+    const app = await resolveApp(tx, p)
     const t = Date.parse(p.at)
-    const all = (await getSetting<OpenApps>(db, OPEN_KEY)) ?? {}
-    const open = all[p.deviceId]
-    // An event older than the open app (a late copy) can't change it.
-    if (open && t < Date.parse(open.at)) return { ok: true } as AppEventResult
-    let session: { start: string; end: string } | undefined
-    if (p.event === 'opened') {
-      if (open) session = await closeSession(db, p.deviceId, open, t)
-      all[p.deviceId] = { ...app, at: new Date(t).toISOString(), clientId: p.clientId, utcOffsetMin: p.utcOffsetMin }
-    } else {
-      if (!open || open.bundleId !== app.bundleId) return { ok: true } as AppEventResult
-      session = await closeSession(db, p.deviceId, open, t)
-      delete all[p.deviceId]
-    }
-    await setSetting(db, OPEN_KEY, all)
-    return session ? { ok: true, session } : { ok: true }
-  })
+    const all = (await getSetting<EventLog>(tx, LOG_KEY)) ?? {}
+    const mine = all[p.deviceId] ?? []
+    const newest = Math.max(t, ...mine.map(e => Date.parse(e.at)))
+    // Too old to place among the phone's recent events (the Mac batch covers that far back anyway).
+    if (t < newest - LOG_WINDOW_MS) return { ok: true } as AppEventResult
+    const log = [...mine.filter(e => e.clientId !== p.clientId), { ...app, clientId: p.clientId, event: p.event, at: new Date(t).toISOString(), utcOffsetMin: p.utcOffsetMin }]
+      .filter(e => Date.parse(e.at) >= newest - LOG_WINDOW_MS)
+    all[p.deviceId] = log
+    await setSetting(tx, LOG_KEY, all)
+    const sessions = await rebuild(tx, p.deviceId, log)
+    // The session this event ended, if it ended one.
+    const s = sessions.find(x => x.end === t && (p.event === 'opened' || x.open.bundleId === app.bundleId) && x.open.clientId !== p.clientId)
+    return s ? { ok: true, session: { start: new Date(Date.parse(s.open.at)).toISOString(), end: new Date(s.end).toISOString() } } : { ok: true }
+  }))
 }
 
 /**
  * The Mac helper's Biome batch for the iPhone covers `[firstStart, lastEnd]` exactly: drop the shortcut sessions that
- * overlap it, and any app still open from before its end (it would otherwise come back as a capped session).
+ * overlap it, and the logged events up to its end (an app still open then would otherwise come back as a capped
+ * session).
  */
 export async function dropCoveredShortcutSessions(db: Db, sessions: { start: number; end: number }[]): Promise<void> {
   if (!sessions.length) return
   const first = new Date(Math.min(...sessions.map(s => s.start)) * 1000).toISOString()
-  const last = new Date(Math.max(...sessions.map(s => s.end)) * 1000).toISOString()
-  await db.execute(sql`delete from event where source = 'screentime' and kind = 'app' and provisional
-    and data->>'via' = 'shortcuts' and coalesce(end_at, start_at) > ${first}::timestamptz and start_at <= ${last}::timestamptz`)
-  const all = (await getSetting<OpenApps>(db, OPEN_KEY)) ?? {}
-  const kept = Object.fromEntries(Object.entries(all).filter(([, o]) => Date.parse(o.at) > Date.parse(last)))
-  if (Object.keys(kept).length !== Object.keys(all).length) await setSetting(db, OPEN_KEY, kept)
+  const lastMs = Math.max(...sessions.map(s => s.end)) * 1000
+  await locked(db, async (tx) => {
+    await tx.execute(sql`delete from event where source = 'screentime' and kind = 'app' and provisional
+      and data->>'via' = 'shortcuts' and coalesce(end_at, start_at) > ${first}::timestamptz and start_at <= ${new Date(lastMs).toISOString()}::timestamptz`)
+    const all = (await getSetting<EventLog>(tx, LOG_KEY)) ?? {}
+    let changed = false
+    for (const [id, log] of Object.entries(all)) {
+      const kept = log.filter(e => Date.parse(e.at) > lastMs)
+      if (kept.length !== log.length) {
+        all[id] = kept
+        changed = true
+      }
+    }
+    if (changed) await setSetting(tx, LOG_KEY, all)
+  })
 }
 
 /** The newest live session, for the app's "Test it" row. */

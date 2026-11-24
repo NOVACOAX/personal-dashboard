@@ -146,8 +146,9 @@ private struct RoundButton<I: AppIntent>: View {
 
 /// Stop opens Hearth, which asks for the page reached.
 private struct StopButton: View {
+  let s: WidgetState
   var body: some View {
-    Link(destination: appLink("timer/stop")) {
+    Link(destination: s.timerLink("stop")) {
       Image(systemName: "stop.fill").font(.system(size: 16, weight: .semibold)).frame(width: 40, height: 40)
         .foregroundStyle(.white).background(Circle().fill(Color.read))
     }
@@ -176,12 +177,12 @@ private struct TimerButtons: View {
     switch s.timerState {
     case "running":
       RoundButton(intent: TimerPauseIntent(), icon: "pause.fill", filled: false)
-      StopButton()
+      StopButton(s: s)
     case "paused":
       RoundButton(intent: TimerResumeIntent(), icon: "play.fill", filled: false)
-      StopButton()
+      StopButton(s: s)
     case "needsPage":
-      Link(destination: appLink("timer/stop")) { Text("Page?").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.read) }
+      Link(destination: s.timerLink("page")) { Text("Page?").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.read) }
     default:
       EmptyView()
     }

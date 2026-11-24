@@ -21,6 +21,7 @@ struct WidgetState {
   var timerHasBook = false
   var timerCover: String? = nil
   var elapsedMs: Double = 0
+  var startedAtMs = "0"
   var updatedAt = Date()
 
   static func load() -> WidgetState {
@@ -42,8 +43,17 @@ struct WidgetState {
     s.timerHasBook = d.bool(forKey: "timer.hasBook")
     if let c = str("timer.cover"), !c.isEmpty, FileManager.default.fileExists(atPath: c) { s.timerCover = c }
     s.elapsedMs = Double(str("timer.elapsedMs") ?? "0") ?? 0
+    s.startedAtMs = str("timer.startedAtMs") ?? "0"
     if let u = str("updatedAt"), let t = ISO8601DateFormatter.withFraction.date(from: u) ?? ISO8601DateFormatter().date(from: u) { s.updatedAt = t }
     return s
+  }
+
+  /// A link to the app for this timer (Stop, the page). It carries the timer's start (`t=`, as on Android), so the
+  /// app can tell a new timer's Stop from one it already handled; a timer the app hasn't seen yet carries the time
+  /// of the widget's data instead, which is new for each timer too.
+  func timerLink(_ action: String) -> URL {
+    let key = startedAtMs != "0" ? "t=\(startedAtMs)" : "u=\(Int64(updatedAt.timeIntervalSince1970 * 1000))"
+    return URL(string: "homewidget://timer/\(action)?\(key)&homeWidget")!
   }
 
   /// When the running clock would have read 0:00:00 (the clock counts up from here).
