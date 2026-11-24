@@ -4,6 +4,7 @@
 #
 #   apps/flutter/tool/ios_resign.sh          rebuild with a fresh profile and install on the iPhone
 #   apps/flutter/tool/ios_resign.sh --check  only say how long the installed build has left (for the reminder)
+#   apps/flutter/tool/ios_resign.sh --force  make a fresh 7-day profile even with more than 3 days left
 #
 # The iPhone must be unlocked and plugged in, or on the same Wi-Fi. Refuses when no iPhone is reachable.
 set -eu
@@ -51,10 +52,12 @@ if [ -z "$DEVICE" ]; then
 fi
 
 # A profile with under 3 days left would be reused: remove it so Xcode makes a fresh 7-day one.
+KEEP=259200
+[ "${1:-}" = "--force" ] && KEEP=999999999
 for f in "$PROFILES"/*.mobileprovision; do
   [ -f "$f" ] || continue
   id=$(app_id "$f" || true)
-  case " $IDS " in *" $id "*) [ "$(left "$f")" -lt 259200 ] && rm -f "$f" && echo "Removed the old profile for $id" ;; esac
+  case " $IDS " in *" $id "*) [ "$(left "$f")" -lt "$KEEP" ] && rm -f "$f" && echo "Removed the old profile for $id" ;; esac
 done
 
 "$FLUTTER" build ios --release
