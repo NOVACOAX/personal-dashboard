@@ -1,4 +1,5 @@
-export type TrailPoint = { device: string; at: Date; lat: number; lon: number; acc: number | null }
+/** `vel` is the speed the phone reported with the fix, in km/h (OwnTracks' `vel`), when it sent one. */
+export type TrailPoint = { device: string; at: Date; lat: number; lon: number; acc: number | null; vel?: number | null }
 
 /**
  * One trail from both phones: at most one point per minute, and where both phones reported in the

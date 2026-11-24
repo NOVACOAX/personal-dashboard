@@ -19,6 +19,7 @@ export async function trailBetween(db: Db, from: Date, to: Date, opts: { raw?: b
     lat: Number(r.data.lat),
     lon: Number(r.data.lon),
     acc: r.data.acc === null || r.data.acc === undefined ? null : Number(r.data.acc),
+    vel: r.data.vel === null || r.data.vel === undefined ? null : Number(r.data.vel),
   })))
   if (opts.raw) return merged
   const stays = rows.filter(r => r.kind === 'stay').map(r => ({ start: r.startAt, end: r.endAt ?? to, lat: Number(r.data.lat), lon: Number(r.data.lon) }))

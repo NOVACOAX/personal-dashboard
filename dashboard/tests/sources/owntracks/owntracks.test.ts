@@ -74,6 +74,33 @@ test('a gap longer than 12 hours does not become a stay (phone was off, not ther
   ])).toEqual([])
 })
 
+test('one point passed at speed is not a stay, however long until the next point (Karuri, 23 Nov)', () => {
+  const at = (iso: string) => new Date(iso)
+  expect(computeStays([
+    { device: 'iPhone', at: at('2026-11-23T02:46:31Z'), lat: -1.1803, lon: 36.7260, acc: 23, vel: 36 },
+    { device: 'iPhone', at: at('2026-11-23T02:52:46Z'), lat: -1.1976, lon: 36.7257, acc: 27, vel: 50 },
+    { device: 'iPhone', at: at('2026-11-23T03:05:02Z'), lat: -1.2455, lon: 36.6652, acc: 1400, vel: null },
+  ])).toEqual([])
+})
+
+test('one point with no speed is not a stay when the gap is only the drive to the next point (22 Nov)', () => {
+  // 4.2 km in 11 minutes: at 30 km/h the drive alone takes 8.4 of them.
+  const at = (iso: string) => new Date(iso)
+  expect(computeStays([
+    { device: 'iPhone', at: at('2026-11-22T02:42:56Z'), lat: -1.2579, lon: 36.7011, acc: 180, vel: null },
+    { device: 'android', at: at('2026-11-22T02:54:03Z'), lat: -1.2505, lon: 36.6637, acc: 40, vel: null },
+  ])).toEqual([])
+})
+
+test('one point, then a drive, is still a stay when the stop outlasts the drive', () => {
+  // 20 minutes to the next point 4.2 km away: about 8 minutes driving, 12 stopped.
+  const at = (m: number) => new Date((T0 + m * 60) * 1000)
+  expect(computeStays([
+    { device: 'iPhone', at: at(0), lat: -1.2579, lon: 36.7011, acc: 20, vel: 0 },
+    { device: 'iPhone', at: at(20), lat: -1.2505, lon: 36.6637, acc: 20, vel: 45 },
+  ])).toMatchObject([{ start: at(0), end: at(20), minutes: 20, points: 1 }])
+})
+
 test('a long stay seen by many hourly runs is stored once, not once per run', async () => {
   const db = await createTestDb()
   const job = makeOwntracksStays({ places: loadPlaces('Nairobi\tKE\t-1.28333\t36.81667') })
