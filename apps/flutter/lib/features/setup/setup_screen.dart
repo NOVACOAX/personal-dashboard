@@ -29,7 +29,7 @@ class _SetupScreenState extends State<SetupScreen> {
     final raw = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const ScanScreen()));
     if (raw == null || !mounted) return;
     try {
-      SetupCode.parse(raw);
+      SetupCode.parse(raw, httpsOnly: widget.deps.platform.isIos);
     } on FormatException {
       setState(() {
         _stage = _Stage.failed;
@@ -45,14 +45,14 @@ class _SetupScreenState extends State<SetupScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => const _PasteSheet(),
+      builder: (_) => _PasteSheet(httpsOnly: widget.deps.platform.isIos),
     );
     if (raw != null) await _connect(raw);
   }
 
   Future<void> _connect(String raw) async {
     _lastCode = raw;
-    final code = SetupCode.parse(raw);
+    final code = SetupCode.parse(raw, httpsOnly: widget.deps.platform.isIos);
     setState(() => _stage = _Stage.connecting);
     final installId = await widget.deps.configs.installId();
     final config = Config(urls: code.urls, token: code.token, deviceName: code.name, installId: installId);
@@ -80,7 +80,8 @@ class _SetupScreenState extends State<SetupScreen> {
       if (!mounted) return;
       setState(() {
         _stage = _Stage.failed;
-        _message = "Couldn't reach the dashboard. Check Tailscale or your Wi-Fi.";
+        // The iPhone has only the Tailscale address (iOS refuses plain http).
+        _message = widget.deps.platform.isIos ? 'Turn on Tailscale to reach your dashboard' : "Couldn't reach the dashboard. Check Tailscale or your Wi-Fi.";
       });
     }
   }
@@ -198,7 +199,8 @@ class _SetupScreenState extends State<SetupScreen> {
 }
 
 class _PasteSheet extends StatefulWidget {
-  const _PasteSheet();
+  const _PasteSheet({required this.httpsOnly});
+  final bool httpsOnly;
   @override
   State<_PasteSheet> createState() => _PasteSheetState();
 }
@@ -215,7 +217,7 @@ class _PasteSheetState extends State<_PasteSheet> {
 
   void _submit() {
     try {
-      SetupCode.parse(_text.text);
+      SetupCode.parse(_text.text, httpsOnly: widget.httpsOnly);
     } on FormatException {
       // A token on its own has no addresses; only a new token's setup code carries them.
       final bare = _text.text.trim().startsWith('pd_');

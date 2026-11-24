@@ -8,6 +8,7 @@ import 'package:home_widget/home_widget.dart';
 import 'package:http/http.dart' as http;
 
 import 'app/deps.dart';
+import 'app/platform.dart';
 import 'app/router.dart';
 import 'app/theme.dart';
 import 'collectors/health/health_channel.dart';
@@ -46,6 +47,7 @@ Future<void> main() async {
     habits: habits,
     initialWidgetUri: Platform.isAndroid ? HomeWidget.initiallyLaunchedFromHomeWidget : null,
     widgetUris: Platform.isAndroid ? HomeWidget.widgetClicked : null,
+    platform: hostPlatform,
     networkUp: Connectivity().onConnectivityChanged.map((r) => r.any((c) => c != ConnectivityResult.none)).distinct().where((up) => up),
   );
   if (Platform.isAndroid) {

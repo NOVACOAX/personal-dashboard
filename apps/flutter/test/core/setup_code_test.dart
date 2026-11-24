@@ -26,4 +26,13 @@ void main() {
   test('the error message is the one the screen shows', () {
     expect(() => SetupCode.parse('hello'), throwsA(isA<FormatException>().having((e) => e.message, 'message', 'Not a dashboard setup code')));
   });
+
+  test('on the iPhone only the Tailscale (https) address is kept', () {
+    final c = SetupCode.parse('{"v":1,"urls":["https://a.ts.net:10000","http://192.168.1.10:8790"],"token":"pd_x","name":"iphone"}', httpsOnly: true);
+    expect(c.urls, [Uri.parse('https://a.ts.net:10000')]);
+  });
+
+  test('on the iPhone a code with no https address is refused', () {
+    expect(() => SetupCode.parse('{"v":1,"urls":["http://192.168.1.10:8790"],"token":"pd_x","name":"iphone"}', httpsOnly: true), throwsFormatException);
+  });
 }

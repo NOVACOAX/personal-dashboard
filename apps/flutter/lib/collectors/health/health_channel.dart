@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 
+import '../../app/platform.dart';
+
 /// Health Connect read permissions the app asks for (Android permission names).
 abstract final class HealthPerm {
   static const _p = 'android.permission.health.';
@@ -21,6 +23,33 @@ abstract final class HealthPerm {
   static const background = '${_p}READ_HEALTH_DATA_IN_BACKGROUND';
 
   static List<String> get all => [...metric.values, workouts, history, background];
+}
+
+/// The read permissions of one platform, in the same shape: Health Connect's permission names on Android, HealthKit
+/// type identifiers on the iPhone (which has no history limit and no separate background permission).
+class HealthPerms {
+  const HealthPerms({required this.metric, required this.workouts, this.history, this.background});
+  final Map<String, String> metric;
+  final String workouts;
+  final String? history, background;
+
+  List<String> get all => [...metric.values, workouts, ?history, ?background];
+
+  static const android = HealthPerms(metric: HealthPerm.metric, workouts: HealthPerm.workouts, history: HealthPerm.history, background: HealthPerm.background);
+  static const ios = HealthPerms(
+    metric: {
+      'steps': 'HKQuantityTypeIdentifierStepCount',
+      'heart_rate': 'HKQuantityTypeIdentifierHeartRate',
+      'distance_m': 'HKQuantityTypeIdentifierDistanceWalkingRunning',
+      'active_kcal': 'HKQuantityTypeIdentifierActiveEnergyBurned',
+      'weight_kg': 'HKQuantityTypeIdentifierBodyMass',
+      'resting_hr': 'HKQuantityTypeIdentifierRestingHeartRate',
+      'hrv_ms': 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN',
+    },
+    workouts: 'HKWorkoutTypeIdentifier',
+  );
+
+  static HealthPerms of(AppPlatform p) => p.isIos ? ios : android;
 }
 
 class HealthBucket {
@@ -61,14 +90,23 @@ class HealthWorkout {
 /// Health Connect's read quota ran out; try again next run.
 class HealthQuotaException implements Exception {}
 
-/// What the health collector needs from Health Connect (fakeable in tests).
+/// Apple Health's store can't be read while the phone is locked (a background run); try again next run.
+class HealthLockedException implements Exception {}
+
+/// What the health collector needs from Health Connect or Apple Health (fakeable in tests).
 abstract class HealthSource {
-  /// 'installed', 'not_installed' or 'update_needed'.
+  /// 'installed', 'not_installed' or 'update_needed' (on the iPhone: 'installed' or 'not_installed' when HealthKit
+  /// isn't available).
   Future<String> status();
+
+  /// The iPhone app's provisioning profile end (epoch seconds), read from `embedded.mobileprovision`; null on Android.
+  Future<int?> appExpiresAt();
   Future<Set<String>> requestPermissions();
   Future<Set<String>> granted();
 
-  /// Health Connect's own settings (where "Access past data" lives).
+  /// Health Connect's own settings (where "Access past data" lives); on the iPhone, the Health app.
+  ///
+  /// On the iPhone [granted] is every type once the Health sheet was shown (HealthKit never says what was allowed).
   Future<void> openSettings();
 
   /// Health Connect's own combined totals per bucket (watch + phone already deduped); empty buckets left out.
@@ -77,9 +115,13 @@ abstract class HealthSource {
   Future<List<HealthWorkout>> workouts(DateTime start, DateTime end);
 }
 
-/// The `pd/health` method channel (Kotlin `HealthChannel`, in the `pd_native` plugin).
+/// The `pd/health` method channel (Kotlin `HealthChannel` and Swift `HealthChannel`, in the `pd_native` plugin).
 class HealthChannel implements HealthSource {
-  const HealthChannel();
+  const HealthChannel({this.platform});
+
+  /// Defaults to the phone this runs on.
+  final AppPlatform? platform;
+  HealthPerms get _perms => HealthPerms.of(platform ?? hostPlatform);
   static const _c = MethodChannel('pd/health');
 
   static DateTime _t(Object? ms) => DateTime.fromMillisecondsSinceEpoch((ms! as num).toInt(), isUtc: true);
@@ -90,6 +132,7 @@ class HealthChannel implements HealthSource {
       return await _c.invokeMethod<T>(method, args);
     } on PlatformException catch (e) {
       if (e.code == 'quota') throw HealthQuotaException();
+      if (e.code == 'locked') throw HealthLockedException();
       rethrow;
     }
   }
@@ -98,7 +141,10 @@ class HealthChannel implements HealthSource {
   Future<String> status() async => (await _call<String>('status')) ?? 'not_installed';
 
   @override
-  Future<Set<String>> requestPermissions() async => ((await _call<List<Object?>>('requestPermissions', {'permissions': HealthPerm.all})) ?? []).cast<String>().toSet();
+  Future<Set<String>> requestPermissions() async => ((await _call<List<Object?>>('requestPermissions', {'permissions': _perms.all})) ?? []).cast<String>().toSet();
+
+  @override
+  Future<int?> appExpiresAt() async => (platform ?? hostPlatform).isIos ? (await _call<num>('appExpiresAt'))?.toInt() : null;
 
   @override
   Future<Set<String>> granted() async => ((await _call<List<Object?>>('granted')) ?? []).cast<String>().toSet();

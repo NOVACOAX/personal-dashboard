@@ -1,5 +1,5 @@
 name: pd_native
-description: "The phone app's own Android method channels (pd/usage, pd/health), as a plugin so the WorkManager background engine registers them too."
+description: "The phone app's own method channels (Android: pd/usage, pd/health; iPhone: pd/health), as a plugin so the background engines register them too."
 version: 0.1.0
 publish_to: none
 
@@ -16,4 +16,6 @@ flutter:
     platforms:
       android:
         package: app.hearth.dashboard.pd_native
+        pluginClass: PdNativePlugin
+      ios:
         pluginClass: PdNativePlugin

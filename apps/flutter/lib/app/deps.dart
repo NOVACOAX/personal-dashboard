@@ -9,6 +9,7 @@ import '../core/kv.dart';
 import '../core/outbox.dart';
 import '../habits/habits_repo.dart';
 import '../sync/sync_runner.dart';
+import 'platform.dart';
 import 'services.dart';
 
 /// Syncing as the screens see it (the real one runs the collectors; tests fake it).
@@ -65,6 +66,7 @@ class AppDeps {
     this.initialWidgetUri,
     this.widgetUris,
     this.networkUp,
+    this.platform = AppPlatform.android,
   });
 
   final ConfigStore configs;
@@ -88,6 +90,9 @@ class AppDeps {
 
   /// True each time the phone gets a network back: taps that waited offline go out then (spec §7.2: on reconnect).
   final Stream<bool>? networkUp;
+
+  /// The phone this runs on: the iPhone has Apple Health and Live app tracking instead of Usage access.
+  final AppPlatform platform;
 
   Api api(Config c) => Api(c, client: client);
 }

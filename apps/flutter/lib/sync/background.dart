@@ -13,6 +13,10 @@ import '../widgets/widget_actions.dart';
 const _task = 'sync';
 const _unique = 'pd-hourly-sync';
 
+/// iOS runs the job as a BGAppRefreshTask: the id must be listed in Info.plist (`BGTaskSchedulerPermittedIdentifiers`)
+/// and registered in AppDelegate. iOS decides when it runs (earliest every hour).
+const iosRefreshTask = 'app.hearth.dashboard.sync';
+
 /// The hourly background job (WorkManager, its own Flutter engine). Never throws: a failed run is in the report.
 @pragma('vm:entry-point')
 void callbackDispatcher() {
@@ -37,8 +41,13 @@ void callbackDispatcher() {
   });
 }
 
-/// Every hour while the phone has a network; Android may stretch it to save battery.
+/// Every hour while the phone has a network; Android may stretch it to save battery, and iOS decides itself.
 Future<void> scheduleBackgroundSync() async {
+  if (Platform.isIOS) {
+    await Workmanager().initialize(callbackDispatcher);
+    await Workmanager().registerPeriodicTask(iosRefreshTask, iosRefreshTask, frequency: const Duration(hours: 1), initialDelay: const Duration(hours: 1));
+    return;
+  }
   if (!Platform.isAndroid) return;
   await Workmanager().initialize(callbackDispatcher);
   await Workmanager().registerPeriodicTask(
@@ -51,6 +60,7 @@ Future<void> scheduleBackgroundSync() async {
 }
 
 Future<void> cancelBackgroundSync() async {
+  if (Platform.isIOS) return Workmanager().cancelByUniqueName(iosRefreshTask);
   if (!Platform.isAndroid) return;
   await Workmanager().cancelByUniqueName(_unique);
 }

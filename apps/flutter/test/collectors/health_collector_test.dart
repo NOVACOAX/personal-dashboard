@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:personal_dashboard/app/platform.dart';
 import 'package:personal_dashboard/collectors/health/backfill_cursor.dart';
 import 'package:personal_dashboard/collectors/health/health_channel.dart';
 import 'package:personal_dashboard/collectors/health/health_collector.dart';
@@ -34,6 +35,9 @@ class FakeHealth implements HealthSource {
   Future<Set<String>> granted() async => grantedSet;
   @override
   Future<void> openSettings() async {}
+  int? expiresAt;
+  @override
+  Future<int?> appExpiresAt() async => expiresAt;
   @override
   Future<List<HealthBucket>> buckets(String metric, DateTime start, DateTime end, int bucketSec) async {
     _count();
@@ -230,6 +234,109 @@ void main() {
     expect(cur.oldestDone, isNull);
     expect(cur.done, isFalse);
   });
+
+  group('Apple Health (iPhone)', () {
+    const iosConfig = Config(urls: [], token: 'pd_x', deviceName: 'iphone', installId: 'install-1');
+    FakeHealth ios({int? expires}) => FakeHealth(granted: HealthPerms.ios.all.toSet())..expiresAt = expires;
+
+    test('an iOS chunk has the same shape as Android, says ios and carries the app expiry', () async {
+      final r = recordingApi();
+      final res = await HealthCollector(ios(expires: 1796031900), MemoryKv(), appVersion: '1.2.0', platform: AppPlatform.ios).run(r.api, iosConfig, now: now);
+      expect(res.ok, isTrue);
+      final recent = r.bodies.first;
+      expect(recent['device'], {'id': 'install-1', 'name': 'iphone', 'platform': 'ios', 'appExpiresAt': 1796031900});
+      final sizes = {for (final b in recent['buckets'] as List) (b as Map)['metric']: b['bucketSec']};
+      expect(sizes, {'steps': 60, 'heart_rate': 60, 'distance_m': 3600, 'active_kcal': 3600});
+      expect((recent['samples'] as List).first, allOf(containsPair('metric', 'weight_kg'), containsPair('id', 'w1')));
+    });
+
+    test('with no expiry from the phone the device has none', () async {
+      final r = recordingApi();
+      await HealthCollector(ios(), MemoryKv(), appVersion: '1', platform: AppPlatform.ios).run(r.api, iosConfig, now: now);
+      expect((r.bodies.first['device'] as Map).containsKey('appExpiresAt'), isFalse);
+    });
+
+    test('the backfill keeps going past 30 days and stops after 60 empty days', () async {
+      final kv = MemoryKv();
+      final c = HealthCollector(ios(), kv, appVersion: '1', platform: AppPlatform.ios);
+      await c.run(recordingApi().api, iosConfig, now: now);
+      final first = await cursorOf(kv);
+      expect(first.historyLimit, isNull);
+      expect(first.done, isFalse);
+      await c.run(recordingApi().api, iosConfig, now: now);
+      expect((await cursorOf(kv)).done, isTrue);
+      expect((await cursorOf(kv)).oldestDone, DateTime.utc(2026, 9, 21));
+    });
+
+    test('a backfill with data keeps going further back than 30 days', () async {
+      final kv = MemoryKv();
+      final h = _Old(ios());
+      final c = HealthCollector(h, kv, appVersion: '1', platform: AppPlatform.ios);
+      for (var i = 0; i < 4; i++) {
+        await c.run(recordingApi().api, iosConfig, now: now);
+      }
+      expect((await cursorOf(kv)).oldestDone, DateTime.utc(2026, 7, 23));
+      expect((await cursorOf(kv)).done, isFalse);
+    });
+
+    test('in the background it runs without any extra permission', () async {
+      final r = recordingApi();
+      final res = await HealthCollector(ios(), MemoryKv(), appVersion: '1', background: true, platform: AppPlatform.ios).run(r.api, iosConfig, now: now);
+      expect(res.ok, isTrue);
+      expect(r.bodies, isNotEmpty);
+    });
+
+    test('not asked yet says to turn Apple Health on', () async {
+      final res = await HealthCollector(FakeHealth(granted: {}), MemoryKv(), appVersion: '1', platform: AppPlatform.ios).run(recordingApi().api, iosConfig, now: now);
+      expect(res.ok, isFalse);
+      expect(res.problem, 'Apple Health access is off');
+      expect(HealthCollector(FakeHealth(), MemoryKv(), appVersion: '1', platform: AppPlatform.ios).label, 'Apple Health');
+    });
+
+    test("a workout from openGym's bundle id is passed through (the server drops it)", () async {
+      final r = recordingApi();
+      final h = _Workouts(ios());
+      await HealthCollector(h, MemoryKv(), appVersion: '1', platform: AppPlatform.ios).run(r.api, iosConfig, now: now);
+      final w = (r.bodies.first['workouts'] as List).single as Map;
+      expect(w, allOf(containsPair('sourcePackage', 'app.opengym.ios'), containsPair('type', 'traditionalStrengthTraining'), containsPair('id', 'A1B2-UUID')));
+    });
+
+    test('a locked phone stops the run without moving the cursor', () async {
+      final kv = MemoryKv();
+      final res = await HealthCollector(_Locked(ios()), kv, appVersion: '1', platform: AppPlatform.ios).run(recordingApi().api, iosConfig, now: now);
+      expect(res.ok, isFalse);
+      expect(res.problem, 'Apple Health is locked until the phone is unlocked — continuing next hour');
+      expect(await kv.get(HealthCollector.cursorKey), isNull);
+    });
+
+    test('the iPhone asks for the HealthKit types, not the Android permissions', () {
+      expect(HealthPerms.ios.all, containsAll(['HKQuantityTypeIdentifierStepCount', 'HKQuantityTypeIdentifierHeartRate', 'HKWorkoutTypeIdentifier']));
+      expect(HealthPerms.ios.all.where((p) => p.startsWith('android.')), isEmpty);
+      expect(HealthPerms.of(AppPlatform.android).all, HealthPerm.all);
+    });
+  });
+}
+
+/// Data in every chunk, 120 days back.
+class _Old extends FakeHealth {
+  _Old(FakeHealth base) : super(granted: base.grantedSet);
+  @override
+  Future<List<HealthBucket>> buckets(String metric, DateTime start, DateTime end, int bucketSec) async =>
+      start.isBefore(now.subtract(const Duration(days: 150))) ? [] : [HealthBucket(start: start, value: 5)];
+}
+
+class _Locked extends FakeHealth {
+  _Locked(FakeHealth base) : super(granted: base.grantedSet);
+  @override
+  Future<List<HealthBucket>> buckets(String metric, DateTime start, DateTime end, int bucketSec) async => throw HealthLockedException();
+}
+
+class _Workouts extends FakeHealth {
+  _Workouts(FakeHealth base) : super(granted: base.grantedSet);
+  @override
+  Future<List<HealthWorkout>> workouts(DateTime start, DateTime end) async => start.isBefore(now.subtract(const Duration(days: 3)))
+      ? []
+      : [HealthWorkout(id: 'A1B2-UUID', start: now.subtract(const Duration(hours: 2)), end: now.subtract(const Duration(hours: 1)), type: 'traditionalStrengthTraining', sourcePackage: 'app.opengym.ios', kcal: 300)];
 }
 
 
