@@ -59,6 +59,17 @@ export type SettingsStatus = {
   opengym: Pull & { files: string[]; webUrl: string | null; disabled: boolean }
   screentime: { lastIngestAt: string | null; devices: { id: string; name: string; platform: string }[] }
   youtube: { keySet: boolean; import: { state: string; finishedAt?: string } }
+  apps: { id: string; name: string; platform: string; lastHealthAt: string | null; lastScreentimeAt: string | null; expiry: AppExpiry | null }[]
+}
+
+export type AppExpiry = { expiresAt: string; daysLeft: number; warn: boolean }
+
+/** The iPhone app's 7-day signature, for Settings › Account: when it runs out, and a warning from 2 days before. */
+export function appSignatureText(e: AppExpiry | null): { line: string | null; badge: string | null } {
+  if (!e) return { line: null, badge: null }
+  const day = new Date(e.expiresAt).toLocaleDateString('en-GB', { timeZone: 'Africa/Nairobi', weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')
+  const badge = !e.warn ? null : e.daysLeft === 0 ? 'Re-sign today' : e.daysLeft === 1 ? 'Re-sign by tomorrow' : `Re-sign in ${e.daysLeft} days`
+  return { line: `app signed until ${day}`, badge }
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`

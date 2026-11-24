@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { getDb } from '../../db/client'
 import { queryRows } from '../../lib/sql'
-import { getAppDevices } from '../../settings/appDevices'
+import { appExpiry, getAppDevices } from '../../settings/appDevices'
 
 const Query = z.object({ deviceId: z.string().min(1).max(100) })
 const iso = (v: Date | string | null) => (v === null ? null : new Date(v).toISOString())
@@ -22,5 +22,7 @@ export default defineEventHandler(async (event) => {
   return {
     screentime: { lastIngestAt: d?.lastScreentimeAt ?? null },
     health: { lastIngestAt: d?.lastHealthAt ?? null, newestBucket: iso(range?.newest ?? null), oldestBucket: iso(range?.oldest ?? null) },
+    /** The iPhone app's signature (null on Android). */
+    app: appExpiry(d?.appExpiresAt),
   }
 })

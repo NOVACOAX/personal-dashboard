@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { SOURCES } from '~~/shared/sources'
 import type { JobStatus } from '~/utils/diagnose'
-import { jobResult } from '~/utils/settingsSources'
+import { type SettingsStatus, appSignatureText, jobResult } from '~/utils/settingsSources'
 import QRCode from 'qrcode'
 
 // Settings › Account: password, device tokens, every job with its diagnosis, and the debug event list.
 type Token = { id: number; name: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null }
-const props = defineProps<{ jobs: JobStatus[]; now: number }>()
+const props = defineProps<{ jobs: JobStatus[]; now: number; apps?: SettingsStatus['apps'] }>()
 const emit = defineEmits<{ changed: [] }>()
 
 const fail = (e: unknown) => notify('error', errorText(e))
@@ -122,6 +122,19 @@ async function runNow(name: string) {
       </ul>
     </SettingsPanel>
 
+    <SettingsPanel v-if="apps?.length" id="phone-apps" title="Hearth on your phones" sub="The phone app on each phone, and when the iPhone's copy must be re-signed">
+      <ul class="tk-list">
+        <li v-for="a in apps" :key="a.id" class="tk-row">
+          <div class="min-w-0">
+            <b class="tk-name">{{ a.platform === 'ios' ? 'iPhone' : a.platform === 'android' ? 'Android' : a.name }}</b>
+            <span class="tk-meta">token {{ a.name }} · health sent {{ when(a.lastHealthAt) }}<template v-if="appSignatureText(a.expiry).line"> · {{ appSignatureText(a.expiry).line }}</template></span>
+          </div>
+          <span v-if="appSignatureText(a.expiry).badge" class="ap-warn">{{ appSignatureText(a.expiry).badge }}</span>
+        </li>
+      </ul>
+      <p class="st-help">To re-sign, plug the iPhone into the Mac (or join the same Wi-Fi) and run <code>apps/flutter/tool/ios_resign.sh</code>. The app keeps its data.</p>
+    </SettingsPanel>
+
     <SettingsPanel id="jobs" title="Jobs" :sub="failingCount ? `${failingCount} failing · what each sync job last did` : 'What each sync job last did'">
       <SettingsMore :label="`Show all ${jobs.length} jobs`">
         <ul class="jb-list">
@@ -163,6 +176,7 @@ async function runNow(name: string) {
 .tk-row > div { display: flex; flex-direction: column; gap: 2px; }
 .tk-name { overflow-wrap: anywhere; }
 .tk-meta { font-size: 12.5px; color: var(--text-muted); margin: 0; }
+.ap-warn { font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 8px; white-space: nowrap; color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
 .tk-revoked { opacity: .6; }
 .jb-row { align-items: flex-start; }
 .jb-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }

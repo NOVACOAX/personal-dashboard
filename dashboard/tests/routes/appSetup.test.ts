@@ -37,7 +37,7 @@ it('whoami returns the token name, and 401s without a device token', async () =>
 it('status is empty for an unknown device and fills in after uploads', async () => {
   db = await createTestDb()
   const status = () => callRoute<Record<string, Record<string, string | null>>>('../../server/api/app/status.get.ts', { params: {}, query: { deviceId: 'android-1' }, context: { device } })
-  expect(await status()).toEqual({ screentime: { lastIngestAt: null }, health: { lastIngestAt: null, newestBucket: null, oldestBucket: null } })
+  expect(await status()).toEqual({ screentime: { lastIngestAt: null }, health: { lastIngestAt: null, newestBucket: null, oldestBucket: null }, app: null })
   await ingestScreentime(db, { helperVersion: 'android-app/1', sentAt: 1, devices: [{ id: 'android-1', name: 'android-pixel', platform: 'android', source: 'usagestats', sessions: [] }] })
   await ingestHealth(db, {
     appVersion: '1', sentAt: 1, device: { id: 'android-1', name: 'android-pixel', platform: 'android' },

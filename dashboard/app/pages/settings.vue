@@ -81,7 +81,7 @@ watch(current, (id) => {
         <SettingsImportsSection :jobs="jobs ?? []" :now="now" @changed="refreshAll" />
         <SettingsDevicesSection :status="status" :jobs="jobs ?? []" :now="now" :origin="origin" @changed="refreshAll" />
         <SettingsPlacesSection />
-        <SettingsAccountSection :jobs="jobs ?? []" :now="now" @changed="refreshAll" />
+        <SettingsAccountSection :jobs="jobs ?? []" :now="now" :apps="status.apps" @changed="refreshAll" />
       </div>
       <p v-else class="st-help" role="alert">Couldn't load Settings. Try refreshing the page.</p>
     </div>

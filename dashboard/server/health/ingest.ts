@@ -34,7 +34,11 @@ const Workout = z.object({
 export const HealthPayload = z.object({
   appVersion: z.string().max(100),
   sentAt: z.number(),
-  device: z.object({ id: z.string().min(1).max(100), name: z.string().min(1).max(100), platform: z.enum(['android', 'ios']) }),
+  device: z.object({
+    id: z.string().min(1).max(100), name: z.string().min(1).max(100), platform: z.enum(['android', 'ios']),
+    /** When the iPhone app's provisioning profile runs out (epoch seconds); the free Apple account signs for 7 days. */
+    appExpiresAt: z.number().positive().optional(),
+  }),
   buckets: z.array(Bucket).max(50_000).default([]),
   samples: z.array(Sample).max(5_000).default([]),
   workouts: z.array(Workout).max(1_000).default([]),
@@ -61,6 +65,6 @@ export async function ingestHealth(db: Db, body: unknown, now = new Date()): Pro
     data: { type: w.type, title: w.title ?? null, sourcePackage: w.sourcePackage, kcal: w.kcal ?? null, distanceM: w.distanceM ?? null, avgHr: w.avgHr ?? null, deviceId: dev.id },
   }))
   await upsertEvents(db, [...samples, ...workouts])
-  await touchAppDevices(db, [{ id: dev.id, name: dev.name, platform: dev.platform }], 'lastHealthAt', now)
+  await touchAppDevices(db, [{ id: dev.id, name: dev.name, platform: dev.platform, appExpiresAt: dev.appExpiresAt ? at(dev.appExpiresAt).toISOString() : undefined }], 'lastHealthAt', now)
   return { ok: true, buckets, samples: samples.length, workouts: workouts.length, droppedOpengym: p.workouts.filter(w => OPENGYM.test(w.sourcePackage)).length }
 }
