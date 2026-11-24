@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:path_provider_foundation/path_provider_foundation.dart';
 
 import '../core/api.dart';
 import '../core/config.dart';
@@ -11,7 +12,7 @@ import '../habits/habits_repo.dart';
 import '../habits/overlay.dart';
 import 'widget_data.dart';
 
-/// Where widget data goes: the Android widgets (`HomeWidgetSink`), or a fake in tests.
+/// Where widget data goes: the Android and iPhone widgets (`HomeWidgetSink`), or a fake in tests.
 abstract class WidgetSink {
   Future<void> write(Map<String, Object> data);
   Future<void> update();
@@ -20,18 +21,44 @@ abstract class WidgetSink {
 /// The Kotlin providers in `android/app/src/main/kotlin/app/hearth/dashboard/widgets/`.
 const widgetProviders = ['app.hearth.dashboard.widgets.WaterWidget', 'app.hearth.dashboard.widgets.PlantsWidget', 'app.hearth.dashboard.widgets.TimerWidget'];
 
+/// The iPhone widgets' kinds (`ios/HearthWidgets/`), home screen and lock screen, and the App Group they read.
+const iosWidgetKinds = ['WaterWidget', 'PlantsWidget', 'TimerWidget', 'LockWaterWidget', 'LockPlantsWidget', 'LockTimerWidget', 'LockReadingWidget'];
+const appGroupId = 'group.app.hearth.dashboard';
+
+/// The App Group container the iPhone widgets share with the app (null elsewhere).
+Future<Directory?> appGroupDir() async {
+  if (!Platform.isIOS) return null;
+  final path = await PathProviderFoundation().getContainerPath(appGroupIdentifier: appGroupId);
+  return path == null ? null : Directory(path);
+}
+
 class HomeWidgetSink implements WidgetSink {
   const HomeWidgetSink();
   @override
   Future<void> write(Map<String, Object> data) async {
-    if (!Platform.isAndroid) return;
+    if (!Platform.isAndroid && !Platform.isIOS) return;
+    if (Platform.isIOS && HomeWidget.groupId == null) await HomeWidget.setAppGroupId(appGroupId);
     for (final e in data.entries) {
+      // The iPhone widget runs in its own sandbox: the cover is copied into the App Group for it.
+      if (Platform.isIOS && e.key == 'timer.cover' && e.value is String && (e.value as String).isNotEmpty) {
+        final f = File(e.value as String);
+        if (f.existsSync()) {
+          await HomeWidget.saveFile('timer.cover', f.readAsBytesSync(), extension: 'img');
+          continue;
+        }
+      }
       await HomeWidget.saveWidgetData<Object>(e.key, e.value);
     }
   }
 
   @override
   Future<void> update() async {
+    if (Platform.isIOS) {
+      for (final k in iosWidgetKinds) {
+        await HomeWidget.updateWidget(iOSName: k);
+      }
+      return;
+    }
     if (!Platform.isAndroid) return;
     for (final p in widgetProviders) {
       await HomeWidget.updateWidget(qualifiedAndroidName: p);
@@ -51,26 +78,28 @@ Future<void> publishWidgets(HabitsRepo repo, WidgetSink sink) async {
 /// A widget button: the same tap as in the app (a client id, through the outbox), the widget redrawn at once with
 /// the tap on top, then one try to send it and refresh, for at most [wait]. Offline it waits in the outbox for the
 /// app or the hourly job.
-Future<void> handleWidgetAction(Uri? uri, HabitsRepo repo, WidgetSink sink, {Duration wait = const Duration(seconds: 8)}) async {
+///
+/// A tap queued by the iPhone widget brings its own [clientId] and the time it was made ([at]).
+Future<void> handleWidgetAction(Uri? uri, HabitsRepo repo, WidgetSink sink, {Duration wait = const Duration(seconds: 8), String? clientId, DateTime? at}) async {
   final action = '${uri?.host ?? ''}${uri?.path ?? ''}';
   final timer = (await repo.current())?.timer;
   switch (action) {
     case 'water/add':
-      await repo.addGlass();
+      await repo.addGlass(clientId: clientId, at: at);
     case 'plants/waterAll':
-      await repo.waterPlants();
+      await repo.waterPlants(const [], clientId, at);
     case 'timer/start':
       final last = await repo.lastBook();
       if (timer != null || last == null) return;
       // No start page: the dashboard starts from where the book was left.
-      await repo.startTimer(last.id, last.title);
+      await repo.startTimer(last.id, last.title, clientId: clientId, at: at);
     case 'timer/pause':
       if (timer == null || timer.pausedAt != null) return;
-      await repo.pauseTimer();
+      await repo.pauseTimer(clientId: clientId, at: at);
     case 'timer/resume':
       // After a long pause the page is needed first: the app asks for it.
-      if (timer == null || timer.pausedAt == null || repo.now().toUtc().difference(timer.pausedAt!) > pauseEndsSession) return;
-      await repo.resumeTimer();
+      if (timer == null || timer.pausedAt == null || (at ?? repo.now()).toUtc().difference(timer.pausedAt!) > pauseEndsSession) return;
+      await repo.resumeTimer(clientId: clientId, at: at);
     default:
       return;
   }

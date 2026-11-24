@@ -11,6 +11,7 @@ import '../../core/config.dart';
 import '../../habits/models.dart';
 import '../../sync/sync_runner.dart';
 import '../habits/habit_row.dart';
+import 'resign_banner.dart';
 import '../status/status_screen.dart';
 
 /// Today: today's habits first (the dashboard's score with the phone's own taps on top, `HabitsRepo`), then a
@@ -43,6 +44,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   var _waiting = 0;
   StreamSubscription<HabitsToday?>? _habitsSub;
 
+  /// The iPhone app's signature end (free Apple account: 7 days), for the re-sign banner.
+  DateTime? _expires;
+
   @override
   void initState() {
     super.initState();
@@ -56,6 +60,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       });
     });
     unawaited(_start());
+    if (widget.deps.platform.isIos) unawaited(_loadExpiry());
+  }
+
+  Future<void> _loadExpiry() async {
+    final sec = await widget.deps.health.appExpiresAt().catchError((_) => null);
+    if (!mounted || sec == null) return;
+    setState(() => _expires = DateTime.fromMillisecondsSinceEpoch(sec * 1000));
   }
 
   @override
@@ -222,6 +233,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                 ),
                 const SizedBox(height: 12),
+                if (resignText(_expires, now, widget.deps.platform) != null) ...[
+                  ResignBanner(expiresAt: _expires, now: now, platform: widget.deps.platform),
+                  const SizedBox(height: 12),
+                ],
                 if (habits != null && habits.habits.isNotEmpty)
                   Card.filled(
                     margin: EdgeInsets.zero,

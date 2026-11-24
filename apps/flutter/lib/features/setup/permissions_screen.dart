@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../../app/data_colors.dart';
 import '../../app/deps.dart';
 import '../../collectors/health/health_channel.dart';
+import '../settings/live_tracking_screen.dart';
 
-/// Usage access and Health Connect, each with its state and a way to turn it on. Shown after setup and from Sync.
+/// What the phone collects, each with its state and a way to turn it on. Shown after setup and from Sync.
+/// Android: Usage access and Health Connect. iPhone: Apple Health and Live app tracking (Shortcuts).
 class PermissionsScreen extends StatefulWidget {
   const PermissionsScreen({super.key, required this.deps, required this.onDone, this.firstRun = false});
   final AppDeps deps;
@@ -18,6 +20,9 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
   bool? _usage;
   String? _health;
   Set<String> _granted = {};
+
+  /// The last app event the dashboard got from the Shortcuts automation, as the Live app tracking screen saw it.
+  String? _liveLast;
 
   @override
   void initState() {
@@ -39,14 +44,17 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
   }
 
   Future<void> _check() async {
-    final usage = await widget.deps.usage.hasAccess();
+    final ios = widget.deps.platform.isIos;
+    final usage = ios ? null : await widget.deps.usage.hasAccess();
     final health = await widget.deps.health.status();
     final granted = health == 'installed' ? await widget.deps.health.granted() : <String>{};
+    final live = ios ? await widget.deps.kv.get(liveLastKey) : null;
     if (!mounted) return;
     setState(() {
       _usage = usage;
       _health = health;
       _granted = granted;
+      _liveLast = live;
     });
   }
 
@@ -59,6 +67,16 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
       await widget.deps.health.requestPermissions();
     } catch (_) {
       // Fall back to Health Connect's own screen.
+      await widget.deps.health.openSettings();
+    }
+    await _check();
+  }
+
+  Future<void> _askAppleHealth() async {
+    try {
+      await widget.deps.health.requestPermissions();
+    } catch (_) {
+      // The sheet failed to show: the Health app is where it can be changed.
       await widget.deps.health.openSettings();
     }
     await _check();
@@ -112,6 +130,58 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
         }
     }
 
+    final ios = widget.deps.platform.isIos;
+    Widget note(IconData icon, String text) => Padding(
+          padding: const EdgeInsets.all(16),
+          child: Card.filled(
+            color: scheme.surfaceContainerLow,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(icon, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 12),
+                Expanded(child: Text(text, style: t.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant))),
+              ]),
+            ),
+          ),
+        );
+
+    // iOS never tells an app what was allowed in Health: once the sheet was shown, the row says "Asked".
+    List<Widget> iosRows() {
+      final asked = _granted.isNotEmpty;
+      return [
+        row(
+          icon: Icons.favorite_outline,
+          title: 'Apple Health',
+          sub: _health == null
+              ? 'Checking…'
+              : _health != 'installed'
+                  ? "Apple Health isn't available on this phone"
+                  : asked
+                      ? 'Asked'
+                      : 'Not asked yet — steps, heart rate, weight, workouts',
+          trailing: _health != 'installed'
+              ? null
+              : asked
+                  ? TextButton(onPressed: widget.deps.health.openSettings, child: const Text('Open Health'))
+                  : turnOn('Turn on', _askAppleHealth),
+        ),
+        const Divider(indent: 16, endIndent: 16),
+        row(
+          icon: Icons.bolt,
+          title: 'Live app tracking',
+          sub: _liveLast == null ? 'Not set up — when doom-scroll apps open and close, through Shortcuts' : 'On · last: $_liveLast',
+          subColor: _liveLast == null ? null : good,
+          trailing: _liveLast == null ? turnOn('Set up', () => openLiveTracking(context, widget.deps)) : on,
+        ),
+        const Divider(indent: 16, endIndent: 16),
+        if (_granted.isEmpty)
+          note(Icons.history, 'Apple Health keeps everything, so Hearth sends all your past steps and workouts too, a bit at each sync.')
+        else
+          note(Icons.info_outline, "iOS doesn't tell apps what you allowed in Health. To check or change it: Health › your picture › Apps › Hearth."),
+      ];
+    }
+
     return Scaffold(
       appBar: widget.firstRun ? null : AppBar(),
       body: SafeArea(
@@ -129,12 +199,13 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
                         Text('What to collect', style: t.textTheme.headlineMedium),
                         const SizedBox(height: 8),
                         Text(
-                          'Android needs your OK for each. You can change these any time.',
+                          ios ? 'The iPhone asks for your OK. You can change these any time.' : 'Android needs your OK for each. You can change these any time.',
                           style: t.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
                         ),
                       ],
                     ),
                   ),
+                  if (ios) ...iosRows() else ...[
                   row(
                     icon: Icons.phone_android,
                     title: 'Usage access',
@@ -182,6 +253,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
                       ),
                     ),
                   ),
+                  ],
                 ],
               ),
             ),

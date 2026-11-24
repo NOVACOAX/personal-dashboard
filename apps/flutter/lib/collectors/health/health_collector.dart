@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart' show DateTimeRange;
 import 'package:flutter/services.dart' show PlatformException;
 
+import '../../app/platform.dart';
 import '../../core/api.dart';
 import '../../core/config.dart';
 import '../../core/kv.dart';
@@ -14,7 +15,12 @@ import 'health_channel.dart';
 /// combined totals, never raw records), weight / resting HR / HRV samples and workouts. Each run sends the last
 /// 3 days, then one older chunk of history (spec §7.3, §7.6). Posts to `/api/ingest/health`.
 class HealthCollector implements Collector {
-  HealthCollector(this.health, this.kv, {required this.appVersion, this.background = false});
+  HealthCollector(this.health, this.kv, {required this.appVersion, this.background = false, this.platform = AppPlatform.android});
+
+  /// Android reads Health Connect; the iPhone reads Apple Health (no 30-day limit, no background permission).
+  final AppPlatform platform;
+  HealthPerms get _perms => HealthPerms.of(platform);
+  String get _src => platform.isIos ? 'Apple Health' : 'Health Connect';
 
   final HealthSource health;
   final KeyValueStore kv;
@@ -40,26 +46,30 @@ class HealthCollector implements Collector {
   @override
   String get key => 'health';
   @override
-  String get label => 'Health Connect';
+  String get label => _src;
 
   @override
   Future<CollectResult> run(Api api, Config config, {DateTime? now}) async {
     final state = await health.status();
     if (state == 'not_installed') return const CollectResult(ok: false, problem: "Health Connect isn't installed", action: 'health_install');
     if (state == 'update_needed') return const CollectResult(ok: false, problem: 'Health Connect needs an update', action: 'health_install');
+    final perms = _perms;
     final granted = await health.granted();
-    final metrics = HealthPerm.metric.keys.where((m) => granted.contains(HealthPerm.metric[m])).toList();
-    final canWorkouts = granted.contains(HealthPerm.workouts);
-    if (metrics.isEmpty && !canWorkouts) return const CollectResult(ok: false, problem: 'Health Connect access is off', action: 'health_permissions');
-    if (background && !granted.contains(HealthPerm.background)) {
+    final metrics = perms.metric.keys.where((m) => granted.contains(perms.metric[m])).toList();
+    final canWorkouts = granted.contains(perms.workouts);
+    if (metrics.isEmpty && !canWorkouts) return CollectResult(ok: false, problem: '$_src access is off', action: 'health_permissions');
+    if (background && perms.background != null && !granted.contains(perms.background)) {
       return const CollectResult(ok: false, problem: 'Health Connect only syncs while the app is open', action: 'health_permissions');
     }
+    final expiresAt = platform.isIos ? await health.appExpiresAt() : null;
 
     final at = (now ?? DateTime.now()).toUtc();
     final cursor = await _cursor();
     // Without the history permission Health Connect reads back only 30 days before access was first granted.
-    if (!granted.contains(HealthPerm.history)) cursor.historyLimit ??= DateTime.utc(at.year, at.month, at.day).subtract(const Duration(days: 30));
-    if (granted.contains(HealthPerm.history) && cursor.historyLimit != null) {
+    // Apple Health keeps everything and has no such permission.
+    final history = perms.history == null || granted.contains(perms.history);
+    if (!history) cursor.historyLimit ??= DateTime.utc(at.year, at.month, at.day).subtract(const Duration(days: 30));
+    if (history && cursor.historyLimit != null) {
       // "Access past data" was allowed after the backfill stopped at the 30-day limit: carry on from there.
       cursor.historyLimit = null;
       cursor.done = false;
@@ -75,9 +85,9 @@ class HealthCollector implements Collector {
         refused.addAll(payload.refused);
         // Health Connect refused every read: nothing to send, and the backfill stays where it is.
         if (payload.okReads == 0 && payload.refused.isNotEmpty) {
-          return CollectResult(ok: false, problem: 'Health Connect refused to read: ${payload.refused.values.first}');
+          return CollectResult(ok: false, problem: '$_src refused to read: ${payload.refused.values.first}');
         }
-        for (final body in _split(payload, config)) {
+        for (final body in _split(payload, config, expiresAt)) {
           await api.post('/api/ingest/health', body);
         }
         final buckets = payload.buckets;
@@ -93,7 +103,9 @@ class HealthCollector implements Collector {
         await kv.set(cursorKey, jsonEncode(cursor.toJson()));
       }
     } on HealthQuotaException {
-      return const CollectResult(ok: false, problem: "Health Connect's read limit was reached — continuing next hour");
+      return CollectResult(ok: false, problem: "$_src's read limit was reached — continuing next hour");
+    } on HealthLockedException {
+      return CollectResult(ok: false, problem: '$_src is locked until the phone is unlocked — continuing next hour');
     } on ApiException catch (e) {
       return CollectResult(ok: false, problem: 'The dashboard refused the upload (${e.status}): ${e.message}');
     } on ApiUnreachable {
@@ -113,7 +125,7 @@ class HealthCollector implements Collector {
     await kv.set(cursorKey, jsonEncode(cursor.toJson()));
 
     final denied = [
-      ...HealthPerm.metric.keys.where((m) => !metrics.contains(m)).map((m) => _names[m]!),
+      ...perms.metric.keys.where((m) => !metrics.contains(m)).map((m) => _names[m]!),
       if (!canWorkouts) 'workouts',
     ];
     final parts = [
@@ -123,8 +135,8 @@ class HealthCollector implements Collector {
       plural(workouts, 'workout'),
     ];
     final problems = [
-      if (denied.isNotEmpty) 'Not allowed in Health Connect: ${denied.join(', ')}',
-      if (refused.isNotEmpty) "Health Connect wouldn't read ${refused.keys.join(', ')}: ${refused.values.first}",
+      if (denied.isNotEmpty) 'Not allowed in $_src: ${denied.join(', ')}',
+      if (refused.isNotEmpty) "$_src wouldn't read ${refused.keys.join(', ')}: ${refused.values.first}",
     ];
     return CollectResult(
       ok: true,
@@ -223,11 +235,11 @@ class HealthCollector implements Collector {
   }
 
   /// One request, or several when the buckets would make it too big (samples and workouts ride in the first).
-  List<Map<String, dynamic>> _split(_Payload p, Config config) {
+  List<Map<String, dynamic>> _split(_Payload p, Config config, int? expiresAt) {
     Map<String, dynamic> body(List<Map<String, dynamic>> buckets, {bool first = false}) => {
           'appVersion': appVersion,
           'sentAt': DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000,
-          'device': {'id': config.installId, 'name': config.deviceName, 'platform': 'android'},
+          'device': {'id': config.installId, 'name': config.deviceName, 'platform': platform.name, 'appExpiresAt': ?expiresAt},
           'buckets': buckets,
           'samples': first ? p.samples : const <Map<String, dynamic>>[],
           'workouts': first ? p.workouts : const <Map<String, dynamic>>[],

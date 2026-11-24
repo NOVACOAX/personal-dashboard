@@ -2,6 +2,7 @@ import { getDb } from '../../db/client'
 import { getSourceConfig } from '../../lib/sourceConfig'
 import type { OAuthClientConfig } from '../../lib/oauth'
 import { getSetting } from '../../settings/store'
+import { appExpiry, getAppDevices } from '../../settings/appDevices'
 import { listStateFiles } from '../../sources/opengym/read'
 
 /** Connection state for the Settings page. Never includes API keys, secrets or tokens. */
@@ -37,5 +38,9 @@ export default defineEventHandler(async () => {
       lastIngestAt: await getSetting<string>(db, 'screentime.lastIngestAt'),
       devices: (await getSetting<{ id: string; name: string; platform: string }[]>(db, 'screentime.devices')) ?? [],
     },
+    // Hearth on the phones (the installs that send health), the iPhone first, with when its signature runs out.
+    apps: Object.entries(await getAppDevices(db)).filter(([, d]) => d.lastHealthAt)
+      .map(([id, d]) => ({ id, name: d.name, platform: d.platform, lastHealthAt: d.lastHealthAt ?? null, lastScreentimeAt: d.lastScreentimeAt ?? null, expiry: appExpiry(d.appExpiresAt) }))
+      .sort((a, b) => (a.platform === 'ios' ? 0 : 1) - (b.platform === 'ios' ? 0 : 1) || a.name.localeCompare(b.name)),
   }
 })

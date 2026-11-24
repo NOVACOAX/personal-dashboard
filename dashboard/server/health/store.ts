@@ -7,7 +7,12 @@ export type BucketRow = { metric: string; start: Date; bucketSec: number; value:
 const BATCH = 1000
 
 /** Store a device's health buckets. A re-sent bucket (same device, metric and start) overwrites the old one. */
-export async function upsertBuckets(db: Db, deviceId: string, rows: BucketRow[]): Promise<number> {
+export async function upsertBuckets(db: Db, deviceId: string, input: BucketRow[]): Promise<number> {
+  // Postgres refuses an upsert that touches the same row twice, and a phone can send a bucket twice (Apple Health's
+  // query for a day also returns the bucket starting at its end, which the next day returns too). Keep the last.
+  const unique = new Map<string, BucketRow>()
+  for (const r of input) unique.set(`${r.metric}\u0000${r.start.getTime()}`, r)
+  const rows = [...unique.values()]
   let n = 0
   for (let i = 0; i < rows.length; i += BATCH) {
     const values = rows.slice(i, i + BATCH).map(r => ({

@@ -47,4 +47,11 @@ void main() {
     expect(widgetData(today(), now, lastBook: (2, 'The Overstory'), coverFile: '/data/covers/x')['timer.cover'], '/data/covers/x');
     expect(widgetData(today(), now)['timer.cover'], '');
   });
+
+  test('the lock-screen reading line: minutes today against the goal', () {
+    final d = widgetData(today(), now);
+    expect(d['reading.minutes'], 12);
+    expect(d['reading.goalMinutes'], 20);
+    expect(widgetData(null, now)['reading.minutes'], 0);
+  });
 }

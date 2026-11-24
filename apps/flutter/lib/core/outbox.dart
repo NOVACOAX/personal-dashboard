@@ -53,10 +53,11 @@ class Outbox {
   /// An item left "sending" this long (the app was killed mid-send) is sent again; the dashboard ignores a repeat.
   static const staleSend = Duration(minutes: 2);
 
-  Future<String> enqueue(String path, Map<String, dynamic> body, {String method = 'POST'}) async {
-    final id = const Uuid().v4();
+  /// [id]: a tap made elsewhere (the iPhone widget) brings its own; adding the same id again is a no-op.
+  Future<String> enqueue(String path, Map<String, dynamic> body, {String method = 'POST', String? id}) async {
+    id ??= const Uuid().v4();
     await db.customStatement(
-      'insert into outbox (client_id, path, body, created_at) values (?, ?, ?, ?)',
+      'insert or ignore into outbox (client_id, path, body, created_at) values (?, ?, ?, ?)',
       [id, method == 'POST' ? path : '$method $path', jsonEncode({...body, 'clientId': id}), _clock().millisecondsSinceEpoch],
     );
     return id;

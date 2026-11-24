@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:personal_dashboard/app/deps.dart';
+import 'package:personal_dashboard/app/platform.dart';
 import 'package:personal_dashboard/collectors/health/health_channel.dart';
 import 'package:personal_dashboard/collectors/screen_time/usage_channel.dart';
 import 'package:personal_dashboard/core/api.dart';
@@ -61,6 +62,9 @@ class FakeHealth implements HealthSource {
   Future<Set<String>> granted() async => grantedSet;
   @override
   Future<void> openSettings() async {}
+  int? expiresAt;
+  @override
+  Future<int?> appExpiresAt() async => expiresAt;
   @override
   Future<List<HealthBucket>> buckets(String metric, DateTime start, DateTime end, int bucketSec) async => [];
   @override
@@ -91,7 +95,7 @@ class FakeSync implements SyncService {
 const testConfig = Config(urls: [], token: 'pd_x', deviceName: 'android', installId: 'install-1');
 
 /// Deps whose HTTP calls go to [handler]. Habits keep their cache and outbox in an in-memory database ([db]).
-AppDeps fakeDeps(Future<http.Response> Function(http.Request r) handler, {MemoryConfigStore? configs, KeyValueStore? kv, FakeSync? sync, DateTime? now, DateTime Function()? clock, AppDb? db, Uri? launchedFrom, Stream<bool>? networkUp, Directory? coverDir}) {
+AppDeps fakeDeps(Future<http.Response> Function(http.Request r) handler, {MemoryConfigStore? configs, KeyValueStore? kv, FakeSync? sync, DateTime? now, DateTime Function()? clock, AppDb? db, Uri? launchedFrom, Stream<bool>? networkUp, Directory? coverDir, AppPlatform platform = AppPlatform.android, Directory? appGroup, FakeHealth? health}) {
   final cfgs = configs ?? MemoryConfigStore();
   final client = MockClient(handler);
   DateTime time() => clock?.call() ?? now ?? DateTime(2026, 11, 23, 10, 44);
@@ -102,8 +106,10 @@ AppDeps fakeDeps(Future<http.Response> Function(http.Request r) handler, {Memory
     kv: kv ?? MemoryKv(),
     sync: sync ?? FakeSync(),
     usage: FakeUsage(),
-    health: FakeHealth(),
+    health: health ?? FakeHealth(),
     onFirstSetup: () async {},
+    platform: platform,
+    appGroup: appGroup == null ? null : () async => appGroup,
     initialWidgetUri: () async => launchedFrom,
     networkUp: networkUp,
     now: time,

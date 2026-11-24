@@ -16,6 +16,9 @@ class FakeDashboard {
   final glasses = <String>[]; // client ids, not undone
   final ticks = <String>[];
   final requests = <String>[];
+
+  /// Client ids of the iPhone's app events it got (`/api/ingest/app-event`), each once.
+  final appEvents = <String>[];
   Map<String, dynamic>? timer;
 
   /// Answer a timer start with this 409 message instead.
@@ -135,6 +138,11 @@ class FakeDashboard {
       }
       timer = null;
       return _json({'minutes': 40, 'pagesRead': 20});
+    }
+    if (p == '/api/ingest/app-event') {
+      final id = body['clientId'] as String;
+      if (!appEvents.contains(id)) appEvents.add(id);
+      return _json({'ok': true});
     }
     return _json({'ok': true});
   }

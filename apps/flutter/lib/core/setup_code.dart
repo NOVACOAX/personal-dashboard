@@ -12,7 +12,8 @@ class SetupCode {
 
   static const _bad = FormatException('Not a dashboard setup code');
 
-  static SetupCode parse(String raw) {
+  /// [httpsOnly]: on the iPhone, iOS refuses plain http (ATS), so only the Tailscale address is kept.
+  static SetupCode parse(String raw, {bool httpsOnly = false}) {
     Object? json;
     try {
       json = jsonDecode(raw.trim());
@@ -28,8 +29,9 @@ class SetupCode {
     for (final u in urls) {
       final uri = u is String ? Uri.tryParse(u) : null;
       if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http') || uri.host.isEmpty) throw _bad;
-      parsed.add(uri);
+      if (!httpsOnly || uri.scheme == 'https') parsed.add(uri);
     }
+    if (parsed.isEmpty) throw _bad;
     return SetupCode(urls: parsed, token: token, name: name);
   }
 }

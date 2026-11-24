@@ -21,7 +21,10 @@ class Config {
 }
 
 class ConfigStore {
-  ConfigStore({FlutterSecureStorage? storage}) : _s = storage ?? const FlutterSecureStorage();
+  /// On the iPhone the token must be readable while the phone is locked: the background sync, HealthKit's
+  /// background delivery and the Shortcuts action all run then. (Android ignores the iOS options.)
+  ConfigStore({FlutterSecureStorage? storage})
+      : _s = storage ?? const FlutterSecureStorage(iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device));
 
   final FlutterSecureStorage _s;
   static const _kConfig = 'config';

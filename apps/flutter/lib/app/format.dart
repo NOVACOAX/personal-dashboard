@@ -10,6 +10,9 @@ String longDate(DateTime d) => '${_weekdays[d.weekday - 1]} ${d.day} ${_months[d
 /// "24 Sep"
 String shortDate(DateTime d) => '${d.day} ${_shortMonths[d.month - 1]}';
 
+/// "Mon 30 Nov"
+String shortDayDate(DateTime d) => '${_weekdays[d.weekday - 1].substring(0, 3)} ${shortDate(d)}';
+
 /// "09:12" in the phone's time.
 String clock(DateTime d) {
   final l = d.toLocal();

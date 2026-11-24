@@ -8,6 +8,7 @@ import '../../app/format.dart';
 import '../../core/config.dart';
 import '../../core/outbox.dart';
 import '../../sync/sync_runner.dart';
+import '../home/resign_banner.dart';
 import '../setup/permissions_screen.dart';
 
 /// What each collector last sent, problems in plain words, and "Sync now".
@@ -26,6 +27,9 @@ class _StatusScreenState extends State<StatusScreen> {
   DateTime? _healthOldest;
   var _syncing = false;
 
+  /// The iPhone app's signature end (free Apple account: 7 days).
+  DateTime? _expires;
+
   @override
   void initState() {
     super.initState();
@@ -36,6 +40,7 @@ class _StatusScreenState extends State<StatusScreen> {
     final report = await widget.deps.sync.lastReport();
     final pending = await widget.deps.sync.pending();
     final failed = await widget.deps.sync.failed();
+    final expSec = widget.deps.platform.isIos ? await widget.deps.health.appExpiresAt().catchError((_) => null) : null;
     DateTime? oldest;
     try {
       final s = await widget.deps.api(widget.config).get('/api/app/status?deviceId=${Uri.encodeQueryComponent(widget.config.installId)}');
@@ -49,6 +54,7 @@ class _StatusScreenState extends State<StatusScreen> {
       _pending = pending;
       _failed = failed;
       _healthOldest = oldest;
+      _expires = expSec == null ? null : DateTime.fromMillisecondsSinceEpoch(expSec * 1000);
     });
   }
 
@@ -91,7 +97,8 @@ class _StatusScreenState extends State<StatusScreen> {
     final dashboardSub = r == null
         ? 'Not synced yet · ${widget.config.deviceName}'
         : r.offline
-            ? 'Not reachable at the last sync · ${widget.config.deviceName}'
+            // The iPhone reaches the dashboard only through Tailscale.
+            ? (widget.deps.platform.isIos ? "Can't reach it — turn on Tailscale" : 'Not reachable at the last sync · ${widget.config.deviceName}')
             : viaName(r.via) == 'Tailscale'
                 ? 'via Tailscale · ${widget.config.deviceName}'
                 : 'via home Wi-Fi (Tailscale is off) · ${widget.config.deviceName}';
@@ -125,6 +132,14 @@ class _StatusScreenState extends State<StatusScreen> {
                   ),
                   const SizedBox(height: 12),
                 ],
+              if (_expires != null) ...[
+                _StatusCard(
+                  title: "Hearth's signature",
+                  badge: resignText(_expires, now, widget.deps.platform) == null ? null : (resignText(_expires, now, widget.deps.platform)!.urgent ? 'Today' : 'Soon'),
+                  lines: ['Signed until ${shortDayDate(_expires!)}, ${clock(_expires!)}. Re-sign from the Mac with the iPhone plugged in or on the same Wi-Fi.'],
+                ),
+                const SizedBox(height: 12),
+              ],
               _StatusCard(
                 title: 'Waiting to send',
                 lines: [

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:http/http.dart' as http;
 
 import '../collectors/health/health_channel.dart';
@@ -9,6 +11,7 @@ import '../core/kv.dart';
 import '../core/outbox.dart';
 import '../habits/habits_repo.dart';
 import '../sync/sync_runner.dart';
+import 'platform.dart';
 import 'services.dart';
 
 /// Syncing as the screens see it (the real one runs the collectors; tests fake it).
@@ -65,6 +68,9 @@ class AppDeps {
     this.initialWidgetUri,
     this.widgetUris,
     this.networkUp,
+    this.platform = AppPlatform.android,
+    this.drainWidgets,
+    this.appGroup,
   });
 
   final ConfigStore configs;
@@ -88,6 +94,15 @@ class AppDeps {
 
   /// True each time the phone gets a network back: taps that waited offline go out then (spec §7.2: on reconnect).
   final Stream<bool>? networkUp;
+
+  /// The phone this runs on: the iPhone has Apple Health and Live app tracking instead of Usage access.
+  final AppPlatform platform;
+
+  /// The iPhone: moves what the widgets and the Shortcuts action queued in the App Group into the outbox.
+  final Future<void> Function()? drainWidgets;
+
+  /// The iPhone's App Group container, shared with the widgets and the Shortcuts action (null elsewhere).
+  final Future<Directory?> Function()? appGroup;
 
   Api api(Config c) => Api(c, client: client);
 }

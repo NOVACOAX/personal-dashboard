@@ -11,12 +11,17 @@ import '../core/db.dart';
 import '../core/outbox.dart';
 import '../habits/habits_repo.dart';
 import '../sync/sync_runner.dart';
+import 'platform.dart';
 
-/// The collectors this platform has. Android only in build 1; the iPhone's arrive in build 3.
+/// The collectors this platform has: Android sends screen time and Health Connect; the iPhone sends Apple Health
+/// only (its screen time comes from the Mac helper and the Shortcuts feed).
 Future<List<Collector>> platformCollectors(AppDb db, {required bool background}) async {
-  if (!Platform.isAndroid) return const [];
+  if (!Platform.isAndroid && !Platform.isIOS) return const [];
   final version = (await PackageInfo.fromPlatform()).version;
   final kv = DbKv(db);
+  if (Platform.isIOS) {
+    return [HealthCollector(const HealthChannel(), kv, appVersion: version, background: background, platform: AppPlatform.ios)];
+  }
   return [
     ScreenTimeCollector(const UsageChannel(), kv, appVersion: version, osBuild: Platform.operatingSystemVersion),
     HealthCollector(const HealthChannel(), kv, appVersion: version, background: background),

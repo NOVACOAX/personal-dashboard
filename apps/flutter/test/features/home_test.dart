@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:drift/native.dart';
+import 'package:personal_dashboard/app/platform.dart';
 import 'package:personal_dashboard/core/config.dart';
 import 'package:personal_dashboard/core/db.dart';
 import 'package:personal_dashboard/core/kv.dart';
@@ -185,6 +186,23 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text("Couldn't load today"), findsOneWidget);
     expect(find.textContaining('Offline'), findsNothing);
+  });
+
+  testWidgets('on the iPhone, Today warns 2 days before the app must be re-signed', (t) async {
+    final d = FakeDashboard()..glance = today();
+    // fakeDeps' clock: Mon 23 Nov 2026 10:44; the profile ends Wed 25 Nov 14:45.
+    final health = FakeHealth()..expiresAt = DateTime(2026, 11, 25, 14, 45).millisecondsSinceEpoch ~/ 1000;
+    await t.pumpWidget(MaterialApp(home: HomeScreen(deps: fakeDeps(d.handle, health: health, platform: AppPlatform.ios), config: config)));
+    await t.pumpAndSettle();
+    expect(find.text('Hearth stops working on Wed 25 Nov — re-sign it from the Mac'), findsOneWidget);
+  });
+
+  testWidgets('on Android, Today never shows the re-sign banner', (t) async {
+    final d = FakeDashboard()..glance = today();
+    final health = FakeHealth()..expiresAt = DateTime(2026, 11, 24).millisecondsSinceEpoch ~/ 1000;
+    await t.pumpWidget(MaterialApp(home: HomeScreen(deps: fakeDeps(d.handle, health: health), config: config)));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Hearth stops working'), findsNothing);
   });
 }
 

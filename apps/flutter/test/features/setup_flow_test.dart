@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:personal_dashboard/app/deps.dart';
+import 'package:personal_dashboard/app/platform.dart';
 import 'package:personal_dashboard/features/setup/setup_screen.dart';
 
 import '../support/fakes.dart';
@@ -82,5 +83,32 @@ void main() {
     await open(t, fakeDeps((r) async => http.Response('{}', 200)));
     await paste(t, 'pd_8f2cAbc');
     expect(find.text('That is only the token. Scan the QR code, or paste the text under it, from a new token.'), findsOneWidget);
+  });
+
+  group('on the iPhone', () {
+    testWidgets('only the Tailscale address is tried, and an unreachable one says to turn Tailscale on', (t) async {
+      final asked = <Uri>[];
+      await open(t, fakeDeps((r) async {
+        asked.add(r.url);
+        throw http.ClientException('no route');
+      }, platform: AppPlatform.ios));
+      await paste(t, code);
+      expect(asked.map((u) => u.host).toSet(), {'a.ts.net'});
+      expect(find.text('Turn on Tailscale to reach your dashboard'), findsOneWidget);
+    });
+
+    testWidgets('the permissions are Apple Health and Live app tracking, not Usage access', (t) async {
+      await open(t, fakeDeps((r) async => http.Response('{"device":{"id":3,"name":"iphone"}}', 200), platform: AppPlatform.ios));
+      await paste(t, code);
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+      expect(find.text('What to collect'), findsOneWidget);
+      expect(find.text('The iPhone asks for your OK. You can change these any time.'), findsOneWidget);
+      expect(find.text('Apple Health'), findsOneWidget);
+      expect(find.text('Not asked yet — steps, heart rate, weight, workouts'), findsOneWidget);
+      expect(find.text('Live app tracking'), findsOneWidget);
+      expect(find.text('Usage access'), findsNothing);
+      expect(find.text('Health Connect'), findsNothing);
+    });
   });
 }
