@@ -98,7 +98,10 @@ void main() {
         platform: AppPlatform.ios,
         appGroup: box,
       );
-      await t.pumpWidget(MaterialApp(home: LiveTrackingScreen(deps: deps)));
+      t.view.physicalSize = const Size(800, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: LiveTrackingScreen(deps: deps)));
       await t.pumpAndSettle();
       expect(find.text('Live app tracking'), findsOneWidget);
       for (final app in ['Instagram', 'TikTok', 'YouTube']) {
@@ -107,6 +110,10 @@ void main() {
       expect(find.textContaining('Log app event'), findsWidgets);
       expect(find.textContaining('Is Opened'), findsOneWidget);
       expect(find.textContaining('Is Closed'), findsOneWidget);
+      // iOS doesn't tell the action which app opened: one pair of automations per app, App set (never Ask Each Time).
+      expect(find.textContaining('not Ask Each Time'), findsOneWidget);
+      expect(find.textContaining('two automations for each app'), findsOneWidget);
+      expect(find.textContaining('Shortcut Input'), findsNothing);
       expect(find.text('Open Shortcuts'), findsOneWidget);
       expect(
         jsonDecode(File('${box.path}/$trackedAppsFile').readAsStringSync()),
@@ -138,7 +145,10 @@ void main() {
         platform: AppPlatform.ios,
         appGroup: box,
       );
-      await t.pumpWidget(MaterialApp(home: LiveTrackingScreen(deps: deps)));
+      t.view.physicalSize = const Size(800, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: LiveTrackingScreen(deps: deps)));
       await t.pumpAndSettle();
       expect(
         find.text('Dashboard got: Instagram closed 10:41 · 3 min'),

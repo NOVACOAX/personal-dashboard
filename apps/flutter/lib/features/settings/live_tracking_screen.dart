@@ -113,7 +113,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       appBar: AppBar(title: const Text('Live app tracking')),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
         Text(
-          "Shortcuts tells Hearth when these apps open and close, so doom-scrolling shows on the dashboard as it happens. Your Mac's exact numbers replace these the next day.",
+          "Shortcuts tells Hearth when these apps open and close, so doom-scrolling shows on the dashboard as it happens. Your Mac's exact numbers replace these the next day. iOS doesn't tell Hearth which app opened, so each app gets its own pair of automations.",
           style: muted,
         ),
         const SizedBox(height: 14),
@@ -129,10 +129,11 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Column(children: [
-              step(1, 'In Shortcuts, open Automation and tap + (New Automation).'),
-              step(2, 'Choose App, pick the apps above, tick Is Opened, and choose Run Immediately (Notify When Run off). Tap Next.'),
-              step(3, 'Add the action Hearth › Log app event. Set App to Shortcut Input and Event to Opened. Done.'),
-              step(4, 'Make a second one the same way with Is Closed and Event Closed.'),
+              step(1, 'In Shortcuts, open Automation, tap + (New Automation) and choose App.'),
+              step(2, 'Pick one app, say Instagram, tick Is Opened, and choose Run Immediately (Notify When Run off). Tap Next.'),
+              step(3, 'Add the action Hearth › Log app event. Tap App and pick the same app (not Ask Each Time); Event: Opened. Done.'),
+              step(4, 'Make a second one the same way with Is Closed and Event: Closed.'),
+              step(5, 'Do the same for each app you use on this iPhone: two automations for each app.'),
             ]),
           ),
         ),
