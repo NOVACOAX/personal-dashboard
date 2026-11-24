@@ -102,3 +102,10 @@ it('Settings lists the phone apps with the iPhone\'s expiry', async () => {
     '../../server/api/settings/status.get.ts', { params: {} })
   expect(status.apps.map(a => [a.id, a.platform, a.expiry === null])).toEqual([['hearth-ios-1', 'ios', false], ['android-1', 'android', true]])
 })
+
+it('an upload carrying the same bucket twice (two days\' queries meeting at midnight) stores it once', async () => {
+  // Apple Health's statistics for a day also return the bucket that starts at the day's end.
+  await ingestHealth(db, upload(iphone, [['00:00', 12], ['00:00', 12], ['00:01', 4]]), NOW)
+  const [day] = await dailySteps(db, D, D)
+  expect(day!.steps).toBe(16)
+})

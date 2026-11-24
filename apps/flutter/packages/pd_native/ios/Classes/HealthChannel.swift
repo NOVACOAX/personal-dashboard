@@ -118,6 +118,8 @@ final class HealthChannel: NSObject {
       }
       var out: [[String: Any]] = []
       collection?.enumerateStatistics(from: start, to: end) { s, _ in
+        // The bucket starting at `end` belongs to the next call (as Health Connect's end-exclusive ranges).
+        guard s.startDate >= start, s.startDate < end else { return }
         let ms = Int64(s.startDate.timeIntervalSince1970 * 1000)
         if hr {
           guard let avg = s.averageQuantity()?.doubleValue(for: unit), avg > 0 else { return }
