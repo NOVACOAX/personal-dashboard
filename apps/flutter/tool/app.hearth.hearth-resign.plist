@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Re-signs Hearth on the iPhone when its 7-day profile has 3 days or less left, daily at 20:00 (or reminds).
+  Install: cp tool/app.hearth.hearth-resign.plist ~/Library/LaunchAgents/ &&
+           launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/app.hearth.hearth-resign.plist
+  The path below must point at the checkout that builds the iPhone app.
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>app.hearth.hearth-resign</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/sh</string>
+		<string>/Users/me/Developer/personal-dashboard/apps/flutter/tool/ios_resign_daily.sh</string>
+	</array>
+	<key>StartCalendarInterval</key>
+	<dict>
+		<key>Hour</key>
+		<integer>20</integer>
+		<key>Minute</key>
+		<integer>0</integer>
+	</dict>
+	<key>RunAtLoad</key>
+	<false/>
+</dict>
+</plist>
