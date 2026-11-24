@@ -42,8 +42,10 @@ Settings › Account say when it stops.
   data, and the phone keeps its own until it's reinstalled).
 - **First install on a phone:** Settings › General › VPN & Device Management › the Apple Development entry ›
   **Trust**, then **Verify App** (online). Trust alone fails with "invalid code signature, inadequate entitlements…".
-- **Reminder:** `tool/app.hearth.hearth-resign.plist` is a launchd agent that runs `tool/ios_resign_daily.sh` at 20:00:
-  with 3 days or less left it re-signs, or shows a notification when it can't (see the plist for how to load it).
+- **Hearth Re-sign (Mac app):** `tool/install_mac_resign_app.sh` builds `~/Applications/Hearth Re-sign.app` (Hearth's
+  icon; Login Items shows it by that name) and loads its daily job (`app.hearth.hearth-resign`, 20:00): with 3 days or
+  less left it re-signs; double-clicked, it re-signs now. A failure shows Retry / Show Log / Later; the log is
+  `~/Library/Logs/Hearth Re-sign.log` (Console). Re-run the installer from the checkout that should build the app.
 - **New Xcode targets** (once): `ruby tool/ios_add_widgets.rb` adds the widget extension and the Shortcuts action.
   `swift tool/ios_icon.swift out.png` draws the 1024 px icon.
 
