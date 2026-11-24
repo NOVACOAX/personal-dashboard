@@ -174,4 +174,24 @@ void main() {
     expect(find.byType(Image), findsOneWidget);
     dir.deleteSync(recursive: true);
   });
+
+  testWidgets('a timer stopped on the web leaves the phone within half a minute while Reading is open, and on return to the app', (t) async {
+    await deps.habits.startTimer(2, 'The Overstory', startPage: 212);
+    await deps.habits.syncing;
+    await t.pumpWidget(MaterialApp(home: MainShell(deps: deps, config: config)));
+    await t.pumpAndSettle();
+    await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Reading')));
+    await t.pumpAndSettle();
+    expect(find.text('Stop'), findsOneWidget);
+    d.timer = null; // stopped on the web
+    await t.pump(const Duration(seconds: 31));
+    await t.pumpAndSettle();
+    expect(find.text('Start'), findsOneWidget);
+    // Started on the web while the phone is in the background: back in the app, it shows.
+    d.timer = {'bookId': 3, 'title': 'Piranesi', 'startedAt': '2026-11-23T06:58:00.000Z', 'startPage': 64, 'pausedAt': null, 'needsPage': false};
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(find.text('Piranesi'), findsOneWidget);
+  });
 }

@@ -22,7 +22,7 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   var _tab = 0;
   StreamSubscription<String>? _notices;
   StreamSubscription<Uri?>? _links;
@@ -31,6 +31,7 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // What the dashboard refused (a start while another timer ran) is said here, wherever the person is.
     _notices = widget.deps.habits.notices.listen((_) => unawaited(_showNotice()));
     _links = widget.deps.widgetUris?.listen((u) => unawaited(_openLink(u)));
@@ -41,8 +42,15 @@ class _MainShellState extends State<MainShell> {
     unawaited(_onLaunch());
   }
 
+  /// Back in the app: today's habits and the timer may have changed elsewhere (the web, the widgets).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(widget.deps.habits.refresh().catchError((_) => null));
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     unawaited(_notices?.cancel());
     unawaited(_links?.cancel());
     unawaited(_network?.cancel());
@@ -100,12 +108,15 @@ class _MainShellState extends State<MainShell> {
           onOpenHabit: (h) => openHabit(context, d, h),
         ),
         HabitsScreen(deps: d),
-        TimerScreen(deps: d, config: c),
+        TimerScreen(deps: d, config: c, visible: _tab == 2),
         SettingsScreen(deps: d, config: c),
       ]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        onDestinationSelected: (i) {
+          setState(() => _tab = i);
+          if (i == 2) unawaited(d.habits.refresh().catchError((_) => null));
+        },
         destinations: const [
           NavigationDestination(icon: Icon(Icons.today_outlined), selectedIcon: Icon(Icons.today), label: 'Today'),
           NavigationDestination(icon: Icon(Icons.checklist), label: 'Habits'),

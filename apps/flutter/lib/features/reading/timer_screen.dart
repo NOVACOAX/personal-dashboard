@@ -17,9 +17,12 @@ String clockText(Duration d) => '${d.inHours}:${two(d.inMinutes % 60)}:${two(d.i
 /// The Reading tab: the paper-book timer, until the reader app joins this tab (build 5). Pick a book from "Reading
 /// now" and Start; it runs offline on the phone's clock. Stop asks for the page at once.
 class TimerScreen extends StatefulWidget {
-  const TimerScreen({super.key, required this.deps, required this.config});
+  const TimerScreen({super.key, required this.deps, required this.config, this.visible = true});
   final AppDeps deps;
   final Config config;
+
+  /// On screen now: while a timer runs, the dashboard is asked every 30 s, so a Stop on the web shows here.
+  final bool visible;
   @override
   State<TimerScreen> createState() => _TimerScreenState();
 }
@@ -28,13 +31,17 @@ class _TimerScreenState extends State<TimerScreen> {
   List<ReadingBook> _books = const [];
   int? _picked;
   Timer? _tick;
+  var _ticks = 0;
+  var _hasTimer = false;
 
   @override
   void initState() {
     super.initState();
     unawaited(_loadBooks());
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      if (widget.visible && _hasTimer && ++_ticks % 30 == 0) unawaited(widget.deps.habits.refresh().catchError((_) => null));
+      setState(() {});
     });
   }
 
@@ -75,6 +82,7 @@ class _TimerScreenState extends State<TimerScreen> {
           builder: (context, snap) {
             final v = snap.data;
             final timer = v?.timer;
+            _hasTimer = timer != null;
             final reading = v?.byKey('reading');
             return ListView(padding: const EdgeInsets.fromLTRB(16, 20, 16, 24), children: [
               Text('Reading', style: t.textTheme.headlineLarge),
