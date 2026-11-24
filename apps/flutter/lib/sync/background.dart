@@ -9,6 +9,7 @@ import '../core/config.dart';
 import '../core/db.dart';
 import '../habits/habits_repo.dart';
 import '../widgets/widget_actions.dart';
+import '../widgets/widget_inbox.dart';
 
 const _task = 'sync';
 const _unique = 'pd-hourly-sync';
@@ -28,6 +29,9 @@ void callbackDispatcher() {
     final api = Api(config);
     try {
       final habits = HabitsRepo(db: db, kv: DbKv(db), api: () async => api, now: DateTime.now);
+      // The iPhone widgets' taps made since the app last ran go out with this sync.
+      final group = await appGroupDir();
+      if (group != null) await WidgetInbox(group).drain(habits, const HomeWidgetSink());
       await (await buildRunner(db, background: true, habits: habits)).runAll(api, config);
       // The widgets follow the hourly refresh too.
       await publishWidgets(habits, const HomeWidgetSink());

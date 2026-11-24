@@ -162,14 +162,15 @@ class HabitsRepo {
     await run;
   }
 
-  Map<String, dynamic> _stamp(Map<String, dynamic> body) {
-    final t = now();
+  Map<String, dynamic> _stamp(Map<String, dynamic> body, [DateTime? at]) {
+    final t = at ?? now();
     return {...body, 'at': t.toUtc().toIso8601String(), 'utcOffsetMin': t.timeZoneOffset.inMinutes};
   }
 
-  /// Queues one tap, shows it at once, and tries to send it in the background.
-  Future<String> tap(String path, Map<String, dynamic> body, {String method = 'POST', bool stamp = true}) async {
-    final id = await outbox.enqueue(path, stamp ? _stamp(body) : body, method: method);
+  /// Queues one tap, shows it at once, and tries to send it in the background. A tap made elsewhere (the iPhone
+  /// widget) brings its own [clientId] and the time it was made ([at]).
+  Future<String> tap(String path, Map<String, dynamic> body, {String method = 'POST', bool stamp = true, String? clientId, DateTime? at}) async {
+    final id = await outbox.enqueue(path, stamp ? _stamp(body, at) : body, method: method, id: clientId);
     await _emit();
     unawaited(sync().catchError((_) {}));
     return id;
@@ -177,9 +178,9 @@ class HabitsRepo {
 
   // ---- water ----
 
-  Future<void> addGlass() async {
+  Future<void> addGlass({String? clientId, DateTime? at}) async {
     final glass = (await current())?.glassMl ?? fallbackGlassMl;
-    await tap('/api/habits/logs', {'habitKey': 'water', 'amount': glass});
+    await tap('/api/habits/logs', {'habitKey': 'water', 'amount': glass}, clientId: clientId, at: at);
   }
 
   /// Takes the newest glass of today back: a glass still waiting is just dropped (never sent); one the dashboard
@@ -205,7 +206,8 @@ class HabitsRepo {
   // ---- plants ----
 
   /// No ids: every plant that's due (all of them when none is).
-  Future<void> waterPlants([List<int> ids = const []]) => tap('/api/habits/logs', {'habitKey': 'plants', if (ids.isNotEmpty) 'plantIds': ids});
+  Future<void> waterPlants([List<int> ids = const [], String? clientId, DateTime? at]) =>
+      tap('/api/habits/logs', {'habitKey': 'plants', if (ids.isNotEmpty) 'plantIds': ids}, clientId: clientId, at: at);
   Future<void> addPlant(String name, int everyDays) => tap('/api/plants', {'name': name, 'everyDays': everyDays}, stamp: false);
   Future<void> editPlant(int id, {String? name, int? everyDays}) =>
       tap('/api/plants/$id', {'name': ?name, 'everyDays': ?everyDays}, method: 'PATCH', stamp: false);
@@ -223,9 +225,9 @@ class HabitsRepo {
 
   // ---- the paper-book timer ----
 
-  Future<void> startTimer(int bookId, String title, {int? startPage, int? pages, String? cover}) async {
+  Future<void> startTimer(int bookId, String title, {int? startPage, int? pages, String? cover, String? clientId, DateTime? at}) async {
     await rememberLastBook(bookId, title, startPage ?? 0, cover: cover);
-    await tap('/api/reading/timer', {'bookId': bookId, 'title': title, 'startPage': ?startPage, 'pages': ?pages, 'cover': ?cover});
+    await tap('/api/reading/timer', {'bookId': bookId, 'title': title, 'startPage': ?startPage, 'pages': ?pages, 'cover': ?cover}, clientId: clientId, at: at);
   }
 
   static const lastBookKey = 'timer.lastBook';
@@ -247,10 +249,11 @@ class HabitsRepo {
   /// book's timer (the phone's own start may have been refused because one was already running).
   Future<int?> _timerBook() async => (await current())?.timer?.bookId;
 
-  Future<void> pauseTimer() async => tap('/api/reading/timer/pause', {'bookId': ?await _timerBook()});
+  Future<void> pauseTimer({String? clientId, DateTime? at}) async => tap('/api/reading/timer/pause', {'bookId': ?await _timerBook()}, clientId: clientId, at: at);
 
   /// After more than 10 minutes paused the session ends at the pause: `endPage` then says where, and a new one starts.
-  Future<void> resumeTimer({int? endPage}) async => tap('/api/reading/timer/resume', {'endPage': ?endPage, 'bookId': ?await _timerBook()});
+  Future<void> resumeTimer({int? endPage, String? clientId, DateTime? at}) async =>
+      tap('/api/reading/timer/resume', {'endPage': ?endPage, 'bookId': ?await _timerBook()}, clientId: clientId, at: at);
 
   /// No page: the clock stops and the timer waits for the page (asked at once, or later).
   Future<void> stopTimer({int? endPage}) async => tap('/api/reading/timer/stop', {'endPage': ?endPage, 'bookId': ?await _timerBook()});

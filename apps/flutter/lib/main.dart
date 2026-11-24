@@ -19,6 +19,7 @@ import 'core/db.dart';
 import 'habits/habits_repo.dart';
 import 'sync/background.dart';
 import 'widgets/widget_actions.dart';
+import 'widgets/widget_inbox.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -45,14 +46,21 @@ Future<void> main() async {
     onDisconnect: cancelBackgroundSync,
     now: DateTime.now,
     habits: habits,
-    initialWidgetUri: Platform.isAndroid ? HomeWidget.initiallyLaunchedFromHomeWidget : null,
-    widgetUris: Platform.isAndroid ? HomeWidget.widgetClicked : null,
+    initialWidgetUri: HomeWidget.initiallyLaunchedFromHomeWidget,
+    widgetUris: HomeWidget.widgetClicked,
+    drainWidgets: Platform.isIOS
+        ? () async {
+            final group = await appGroupDir();
+            if (group != null) await WidgetInbox(group).drain(habits, const HomeWidgetSink());
+          }
+        : null,
     platform: hostPlatform,
     networkUp: Connectivity().onConnectivityChanged.map((r) => r.any((c) => c != ConnectivityResult.none)).distinct().where((up) => up),
   );
-  if (Platform.isAndroid) {
-    // The widgets' buttons run in the background; the widgets show what the app shows, after every tap and refresh.
-    await HomeWidget.registerInteractivityCallback(widgetBackgroundCallback);
+  // Android: the widgets' buttons run Dart in the background. The iPhone's queue their taps in the App Group
+  // instead (drainWidgets). Both show what the app shows, after every tap and refresh.
+  if (Platform.isAndroid) await HomeWidget.registerInteractivityCallback(widgetBackgroundCallback);
+  if (Platform.isAndroid || Platform.isIOS) {
     habits.view().listen((_) => unawaited(publishWidgets(habits, const HomeWidgetSink()).catchError((_) {})));
   }
   // Already set up: make sure the hourly job is registered (keeps an existing one).

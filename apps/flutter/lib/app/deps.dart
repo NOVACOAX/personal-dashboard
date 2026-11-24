@@ -67,6 +67,7 @@ class AppDeps {
     this.widgetUris,
     this.networkUp,
     this.platform = AppPlatform.android,
+    this.drainWidgets,
   });
 
   final ConfigStore configs;
@@ -93,6 +94,9 @@ class AppDeps {
 
   /// The phone this runs on: the iPhone has Apple Health and Live app tracking instead of Usage access.
   final AppPlatform platform;
+
+  /// The iPhone: moves what the widgets and the Shortcuts action queued in the App Group into the outbox.
+  final Future<void> Function()? drainWidgets;
 
   Api api(Config c) => Api(c, client: client);
 }

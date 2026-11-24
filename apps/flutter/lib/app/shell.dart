@@ -45,7 +45,17 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// Back in the app: today's habits and the timer may have changed elsewhere (the web, the widgets).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(widget.deps.habits.refresh().catchError((_) => null));
+    if (state == AppLifecycleState.resumed) unawaited(_takeQueuedThenRefresh());
+  }
+
+  /// The iPhone widgets' taps made while the app was closed go into the outbox first, so the refresh shows them.
+  Future<void> _takeQueuedThenRefresh() async {
+    try {
+      await widget.deps.drainWidgets?.call();
+    } catch (_) {
+      // A bad queue never stops the refresh.
+    }
+    await widget.deps.habits.refresh().catchError((_) => null);
   }
 
   @override
@@ -66,6 +76,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// On launch: a notice left by the widgets, the widget link that opened the app, and the page question if the
   /// timer is waiting for it.
   Future<void> _onLaunch() async {
+    await _takeQueuedThenRefresh();
     await _showNotice();
     final link = await widget.deps.initialWidgetUri?.call();
     if (link != null) return _openLink(link);
