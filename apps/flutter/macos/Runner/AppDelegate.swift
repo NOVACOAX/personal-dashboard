@@ -1,5 +1,6 @@
 import Cocoa
 import FlutterMacOS
+import ServiceManagement
 
 /// Hearth on the Mac keeps running with no window and no menu-bar icon (build 4, the user). Started as a login item it
 /// opens no window; closing the window hides it and its Dock icon; opening Hearth again brings both back.
@@ -13,6 +14,18 @@ class AppDelegate: FlutterAppDelegate, NSWindowDelegate {
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
   override func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
+
+  /// `Hearth --unregister-services` (tool/install_mac_app.sh, on the copy being replaced): drops this copy's login
+  /// item and Screen Time agent, so the new copy registers its own, then quits.
+  override func applicationWillFinishLaunching(_ notification: Notification) {
+    guard CommandLine.arguments.contains("--unregister-services") else { return }
+    let agent = SMAppService.agent(plistName: MacChannel.helperPlist)
+    for s in [agent, SMAppService.mainApp] where s.status != .notRegistered {
+      do { try s.unregister() } catch { print("Hearth: unregister failed: \(error)") }
+    }
+    HearthLog.write("unregistered the login item and the Screen Time agent of \(Bundle.main.bundlePath)")
+    exit(0)
+  }
 
   override func applicationDidFinishLaunching(_ notification: Notification) {
     // The hourly sync, the re-sign check and the widgets' queue watcher run on timers: no App Nap for them.
