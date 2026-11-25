@@ -1,7 +1,7 @@
 import { createTestDb } from '../helpers/db'
 import { fromLocal } from '../../server/lib/dates'
 import { upsertBuckets } from '../../server/health/store'
-import { dailySteps } from '../../server/health/steps'
+import { dailySteps, hourlySteps } from '../../server/health/steps'
 
 const at = (wall: string) => fromLocal(wall)
 const steps = (wall: string, value: number) => ({ metric: 'steps', start: at(wall), bucketSec: 60, value })
@@ -60,4 +60,22 @@ it('upserts large batches', async () => {
   expect(await upsertBuckets(db, 'android-1', rows)).toBe(5000)
   const days = await dailySteps(db, '2026-11-22', '2026-11-25')
   expect(days.reduce((n, d) => n + d.steps, 0)).toBe(5000)
+})
+
+it('steps by hour take the higher phone each minute, and add up to the day', async () => {
+  const db = await createTestDb()
+  const run = (start: string, n: number, each: number) => Array.from({ length: n }, (_, i) => ({ metric: 'steps', start: new Date(at(start).getTime() + i * 60_000), bucketSec: 60, value: each }))
+  await upsertBuckets(db, 'android-1', run('2026-11-22T09:10', 10, 10)) // 09:10–09:20, 100 steps
+  await upsertBuckets(db, 'iphone-1', run('2026-11-22T09:15', 10, 10)) // 09:15–09:25, 100 steps
+  await upsertBuckets(db, 'android-1', [steps('2026-11-22T23:59', 7), steps('2026-11-23T00:00', 9)])
+  const h = await hourlySteps(db, '2026-11-22')
+  expect(h).toHaveLength(24)
+  expect(h[9]).toBe(150)
+  expect(h[23]).toBe(7)
+  expect(h.reduce((a, b) => a + b, 0)).toBe((await dailySteps(db, '2026-11-22', '2026-11-22'))[0]!.steps)
+})
+
+it('an empty day has 24 zero hours', async () => {
+  const db = await createTestDb()
+  expect(await hourlySteps(db, '2026-11-22')).toEqual(Array(24).fill(0))
 })

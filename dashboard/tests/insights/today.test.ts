@@ -43,6 +43,7 @@ test('buildToday on an empty database', async () => {
   expect(v.calendar).toEqual([])
   expect(v.body).toEqual({ lastWeighIn: null, lastWorkout: null })
   expect(v.watching).toEqual([])
+  expect(v.steps.byHour).toEqual(Array(24).fill(0))
 })
 
 test('avg30 counts missing days as zero', async () => {

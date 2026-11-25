@@ -19,6 +19,8 @@ export type TodayView = {
   calendar: { start: string; end: string | null; title: string; location: string | null; done: boolean }[]
   body: { lastWeighIn: { at: string; weight: number; unit: string; change: number | null } | null; lastWorkout: { at: string; name: string | null; minutes: number | null; volume: number } | null }
   watching: { itemId: string; title: string; sub: string; progress: number; kind: 'episode' | 'film' }[]
+  /** Steps in each local hour 0–23, counted once across phones (the Mac's Steps widget). */
+  steps: { byHour: number[] }
 }
 
 /** Minutes per lane with a duration, plus doom-scrolling. Keys with no time are left out. */

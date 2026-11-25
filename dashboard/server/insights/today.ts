@@ -14,7 +14,7 @@ import { tvAppsFrom } from './tvTime'
 import { musicDetails } from './music'
 import { continueWatching } from './watching'
 import { dayWindow } from './window'
-import { dailySteps } from '../health/steps'
+import { dailySteps, hourlySteps } from '../health/steps'
 import { getAppDevices } from '../settings/appDevices'
 
 const AVG_DAYS = 30
@@ -199,7 +199,7 @@ export async function buildToday(db: Db, date: string, now = new Date()): Promis
   const { from, to } = dayWindow(date)
   const doom = await getDoomSettings(db)
   const appsFrom = await tvAppsFrom(db)
-  const [day, events, appNames, avg, body, watching, steps] = await Promise.all([
+  const [day, events, appNames, avg, body, watching, steps, byHour] = await Promise.all([
     buildDay(db, date, now),
     listEvents(db, { from, to }),
     loadAppNames(db),
@@ -208,6 +208,7 @@ export async function buildToday(db: Db, date: string, now = new Date()): Promis
     // Looking back from now, or from the end of a past day.
     continueWatching(db, new Date(Math.min(now.getTime(), to.getTime()))),
     stepsTile(db, date),
+    hourlySteps(db, date),
   ])
 
   const items = events.map(e => clip(e, from, to))
@@ -242,5 +243,5 @@ export async function buildToday(db: Db, date: string, now = new Date()): Promis
     steps,
   ]
 
-  return { date, tiles, coding, screen, music, calendar: calendarDetails(events, now), body, watching }
+  return { date, tiles, coding, screen, music, calendar: calendarDetails(events, now), body, watching, steps: { byHour } }
 }

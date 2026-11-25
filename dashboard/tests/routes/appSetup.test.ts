@@ -2,6 +2,10 @@ import type { Db } from '../../server/db/client'
 import { ingestHealth } from '../../server/health/ingest'
 import { ingestScreentime } from '../../server/sources/screentime/ingest'
 import { ingestAppEvent } from '../../server/sources/screentime/appEvents'
+import { ingestWeb } from '../../server/sources/web/ingest'
+import { upsertEvents } from '../../server/events/store'
+import { buildScreenSummary } from '../../server/insights/screentime'
+import { localDate } from '../../server/lib/dates'
 import { appUrls, setupCode } from '../../server/lib/appUrls'
 import { createTestDb } from '../helpers/db'
 import { callRoute, statusOf } from '../helpers/route'
@@ -38,7 +42,7 @@ it('whoami returns the token name, and 401s without a device token', async () =>
 it('status is empty for an unknown device and fills in after uploads', async () => {
   db = await createTestDb()
   const status = () => callRoute<Record<string, Record<string, string | null>>>('../../server/api/app/status.get.ts', { params: {}, query: { deviceId: 'android-1' }, context: { device } })
-  expect(await status()).toEqual({ screentime: { lastIngestAt: null }, health: { lastIngestAt: null, newestBucket: null, oldestBucket: null }, app: null, shortcuts: null })
+  expect(await status()).toEqual({ screentime: { lastIngestAt: null, iphoneSyncedTo: null }, health: { lastIngestAt: null, newestBucket: null, oldestBucket: null }, app: null, shortcuts: null, web: { lastVisitAt: null } })
   await ingestScreentime(db, { helperVersion: 'android-app/1', sentAt: 1, devices: [{ id: 'android-1', name: 'android-pixel', platform: 'android', source: 'usagestats', sessions: [] }] })
   await ingestHealth(db, {
     appVersion: '1', sentAt: 1, device: { id: 'android-1', name: 'android-pixel', platform: 'android' },
@@ -62,4 +66,28 @@ it('status gives the last live app session from Shortcuts, for the app\'s "Test 
   await ingestAppEvent(db, ev('b', 'closed', '2026-11-24T10:41:00+03:00'))
   const s = await callRoute<{ shortcuts: unknown }>('../../server/api/app/status.get.ts', { params: {}, query: { deviceId: 'ios-1' }, context: { device } })
   expect(s.shortcuts).toEqual({ app: 'Instagram', start: '2026-11-24T07:38:00.000Z', end: '2026-11-24T07:41:00.000Z', durationSec: 180 })
+})
+
+it('status says when website data last arrived', async () => {
+  db = await createTestDb()
+  const web = async () => (await callRoute<{ web: { lastVisitAt: string | null } }>('../../server/api/app/status.get.ts', { params: {}, query: { deviceId: 'mac' }, context: { device } })).web
+  expect(await web()).toEqual({ lastVisitAt: null })
+  await ingestWeb(db, 'chrome-mac', { visits: [
+    { domain: 'example.com', start: Date.parse('2026-11-24T10:00:00Z'), end: Date.parse('2026-11-24T10:05:00Z') },
+    { domain: 'github.com', start: Date.parse('2026-11-25T08:00:00Z'), end: Date.parse('2026-11-25T08:02:00Z') },
+  ] })
+  expect(await web()).toEqual({ lastVisitAt: '2026-11-25T08:02:00.000Z' })
+})
+
+it('status says how far the iPhone screen time reaches, like the Screen time page, ignoring Shortcuts sessions', async () => {
+  db = await createTestDb()
+  const synced = async () => (await callRoute<{ screentime: { iphoneSyncedTo: string | null } }>('../../server/api/app/status.get.ts', { params: {}, query: { deviceId: 'mac' }, context: { device } })).screentime.iphoneSyncedTo
+  const ios = (id: string, start: string, end: string, via?: string) => ({ source: 'screentime', kind: 'app', startAt: new Date(start), endAt: new Date(end), externalId: id, data: { platform: 'ios', bundleId: 'com.burbn.instagram', ...(via ? { via } : {}) } })
+  await upsertEvents(db, [ios('b1', '2026-11-24T19:30:00Z', '2026-11-24T19:40:00Z')])
+  expect(await synced()).toBe('2026-11-24T19:30:00.000Z')
+  await upsertEvents(db, [ios('s1', '2026-11-25T07:00:00Z', '2026-11-25T07:05:00Z', 'shortcuts')])
+  const s = await synced()
+  expect(s).toBe('2026-11-24T19:30:00.000Z')
+  const summary = await buildScreenSummary(db, '2026-11-24', '2026-11-25', 'all')
+  expect(summary.iphoneSyncedTo).toBe(localDate(new Date(s!)))
 })
