@@ -24,6 +24,7 @@ import 'mac/inbox_watcher.dart';
 import 'mac/shell.dart';
 import 'mac/mac_runtime.dart';
 import 'mac/mac_widget_sink.dart';
+import 'mac/resign.dart';
 import 'sync/background.dart';
 import 'widgets/widget_actions.dart';
 import 'widgets/widget_inbox.dart';
@@ -55,6 +56,7 @@ Future<void> main() async {
         );
   final networkUp = Connectivity().onConnectivityChanged.map((r) => r.any((c) => c != ConnectivityResult.none)).distinct().where((up) => up);
   final macSink = mac == null ? null : MacWidgetSink(mac, group: mac.appGroupDir);
+  final resign = mac == null ? null : ResignJob(shell: const ProcessShell(), kv: DbKv(db), now: DateTime.now, channel: mac, repo: hearthRepo());
   // The Mac widgets' taps: from the App Group's queue into the outbox, the same way as the iPhone's.
   Future<void> drainMacWidgets() async {
     final group = await mac?.appGroupDir();
@@ -87,6 +89,7 @@ Future<void> main() async {
     platform: hostPlatform,
     networkUp: networkUp,
     mac: mac,
+    resign: resign,
     dayExtras: dayExtras,
     openWeb: mac == null ? null : (u) => unawaited(mac.openUrl(u)),
   );
@@ -124,7 +127,7 @@ Future<void> main() async {
       },
       drainWidgets: drainMacWidgets,
       now: DateTime.now,
-      jobs: [HelperMoveOver(const ProcessShell(), macHelperFiles(), mac)],
+      jobs: [HelperMoveOver(const ProcessShell(), macHelperFiles(), mac), ?resign],
       networkUp: networkUp,
     ).start());
   }

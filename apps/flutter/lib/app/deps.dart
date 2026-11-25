@@ -14,6 +14,7 @@ import '../sync/sync_runner.dart';
 import 'platform.dart';
 import '../mac/day_extras.dart';
 import '../mac/mac_channel.dart';
+import '../mac/resign.dart';
 import 'services.dart';
 
 /// Syncing as the screens see it (the real one runs the collectors; tests fake it).
@@ -76,6 +77,7 @@ class AppDeps {
     this.dayExtras,
     this.openWeb,
     this.mac,
+    this.resign,
   });
 
   final ConfigStore configs;
@@ -117,6 +119,9 @@ class AppDeps {
 
   /// The Mac's own channel (window, widgets, the helper); null on the phones.
   final MacChannel? mac;
+
+  /// The Mac: the iPhone's re-sign (the Sync screen's card).
+  final ResignJob? resign;
 
   Api api(Config c) => Api(c, client: client);
 }

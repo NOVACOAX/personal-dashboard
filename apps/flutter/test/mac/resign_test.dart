@@ -1,0 +1,167 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:personal_dashboard/core/kv.dart';
+import 'package:personal_dashboard/features/status/resign_card.dart';
+import 'package:personal_dashboard/mac/resign.dart';
+import 'package:personal_dashboard/mac/shell.dart';
+
+import 'fake_mac_channel.dart';
+
+/// Answers the re-sign script and git like the real ones.
+class ResignShell implements Shell {
+  ResignShell({this.secondsLeft = 6 * 86400, this.branch = 'main'});
+  int secondsLeft;
+  String branch;
+  var resignFails = false;
+  final calls = <String>[];
+
+  int count(String s) => calls.where((c) => c.contains(s)).length;
+
+  @override
+  Future<({int code, String out})> run(String exe, List<String> args, {Map<String, String>? env}) async {
+    final line = [exe, ...args].join(' ');
+    calls.add(line);
+    if (exe.endsWith('git')) return (code: 0, out: '$branch\n');
+    if (exe.endsWith('id')) return (code: 0, out: '501\n');
+    if (exe.endsWith('launchctl')) return (code: 0, out: '');
+    if (args.contains('--check')) return (code: 0, out: '$secondsLeft\n');
+    if (resignFails) return (code: 1, out: 'No iPhone reachable: unlock it and plug it in, or join the Mac\'s Wi-Fi, then run this again.\n');
+    return (code: 0, out: 'building…\nHearth re-signed. It works until 2026-12-02T20:00:00Z (UTC).\n');
+  }
+}
+
+void main() {
+  late Directory home;
+  late MemoryKv kv;
+  late FakeMacChannel channel;
+  late DateTime now;
+  late ResignShell shell;
+
+  ResignJob job({String? repo = '/repo'}) =>
+      ResignJob(shell: shell, kv: kv, now: () => now, channel: channel, repo: repo, home: home.path);
+
+  setUp(() {
+    home = Directory.systemTemp.createTempSync('hearth-home');
+    kv = MemoryKv();
+    channel = FakeMacChannel();
+    shell = ResignShell();
+    now = DateTime(2026, 11, 25, 19, 59);
+    for (final p in ['Library/LaunchAgents/app.hearth.hearth-resign.plist', 'Applications/Hearth Re-sign.app/Contents/Info.plist']) {
+      File('${home.path}/$p')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('x');
+    }
+  });
+  tearDown(() => home.deleteSync(recursive: true));
+
+  test('the daily check: nothing at 19:59, one at 20:00, none again at 20:05', () async {
+    final j = job();
+    await j.step();
+    expect(shell.count('--check'), 0);
+    now = DateTime(2026, 11, 25, 20, 0);
+    await j.step();
+    expect(shell.count('--check'), 1);
+    now = DateTime(2026, 11, 25, 20, 5);
+    await j.step();
+    expect(shell.count('--check'), 1);
+  });
+
+  test('started at 08:00 after a missed 20:00, it checks once at once', () async {
+    final j = job();
+    now = DateTime(2026, 11, 24, 20, 0);
+    await j.step(); // first run ever: just starts counting
+    await j.step();
+    now = DateTime(2026, 11, 26, 8, 0); // the Mac slept through 25 Nov 20:00
+    final later = job();
+    await later.step();
+    await later.step();
+    expect(shell.count('--check'), 1);
+  });
+
+  test('4 days left: no re-sign; 3 days: one re-sign', () async {
+    final j = job();
+    await j.step();
+    shell.secondsLeft = 4 * 86400;
+    now = DateTime(2026, 11, 25, 20, 0);
+    await j.step();
+    expect(shell.count('ios_resign.sh') - shell.count('--check'), 0);
+    shell.secondsLeft = 3 * 86400;
+    now = DateTime(2026, 11, 26, 20, 0);
+    await j.step();
+    expect(shell.calls.where((c) => c.endsWith('ios_resign.sh')), hasLength(1));
+    final log = File('${home.path}/Library/Logs/Hearth Re-sign.log').readAsStringSync();
+    expect(log, contains('works until 2026-12-02T20:00:00Z'));
+  });
+
+  test('a failing re-sign brings the window up once with the reason, and Retry runs it again', () async {
+    final j = job();
+    await j.step();
+    shell
+      ..secondsLeft = 2 * 86400
+      ..resignFails = true;
+    now = DateTime(2026, 11, 25, 20, 0);
+    await j.step();
+    expect(channel.calls.where((c) => c == 'showWindow'), hasLength(1));
+    final s = await j.status();
+    expect(s.failed, contains('No iPhone reachable'));
+    shell.resignFails = false;
+    await j.resignNow();
+    expect(shell.calls.where((c) => c.endsWith('ios_resign.sh --force')), hasLength(1));
+    expect((await j.status()).failed, isNull);
+  });
+
+  test('built from a branch: it only checks, never re-signs or removes Hearth Re-sign', () async {
+    shell
+      ..branch = 'claude/stage2-build4-mac'
+      ..secondsLeft = 86400;
+    final j = job();
+    await j.step();
+    now = DateTime(2026, 11, 25, 20, 0);
+    await j.step();
+    expect(shell.count('--check'), 1);
+    expect(shell.calls.where((c) => c.endsWith('ios_resign.sh')), isEmpty);
+    expect(shell.count('bootout'), 0);
+    expect(File('${home.path}/Library/LaunchAgents/app.hearth.hearth-resign.plist').existsSync(), isTrue);
+    expect((await j.status()).onMain, isFalse);
+  });
+
+  test('on main, the first successful check removes Hearth Re-sign, once', () async {
+    final j = job();
+    await j.step();
+    now = DateTime(2026, 11, 25, 20, 0);
+    await j.step();
+    expect(shell.calls.where((c) => c.contains('bootout')), ['/bin/launchctl bootout gui/501/app.hearth.hearth-resign']);
+    expect(File('${home.path}/Library/LaunchAgents/app.hearth.hearth-resign.plist').existsSync(), isFalse);
+    expect(Directory('${home.path}/Applications/Hearth Re-sign.app').existsSync(), isFalse);
+    now = DateTime(2026, 11, 26, 20, 0);
+    await j.step();
+    expect(shell.count('bootout'), 1);
+  });
+
+  testWidgets('the card says when Hearth was built from a branch', (t) async {
+    final s = ResignStatus(secondsLeft: 6 * 86400, checkedAt: DateTime(2026, 11, 25, 20), lastResign: null, failed: null, onMain: false, repo: '/repo');
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: ResignCard(status: s, now: DateTime(2026, 11, 25, 21), onResign: () {}, onShowLog: () {}))));
+    expect(find.text('Hearth was built from a branch: re-signing stays with Hearth Re-sign'), findsOneWidget);
+    expect(find.text('6 days left'), findsOneWidget);
+  });
+
+  testWidgets('a failure shows the reason and Retry', (t) async {
+    var retried = 0;
+    final s = ResignStatus(secondsLeft: 2 * 86400, checkedAt: DateTime(2026, 11, 25, 20), lastResign: null, failed: 'No iPhone reachable', onMain: true, repo: '/repo');
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: ResignCard(status: s, now: DateTime(2026, 11, 25, 21), onResign: () => retried++, onShowLog: () {}))));
+    expect(find.textContaining('No iPhone reachable'), findsOneWidget);
+    await t.tap(find.text('Retry'));
+    expect(retried, 1);
+  });
+
+  test('the card knows the days left before the first daily check', () async {
+    final j = job();
+    final s = await j.status();
+    expect(s.secondsLeft, 6 * 86400);
+    expect(shell.count('--check'), 1);
+    await j.status();
+    expect(shell.count('--check'), 1, reason: 'asked again only after an hour');
+  });
+}

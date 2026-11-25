@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../mac/helper.dart';
 import 'helper_card.dart';
+import 'resign_card.dart';
+import '../../mac/resign.dart';
 import 'web_card.dart';
 
 import '../../app/data_colors.dart';
@@ -35,6 +37,8 @@ class _StatusScreenState extends State<StatusScreen> {
 
   /// The Mac: the Screen Time helper inside Hearth.
   HelperStatus? _helper;
+  ResignStatus? _resign;
+  var _resigning = false;
   var _syncing = false;
 
   /// The iPhone app's signature end (free Apple account: 7 days).
@@ -62,9 +66,11 @@ class _StatusScreenState extends State<StatusScreen> {
     }
     final mac = widget.deps.mac;
     final HelperStatus? helper = mac == null ? null : await readHelperStatus(macHelperFiles(), mac, iphoneSyncedTo: iphoneSynced);
+    final resign = await widget.deps.resign?.status();
     if (!mounted) return;
     setState(() {
       _helper = helper;
+      _resign = resign;
       _report = report;
       _pending = pending;
       _failed = failed;
@@ -85,6 +91,19 @@ class _StatusScreenState extends State<StatusScreen> {
       ));
     } finally {
       if (mounted) setState(() => _syncing = false);
+    }
+    await _load();
+  }
+
+  /// The iPhone re-sign takes a few minutes (a release build and the install over Wi-Fi or the cable).
+  Future<void> _resignNow() async {
+    final r = widget.deps.resign;
+    if (r == null || _resigning) return;
+    setState(() => _resigning = true);
+    try {
+      await r.resignNow();
+    } finally {
+      if (mounted) setState(() => _resigning = false);
     }
     await _load();
   }
@@ -164,6 +183,14 @@ class _StatusScreenState extends State<StatusScreen> {
                       ? widget.deps.mac?.openUrl(Uri.parse('x-apple.systempreferences:com.apple.LoginItems-Settings.extension'))
                       : widget.deps.mac?.openFullDiskAccess()),
                   onShowLog: () => unawaited(widget.deps.mac?.openUrl(Uri.file(macHelperFiles().log.path))),
+                ),
+                const SizedBox(height: 12),
+                ResignCard(
+                  status: _resign,
+                  now: now,
+                  busy: _resigning,
+                  onResign: () => unawaited(_resignNow()),
+                  onShowLog: () => unawaited(widget.deps.mac?.openUrl(Uri.file(widget.deps.resign!.log.path))),
                 ),
                 const SizedBox(height: 12),
                 WebCard(lastVisitAt: _webLast, now: now),
