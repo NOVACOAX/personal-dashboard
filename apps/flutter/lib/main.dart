@@ -19,7 +19,9 @@ import 'core/db.dart';
 import 'habits/habits_repo.dart';
 import 'mac/day_extras.dart';
 import 'mac/mac_channel.dart';
+import 'mac/helper.dart';
 import 'mac/inbox_watcher.dart';
+import 'mac/shell.dart';
 import 'mac/mac_runtime.dart';
 import 'mac/mac_widget_sink.dart';
 import 'sync/background.dart';
@@ -122,6 +124,7 @@ Future<void> main() async {
       },
       drainWidgets: drainMacWidgets,
       now: DateTime.now,
+      jobs: [HelperMoveOver(const ProcessShell(), macHelperFiles(), mac)],
       networkUp: networkUp,
     ).start());
   }

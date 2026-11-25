@@ -34,6 +34,33 @@ end
   runner.add_system_framework(fw) unless runner.frameworks_build_phase.files_references.any? { |r| r.path&.end_with?("#{fw}.framework") }
 end
 
+# The Screen Time helper (mac-helper/) inside the app: built in release, signed with the app's certificate under
+# its own identifier (Full Disk Access follows the certificate), and its launch agent plist for SMAppService.
+phase = runner.shell_script_build_phases.find { |p| p.name == 'Screen Time helper' }
+unless phase
+  phase = runner.new_shell_script_build_phase('Screen Time helper')
+  puts 'Added the Screen Time helper build phase'
+end
+phase.shell_script = <<~'SH'
+    set -e
+    HELPER="$SRCROOT/../../../mac-helper"
+    # A clean environment: Xcode's build settings confuse SwiftPM.
+    SWIFT='/usr/bin/env -i HOME="$HOME" PATH="/usr/bin:/bin:/usr/sbin:/sbin" /usr/bin/xcrun swift build -c release --arch arm64 --package-path "$HELPER"'
+    eval "$SWIFT"
+    BIN=$(eval "$SWIFT --show-bin-path")
+    APP="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH"
+    mkdir -p "$APP/MacOS" "$APP/Library/LaunchAgents"
+    cp "$BIN/screentime-helper" "$APP/MacOS/screentime-helper"
+    codesign --force --sign "$EXPANDED_CODE_SIGN_IDENTITY" --identifier app.hearth.dashboard.screentime --timestamp=none "$APP/MacOS/screentime-helper"
+    cp "$SRCROOT/Runner/LaunchAgents/app.hearth.dashboard.screentime.plist" "$APP/Library/LaunchAgents/"
+    # Xcode may have sealed the app before this phase ran: seal it again with the helper inside, same entitlements.
+    if codesign --display "$TARGET_BUILD_DIR/$WRAPPER_NAME" >/dev/null 2>&1; then
+      codesign --force --sign "$EXPANDED_CODE_SIGN_IDENTITY" --preserve-metadata=identifier,entitlements,flags --timestamp=none "$TARGET_BUILD_DIR/$WRAPPER_NAME"
+    fi
+  SH
+phase.always_out_of_date = '1'
+runner.build_configurations.each { |c| c.build_settings['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO' }
+
 # The app is Hearth.app (PRODUCT_NAME in Configs/AppInfo.xcconfig); keep the project's own references in step.
 product = proj.files.find { |f| f.path == 'personal_dashboard.app' }
 product.path = 'Hearth.app' if product

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../mac/helper.dart';
+import 'helper_card.dart';
 import 'web_card.dart';
 
 import '../../app/data_colors.dart';
@@ -30,6 +32,9 @@ class _StatusScreenState extends State<StatusScreen> {
 
   /// The Mac: when website data last reached the dashboard (the Websites card).
   DateTime? _webLast;
+
+  /// The Mac: the Screen Time helper inside Hearth.
+  HelperStatus? _helper;
   var _syncing = false;
 
   /// The iPhone app's signature end (free Apple account: 7 days).
@@ -46,16 +51,20 @@ class _StatusScreenState extends State<StatusScreen> {
     final pending = await widget.deps.sync.pending();
     final failed = await widget.deps.sync.failed();
     final expSec = widget.deps.platform.isIos ? await widget.deps.health.appExpiresAt().catchError((_) => null) : null;
-    DateTime? oldest, webLast;
+    DateTime? oldest, webLast, iphoneSynced;
     try {
       final s = await widget.deps.api(widget.config).get('/api/app/status?deviceId=${Uri.encodeQueryComponent(widget.config.installId)}');
       oldest = DateTime.tryParse(((s['health'] as Map?)?['oldestBucket'] as String?) ?? '');
       webLast = DateTime.tryParse(((s['web'] as Map?)?['lastVisitAt'] as String?) ?? '');
+      iphoneSynced = DateTime.tryParse(((s['screentime'] as Map?)?['iphoneSyncedTo'] as String?) ?? '');
     } catch (_) {
       // Offline: the report is enough.
     }
+    final mac = widget.deps.mac;
+    final HelperStatus? helper = mac == null ? null : await readHelperStatus(macHelperFiles(), mac, iphoneSyncedTo: iphoneSynced);
     if (!mounted) return;
     setState(() {
+      _helper = helper;
       _report = report;
       _pending = pending;
       _failed = failed;
@@ -148,6 +157,15 @@ class _StatusScreenState extends State<StatusScreen> {
                 const SizedBox(height: 12),
               ],
               if (widget.deps.platform.isMac) ...[
+                HelperCard(
+                  status: _helper,
+                  now: now,
+                  onOpenSettings: () => unawaited(_helper?.agent == 'requiresApproval'
+                      ? widget.deps.mac?.openUrl(Uri.parse('x-apple.systempreferences:com.apple.LoginItems-Settings.extension'))
+                      : widget.deps.mac?.openFullDiskAccess()),
+                  onShowLog: () => unawaited(widget.deps.mac?.openUrl(Uri.file(macHelperFiles().log.path))),
+                ),
+                const SizedBox(height: 12),
                 WebCard(lastVisitAt: _webLast, now: now),
                 const SizedBox(height: 12),
               ],
