@@ -8,7 +8,11 @@
 require 'xcodeproj'
 
 proj = Xcodeproj::Project.open(File.join(__dir__, '..', 'macos', 'Runner.xcodeproj'))
-proj.build_configurations.each { |c| c.build_settings['MACOSX_DEPLOYMENT_TARGET'] = '14.0' }
+proj.build_configurations.each do |c|
+  c.build_settings['MACOSX_DEPLOYMENT_TARGET'] = '14.0'
+  # Project-wide, so Flutter's own assemble target (which checks the engine's architectures) builds arm64 only too.
+  c.build_settings['ARCHS'] = 'arm64' unless c.name == 'Debug'
+end
 proj.targets.each do |t|
   t.build_configurations.each do |c|
     s = c.build_settings

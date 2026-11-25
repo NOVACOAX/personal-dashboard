@@ -15,7 +15,9 @@ class ResignShell implements Shell {
   int secondsLeft;
   String branch;
   var resignFails = false;
+  var checkFails = false;
   final calls = <String>[];
+  Future<void>? hold;
 
   int count(String s) => calls.where((c) => c.contains(s)).length;
 
@@ -26,7 +28,8 @@ class ResignShell implements Shell {
     if (exe.endsWith('git')) return (code: 0, out: '$branch\n');
     if (exe.endsWith('id')) return (code: 0, out: '501\n');
     if (exe.endsWith('launchctl')) return (code: 0, out: '');
-    if (args.contains('--check')) return (code: 0, out: '$secondsLeft\n');
+    if (args.contains('--check')) return checkFails ? (code: 127, out: 'sh: ios_resign.sh: No such file or directory\n') : (code: 0, out: '$secondsLeft\n');
+    if (hold != null) await hold;
     if (resignFails) return (code: 1, out: 'No iPhone reachable: unlock it and plug it in, or join the Mac\'s Wi-Fi, then run this again.\n');
     return (code: 0, out: 'building…\nHearth re-signed. It works until 2026-12-02T20:00:00Z (UTC).\n');
   }
@@ -57,6 +60,7 @@ void main() {
   tearDown(() => home.deleteSync(recursive: true));
 
   test('the daily check: nothing at 19:59, one at 20:00, none again at 20:05', () async {
+    await kv.set('resign.movedOver', 'yes'); // only the daily timing here
     final j = job();
     await j.step();
     expect(shell.count('--check'), 0);
@@ -69,6 +73,7 @@ void main() {
   });
 
   test('started at 08:00 after a missed 20:00, it checks once at once', () async {
+    await kv.set('resign.movedOver', 'yes'); // only the daily timing here
     final j = job();
     now = DateTime(2026, 11, 24, 20, 0);
     await j.step(); // first run ever: just starts counting
@@ -103,7 +108,7 @@ void main() {
       ..resignFails = true;
     now = DateTime(2026, 11, 25, 20, 0);
     await j.step();
-    expect(channel.calls.where((c) => c == 'showWindow'), hasLength(1));
+    expect(channel.calls.where((c) => c == 'showSync'), hasLength(1));
     final s = await j.status();
     expect(s.failed, contains('No iPhone reachable'));
     shell.resignFails = false;
@@ -127,10 +132,9 @@ void main() {
     expect((await j.status()).onMain, isFalse);
   });
 
-  test('on main, the first successful check removes Hearth Re-sign, once', () async {
+  test('on main, the first tick checks at once and removes Hearth Re-sign (not at 20:00, when its own job runs), once', () async {
     final j = job();
-    await j.step();
-    now = DateTime(2026, 11, 25, 20, 0);
+    now = DateTime(2026, 11, 25, 9, 0);
     await j.step();
     expect(shell.calls.where((c) => c.contains('bootout')), ['/bin/launchctl bootout gui/501/app.hearth.hearth-resign']);
     expect(File('${home.path}/Library/LaunchAgents/app.hearth.hearth-resign.plist').existsSync(), isFalse);
@@ -138,6 +142,48 @@ void main() {
     now = DateTime(2026, 11, 26, 20, 0);
     await j.step();
     expect(shell.count('bootout'), 1);
+  });
+
+  test('a re-sign already running is joined, never started twice', () async {
+    final j = job();
+    await j.step();
+    shell.secondsLeft = 2 * 86400;
+    now = DateTime(2026, 11, 25, 20, 0);
+    await Future.wait([j.step(), j.resignNow(), j.resignNow()]);
+    expect(shell.calls.where((c) => c.endsWith('ios_resign.sh') || c.endsWith('ios_resign.sh --force')), hasLength(1));
+  });
+
+  test('after the move-over, a Hearth installed from a branch says the automatic re-sign is off and shows Sync once', () async {
+    final j = job();
+    await j.step(); // on main: Hearth Re-sign removed
+    shell.branch = 'claude/next-build';
+    final branch = job();
+    now = DateTime(2026, 11, 25, 20, 0);
+    await branch.step();
+    now = DateTime(2026, 11, 26, 20, 0);
+    await branch.step();
+    final s = await branch.status();
+    expect(s.failed, contains('Automatic re-sign is off'));
+    expect(channel.calls.where((c) => c == 'showSync'), hasLength(1));
+  });
+
+  test('a missing re-sign script is a failure, not just a log line', () async {
+    shell.checkFails = true;
+    final j = job();
+    await j.step();
+    now = DateTime(2026, 11, 25, 20, 0);
+    await j.step();
+    expect((await j.status()).failed, isNotNull);
+    expect(channel.calls, contains('showSync'));
+  });
+
+  test('the checkout file that cannot be read means no checkout, not a crash', () {
+    final f = File('${home.path}/.config/personal-dashboard/hearth-repo')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('/repo');
+    Process.runSync('chmod', ['000', f.path]);
+    expect(hearthRepo(home: home.path), isNull);
+    Process.runSync('chmod', ['600', f.path]);
   });
 
   testWidgets('the card says when Hearth was built from a branch', (t) async {

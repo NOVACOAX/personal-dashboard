@@ -18,9 +18,19 @@ osascript -e 'tell application id "app.hearth.dashboard" to quit' >/dev/null 2>&
 for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -f "Hearth.app/Contents/MacOS/Hearth$" >/dev/null || break; sleep 1; done
 pkill -f "Hearth.app/Contents/MacOS/Hearth$" 2>/dev/null || true
 
-# The copies that may own the login item and the helper's agent hand them over (the new copy registers its own).
-for OLD in "$DEST" "$PWD/build/macos/Build/Products/Debug/Hearth.app"; do
-  [ -x "$OLD/Contents/MacOS/Hearth" ] && "$OLD/Contents/MacOS/Hearth" --unregister-services >/dev/null 2>&1 || true
+# Every other copy that may own the login item and the helper's agent hands them over, so the new copy registers its
+# own: the installed one and the builds in every worktree of this repository (a worktree deleted later would
+# otherwise take the Screen Time agent with it). A copy too old to know the flag is stopped after 10 seconds.
+unregister() {
+  [ -x "$1/Contents/MacOS/Hearth" ] || return 0
+  "$1/Contents/MacOS/Hearth" --unregister-services >/dev/null 2>&1 &
+  pid=$!
+  for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$pid" 2>/dev/null || return 0; sleep 1; done
+  kill "$pid" 2>/dev/null || true
+}
+unregister "$DEST"
+git -C "$REPO" worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r wt; do
+  for kind in Debug Release Profile; do unregister "$wt/apps/flutter/build/macos/Build/Products/$kind/Hearth.app"; done
 done
 
 mkdir -p "$HOME/Applications" "$HOME/.config/personal-dashboard"

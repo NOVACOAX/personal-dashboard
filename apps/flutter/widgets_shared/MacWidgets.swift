@@ -93,7 +93,22 @@ struct MacState {
     if let u = d.string(forKey: "extras.updatedAt") {
       s.extrasAt = ISO8601DateFormatter.withFraction.date(from: u) ?? ISO8601DateFormatter().date(from: u)
     }
+    // Yesterday's screen time, steps and strip aren't today's (Hearth offline past midnight): show none.
+    if let at = s.extrasAt, !Calendar.current.isDateInToday(at) {
+      s.screenTotal = nil
+      s.stepsToday = nil
+      s.top = []
+      s.byHour = []
+      s.strip = []
+      s.extrasAt = nil
+    }
     return s
+  }
+
+  /// "as of 13:05" once the numbers are over an hour old (the dashboard unreachable), else nil.
+  var staleText: String? {
+    guard let at = extrasAt, Date().timeIntervalSince(at) > 3600 else { return nil }
+    return "as of \(at.formatted(date: .omitted, time: .shortened))"
   }
 }
 
@@ -157,7 +172,7 @@ private struct SmallButton<I: AppIntent>: View {
 
 private struct NotYet: View {
   var body: some View {
-    Text("Waiting for Hearth's first sync").font(.system(size: 12)).foregroundStyle(.secondary)
+    Text("Not synced yet today").font(.system(size: 12)).foregroundStyle(.secondary)
   }
 }
 
@@ -326,7 +341,7 @@ struct ScreenSmallView: View {
       Header(icon: "hourglass", title: "Screen time", color: .screen)
       if let total = s.screenTotal {
         Text(minutesText(total)).font(.system(size: 30, weight: .semibold)).minimumScaleFactor(0.6).lineLimit(1)
-        Text("all devices today").font(.system(size: 12)).foregroundStyle(.secondary)
+        Text(s.staleText ?? "all devices today").font(.system(size: 12)).foregroundStyle(.secondary)
         Spacer(minLength: 4)
         DoomBar(s: s)
       } else { NotYet(); Spacer() }
@@ -384,7 +399,7 @@ struct StepsView: View {
       Header(icon: "figure.walk", title: "Steps", color: .steps)
       if let today = s.stepsToday {
         Text(grouped(today)).font(.system(size: 28, weight: .semibold)).minimumScaleFactor(0.6).lineLimit(1)
-        Text("of \(grouped(s.stepsGoal))").font(.system(size: 12)).foregroundStyle(.secondary)
+        Text(s.staleText.map { "of \(grouped(s.stepsGoal)) · \($0)" } ?? "of \(grouped(s.stepsGoal))").font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
         Spacer(minLength: 4)
         let top = max(s.byHour.max() ?? 0, 1)
         HStack(alignment: .bottom, spacing: 2) {

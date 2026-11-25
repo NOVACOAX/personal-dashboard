@@ -9,6 +9,7 @@ import '../features/reading/page_sheet.dart';
 import '../features/reading/timer_screen.dart';
 import '../features/settings/live_tracking_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/status/status_screen.dart';
 import 'deps.dart';
 
 /// From this width a Mac window's bottom bar becomes a navigation rail and Today gets its second column. The phones
@@ -35,6 +36,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   StreamSubscription<String>? _notices;
   StreamSubscription<Uri?>? _links;
   StreamSubscription<bool>? _network;
+  StreamSubscription<Object?>? _needs;
 
   @override
   void initState() {
@@ -47,7 +49,18 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _network = widget.deps.networkUp?.listen((up) {
       if (up) unawaited(widget.deps.habits.sync().catchError((_) {}));
     });
+    // The Mac: a job that needs the user opens Settings › Sync, where its card is.
+    _needs = widget.deps.mac?.events.where((e) => e.kind == 'sync').listen((_) => unawaited(_openSync()));
     unawaited(_onLaunch());
+  }
+
+  var _syncOpen = false;
+  Future<void> _openSync() async {
+    if (!mounted || _syncOpen) return;
+    setState(() => _tab = 3);
+    _syncOpen = true;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => StatusScreen(deps: widget.deps, config: widget.config)));
+    _syncOpen = false;
   }
 
   /// Back in the app: today's habits and the timer may have changed elsewhere (the web, the widgets).
@@ -74,6 +87,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     unawaited(_notices?.cancel());
     unawaited(_links?.cancel());
     unawaited(_network?.cancel());
+    unawaited(_needs?.cancel());
     super.dispose();
   }
 

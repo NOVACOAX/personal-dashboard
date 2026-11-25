@@ -49,6 +49,10 @@ class ResignJob implements MacJob {
   static const _kFailed = 'resign.failed';
   static const _kLast = 'resign.last';
   static const _kMoved = 'resign.movedOver';
+  static const _kOffWarned = 'resign.offWarned';
+
+  /// One script run at a time: the 20:00 re-sign and Re-sign now share it.
+  Future<void>? _running;
 
   File get log => File('$home/Library/Logs/Hearth Re-sign.log');
   String get _script => '$repo/apps/flutter/tool/ios_resign.sh';
@@ -74,34 +78,65 @@ class ResignJob implements MacJob {
   }
 
   @override
-  Future<void> step() async {
+  Future<void> step() => _running ?? _step();
+
+  Future<void> _step() async {
     if (repo == null) return;
     final t = now();
+    final onMain = await _onMain();
+    // From main, the first tick takes over from Hearth Re-sign at once (not at 20:00, when its own job runs).
+    if (onMain && await kv.get(_kMoved) != 'yes') {
+      final left = await _check();
+      if (left != null) await _moveOver();
+    }
+    // Hearth Re-sign is gone, and this Hearth was built from a branch: nobody re-signs. Say so, once.
+    if (!onMain && await kv.get(_kMoved) == 'yes' && await kv.get(_kOffWarned) != 'yes') {
+      await kv.set(_kFailed, 'Automatic re-sign is off: Hearth was installed from a branch. Run tool/install_mac_app.sh from the main checkout.');
+      await kv.set(_kOffWarned, 'yes');
+      await channel.showSync();
+    }
     final last = DateTime.tryParse(await kv.get(_kChecked) ?? '');
     if (last == null) {
-      // A fresh install starts counting from now: the first check is at the next 20:00.
+      // A fresh install starts counting from now: the first daily check is at the next 20:00.
       await kv.set(_kChecked, t.toIso8601String());
       return;
     }
     if (!last.isBefore(_deadline(t))) return;
     await kv.set(_kChecked, t.toIso8601String());
-    final onMain = await _onMain();
+    final left = await _check(daily: true, onMain: onMain);
+    if (left == null) {
+      await kv.set(_kFailed, "The iPhone's signature couldn't be checked: is $repo still there?");
+      await channel.showSync();
+      return;
+    }
+    if (left <= threshold && onMain) await _resign(force: false);
+  }
+
+  /// Seconds left on the iPhone app's profile, or null when the script failed.
+  Future<int?> _check({bool daily = false, bool onMain = true}) async {
     final check = await shell.run(_script, ['--check'], env: _env);
     final left = int.tryParse(check.out.trim().split('\n').last.trim());
     if (check.code != 0 || left == null) {
-      await _log('daily check failed: ${check.out.trim()}');
-      return;
+      await _log('check failed: ${check.out.trim()}');
+      return null;
     }
     await _saveLeft(left);
-    await _log('daily check: ${left ~/ 3600} hours left on the iPhone\'s profile${onMain ? '' : ' (built from a branch: only checking)'}');
-    if (onMain) await _moveOver();
-    if (left <= threshold && onMain) await _resign(force: false);
+    if (daily) await _log('daily check: ${left ~/ 3600} hours left on the iPhone\'s profile${onMain ? '' : ' (built from a branch: only checking)'}');
+    return left;
   }
 
   /// Re-sign now, with a fresh 7 days (the card's Re-sign now and Retry).
   Future<void> resignNow() => _resign(force: true);
 
-  Future<void> _resign({required bool force}) async {
+  Future<void> _resign({required bool force}) => _running ??= () async {
+        try {
+          await _resignOnce(force: force);
+        } finally {
+          _running = null;
+        }
+      }();
+
+  Future<void> _resignOnce({required bool force}) async {
     await _log('re-signing Hearth ${force ? '--force' : '(due)'}');
     final r = await shell.run(_script, [if (force) '--force'], env: _env);
     await _append(r.out);
@@ -110,6 +145,7 @@ class ResignJob implements MacJob {
       final until = RegExp(r'works until (.+)$').firstMatch(lines.lastWhere((l) => l.contains('works until'), orElse: () => ''))?.group(1) ?? '';
       await kv.set(_kLast, jsonEncode({'at': now().toIso8601String(), 'until': until.replaceAll(' (UTC).', '').replaceAll(' (UTC)', '')}));
       await kv.set(_kFailed, '');
+      await kv.set(_kOffWarned, '');
       await _log('done');
       final check = await shell.run(_script, ['--check'], env: _env);
       final left = int.tryParse(check.out.trim().split('\n').last.trim());
@@ -118,7 +154,7 @@ class ResignJob implements MacJob {
     }
     await kv.set(_kFailed, lines.isEmpty ? 'The re-sign script failed' : lines.last);
     await _log('failed');
-    await channel.showWindow();
+    await channel.showSync();
   }
 
   /// Hearth Re-sign's job and app go once Hearth has checked from the main checkout (never from a branch).
@@ -184,8 +220,13 @@ class ResignJob implements MacJob {
 
 /// The checkout Hearth was installed from (written by `tool/install_mac_app.sh`), or null.
 String? hearthRepo({String? home}) {
-  final f = File('${home ?? Platform.environment['HOME']}/.config/personal-dashboard/hearth-repo');
-  if (!f.existsSync()) return null;
-  final p = f.readAsStringSync().trim();
-  return p.isEmpty ? null : p;
+  try {
+    final f = File('${home ?? Platform.environment['HOME']}/.config/personal-dashboard/hearth-repo');
+    if (!f.existsSync()) return null;
+    final p = f.readAsStringSync().trim();
+    return p.isEmpty ? null : p;
+  } catch (_) {
+    // Read before the window opens: an unreadable file must never stop Hearth.
+    return null;
+  }
 }

@@ -108,7 +108,7 @@ class HelperMoveOver implements MacJob {
   Future<void> step() async {
     if (await channel.helperStatus() != 'enabled') await channel.registerHelper();
     final s = await readHelperStatus(files, channel);
-    if (s.fdaMissing && !_fdaMissing) await channel.showWindow();
+    if (s.fdaMissing && !_fdaMissing) await channel.showSync();
     _fdaMissing = s.fdaMissing;
     if (s.lastSuccessLabel != HelperFiles.newLabel || !files.oldPlist.existsSync()) return;
     final uid = (await shell.run('/usr/bin/id', ['-u'])).out.trim();

@@ -132,7 +132,12 @@ Future<void> main() async {
     ).start());
   }
   // Already set up: make sure the hourly job is registered (keeps an existing one).
-  if (await configs.load() != null) await scheduleBackgroundSync();
+  // Never in the way of the window: a keychain that won't answer only delays the job to the next start.
+  try {
+    if (await configs.load() != null) await scheduleBackgroundSync();
+  } catch (e) {
+    debugPrint('Hearth: background sync not scheduled: $e');
+  }
   runApp(PersonalDashboardApp(home: AppRoot(deps: deps)));
 }
 

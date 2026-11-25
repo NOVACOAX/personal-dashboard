@@ -5,6 +5,9 @@ import 'package:personal_dashboard/app/shell.dart';
 import 'package:personal_dashboard/core/config.dart';
 import 'package:personal_dashboard/features/habits/habit_detail_screen.dart';
 import 'package:personal_dashboard/features/habits/habits_screen.dart';
+import 'package:personal_dashboard/features/status/status_screen.dart';
+
+import '../mac/fake_mac_channel.dart';
 
 import '../habits/fake_dashboard.dart';
 import '../support/fakes.dart';
@@ -72,5 +75,17 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(NavigationRail), findsNothing);
     expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('when something needs the user, the Mac window opens on the Sync screen', (t) async {
+    await size(t, 1100, 720);
+    final channel = FakeMacChannel();
+    final deps = fakeDeps(FakeDashboard().handle, platform: AppPlatform.macos, mac: channel);
+    await t.pumpWidget(MaterialApp(home: MainShell(deps: deps, config: config)));
+    await t.pumpAndSettle();
+    expect(find.byType(StatusScreen), findsNothing);
+    await channel.showSync();
+    await t.pumpAndSettle();
+    expect(find.byType(StatusScreen), findsOneWidget);
   });
 }

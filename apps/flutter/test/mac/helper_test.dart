@@ -81,12 +81,12 @@ void main() {
     expect(s.lastLine, contains('sent 3 sessions'));
   });
 
-  test('Full Disk Access turning off brings the window to the front once', () async {
+  test('Full Disk Access turning off brings the window up on the Sync screen, once', () async {
     final job = HelperMoveOver(shell, files, channel);
     files.log.writeAsStringSync('2026-11-25T10:10:00Z x Full Disk Access: /x\n');
     await job.step();
     await job.step();
-    expect(channel.calls.where((c) => c == 'showWindow'), hasLength(1));
+    expect(channel.calls.where((c) => c == 'showSync'), hasLength(1));
   });
 
   testWidgets('waiting for approval, the card asks the user to allow it in Login Items', (t) async {

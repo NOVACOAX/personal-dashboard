@@ -73,4 +73,16 @@ void main() {
     final fromDisk = await DayExtrasRepo(api: () async => null, kv: kv, now: () => now).cached();
     expect(fromDisk!.fetchedAt, at);
   });
+
+  test("yesterday's answer is not today's: after midnight with no dashboard there is none", () async {
+    final kv = MemoryKv();
+    final client = MockClient((r) async => http.Response(jsonEncode(r.url.path == '/api/today' ? fixture('today.json') : fixture('timeline_day.json')), 200));
+    var now = DateTime(2026, 11, 25, 23, 50);
+    final api = Api(config.withUrls([Uri.parse('https://a.ts.net:10000')]), client: client);
+    await DayExtrasRepo(api: () async => api, kv: kv, now: () => now).refresh();
+    now = DateTime(2026, 11, 26, 0, 10);
+    final offline = DayExtrasRepo(api: () async => Api(config.withUrls([Uri.parse('https://a.ts.net:10000')]), client: MockClient((_) async => throw http.ClientException('off'))), kv: kv, now: () => now);
+    expect(await offline.cached(), isNull);
+    expect(await offline.refresh(), isNull);
+  });
 }

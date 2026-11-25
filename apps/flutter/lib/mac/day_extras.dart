@@ -123,11 +123,15 @@ class DayExtrasRepo {
   static const cacheKey = 'mac.dayExtras';
   final _changes = StreamController<DayExtras?>.broadcast();
 
+  /// Today's last answer; one from another day is none (offline past midnight, yesterday's numbers aren't today's).
   Future<DayExtras?> cached() async {
     final raw = await kv.get(cacheKey);
     if (raw == null) return null;
     try {
       final j = jsonDecode(raw) as Map<String, dynamic>;
+      final at = DateTime.parse(j['fetchedAt'] as String);
+      final n = now();
+      if (at.year != n.year || at.month != n.month || at.day != n.day) return null;
       return DayExtras.fromJson(
         (j['today'] as Map).cast<String, dynamic>(),
         (j['day'] as Map).cast<String, dynamic>(),

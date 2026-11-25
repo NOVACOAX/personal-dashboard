@@ -34,6 +34,11 @@ class FakeMacChannel implements MacChannel {
   @override
   Future<void> showWindow() async => calls.add('showWindow');
   @override
+  Future<void> showSync() async {
+    calls.add('showSync');
+    _events.add(const MacEvent('sync'));
+  }
+  @override
   Future<void> writeWidgetData(Map<String, Object> data) async {
     calls.add('writeWidgetData');
     widgetData.addAll(data);

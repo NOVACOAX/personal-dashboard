@@ -42,8 +42,15 @@ class MacChannel {
   /// Makes Hearth a login item. The answer is `SMAppService.mainApp`'s status: `enabled`, `requiresApproval`, ….
   Future<String> registerLoginItem() async => await _channel.invokeMethod<String>('registerLoginItem') ?? 'unknown';
 
-  /// Brings the window to the front with its Dock icon (something needs the user).
+  /// Brings the window to the front with its Dock icon.
   Future<void> showWindow() => _channel.invokeMethod<void>('showWindow');
+
+  /// Something needs the user (a failed re-sign, Full Disk Access off): the window comes up on Settings › Sync, where
+  /// that card is. No notification (stage 3).
+  Future<void> showSync() async {
+    _events.add(const MacEvent('sync'));
+    await showWindow();
+  }
 
   /// Writes the values the desktop widgets show into the App Group's shared defaults.
   Future<void> writeWidgetData(Map<String, Object> data) => _channel.invokeMethod<void>('writeWidgetData', data);
