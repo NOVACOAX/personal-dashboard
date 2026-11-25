@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../habits/habits_repo.dart';
 import 'mac_channel.dart';
 
 /// Periodic work Hearth does on the Mac while it runs (the helper's move-over, the iPhone re-sign check).
@@ -97,4 +98,14 @@ class MacRuntime {
       }
     }
   }
+}
+
+/// Refreshes today's habits from the dashboard (one small request), so a glass added on a phone shows in the Mac
+/// window and widgets within minutes, not at the next hourly sync (spec §4: no different number from the phone).
+class HabitsRefreshJob implements MacJob {
+  HabitsRefreshJob(this.habits);
+  final HabitsRepo habits;
+
+  @override
+  Future<void> step() async => habits.refresh();
 }

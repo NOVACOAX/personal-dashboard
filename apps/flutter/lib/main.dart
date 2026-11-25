@@ -127,7 +127,7 @@ Future<void> main() async {
       },
       drainWidgets: drainMacWidgets,
       now: DateTime.now,
-      jobs: [HelperMoveOver(const ProcessShell(), macHelperFiles(), mac), ?resign],
+      jobs: [HabitsRefreshJob(habits), HelperMoveOver(const ProcessShell(), macHelperFiles(), mac), ?resign],
       networkUp: networkUp,
     ).start());
   }

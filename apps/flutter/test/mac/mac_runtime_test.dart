@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personal_dashboard/mac/mac_channel.dart';
+import 'package:personal_dashboard/app/platform.dart';
 import 'package:personal_dashboard/mac/mac_runtime.dart';
 
+import '../habits/fake_dashboard.dart';
+import '../support/fakes.dart';
 import 'fake_mac_channel.dart';
 
 class CountingJob implements MacJob {
@@ -121,5 +124,14 @@ void main() {
     await r.start();
     expect(channel.calls, contains('registerLoginItem'));
     r.stop();
+  });
+
+  test("the habits refresh job asks the dashboard for today, so another device's taps show on the Mac within minutes", () async {
+    final d = FakeDashboard();
+    final deps = fakeDeps(d.handle, platform: AppPlatform.macos);
+    final job = HabitsRefreshJob(deps.habits);
+    await job.step();
+    await job.step();
+    expect(d.todayCalls, 2);
   });
 }
