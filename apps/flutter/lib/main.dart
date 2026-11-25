@@ -17,6 +17,7 @@ import 'core/api.dart';
 import 'core/config.dart';
 import 'core/db.dart';
 import 'habits/habits_repo.dart';
+import 'mac/day_extras.dart';
 import 'mac/mac_channel.dart';
 import 'mac/mac_runtime.dart';
 import 'sync/background.dart';
@@ -38,6 +39,16 @@ Future<void> main() async {
     now: DateTime.now,
   );
   final mac = Platform.isMacOS ? MacChannel() : null;
+  final dayExtras = mac == null
+      ? null
+      : DayExtrasRepo(
+          kv: DbKv(db),
+          now: DateTime.now,
+          api: () async {
+            final c = await configs.load();
+            return c == null ? null : Api(c, client: client);
+          },
+        );
   final networkUp = Connectivity().onConnectivityChanged.map((r) => r.any((c) => c != ConnectivityResult.none)).distinct().where((up) => up);
   final deps = AppDeps(
     configs: configs,
@@ -62,6 +73,9 @@ Future<void> main() async {
     appGroup: Platform.isIOS ? appGroupDir : null,
     platform: hostPlatform,
     networkUp: networkUp,
+    mac: mac,
+    dayExtras: dayExtras,
+    openWeb: mac == null ? null : (u) => unawaited(mac.openUrl(u)),
   );
   // Android: the widgets' buttons run Dart in the background. The iPhone's queue their taps in the App Group
   // instead (drainWidgets). Both show what the app shows, after every tap and refresh.
@@ -75,7 +89,9 @@ Future<void> main() async {
       channel: mac,
       sync: () async {
         final c = await configs.load();
-        if (c != null) await deps.sync.syncNow(c);
+        if (c == null) return;
+        await deps.sync.syncNow(c);
+        await dayExtras?.refresh();
       },
       drainWidgets: () async {},
       now: DateTime.now,
