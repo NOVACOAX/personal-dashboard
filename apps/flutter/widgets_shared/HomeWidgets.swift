@@ -5,7 +5,7 @@ import WidgetKit
 // The home-screen widgets (approved mockup build3.html, section d): Water and Plants (small), Book timer (small and
 // medium). Their buttons work with Hearth closed and offline; tapping elsewhere opens Hearth.
 
-private struct Header: View {
+struct Header: View {
   let icon: String
   let title: String
   let color: Color
@@ -21,7 +21,7 @@ private struct Header: View {
   }
 }
 
-private struct BigNumber: View {
+struct BigNumber: View {
   let number: String
   let unit: String
   var body: some View {
@@ -32,7 +32,7 @@ private struct BigNumber: View {
   }
 }
 
-private struct PillButton<I: AppIntent>: View {
+struct PillButton<I: AppIntent>: View {
   let intent: I
   let icon: String
   let label: String
@@ -116,8 +116,8 @@ private struct Cover: View {
   let width: CGFloat
   var body: some View {
     Group {
-      if let path, let img = UIImage(contentsOfFile: path) {
-        Image(uiImage: img).resizable().scaledToFill()
+      if let path, let img = fileImage(path) {
+        img.resizable().scaledToFill()
       } else {
         ZStack {
           LinearGradient(colors: [.read, .read.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing)

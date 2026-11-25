@@ -4,14 +4,27 @@
 //   screentime-helper            collect and upload
 //   screentime-helper --dry-run  collect and print counts per device, upload nothing
 //   screentime-helper --diagnose show which stores are readable and their formats (no app names or times)
+//   screentime-helper --log      also append its lines to ~/Library/Logs/personal-dashboard-screentime.log (Hearth's
+//                                launch agent: a plist inside an app bundle can't name $HOME for launchd's log paths)
 //
 // Exit codes: 0 ok, 1 other error, 2 Full Disk Access missing, 3 upload failed.
 import Foundation
 import ScreenTimeCore
 
+let logFile = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/personal-dashboard-screentime.log")
+
 func log(_ s: String) {
     let ts = ISO8601DateFormatter().string(from: Date())
-    FileHandle.standardError.write(Data("\(ts) \(s)\n".utf8))
+    let line = Data("\(ts) \(s)\n".utf8)
+    FileHandle.standardError.write(line)
+    guard CommandLine.arguments.dropFirst().contains("--log") else { return }
+    if let h = try? FileHandle(forWritingTo: logFile) {
+        h.seekToEndOfFile()
+        h.write(line)
+        try? h.close()
+    } else {
+        try? line.write(to: logFile)
+    }
 }
 
 let support = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/PersonalDashboard")
@@ -57,7 +70,8 @@ func main(tmp: URL) async -> Int32 {
         diagnose(tmp: tmp)
         return 0
     }
-    let runner = Runner(collect: { try collect(tmp: tmp) }, statePath: statePath, names: macNames, icon: { appIconPNG(bundleId: $0) })
+    let runner = Runner(collect: { try collect(tmp: tmp) }, statePath: statePath, names: macNames, icon: { appIconPNG(bundleId: $0) },
+                        label: ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"])
     do {
         if args.contains("--dry-run") {
             let p = try runner.payload()

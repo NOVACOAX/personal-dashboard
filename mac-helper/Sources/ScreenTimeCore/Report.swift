@@ -53,6 +53,9 @@ public struct RunState: Codable {
     public let lastSuccess: Double
     /// Bundle ids whose icon the dashboard already has (older state files have none).
     public var sentIcons: [String]?
+    /// The launchd label of the agent that made the last successful upload (`XPC_SERVICE_NAME`): Hearth removes the
+    /// old agent only once its own has succeeded.
+    public var lastSuccessLabel: String?
 }
 
 public struct RunSummary {
@@ -68,10 +71,12 @@ public struct Runner {
     let now: () -> Double
     let names: ([DeviceSessions]) -> [String: String]
     let icon: (String) -> Data?
+    let label: String?
 
     public init(collect: @escaping () throws -> [DeviceSessions], statePath: URL, now: @escaping () -> Double = { Date().timeIntervalSince1970 },
                 names: @escaping ([DeviceSessions]) -> [String: String] = { _ in [:] },
-                icon: @escaping (String) -> Data? = { _ in nil }) {
+                icon: @escaping (String) -> Data? = { _ in nil }, label: String? = nil) {
+        self.label = label
         self.collect = collect
         self.statePath = statePath
         self.now = now
@@ -117,7 +122,7 @@ public struct Runner {
         let before = Set(state()?.sentIcons ?? [])
         let tried = asked.subtracting(before).sorted().prefix(maxIconsPerUpload)
         let sent = before.union(tried).sorted()
-        try JSONEncoder().encode(RunState(lastSuccess: p.sentAt, sentIcons: sent)).write(to: statePath, options: .atomic)
+        try JSONEncoder().encode(RunState(lastSuccess: p.sentAt, sentIcons: sent, lastSuccessLabel: label)).write(to: statePath, options: .atomic)
         return RunSummary(sent: p.devices.reduce(0) { $0 + $1.sessions.count }, devices: p.devices.map(\.name))
     }
 }

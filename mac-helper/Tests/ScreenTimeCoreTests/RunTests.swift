@@ -113,6 +113,30 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(next.sent, 1)
     }
 
+    func testSuccessRecordsTheAgentLabelAndAFailureChangesNothing() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("st-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let state = dir.appendingPathComponent("state.json")
+        let old = Runner(collect: { [self] in [mac] }, statePath: state, now: { 600_000 }, label: "com.personal-dashboard.screentime")
+        _ = try await old.run { _ in IngestResult(ok: true, stored: 2) }
+        var saved = try JSONDecoder().decode(RunState.self, from: Data(contentsOf: state))
+        XCTAssertEqual(saved.lastSuccessLabel, "com.personal-dashboard.screentime")
+
+        let new = Runner(collect: { [self] in [mac] }, statePath: state, now: { 700_000 }, label: "app.hearth.dashboard.screentime")
+        do {
+            _ = try await new.run { _ in throw URLError(.cannotConnectToHost) }
+            XCTFail("expected an error")
+        } catch {}
+        saved = try JSONDecoder().decode(RunState.self, from: Data(contentsOf: state))
+        XCTAssertEqual(saved.lastSuccess, 600_000)
+        XCTAssertEqual(saved.lastSuccessLabel, "com.personal-dashboard.screentime")
+
+        _ = try await new.run { _ in IngestResult(ok: true, stored: 2) }
+        saved = try JSONDecoder().decode(RunState.self, from: Data(contentsOf: state))
+        XCTAssertEqual(saved.lastSuccess, 700_000)
+        XCTAssertEqual(saved.lastSuccessLabel, "app.hearth.dashboard.screentime")
+    }
+
     func testConfigFileParsing() throws {
         let f = FileManager.default.temporaryDirectory.appendingPathComponent("helper-\(UUID().uuidString).env")
         try "# comment\nDASHBOARD_URL=http://192.168.1.10:8790\nDASHBOARD_FALLBACK_URL=https://h.ts.net:10000\nDASHBOARD_TOKEN=pd_abc\n".write(to: f, atomically: true, encoding: .utf8)

@@ -89,6 +89,17 @@ async function windows(db: Db, from: string, to: string) {
 
 const DEVICE_LABELS: Record<DeviceKey, string> = { ...DEVICE_NAMES, web: 'Chrome on Mac' }
 
+/**
+ * The start of the newest iPhone session the Mac helper sent (ISO), or null: how far the iPhone's screen time reaches.
+ * The live Shortcuts sessions don't count, since the helper's batch replaces them later.
+ */
+export async function iphoneSyncedTo(db: Db): Promise<string | null> {
+  const [latest] = await queryRows<{ at: Date | string | null }>(db, sql`
+    select max(start_at) as at from event where source = 'screentime' and kind = 'app' and data->>'platform' = 'ios'
+      and coalesce(data->>'via', '') <> 'shortcuts'`)
+  return latest?.at ? asDate(latest.at).toISOString() : null
+}
+
 export async function buildScreenSummary(db: Db, from: string, to: string, device: ScreenDevice): Promise<ScreenSummary> {
   const { cur, before, limitMin } = await windows(db, from, to)
   const a = figures(cur, device)
@@ -101,13 +112,11 @@ export async function buildScreenSummary(db: Db, from: string, to: string, devic
     if (doomWeb(u, device)) row.webMin += u.min
     perDay.set(d, row)
   }
-  const [latest] = await queryRows<{ at: Date | string | null }>(db, sql`
-    select max(start_at) as at from event where source = 'screentime' and kind = 'app' and data->>'platform' = 'ios'
-      and coalesce(data->>'via', '') <> 'shortcuts'`)
+  const synced = await iphoneSyncedTo(db)
   const c = <T>(value: T, previous: T) => ({ value, previous })
   return {
     tiles: { total: c(a.total, b.total), mac: c(a.mac, b.mac), iphone: c(a.iphone, b.iphone), android: c(a.android, b.android), doom: c(a.doom, b.doom), youtube: c(a.youtube, b.youtube), web: c(a.web, b.web) },
-    iphoneSyncedTo: latest?.at ? localDate(asDate(latest.at)) : null,
+    iphoneSyncedTo: synced ? localDate(new Date(synced)) : null,
     doomPerDay: datesBetween(from, to).map(date => ({ date, appMin: round1(perDay.get(date)?.appMin ?? 0), webMin: round1(perDay.get(date)?.webMin ?? 0) })),
     limitMin,
     tvFromApps: cur.some(u => u.tvApp),

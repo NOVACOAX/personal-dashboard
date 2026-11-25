@@ -12,6 +12,9 @@ import '../core/outbox.dart';
 import '../habits/habits_repo.dart';
 import '../sync/sync_runner.dart';
 import 'platform.dart';
+import '../mac/day_extras.dart';
+import '../mac/mac_channel.dart';
+import '../mac/resign.dart';
 import 'services.dart';
 
 /// Syncing as the screens see it (the real one runs the collectors; tests fake it).
@@ -71,6 +74,10 @@ class AppDeps {
     this.platform = AppPlatform.android,
     this.drainWidgets,
     this.appGroup,
+    this.dayExtras,
+    this.openWeb,
+    this.mac,
+    this.resign,
   });
 
   final ConfigStore configs;
@@ -103,6 +110,18 @@ class AppDeps {
 
   /// The iPhone's App Group container, shared with the widgets and the Shortcuts action (null elsewhere).
   final Future<Directory?> Function()? appGroup;
+
+  /// The Mac: the wide Today's extra data, cached (null on the phones).
+  final DayExtrasRepo? dayExtras;
+
+  /// The Mac: opens a dashboard page in the browser.
+  final void Function(Uri url)? openWeb;
+
+  /// The Mac's own channel (window, widgets, the helper); null on the phones.
+  final MacChannel? mac;
+
+  /// The Mac: the iPhone's re-sign (the Sync screen's card).
+  final ResignJob? resign;
 
   Api api(Config c) => Api(c, client: client);
 }

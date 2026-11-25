@@ -1,0 +1,160 @@
+{
+ "date": "2026-11-25",
+ "lanes": [
+  {
+   "key": "coding",
+   "label": "Coding",
+   "minutes": 173,
+   "count": 3,
+   "blocks": [
+    {
+     "start": "2026-11-25T06:07:00Z",
+     "end": "2026-11-25T07:34:00Z",
+     "label": "project-a",
+     "refs": []
+    },
+    {
+     "start": "2026-11-25T07:55:00Z",
+     "end": "2026-11-25T09:07:00Z",
+     "label": "project-b",
+     "refs": []
+    }
+   ],
+   "pins": []
+  },
+  {
+   "key": "music",
+   "label": "Music",
+   "minutes": 84,
+   "count": 38,
+   "blocks": [
+    {
+     "start": "2026-11-25T04:12:00Z",
+     "end": "2026-11-25T04:55:00Z",
+     "label": "Spotify",
+     "refs": []
+    }
+   ],
+   "pins": []
+  },
+  {
+   "key": "watching",
+   "label": "Watching",
+   "minutes": 35,
+   "count": 1,
+   "blocks": [
+    {
+     "start": "2026-11-24T20:40:00Z",
+     "end": "2026-11-24T21:35:00Z",
+     "label": "An episode",
+     "refs": []
+    }
+   ],
+   "pins": []
+  },
+  {
+   "key": "reading",
+   "label": "Reading",
+   "minutes": 42,
+   "count": 2,
+   "blocks": [
+    {
+     "start": "2026-11-25T03:40:00Z",
+     "end": "2026-11-25T04:02:00Z",
+     "label": "A book",
+     "refs": []
+    },
+    {
+     "start": "2026-11-25T08:10:00Z",
+     "end": "2026-11-25T08:30:00Z",
+     "label": "A book",
+     "refs": []
+    }
+   ],
+   "pins": []
+  },
+  {
+   "key": "iphone",
+   "label": "iPhone",
+   "minutes": 90,
+   "count": 4,
+   "blocks": [
+    {
+     "start": "2026-11-25T04:30:00Z",
+     "end": "2026-11-25T04:47:00Z",
+     "label": "Instagram",
+     "refs": [],
+     "doom": true
+    },
+    {
+     "start": "2026-11-25T05:00:00Z",
+     "end": "2026-11-25T05:20:00Z",
+     "label": "Mail",
+     "refs": [],
+     "doom": false
+    }
+   ],
+   "pins": []
+  },
+  {
+   "key": "web",
+   "label": "Web",
+   "minutes": 30,
+   "count": 2,
+   "blocks": [
+    {
+     "start": "2026-11-25T09:10:00Z",
+     "end": "2026-11-25T09:22:00Z",
+     "label": "youtube.com",
+     "refs": [],
+     "doom": true
+    }
+   ],
+   "pins": []
+  }
+ ],
+ "stays": [
+  {
+   "id": 1,
+   "start": "2026-11-24T18:00:00Z",
+   "end": "2026-11-25T05:24:00Z",
+   "minutes": 684,
+   "lat": 0,
+   "lon": 0,
+   "name": "Home",
+   "placeId": 1,
+   "isHome": true,
+   "running": false
+  },
+  {
+   "id": 2,
+   "start": "2026-11-25T05:24:00Z",
+   "end": "2026-11-25T06:50:00Z",
+   "minutes": 86,
+   "lat": 0,
+   "lon": 0,
+   "name": "A cafe",
+   "placeId": 2,
+   "isHome": false,
+   "running": false
+  },
+  {
+   "id": 3,
+   "start": "2026-11-25T06:50:00Z",
+   "end": "2026-11-25T11:05:00Z",
+   "minutes": 255,
+   "lat": 0,
+   "lon": 0,
+   "name": "Home",
+   "placeId": 1,
+   "isHome": true,
+   "running": true
+  }
+ ],
+ "feed": [],
+ "photos": {
+  "clusters": [],
+  "unplaced": [],
+  "videos": {}
+ }
+}

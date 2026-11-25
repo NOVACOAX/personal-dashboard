@@ -2,6 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../mac/helper.dart';
+import 'helper_card.dart';
+import 'resign_card.dart';
+import '../../mac/resign.dart';
+import 'web_card.dart';
+
 import '../../app/data_colors.dart';
 import '../../app/deps.dart';
 import '../../app/format.dart';
@@ -25,6 +31,14 @@ class _StatusScreenState extends State<StatusScreen> {
   int _pending = 0;
   List<FailedItem> _failed = const [];
   DateTime? _healthOldest;
+
+  /// The Mac: when website data last reached the dashboard (the Websites card).
+  DateTime? _webLast;
+
+  /// The Mac: the Screen Time helper inside Hearth.
+  HelperStatus? _helper;
+  ResignStatus? _resign;
+  var _resigning = false;
   var _syncing = false;
 
   /// The iPhone app's signature end (free Apple account: 7 days).
@@ -41,19 +55,27 @@ class _StatusScreenState extends State<StatusScreen> {
     final pending = await widget.deps.sync.pending();
     final failed = await widget.deps.sync.failed();
     final expSec = widget.deps.platform.isIos ? await widget.deps.health.appExpiresAt().catchError((_) => null) : null;
-    DateTime? oldest;
+    DateTime? oldest, webLast, iphoneSynced;
     try {
       final s = await widget.deps.api(widget.config).get('/api/app/status?deviceId=${Uri.encodeQueryComponent(widget.config.installId)}');
       oldest = DateTime.tryParse(((s['health'] as Map?)?['oldestBucket'] as String?) ?? '');
+      webLast = DateTime.tryParse(((s['web'] as Map?)?['lastVisitAt'] as String?) ?? '');
+      iphoneSynced = DateTime.tryParse(((s['screentime'] as Map?)?['iphoneSyncedTo'] as String?) ?? '');
     } catch (_) {
       // Offline: the report is enough.
     }
+    final mac = widget.deps.mac;
+    final HelperStatus? helper = mac == null ? null : await readHelperStatus(macHelperFiles(), mac, iphoneSyncedTo: iphoneSynced);
+    final resign = await widget.deps.resign?.status();
     if (!mounted) return;
     setState(() {
+      _helper = helper;
+      _resign = resign;
       _report = report;
       _pending = pending;
       _failed = failed;
       _healthOldest = oldest;
+      _webLast = webLast;
       _expires = expSec == null ? null : DateTime.fromMillisecondsSinceEpoch(expSec * 1000);
     });
   }
@@ -69,6 +91,19 @@ class _StatusScreenState extends State<StatusScreen> {
       ));
     } finally {
       if (mounted) setState(() => _syncing = false);
+    }
+    await _load();
+  }
+
+  /// The iPhone re-sign takes a few minutes (a release build and the install over Wi-Fi or the cable).
+  Future<void> _resignNow() async {
+    final r = widget.deps.resign;
+    if (r == null || _resigning) return;
+    setState(() => _resigning = true);
+    try {
+      await r.resignNow();
+    } finally {
+      if (mounted) setState(() => _resigning = false);
     }
     await _load();
   }
@@ -138,6 +173,27 @@ class _StatusScreenState extends State<StatusScreen> {
                   badge: resignText(_expires, now, widget.deps.platform) == null ? null : (resignText(_expires, now, widget.deps.platform)!.urgent ? 'Today' : 'Soon'),
                   lines: ['Signed until ${shortDayDate(_expires!)}, ${clock(_expires!)}. Re-sign from the Mac with the iPhone plugged in or on the same Wi-Fi.'],
                 ),
+                const SizedBox(height: 12),
+              ],
+              if (widget.deps.platform.isMac) ...[
+                HelperCard(
+                  status: _helper,
+                  now: now,
+                  onOpenSettings: () => unawaited(_helper?.agent == 'requiresApproval'
+                      ? widget.deps.mac?.openUrl(Uri.parse('x-apple.systempreferences:com.apple.LoginItems-Settings.extension'))
+                      : widget.deps.mac?.openFullDiskAccess()),
+                  onShowLog: () => unawaited(widget.deps.mac?.openUrl(Uri.file(macHelperFiles().log.path))),
+                ),
+                const SizedBox(height: 12),
+                ResignCard(
+                  status: _resign,
+                  now: now,
+                  busy: _resigning,
+                  onResign: () => unawaited(_resignNow()),
+                  onShowLog: () => unawaited(widget.deps.mac?.openUrl(Uri.file(widget.deps.resign!.log.path))),
+                ),
+                const SizedBox(height: 12),
+                WebCard(lastVisitAt: _webLast, now: now),
                 const SizedBox(height: 12),
               ],
               _StatusCard(

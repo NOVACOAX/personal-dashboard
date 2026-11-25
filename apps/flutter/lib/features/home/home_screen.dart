@@ -12,10 +12,15 @@ import '../../habits/models.dart';
 import '../../sync/sync_runner.dart';
 import '../habits/habit_row.dart';
 import 'resign_banner.dart';
+import 'wide_column.dart';
+import '../../mac/day_extras.dart';
 import '../status/status_screen.dart';
 
 /// Today: today's habits first (the dashboard's score with the phone's own taps on top, `HabitsRepo`), then a
 /// glance at today's data (`/api/today`). Both are cached, so the screen opens instantly and works offline.
+/// The width of Today (beside the rail) from which a Mac window gets the second column.
+const wideTodayWidth = 760.0;
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.deps, required this.config, this.syncOnOpen = false, this.onOpenHabit, this.onOpenPlants});
   final AppDeps deps;
@@ -43,6 +48,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   HabitsToday? _habits;
   var _waiting = 0;
   StreamSubscription<HabitsToday?>? _habitsSub;
+  StreamSubscription<DayExtras?>? _extrasSub;
 
   /// The iPhone app's signature end (free Apple account: 7 days), for the re-sign banner.
   DateTime? _expires;
@@ -59,6 +65,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _waiting = waiting;
       });
     });
+    // The Mac syncs on its own every hour (MacRuntime), which refreshes the extras: the chip follows it.
+    _extrasSub = widget.deps.dayExtras?.view().skip(1).listen((_) async {
+      final r = await widget.deps.sync.lastReport();
+      if (mounted) setState(() => _report = r);
+    });
     unawaited(_start());
     if (widget.deps.platform.isIos) unawaited(_loadExpiry());
   }
@@ -73,6 +84,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_habitsSub?.cancel());
+    unawaited(_extrasSub?.cancel());
     super.dispose();
   }
 
@@ -100,6 +112,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _refresh() async {
     unawaited(widget.deps.habits.refresh().catchError((_) => null));
+    unawaited(widget.deps.dayExtras?.refresh().catchError((_) => null));
     try {
       final n = widget.deps.now();
       final date = '${n.year}-${two(n.month)}-${two(n.day)}';
@@ -211,9 +224,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final limit = ((_today?['screen'] as Map?)?['doom'] as Map?)?['limitMin'] as num? ?? 60;
 
     final habits = _habits;
-    return Scaffold(
-      body: SafeArea(
-        child: RefreshIndicator(
+    final Widget column = RefreshIndicator(
           onRefresh: _sync,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -284,7 +295,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ],
             ),
           ),
-        ),
+        );
+    final extras = widget.deps.dayExtras;
+    return Scaffold(
+      body: SafeArea(
+        child: LayoutBuilder(builder: (context, box) {
+          // A wide Mac window: the phone's Today on the left, a little more of the day on the right.
+          if (!widget.deps.platform.isMac || box.maxWidth < wideTodayWidth) return column;
+          return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(width: 400, child: column),
+            VerticalDivider(width: 1, thickness: 1, color: scheme.outlineVariant.withValues(alpha: .5)),
+            Expanded(
+              child: StreamBuilder<DayExtras?>(
+                stream: extras?.view(),
+                builder: (context, snap) => WideColumn(
+                  extras: snap.data,
+                  onOpen: (path) => widget.deps.openWeb?.call(widget.config.urls.first.replace(path: path)),
+                ),
+              ),
+            ),
+          ]);
+        }),
       ),
     );
   }

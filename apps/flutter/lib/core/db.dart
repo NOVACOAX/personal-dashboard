@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'kv.dart';
 
@@ -10,7 +13,11 @@ class AppDb extends GeneratedDatabase {
 
   /// The on-device database file, shared by the app and the background job.
   /// The app and the WorkManager job run in different isolates: share one connection between them.
-  factory AppDb.open() => AppDb(driftDatabase(name: 'dashboard', native: const DriftNativeOptions(shareAcrossIsolates: true)));
+  /// On the Mac (not sandboxed) the documents folder is the user's own ~/Documents: keep it in Application Support.
+  factory AppDb.open() => AppDb(driftDatabase(
+        name: 'dashboard',
+        native: DriftNativeOptions(shareAcrossIsolates: true, databaseDirectory: Platform.isMacOS ? getApplicationSupportDirectory : null),
+      ));
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];

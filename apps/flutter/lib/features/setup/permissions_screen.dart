@@ -44,6 +44,8 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
   }
 
   Future<void> _check() async {
+    // The Mac has nothing to allow here: its screen time is read by the helper inside Hearth.
+    if (widget.deps.platform.isMac) return;
     final ios = widget.deps.platform.isIos;
     final usage = ios ? null : await widget.deps.usage.hasAccess();
     final health = await widget.deps.health.status();
@@ -199,13 +201,20 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
                         Text('What to collect', style: t.textTheme.headlineMedium),
                         const SizedBox(height: 8),
                         Text(
-                          ios ? 'The iPhone asks for your OK. You can change these any time.' : 'Android needs your OK for each. You can change these any time.',
+                          widget.deps.platform.isMac
+                              ? 'Hearth on the Mac sends nothing of its own.'
+                              : ios
+                                  ? 'The iPhone asks for your OK. You can change these any time.'
+                                  : 'Android needs your OK for each. You can change these any time.',
                           style: t.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
                         ),
                       ],
                     ),
                   ),
-                  if (ios) ...iosRows() else ...[
+                  if (widget.deps.platform.isMac)
+                    note(Icons.laptop_mac,
+                        "Nothing to allow here. This Mac's and the iPhone's screen time are sent by the helper inside Hearth: its card in Settings › Sync says if it needs Full Disk Access.")
+                  else if (ios) ...iosRows() else ...[
                   row(
                     icon: Icons.phone_android,
                     title: 'Usage access',

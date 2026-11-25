@@ -187,11 +187,11 @@ class TimerState {
     return d.isNegative ? Duration.zero : d;
   }
 
-  TimerState copyWith({DateTime? startedAt, DateTime? pausedAt, bool clearPause = false, bool? needsPage, bool? pending}) => TimerState(
+  TimerState copyWith({DateTime? startedAt, DateTime? pausedAt, bool clearPause = false, bool? needsPage, bool? pending, int? startPage}) => TimerState(
         bookId: bookId,
         title: title,
         startedAt: startedAt ?? this.startedAt,
-        startPage: startPage,
+        startPage: startPage ?? this.startPage,
         pages: pages,
         cover: cover,
         pausedAt: clearPause ? null : pausedAt ?? this.pausedAt,

@@ -23,7 +23,9 @@ end
 ext = proj.new_target(:app_extension, 'HearthWidgets', :ios, '17.0')
 
 group = proj.main_group.new_group('HearthWidgets', 'HearthWidgets')
-sources = %w[Shared.swift Intents.swift HomeWidgets.swift LockWidgets.swift].map { |f| group.new_file(f) }
+# Shared with the Mac's widgets (stage 2 build 4): widgets_shared/.
+shared = proj.main_group.new_group('widgets_shared', '../widgets_shared')
+sources = [group.new_file('LockWidgets.swift')] + %w[Shared.swift Intents.swift HomeWidgets.swift].map { |f| shared.new_file(f) }
 %w[Info.plist HearthWidgets.entitlements HearthWidgets.xcconfig].each { |f| group.new_file(f) }
 xcconfig = group.files.find { |f| f.path == 'HearthWidgets.xcconfig' }
 ext.add_file_references(sources)

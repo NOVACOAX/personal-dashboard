@@ -9,6 +9,15 @@ Only the device, the app's bundle id and each session's start and end are sent, 
 
 ## Install
 
+**Normally Hearth does it (stage 2 build 4).** Hearth.app carries this helper in `Contents/MacOS/screentime-helper`
+and registers it as its own launch agent, `app.hearth.dashboard.screentime` (every 10 minutes, with `--log`), using the
+same `helper.env`, token and state. Give **Hearth** Full Disk Access (macOS credits a bundled agent to its app); Hearth's
+Sync screen has a "Screen time on this Mac" card with Open Settings. Once Hearth's agent has uploaded once, Hearth
+removes the old standalone agent below (`com.personal-dashboard.screentime`) and its binary; `helper.env` and the state
+stay.
+
+The standalone install below is for a Mac without Hearth:
+
 ```sh
 ./install.sh
 ```

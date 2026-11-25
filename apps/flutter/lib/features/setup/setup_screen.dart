@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app/deps.dart';
@@ -113,7 +115,31 @@ class _SetupScreenState extends State<SetupScreen> {
           child: Icon(icon, size: 40, color: scheme.onPrimaryContainer),
         );
 
+    final mac = widget.deps.platform.isMac;
     final Widget body = switch (_stage) {
+      _Stage.welcome when mac => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 72),
+            Align(alignment: Alignment.centerLeft, child: hero(Icons.dashboard_outlined)),
+            const SizedBox(height: 16),
+            Text('Connect this Mac to your dashboard', style: t.textTheme.headlineMedium),
+            const SizedBox(height: 16),
+            Text.rich(
+              TextSpan(children: [
+                const TextSpan(text: 'Make a token named '),
+                const TextSpan(text: 'hearth-mac', style: TextStyle(fontWeight: FontWeight.w600)),
+                const TextSpan(text: ' in '),
+                const TextSpan(text: 'Dashboard › Settings › Devices', style: TextStyle(fontWeight: FontWeight.w600)),
+                const TextSpan(text: ', copy the setup code under its QR code and paste it here.'),
+              ]),
+              style: t.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 24),
+            _PasteSheet(httpsOnly: false, onCode: (c) => unawaited(_connect(c))),
+            const Spacer(),
+          ],
+        ),
       _Stage.welcome => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -199,8 +225,11 @@ class _SetupScreenState extends State<SetupScreen> {
 }
 
 class _PasteSheet extends StatefulWidget {
-  const _PasteSheet({required this.httpsOnly});
+  const _PasteSheet({required this.httpsOnly, this.onCode});
   final bool httpsOnly;
+
+  /// Set when the field sits on the welcome screen (the Mac, which has no camera) instead of in a sheet.
+  final ValueChanged<String>? onCode;
   @override
   State<_PasteSheet> createState() => _PasteSheetState();
 }
@@ -224,23 +253,28 @@ class _PasteSheetState extends State<_PasteSheet> {
       setState(() => _error = bare ? 'That is only the token. Scan the QR code, or paste the text under it, from a new token.' : "That isn't a dashboard code");
       return;
     }
+    final onCode = widget.onCode;
+    if (onCode != null) return onCode(_text.text);
     Navigator.of(context).pop(_text.text);
   }
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final inline = widget.onCode != null;
     return Padding(
-      padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: inline ? EdgeInsets.zero : EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Paste the setup code', style: t.textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          Text('Copy it from Settings › Devices on the dashboard (the text under the QR code).',
-              style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-          const SizedBox(height: 16),
+          if (!inline) ...[
+            Text('Paste the setup code', style: t.textTheme.headlineSmall),
+            const SizedBox(height: 8),
+            Text('Copy it from Settings › Devices on the dashboard (the text under the QR code).',
+                style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
+            const SizedBox(height: 16),
+          ],
           TextField(
             controller: _text,
             autofocus: true,
@@ -252,8 +286,10 @@ class _PasteSheetState extends State<_PasteSheet> {
           ),
           const SizedBox(height: 16),
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-            const SizedBox(width: 8),
+            if (!inline) ...[
+              TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+              const SizedBox(width: 8),
+            ],
             FilledButton(onPressed: _submit, child: const Text('Connect')),
           ]),
         ],

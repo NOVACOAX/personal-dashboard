@@ -42,12 +42,34 @@ Settings › Account say when it stops.
   data, and the phone keeps its own until it's reinstalled).
 - **First install on a phone:** Settings › General › VPN & Device Management › the Apple Development entry ›
   **Trust**, then **Verify App** (online). Trust alone fails with "invalid code signature, inadequate entitlements…".
-- **Hearth Re-sign (Mac app):** `tool/install_mac_resign_app.sh` builds `~/Applications/Hearth Re-sign.app` (Hearth's
-  icon; Login Items shows it by that name) and loads its daily job (`app.hearth.hearth-resign`, 20:00): with 3 days or
-  less left it re-signs; double-clicked, it re-signs now. A failure shows Retry / Show Log / Later; the log is
-  `~/Library/Logs/Hearth Re-sign.log` (Console). Re-run the installer from the checkout that should build the app.
+- **Re-signing from the Mac:** Hearth on the Mac does it (see below): every day at 20:00 (or at the first moment after
+  a missed 20:00) it checks, and with 3 days or less left it re-signs. Its Sync screen has "iPhone signature" with
+  Re-sign now and Show Log (`~/Library/Logs/Hearth Re-sign.log`). The older Hearth Re-sign app is removed by Hearth
+  built from `main` after its first check.
 - **New Xcode targets** (once): `ruby tool/ios_add_widgets.rb` adds the widget extension and the Shortcuts action.
   `swift tool/ios_icon.swift out.png` draws the 1024 px icon.
+
+## The Mac (stage 2 build 4)
+
+```bash
+tool/install_mac_app.sh
+```
+
+Builds a release (arm64), installs it as `~/Applications/Hearth.app`, records this checkout for the iPhone re-sign and
+opens it. Run it from the main checkout.
+
+- **Signed with no provisioning profile** (Apple Development, team `TEAMID0000`): a free account's Mac profile lasts
+  7 days; without one the Mac app never expires. So the Mac's App Group is the team-prefixed
+  `TEAMID0000.app.hearth.dashboard` and the token is in the login keychain (`docs/handoff-mac-test.md`).
+- **Always running:** a login item with no window and no Dock icon. Opening Hearth (Spotlight, a widget) shows the
+  window; closing it hides it again. It syncs every hour, on wake and when the network comes back.
+- **Setup:** make a token `hearth-mac` in the dashboard's Settings › Devices and paste its setup code.
+- **Widgets:** Water, Plants and Book timer share the iPhone's Swift code (`widgets_shared/`); Today, Streaks,
+  Screen time, Steps and Day strip are the Mac's own. Taps queue in the App Group and Hearth sends them within seconds.
+- **Screen Time helper:** `mac-helper/` is built into `Hearth.app/Contents/MacOS/screentime-helper` and runs as
+  Hearth's launch agent `app.hearth.dashboard.screentime`. Give **Hearth** Full Disk Access.
+- **Xcode project:** `ruby tool/mac_configure.rb` (signing, macOS 14, the helper phase) and
+  `ruby tool/mac_add_widgets.rb` (the widget extension; also points the iPhone's at `widgets_shared/`).
 
 ## Layout
 

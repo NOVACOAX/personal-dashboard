@@ -17,6 +17,14 @@ import 'core/api.dart';
 import 'core/config.dart';
 import 'core/db.dart';
 import 'habits/habits_repo.dart';
+import 'mac/day_extras.dart';
+import 'mac/mac_channel.dart';
+import 'mac/helper.dart';
+import 'mac/inbox_watcher.dart';
+import 'mac/shell.dart';
+import 'mac/mac_runtime.dart';
+import 'mac/mac_widget_sink.dart';
+import 'mac/resign.dart';
 import 'sync/background.dart';
 import 'widgets/widget_actions.dart';
 import 'widgets/widget_inbox.dart';
@@ -35,6 +43,26 @@ Future<void> main() async {
     },
     now: DateTime.now,
   );
+  final mac = Platform.isMacOS ? MacChannel() : null;
+  final dayExtras = mac == null
+      ? null
+      : DayExtrasRepo(
+          kv: DbKv(db),
+          now: DateTime.now,
+          api: () async {
+            final c = await configs.load();
+            return c == null ? null : Api(c, client: client);
+          },
+        );
+  final networkUp = Connectivity().onConnectivityChanged.map((r) => r.any((c) => c != ConnectivityResult.none)).distinct().where((up) => up);
+  final macSink = mac == null ? null : MacWidgetSink(mac, group: mac.appGroupDir);
+  final resign = mac == null ? null : ResignJob(shell: const ProcessShell(), kv: DbKv(db), now: DateTime.now, channel: mac, repo: hearthRepo());
+  // The Mac widgets' taps: from the App Group's queue into the outbox, the same way as the iPhone's.
+  Future<void> drainMacWidgets() async {
+    final group = await mac?.appGroupDir();
+    if (group != null && macSink != null) await WidgetInbox(group).drain(habits, macSink);
+  }
+
   final deps = AppDeps(
     configs: configs,
     client: client,
@@ -46,17 +74,24 @@ Future<void> main() async {
     onDisconnect: cancelBackgroundSync,
     now: DateTime.now,
     habits: habits,
-    initialWidgetUri: HomeWidget.initiallyLaunchedFromHomeWidget,
-    widgetUris: HomeWidget.widgetClicked,
-    drainWidgets: Platform.isIOS
+    // home_widget has no Mac side: Hearth's own channel brings the Mac widgets' links (pd/mac, build 4).
+    initialWidgetUri: mac?.initialUrl ?? HomeWidget.initiallyLaunchedFromHomeWidget,
+    widgetUris: mac?.urls ?? HomeWidget.widgetClicked,
+    drainWidgets: macSink != null
+        ? drainMacWidgets
+        : Platform.isIOS
         ? () async {
             final group = await appGroupDir();
             if (group != null) await WidgetInbox(group).drain(habits, const HomeWidgetSink());
           }
         : null,
-    appGroup: Platform.isIOS ? appGroupDir : null,
+    appGroup: mac?.appGroupDir ?? (Platform.isIOS ? appGroupDir : null),
     platform: hostPlatform,
-    networkUp: Connectivity().onConnectivityChanged.map((r) => r.any((c) => c != ConnectivityResult.none)).distinct().where((up) => up),
+    networkUp: networkUp,
+    mac: mac,
+    resign: resign,
+    dayExtras: dayExtras,
+    openWeb: mac == null ? null : (u) => unawaited(mac.openUrl(u)),
   );
   // Android: the widgets' buttons run Dart in the background. The iPhone's queue their taps in the App Group
   // instead (drainWidgets). Both show what the app shows, after every tap and refresh.
@@ -64,8 +99,45 @@ Future<void> main() async {
   if (Platform.isAndroid || Platform.isIOS) {
     habits.view().listen((_) => unawaited(publishWidgets(habits, const HomeWidgetSink()).catchError((_) {})));
   }
+  if (mac != null && macSink != null) {
+    // The Mac widgets show Hearth's view of today and the day's extras, after every tap, refresh and sync.
+    Future<void> publish() async => publishMacWidgets(habits, macSink, await dayExtras?.cached());
+    habits.view().listen((_) => unawaited(publish().catchError((_) {})));
+    dayExtras?.view().listen((_) => unawaited(publish().catchError((_) {})));
+    // A widget tap reaches the dashboard within seconds while Hearth runs; taps made while it wasn't go now.
+    // Never in the way of the window: a failure here only delays taps to the next sync.
+    unawaited(() async {
+      try {
+        final group = await mac.appGroupDir();
+        if (group != null) await InboxWatcher(group, drainMacWidgets).start();
+      } catch (e) {
+        debugPrint('Hearth: widget queue watcher: $e');
+      }
+    }());
+  }
+  // The Mac has no WorkManager: Hearth itself keeps running (a login item with no window) and syncs on a timer.
+  if (mac != null) {
+    unawaited(MacRuntime(
+      channel: mac,
+      sync: () async {
+        final c = await configs.load();
+        if (c == null) return;
+        await deps.sync.syncNow(c);
+        await dayExtras?.refresh();
+      },
+      drainWidgets: drainMacWidgets,
+      now: DateTime.now,
+      jobs: [HabitsRefreshJob(habits), HelperMoveOver(const ProcessShell(), macHelperFiles(), mac), ?resign],
+      networkUp: networkUp,
+    ).start());
+  }
   // Already set up: make sure the hourly job is registered (keeps an existing one).
-  if (await configs.load() != null) await scheduleBackgroundSync();
+  // Never in the way of the window: a keychain that won't answer only delays the job to the next start.
+  try {
+    if (await configs.load() != null) await scheduleBackgroundSync();
+  } catch (e) {
+    debugPrint('Hearth: background sync not scheduled: $e');
+  }
   runApp(PersonalDashboardApp(home: AppRoot(deps: deps)));
 }
 

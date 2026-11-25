@@ -1,0 +1,151 @@
+{
+ "date": "2026-11-25",
+ "tiles": [
+  {
+   "key": "coding",
+   "minutes": 173,
+   "avg30": 130,
+   "better": "more",
+   "note": "3 projects"
+  },
+  {
+   "key": "music",
+   "minutes": 84,
+   "avg30": 100,
+   "better": "neutral",
+   "note": "38 songs"
+  },
+  {
+   "key": "screen",
+   "minutes": 232,
+   "avg30": 305,
+   "better": "less",
+   "note": "Mac 2h 8m \u00b7 iPhone 1h 24m"
+  },
+  {
+   "key": "doom",
+   "minutes": 42,
+   "avg30": 62,
+   "better": "less",
+   "note": "iPhone 30m \u00b7 Mac web 12m"
+  },
+  {
+   "key": "watching",
+   "minutes": 35,
+   "avg30": 58,
+   "better": "less",
+   "note": "1 title"
+  },
+  {
+   "key": "steps",
+   "minutes": null,
+   "count": 6744,
+   "avg30": 7820,
+   "better": "more",
+   "note": "iPhone 51% \u00b7 Android 49%"
+  }
+ ],
+ "coding": {
+  "projects": [
+   {
+    "name": "project-a",
+    "minutes": 106
+   },
+   {
+    "name": "project-b",
+    "minutes": 48
+   },
+   {
+    "name": "project-c",
+    "minutes": 19
+   }
+  ],
+  "aiLines": 0,
+  "humanLines": 0,
+  "aiCost": 0
+ },
+ "screen": {
+  "apps": [
+   {
+    "name": "Google Chrome",
+    "device": "Mac",
+    "minutes": 47,
+    "doom": false
+   },
+   {
+    "name": "Visual Studio Code",
+    "device": "Mac",
+    "minutes": 81,
+    "doom": false
+   },
+   {
+    "name": "Instagram",
+    "device": "iPhone",
+    "minutes": 25,
+    "doom": true
+   },
+   {
+    "name": "WhatsApp",
+    "device": "Android",
+    "minutes": 18,
+    "doom": false
+   },
+   {
+    "name": "youtube.com",
+    "device": "Chrome on Mac",
+    "minutes": 12,
+    "doom": true
+   },
+   {
+    "name": "Notes",
+    "device": "Mac",
+    "minutes": 5,
+    "doom": false
+   }
+  ],
+  "doom": {
+   "appMinutes": 30,
+   "webMinutes": 12,
+   "limitMin": 60
+  }
+ },
+ "music": {
+  "songs": 38,
+  "genres": [],
+  "artists": []
+ },
+ "calendar": [],
+ "body": {
+  "lastWeighIn": null,
+  "lastWorkout": null
+ },
+ "watching": [],
+ "steps": {
+  "byHour": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   120,
+   800,
+   1500,
+   600,
+   350,
+   1100,
+   2274,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ }
+}
