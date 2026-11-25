@@ -21,12 +21,15 @@ pkill -f "Hearth.app/Contents/MacOS/Hearth$" 2>/dev/null || true
 # Every other copy that may own the login item and the helper's agent hands them over, so the new copy registers its
 # own: the installed one and the builds in every worktree of this repository (a worktree deleted later would
 # otherwise take the Screen Time agent with it). A copy too old to know the flag is stopped after 10 seconds.
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 unregister() {
   [ -x "$1/Contents/MacOS/Hearth" ] || return 0
   "$1/Contents/MacOS/Hearth" --unregister-services >/dev/null 2>&1 &
   pid=$!
-  for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$pid" 2>/dev/null || return 0; sleep 1; done
+  for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
   kill "$pid" 2>/dev/null || true
+  # Also out of Launch Services, so opening Hearth (or a widget) can't start a build copy instead of the installed one.
+  [ "$1" = "$DEST" ] || "$LSREGISTER" -u "$1" >/dev/null 2>&1 || true
 }
 unregister "$DEST"
 git -C "$REPO" worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r wt; do
@@ -37,5 +40,6 @@ mkdir -p "$HOME/Applications" "$HOME/.config/personal-dashboard"
 rm -rf "$DEST"
 ditto "$NEW" "$DEST"
 printf '%s\n' "$REPO" > "$HOME/.config/personal-dashboard/hearth-repo"
+"$LSREGISTER" -f "$DEST" >/dev/null 2>&1 || true
 open "$DEST"
 echo "Hearth installed in $DEST (re-signs the iPhone from $REPO)."
