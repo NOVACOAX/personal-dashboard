@@ -36,8 +36,10 @@ class AppDelegate: FlutterAppDelegate, NSWindowDelegate {
     let event = NSAppleEventManager.shared().currentAppleEvent
     let asLoginItem = event?.eventID == kAEOpenApplication
       && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
-    HearthLog.write("launch loginItem=\(asLoginItem) event=\(event.map { String($0.eventID) } ?? "none")")
-    if asLoginItem {
+    // `--hidden` starts Hearth as a login item does (no window), to check that it works headless.
+    let hidden = asLoginItem || CommandLine.arguments.contains("--hidden")
+    HearthLog.write("launch loginItem=\(asLoginItem) hidden=\(hidden) event=\(event.map { String($0.eventID) } ?? "none")")
+    if hidden {
       NSApp.setActivationPolicy(.accessory)
     } else {
       showWindow()
