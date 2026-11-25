@@ -17,6 +17,8 @@ import 'core/api.dart';
 import 'core/config.dart';
 import 'core/db.dart';
 import 'habits/habits_repo.dart';
+import 'mac/mac_channel.dart';
+import 'mac/mac_runtime.dart';
 import 'sync/background.dart';
 import 'widgets/widget_actions.dart';
 import 'widgets/widget_inbox.dart';
@@ -35,6 +37,8 @@ Future<void> main() async {
     },
     now: DateTime.now,
   );
+  final mac = Platform.isMacOS ? MacChannel() : null;
+  final networkUp = Connectivity().onConnectivityChanged.map((r) => r.any((c) => c != ConnectivityResult.none)).distinct().where((up) => up);
   final deps = AppDeps(
     configs: configs,
     client: client,
@@ -47,8 +51,8 @@ Future<void> main() async {
     now: DateTime.now,
     habits: habits,
     // home_widget has no Mac side: Hearth's own channel brings the Mac widgets' links (pd/mac, build 4).
-    initialWidgetUri: Platform.isMacOS ? null : HomeWidget.initiallyLaunchedFromHomeWidget,
-    widgetUris: Platform.isMacOS ? null : HomeWidget.widgetClicked,
+    initialWidgetUri: mac?.initialUrl ?? HomeWidget.initiallyLaunchedFromHomeWidget,
+    widgetUris: mac?.urls ?? HomeWidget.widgetClicked,
     drainWidgets: Platform.isIOS
         ? () async {
             final group = await appGroupDir();
@@ -57,13 +61,26 @@ Future<void> main() async {
         : null,
     appGroup: Platform.isIOS ? appGroupDir : null,
     platform: hostPlatform,
-    networkUp: Connectivity().onConnectivityChanged.map((r) => r.any((c) => c != ConnectivityResult.none)).distinct().where((up) => up),
+    networkUp: networkUp,
   );
   // Android: the widgets' buttons run Dart in the background. The iPhone's queue their taps in the App Group
   // instead (drainWidgets). Both show what the app shows, after every tap and refresh.
   if (Platform.isAndroid) await HomeWidget.registerInteractivityCallback(widgetBackgroundCallback);
   if (Platform.isAndroid || Platform.isIOS) {
     habits.view().listen((_) => unawaited(publishWidgets(habits, const HomeWidgetSink()).catchError((_) {})));
+  }
+  // The Mac has no WorkManager: Hearth itself keeps running (a login item with no window) and syncs on a timer.
+  if (mac != null) {
+    unawaited(MacRuntime(
+      channel: mac,
+      sync: () async {
+        final c = await configs.load();
+        if (c != null) await deps.sync.syncNow(c);
+      },
+      drainWidgets: () async {},
+      now: DateTime.now,
+      networkUp: networkUp,
+    ).start());
   }
   // Already set up: make sure the hourly job is registered (keeps an existing one).
   if (await configs.load() != null) await scheduleBackgroundSync();

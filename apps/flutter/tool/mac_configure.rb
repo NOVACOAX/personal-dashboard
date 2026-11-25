@@ -22,6 +22,18 @@ proj.targets.each do |t|
     s['ARCHS'] = 'arm64' unless c.name == 'Debug'
   end
 end
+# Hearth's own Swift files in the Runner (the pd/mac channel).
+runner = proj.targets.find { |t| t.name == 'Runner' }
+runner_group = proj.main_group.groups.find { |g| g.path == 'Runner' || g.name == 'Runner' }
+%w[MacChannel.swift].each do |f|
+  next if runner.source_build_phase.files_references.any? { |r| r.path == f }
+  runner.add_file_references([runner_group.new_file(f)])
+  puts "Added #{f} to Runner"
+end
+%w[ServiceManagement WidgetKit].each do |fw|
+  runner.add_system_framework(fw) unless runner.frameworks_build_phase.files_references.any? { |r| r.path&.end_with?("#{fw}.framework") }
+end
+
 # The app is Hearth.app (PRODUCT_NAME in Configs/AppInfo.xcconfig); keep the project's own references in step.
 product = proj.files.find { |f| f.path == 'personal_dashboard.app' }
 product.path = 'Hearth.app' if product

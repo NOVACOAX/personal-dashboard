@@ -22,12 +22,15 @@
 
 /* Begin PBXBuildFile section */
 		0EAB2924DCDDD47F1B74AD80 /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 08BD3B27DFD856310026ECE2 /* Pods_Runner.framework */; };
+		224B1C858547A71630D613DD /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF42CA8FFF7C37859C6C6777 /* WidgetKit.framework */; };
+		23BE0A8C04423C3FE9775503 /* ServiceManagement.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 25BB5EA6B14A86E12A883754 /* ServiceManagement.framework */; };
 		331C80D8294CF71000263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C80D7294CF71000263BE5 /* RunnerTests.swift */; };
 		335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */; };
 		33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC10F02044A3C60003C045 /* AppDelegate.swift */; };
 		33CC10F32044A3C60003C045 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F22044A3C60003C045 /* Assets.xcassets */; };
 		33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F42044A3C60003C045 /* MainMenu.xib */; };
 		33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC11122044BFA00003C045 /* MainFlutterWindow.swift */; };
+		3ABDF8B0FFCB3D29251CCF7A /* MacChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCE21044B17187FDD443EF6B /* MacChannel.swift */; };
 		C04B2829DF1554DED433F5C3 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8D7B0777E93BCD0BAEC8A8FE /* Pods_RunnerTests.framework */; };
 /* End PBXBuildFile section */
 
@@ -64,6 +67,7 @@
 /* Begin PBXFileReference section */
 		08BD3B27DFD856310026ECE2 /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		22B2ED2C16F738C90277F81D /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
+		25BB5EA6B14A86E12A883754 /* ServiceManagement.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ServiceManagement.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.0.sdk/System/Library/Frameworks/ServiceManagement.framework; sourceTree = DEVELOPER_DIR; };
 		331C80D5294CF71000263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		331C80D7294CF71000263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		333000ED22D3DE5D00554162 /* Warnings.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Warnings.xcconfig; sourceTree = "<group>"; };
@@ -87,6 +91,8 @@
 		8D7B0777E93BCD0BAEC8A8FE /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		959FB6EC52522F57B1705E66 /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		AF42CA8FFF7C37859C6C6777 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.0.sdk/System/Library/Frameworks/WidgetKit.framework; sourceTree = DEVELOPER_DIR; };
+		CCE21044B17187FDD443EF6B /* MacChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MacChannel.swift; sourceTree = "<group>"; };
 		E08470C7BABB88DE11A2C4EB /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -104,6 +110,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				0EAB2924DCDDD47F1B74AD80 /* Pods_Runner.framework in Frameworks */,
+				23BE0A8C04423C3FE9775503 /* ServiceManagement.framework in Frameworks */,
+				224B1C858547A71630D613DD /* WidgetKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -181,6 +189,7 @@
 				33E51914231749380026EE4D /* Release.entitlements */,
 				33CC11242044D66E0003C045 /* Resources */,
 				33BA886A226E78AF003329D5 /* Configs */,
+				CCE21044B17187FDD443EF6B /* MacChannel.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -199,11 +208,21 @@
 			path = Pods;
 			sourceTree = "<group>";
 		};
+		70D46B3A05D795665F835E88 /* OS X */ = {
+			isa = PBXGroup;
+			children = (
+				25BB5EA6B14A86E12A883754 /* ServiceManagement.framework */,
+				AF42CA8FFF7C37859C6C6777 /* WidgetKit.framework */,
+			);
+			name = "OS X";
+			sourceTree = "<group>";
+		};
 		D73912EC22F37F3D000D13A0 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
 				08BD3B27DFD856310026ECE2 /* Pods_Runner.framework */,
 				8D7B0777E93BCD0BAEC8A8FE /* Pods_RunnerTests.framework */,
+				70D46B3A05D795665F835E88 /* OS X */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -440,6 +459,7 @@
 				33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
+				3ABDF8B0FFCB3D29251CCF7A /* MacChannel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
