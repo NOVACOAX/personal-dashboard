@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import '../habits/models.dart';
+import '../mac/day_extras.dart';
 
 /// What the home-screen widgets (Android and iPhone) show, as the flat keys they read (`HomeWidget.saveWidgetData`), from the
 /// app's view of today (the dashboard's answer plus taps still waiting). Times are strings of epoch milliseconds,
@@ -36,4 +39,37 @@ Map<String, Object> widgetData(HabitsToday? v, DateTime now, {(int, String)? las
     'timer.elapsedMs': timer == null ? '0' : '${timer.elapsed(now).inMilliseconds}',
     'updatedAt': now.toUtc().toIso8601String(),
   };
+}
+
+/// What the Mac's desktop widgets show: the phones' keys (Water, Plants and Book timer share their code) plus the
+/// Mac-only widgets' (Today, Streaks, Screen time, Steps, Day strip). Lists go as JSON strings. Without [x] (the
+/// dashboard not reached yet) the extras' keys are left out, so a widget says "not yet" instead of showing zeros.
+Map<String, Object> macWidgetData(HabitsToday? v, DayExtras? x, DateTime now, {(int, String)? lastBook, String? coverFile}) {
+  final data = widgetData(v, now, lastBook: lastBook, coverFile: coverFile);
+  data['today.habits'] = jsonEncode([
+    for (final h in v?.habits ?? const <HabitCard>[])
+      {
+        'name': h.name,
+        'icon': h.icon,
+        'key': h.key,
+        'progressText': h.progressText,
+        'value': h.value,
+        'goal': h.goal.target,
+        'status': h.status.name,
+        'streak': h.streak.current,
+        'week': [for (final d in h.week) d.name],
+      },
+  ]);
+  if (x == null) return data;
+  final screen = x.tile('screen'), doom = x.tile('doom'), steps = x.tile('steps');
+  data['screen.totalMin'] = (screen?.minutes ?? 0).round();
+  data['screen.doomMin'] = (doom?.minutes ?? (x.doom.appMinutes + x.doom.webMinutes)).round();
+  data['screen.limitMin'] = x.doom.limitMin;
+  data['screen.top'] = jsonEncode([for (final a in x.topApps.take(3)) {'name': a.name, 'minutes': a.minutes, 'doom': a.doom}]);
+  data['steps.today'] = (steps?.count ?? 0).round();
+  data['steps.goal'] = (v?.byKey('steps')?.goal.target ?? 8000).round();
+  data['steps.byHour'] = jsonEncode(x.stepsByHour);
+  data['strip'] = jsonEncode([for (final p in x.strip) {'lane': p.lane, 'startMin': p.startMin, 'endMin': p.endMin}]);
+  data['extras.updatedAt'] = x.fetchedAt.toUtc().toIso8601String();
+  return data;
 }

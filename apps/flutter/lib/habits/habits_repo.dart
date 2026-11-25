@@ -61,7 +61,15 @@ class HabitsRepo {
   Future<HabitsToday?> current() async {
     final c = await cached();
     if (c == null) return null;
-    return applyPending(c, await outbox.pendingItems(), now());
+    final v = applyPending(c, await outbox.pendingItems(), now());
+    // A start sent without a page (the widgets' Start) begins where the book was left: the dashboard fills that in.
+    // Until it answers, show the page this phone knows for the book rather than 0.
+    final t = v.timer;
+    if (t != null && t.pending && t.startPage == 0) {
+      final known = await lastBook();
+      if (known != null && known.id == t.bookId && known.page > 0) return v.copyWith(timer: t.copyWith(startPage: known.page));
+    }
+    return v;
   }
 
   /// The current view, then again after every tap and refresh.
@@ -226,7 +234,8 @@ class HabitsRepo {
   // ---- the paper-book timer ----
 
   Future<void> startTimer(int bookId, String title, {int? startPage, int? pages, String? cover, String? clientId, DateTime? at}) async {
-    await rememberLastBook(bookId, title, startPage ?? 0, cover: cover);
+    final known = await lastBook();
+    await rememberLastBook(bookId, title, startPage ?? (known?.id == bookId ? known!.page : 0), cover: cover);
     await tap('/api/reading/timer', {'bookId': bookId, 'title': title, 'startPage': ?startPage, 'pages': ?pages, 'cover': ?cover}, clientId: clientId, at: at);
   }
 

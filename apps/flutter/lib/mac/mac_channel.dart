@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 
@@ -54,6 +55,12 @@ class MacChannel {
 
   /// Opens Privacy & Security › Full Disk Access and shows Hearth.app in Finder, to drag in or pick.
   Future<void> openFullDiskAccess() => _channel.invokeMethod<void>('openFullDiskAccess');
+
+  /// The App Group container the Mac widgets share with Hearth (`TEAMID0000.app.hearth.dashboard`).
+  Future<Directory?> appGroupDir() async {
+    final p = await _channel.invokeMethod<String>('appGroupPath');
+    return p == null ? null : Directory(p);
+  }
 
   /// Opens a web page (the dashboard) or a file (a log, in Console) the Mac's usual way.
   Future<void> openUrl(Uri url) => _channel.invokeMethod<void>('openUrl', url.toString());

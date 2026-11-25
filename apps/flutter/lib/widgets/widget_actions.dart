@@ -25,7 +25,11 @@ const widgetProviders = ['app.hearth.dashboard.widgets.WaterWidget', 'app.hearth
 const iosWidgetKinds = ['WaterWidget', 'PlantsWidget', 'TimerWidget', 'LockWaterWidget', 'LockPlantsWidget', 'LockTimerWidget', 'LockReadingWidget'];
 const appGroupId = 'group.app.hearth.dashboard';
 
-/// The App Group container the iPhone widgets share with the app (null elsewhere).
+/// The Mac's App Group: team-prefixed, since the Mac app has no provisioning profile (docs/handoff-mac-test.md).
+const macAppGroupId = 'TEAMID0000.app.hearth.dashboard';
+
+/// The App Group container the iPhone widgets share with the app (null elsewhere; the Mac asks its own channel,
+/// `MacChannel.appGroupDir`, since path_provider only knows App Groups on iOS).
 Future<Directory?> appGroupDir() async {
   if (!Platform.isIOS) return null;
   final path = await PathProviderFoundation().getContainerPath(appGroupIdentifier: appGroupId);

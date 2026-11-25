@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:personal_dashboard/mac/mac_channel.dart';
 
@@ -50,6 +51,9 @@ class FakeMacChannel implements MacChannel {
 
   @override
   Future<void> openFullDiskAccess() async => calls.add('openFullDiskAccess');
+  Directory? group;
+  @override
+  Future<Directory?> appGroupDir() async => group;
   @override
   Future<void> openUrl(Uri url) async => calls.add('openUrl $url');
 }

@@ -74,6 +74,8 @@ final class MacChannel: NSObject {
       }
       NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
       result(nil)
+    case "appGroupPath":
+      result(FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: MacChannel.appGroup)?.path)
     case "openUrl":
       if let s = call.arguments as? String, let u = s.hasPrefix("/") ? URL(fileURLWithPath: s) : URL(string: s) {
         NSWorkspace.shared.open(u)

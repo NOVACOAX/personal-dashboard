@@ -193,4 +193,13 @@ void main() {
     expect(cardOf(await view(), 'Water').value, 250);
     expect(await outbox.pendingItems(), isEmpty);
   });
+
+  test("a widget Start (no page given) shows the book's known page until the dashboard answers, and keeps it", () async {
+    await repo.refresh();
+    await repo.pickBook(2, 'The Overstory', 257);
+    dash.online = false;
+    await repo.startTimer(2, 'The Overstory'); // as the widget's Start does
+    expect((await view()).timer!.startPage, 257);
+    expect((await repo.lastBook())!.page, 257);
+  });
 }

@@ -2,8 +2,13 @@ import Foundation
 import SwiftUI
 import WidgetKit
 
-/// The App Group Hearth shares with its widgets (`lib/widgets/widget_actions.dart`, `appGroupId`).
+/// The App Group Hearth shares with its widgets (`lib/widgets/widget_actions.dart`, `appGroupId`). The Mac's is
+/// team-prefixed: the Mac app has no provisioning profile (docs/handoff-mac-test.md).
+#if os(macOS)
+let appGroup = "TEAMID0000.app.hearth.dashboard"
+#else
 let appGroup = "group.app.hearth.dashboard"
+#endif
 
 /// What the app last wrote for the widgets (`lib/widgets/widget_data.dart`): the same keys as the Android widgets,
 /// stored by `home_widget` in the App Group's `UserDefaults`.
@@ -106,18 +111,46 @@ enum TapInbox {
 /// Fixed data colours, the dashboard's `tokens.css` (light / dark).
 extension Color {
   static func data(_ light: UInt32, _ dark: UInt32) -> Color {
+    #if os(macOS)
+    Color(NSColor(name: nil) { a in a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(hex: dark) : NSColor(hex: light) })
+    #else
     Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
+    #endif
   }
   static let water = data(0x1B7DCF, 0x55B6FF)
   static let plant = data(0x3B8B2F, 0x7ED36B)
   static let read = data(0xA77406, 0xEAB53E)
+  static let steps = data(0x00897B, 0x4DD0C1)
+  static let doom = data(0xD02A40, 0xFF5A6E)
+  static let screen = data(0x5F6B86, 0x8E99B3)
+  static let coding = data(0x3C55E4, 0x5F78FF)
+  static let music = data(0x11895A, 0x2FCA86)
+  static let watch = data(0x7A4FDF, 0xA982FF)
+  static let place = data(0x74820E, 0xC6D35C)
+  static let workout = data(0xD4501F, 0xFF7D55)
+  /// An own habit: the app's indigo seed.
+  static let custom = data(0x4C5AA9, 0xBAC3FF)
 }
 
+#if os(macOS)
+extension NSColor {
+  convenience init(hex: UInt32) {
+    self.init(srgbRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)
+  }
+}
+
+/// An image from a file in the App Group (the book cover).
+func fileImage(_ path: String) -> Image? { NSImage(contentsOfFile: path).map { Image(nsImage: $0) } }
+#else
 extension UIColor {
   convenience init(hex: UInt32) {
     self.init(red: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)
   }
 }
+
+/// An image from a file in the App Group (the book cover).
+func fileImage(_ path: String) -> Image? { UIImage(contentsOfFile: path).map { Image(uiImage: $0) } }
+#endif
 
 /// A link that opens Hearth (`home_widget` only passes links carrying `homeWidget`).
 func appLink(_ action: String) -> URL { URL(string: "homewidget://\(action)?homeWidget")! }

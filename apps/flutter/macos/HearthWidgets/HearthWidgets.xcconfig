@@ -1,0 +1,2 @@
+// The widget extension's version follows the app's (FLUTTER_BUILD_NAME / FLUTTER_BUILD_NUMBER from pubspec.yaml).
+#include "../Flutter/ephemeral/Flutter-Generated.xcconfig"
