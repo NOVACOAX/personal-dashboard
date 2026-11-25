@@ -11,6 +11,13 @@ import '../features/settings/live_tracking_screen.dart';
 import '../features/settings/settings_screen.dart';
 import 'deps.dart';
 
+/// From this width a Mac window's bottom bar becomes a navigation rail and Today gets its second column. The phones
+/// keep their layout whatever their width (Android in landscape included).
+const wideBreakpoint = 700.0;
+
+/// From this width a Mac window's Habits shows the list and a habit's detail side by side.
+const twoPaneBreakpoint = 900.0;
+
 /// The app once connected: Today, Habits, Reading (the paper-book timer until the reader app joins it in build 5)
 /// and Settings, on a Material 3 navigation bar (approved build 2 mockups, decision 1).
 class MainShell extends StatefulWidget {
@@ -110,34 +117,61 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     await showPageSheet(context, widget.deps, timer);
   }
 
+  void _select(int i) {
+    setState(() => _tab = i);
+    if (i == 2) unawaited(widget.deps.habits.refresh().catchError((_) => null));
+  }
+
+  static const _dests = [
+    (Icons.today_outlined, Icons.today, 'Today'),
+    (Icons.checklist, Icons.checklist, 'Habits'),
+    (Icons.menu_book_outlined, Icons.menu_book, 'Reading'),
+    (Icons.settings_outlined, Icons.settings, 'Settings'),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final d = widget.deps, c = widget.config;
-    return Scaffold(
-      body: IndexedStack(index: _tab, children: [
-        HomeScreen(
-          deps: d,
-          config: c,
-          syncOnOpen: widget.syncOnOpen,
-          onOpenHabit: (h) => openHabit(context, d, h),
-        ),
-        HabitsScreen(deps: d),
-        TimerScreen(deps: d, config: c, visible: _tab == 2),
-        SettingsScreen(deps: d, config: c),
-      ]),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) {
-          setState(() => _tab = i);
-          if (i == 2) unawaited(d.habits.refresh().catchError((_) => null));
-        },
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.today_outlined), selectedIcon: Icon(Icons.today), label: 'Today'),
-          NavigationDestination(icon: Icon(Icons.checklist), label: 'Habits'),
-          NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Reading'),
-          NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: 'Settings'),
-        ],
+    final pages = IndexedStack(index: _tab, children: [
+      HomeScreen(
+        deps: d,
+        config: c,
+        syncOnOpen: widget.syncOnOpen,
+        onOpenHabit: (h) => openHabit(context, d, h),
       ),
-    );
+      HabitsScreen(deps: d),
+      TimerScreen(deps: d, config: c, visible: _tab == 2),
+      SettingsScreen(deps: d, config: c),
+    ]);
+    return LayoutBuilder(builder: (context, box) {
+      if (d.platform.isMac && box.maxWidth >= wideBreakpoint) {
+        return Scaffold(
+          body: Row(children: [
+            NavigationRail(
+              selectedIndex: _tab,
+              onDestinationSelected: _select,
+              labelType: NavigationRailLabelType.all,
+              groupAlignment: -1,
+              destinations: [
+                for (final (icon, selected, label) in _dests)
+                  NavigationRailDestination(icon: Icon(icon), selectedIcon: Icon(selected), label: Text(label)),
+              ],
+            ),
+            VerticalDivider(width: 1, thickness: 1, color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .5)),
+            Expanded(child: pages),
+          ]),
+        );
+      }
+      return Scaffold(
+        body: pages,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: _select,
+          destinations: [
+            for (final (icon, selected, label) in _dests) NavigationDestination(icon: Icon(icon), selectedIcon: Icon(selected), label: label),
+          ],
+        ),
+      );
+    });
   }
 }

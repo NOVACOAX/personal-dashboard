@@ -11,6 +11,7 @@ import 'habit_detail_screen.dart';
 import 'habit_editor_screen.dart';
 import 'plants_screen.dart';
 import 'status_mark.dart';
+import '../../app/shell.dart' show twoPaneBreakpoint;
 
 /// Opens a habit's detail, with its calendar (Plants' detail leads on to the plant list).
 void openHabit(BuildContext context, AppDeps deps, HabitCard habit) {
@@ -19,13 +20,45 @@ void openHabit(BuildContext context, AppDeps deps, HabitCard habit) {
 
 void openPlants(BuildContext context, AppDeps deps) => unawaited(Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlantsScreen(deps: deps))));
 
-/// The Habits tab: every habit with its streak and this week's seven days; "New habit" adds your own.
-class HabitsScreen extends StatelessWidget {
+/// The Habits tab: every habit with its streak and this week's seven days; "New habit" adds your own. From
+/// [twoPaneBreakpoint] wide (a Mac window) the clicked habit's detail shows beside the list instead of on a page.
+class HabitsScreen extends StatefulWidget {
   const HabitsScreen({super.key, required this.deps});
   final AppDeps deps;
 
   @override
+  State<HabitsScreen> createState() => _HabitsScreenState();
+}
+
+class _HabitsScreenState extends State<HabitsScreen> {
+  /// The habit shown beside the list (two panes); the first habit until one is clicked.
+  int? _selected;
+
+  @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      if (!widget.deps.platform.isMac || box.maxWidth < twoPaneBreakpoint) return _list(context, (h) => openHabit(context, widget.deps, h));
+      return StreamBuilder<HabitsToday?>(
+        stream: widget.deps.habits.view(),
+        builder: (context, snap) {
+          final habits = snap.data?.habits ?? const <HabitCard>[];
+          final shown = habits.where((h) => h.id == _selected).firstOrNull ?? habits.firstOrNull;
+          return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(width: 420, child: _list(context, (h) => setState(() => _selected = h.id), selected: shown?.id)),
+            VerticalDivider(width: 1, thickness: 1, color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .5)),
+            Expanded(
+              child: shown == null
+                  ? const SizedBox.shrink()
+                  : HabitDetailScreen(key: ValueKey(shown.id), deps: widget.deps, habit: shown, embedded: true),
+            ),
+          ]);
+        },
+      );
+    });
+  }
+
+  Widget _list(BuildContext context, void Function(HabitCard) onTap, {int? selected}) {
+    final deps = widget.deps;
     final t = Theme.of(context);
     final s = t.colorScheme;
     return Scaffold(
@@ -62,7 +95,7 @@ class HabitsScreen extends StatelessWidget {
                     ),
                     for (final (i, h) in v.habits.indexed) ...[
                       if (i > 0) Divider(height: 1, color: s.outlineVariant.withValues(alpha: .55)),
-                      _HabitLine(habit: h, today: today!, plants: v.plants.length, onTap: () => openHabit(context, deps, h)),
+                      _HabitLine(habit: h, today: today!, plants: v.plants.length, selected: h.id == selected, onTap: () => onTap(h)),
                     ],
                   ]),
                 ),
@@ -80,17 +113,22 @@ class HabitsScreen extends StatelessWidget {
 }
 
 class _HabitLine extends StatelessWidget {
-  const _HabitLine({required this.habit, required this.today, required this.plants, required this.onTap});
+  const _HabitLine({required this.habit, required this.today, required this.plants, required this.onTap, this.selected = false});
   final HabitCard habit;
   final int today;
   final int plants;
   final VoidCallback onTap;
 
+  /// Shown in the detail pane beside the list.
+  final bool selected;
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final color = habitColor(context, habit);
-    return InkWell(
+    return Material(
+      color: selected ? t.colorScheme.secondaryContainer : Colors.transparent,
+      child: InkWell(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
@@ -112,6 +150,7 @@ class _HabitLine extends StatelessWidget {
           ]),
         ]),
       ),
+    ),
     );
   }
 }

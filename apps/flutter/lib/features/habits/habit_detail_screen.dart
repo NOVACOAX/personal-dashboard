@@ -16,9 +16,12 @@ import 'status_mark.dart';
 /// One habit: today, its goal (and Change goal), current and best streak, and the last 12 weeks as weeks of seven
 /// squares or as one line per day. History comes from the dashboard; offline the screen says so.
 class HabitDetailScreen extends StatefulWidget {
-  const HabitDetailScreen({super.key, required this.deps, required this.habit});
+  const HabitDetailScreen({super.key, required this.deps, required this.habit, this.embedded = false});
   final AppDeps deps;
   final HabitCard habit;
+
+  /// Shown beside the Habits list (a wide Mac window) rather than as its own page: no back button, nothing to pop.
+  final bool embedded;
 
   @override
   State<HabitDetailScreen> createState() => _HabitDetailScreenState();
@@ -85,6 +88,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: !widget.embedded,
         title: Text(h.name),
         actions: [
           if (h.isCustom && h.id > 0)
@@ -95,7 +99,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
                 final deleted = await Navigator.of(context).push<bool>(
                   MaterialPageRoute(fullscreenDialog: true, builder: (_) => HabitEditorScreen(deps: widget.deps, habit: h)),
                 );
-                if (deleted == true && context.mounted) Navigator.of(context).pop();
+                if (deleted == true && context.mounted && !widget.embedded) Navigator.of(context).pop();
               },
             ),
         ],

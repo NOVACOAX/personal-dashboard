@@ -23,8 +23,14 @@ class Config {
 class ConfigStore {
   /// On the iPhone the token must be readable while the phone is locked: the background sync, HealthKit's
   /// background delivery and the Shortcuts action all run then. (Android ignores the iOS options.)
+  /// On the Mac it goes in the login keychain: Hearth has no provisioning profile there, and the data protection
+  /// keychain refuses an app without one (docs/handoff-mac-test.md).
   ConfigStore({FlutterSecureStorage? storage})
-      : _s = storage ?? const FlutterSecureStorage(iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device));
+      : _s = storage ??
+            const FlutterSecureStorage(
+              iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
+              mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+            );
 
   final FlutterSecureStorage _s;
   static const _kConfig = 'config';

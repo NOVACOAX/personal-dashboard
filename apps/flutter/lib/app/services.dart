@@ -14,12 +14,14 @@ import '../sync/sync_runner.dart';
 import 'platform.dart';
 
 /// The collectors this platform has: Android sends screen time and Health Connect; the iPhone sends Apple Health
-/// only (its screen time comes from the Mac helper and the Shortcuts feed).
-Future<List<Collector>> platformCollectors(AppDb db, {required bool background}) async {
-  if (!Platform.isAndroid && !Platform.isIOS) return const [];
+/// only (its screen time comes from the Mac helper and the Shortcuts feed). The Mac has none: its screen time is
+/// sent by the Swift helper inside Hearth.
+Future<List<Collector>> platformCollectors(AppDb db, {required bool background, AppPlatform? platform}) async {
+  final p = platform ?? hostPlatform;
+  if (p == AppPlatform.macos || (!Platform.isAndroid && !Platform.isIOS)) return const [];
   final version = (await PackageInfo.fromPlatform()).version;
   final kv = DbKv(db);
-  if (Platform.isIOS) {
+  if (p == AppPlatform.ios) {
     return [HealthCollector(const HealthChannel(), kv, appVersion: version, background: background, platform: AppPlatform.ios)];
   }
   return [

@@ -46,8 +46,9 @@ Future<void> main() async {
     onDisconnect: cancelBackgroundSync,
     now: DateTime.now,
     habits: habits,
-    initialWidgetUri: HomeWidget.initiallyLaunchedFromHomeWidget,
-    widgetUris: HomeWidget.widgetClicked,
+    // home_widget has no Mac side: Hearth's own channel brings the Mac widgets' links (pd/mac, build 4).
+    initialWidgetUri: Platform.isMacOS ? null : HomeWidget.initiallyLaunchedFromHomeWidget,
+    widgetUris: Platform.isMacOS ? null : HomeWidget.widgetClicked,
     drainWidgets: Platform.isIOS
         ? () async {
             final group = await appGroupDir();
