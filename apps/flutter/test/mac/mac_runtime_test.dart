@@ -25,18 +25,29 @@ void main() {
   late DateTime now;
   late int syncs;
   late int drains;
+  late bool online;
   Completer<void>? hold;
 
-  MacRuntime runtime({List<MacJob> jobs = const [], Stream<bool>? networkUp}) => MacRuntime(
+  /// How long a sync takes on the clock (the first address timing out before the home network answers).
+  var syncTakes = Duration.zero;
+  final logged = <String>[];
+
+  MacRuntime runtime({List<MacJob> jobs = const [], List<MacJob> quickJobs = const [], Stream<bool>? networkUp, Duration limit = const Duration(minutes: 2)}) =>
+      MacRuntime(
         channel: channel,
         sync: () async {
           syncs++;
+          now = now.add(syncTakes);
           if (hold != null) await hold!.future;
+          return online;
         },
         drainWidgets: () async => drains++,
         now: () => now,
         jobs: jobs,
+        quickJobs: quickJobs,
         networkUp: networkUp,
+        limit: limit,
+        log: logged.add,
         ticker: false,
       );
 
@@ -45,7 +56,10 @@ void main() {
     now = DateTime(2026, 11, 25, 9);
     syncs = 0;
     drains = 0;
+    online = true;
     hold = null;
+    syncTakes = Duration.zero;
+    logged.clear();
   });
 
   test('start syncs at once, again after an hour, not at 59 minutes', () async {
@@ -134,4 +148,103 @@ void main() {
     await job.step();
     expect(d.todayCalls, 2);
   });
+
+  test('the habits refresh runs every 2 minutes, even when the sync at start took a while, so a glass from the web shows within 5', () async {
+    final runs = <DateTime>[];
+    final quick = _RecordingJob(() => runs.add(now));
+    syncTakes = const Duration(seconds: 9);
+    final start = now;
+    final r = runtime(quickJobs: [quick]);
+    await r.start();
+    // The ticker keeps the phase it was started with: every 30 seconds from the start.
+    for (var i = 1; i <= 40; i++) {
+      now = start.add(Duration(seconds: 30 * i));
+      await r.tick();
+    }
+    final gaps = [for (var i = 1; i < runs.length; i++) runs[i].difference(runs[i - 1])];
+    expect(runs.first, start, reason: 'at start, not after the sync');
+    expect(gaps.every((g) => g <= const Duration(minutes: 2)), isTrue, reason: '$gaps');
+    expect(runs.length, greaterThanOrEqualTo(10));
+    r.stop();
+  });
+
+  test('a sync that never finishes is given up after its limit: the habits refresh and later syncs still run', () async {
+    final quick = CountingJob(), slow = CountingJob();
+    hold = Completer<void>(); // never completes, like a request lost across a sleep
+    final r = runtime(quickJobs: [quick], jobs: [slow], limit: const Duration(milliseconds: 20));
+    final started = r.start();
+    await pumpEventQueue();
+    expect(syncs, 1);
+    expect(quick.runs, 1, reason: 'the refresh does not wait for the sync');
+    await started;
+    expect(logged.single, contains('sync'));
+    hold = null;
+    now = now.add(const Duration(minutes: 2));
+    await r.tick();
+    expect(quick.runs, 2);
+    expect(syncs, 2, reason: 'a given-up sync counts as failed: a new one runs in 2 minutes instead of joining it');
+    channel.send(const MacEvent('wake'));
+    await pumpEventQueue();
+    expect(syncs, 3);
+    r.stop();
+  });
+
+  test('a job that never finishes is given up after its limit and runs again next time', () async {
+    final stuck = _RecordingJob(() {}, hang: true);
+    final r = runtime(quickJobs: [stuck], limit: const Duration(milliseconds: 20));
+    await r.start();
+    now = now.add(const Duration(minutes: 2));
+    await r.tick();
+    expect(stuck.calls, 2);
+    r.stop();
+  });
+
+  test('a sync that found no dashboard (just woken, the Wi-Fi not back yet) is tried again in 2 minutes, not in an hour', () async {
+    online = false;
+    final r = runtime();
+    await r.start();
+    expect(syncs, 1);
+    now = now.add(const Duration(minutes: 1, seconds: 30));
+    await r.tick();
+    expect(syncs, 1);
+    online = true;
+    now = now.add(const Duration(seconds: 30));
+    await r.tick();
+    expect(syncs, 2);
+    now = now.add(const Duration(minutes: 30));
+    await r.tick();
+    expect(syncs, 2, reason: 'back to hourly once it answered');
+    r.stop();
+  });
+
+  test('ticks that overlap a running refresh do not stack another one', () async {
+    final gate = Completer<void>();
+    final quick = _RecordingJob(() {}, wait: gate.future);
+    final r = runtime(quickJobs: [quick]);
+    final started = r.start();
+    await pumpEventQueue();
+    now = now.add(const Duration(minutes: 2));
+    unawaited(r.tick());
+    await pumpEventQueue();
+    expect(quick.calls, 1);
+    gate.complete();
+    await started;
+    r.stop();
+  });
+}
+
+class _RecordingJob implements MacJob {
+  _RecordingJob(this.onStep, {this.hang = false, this.wait});
+  final void Function() onStep;
+  final bool hang;
+  final Future<void>? wait;
+  var calls = 0;
+
+  @override
+  Future<void> step() async {
+    calls++;
+    onStep();
+    if (hang) await Completer<void>().future;
+    if (wait != null) await wait;
+  }
 }

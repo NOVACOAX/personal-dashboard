@@ -121,14 +121,17 @@ Future<void> main() async {
       channel: mac,
       sync: () async {
         final c = await configs.load();
-        if (c == null) return;
-        await deps.sync.syncNow(c);
+        if (c == null) return true;
+        final report = await deps.sync.syncNow(c);
         await dayExtras?.refresh();
+        return !report.offline;
       },
       drainWidgets: drainMacWidgets,
       now: DateTime.now,
-      jobs: [HabitsRefreshJob(habits), HelperMoveOver(const ProcessShell(), macHelperFiles(), mac), ?resign],
+      quickJobs: [HabitsRefreshJob(habits, log: hearthLog)],
+      jobs: [HelperMoveOver(const ProcessShell(), macHelperFiles(), mac), ?resign],
       networkUp: networkUp,
+      log: hearthLog,
     ).start());
   }
   // Already set up: make sure the hourly job is registered (keeps an existing one).

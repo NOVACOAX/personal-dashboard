@@ -33,6 +33,12 @@ Future<http.Response> Function(http.Request) both(Object body, {int status = 200
 
 Widget home(FakeDashboard d, {FakeSync? sync}) => MaterialApp(home: HomeScreen(deps: fakeDeps(d.handle, sync: sync), config: config));
 
+/// A Mac window narrower than the two-column Today (the test surface is 800 wide).
+Future<void> narrowMac(WidgetTester t) async {
+  await t.binding.setSurfaceSize(const Size(440, 900));
+  addTearDown(() => t.binding.setSurfaceSize(null));
+}
+
 void main() {
   testWidgets('habits come first, in order, with their progress, then the glance', (t) async {
     final d = FakeDashboard()..glance = today();
@@ -113,7 +119,7 @@ void main() {
     expect(d.ticks, hasLength(1));
   });
 
-  testWidgets('a refresh error keeps the cached habits and the chip says offline', (t) async {
+  testWidgets('a refresh error keeps the cached habits and the chip says offline, with the last time anything came', (t) async {
     final d = FakeDashboard()..glance = today();
     final db = AppDb(NativeDatabase.memory());
     final first = fakeDeps(d.handle, db: db);
@@ -124,7 +130,87 @@ void main() {
     await t.pumpWidget(MaterialApp(home: HomeScreen(deps: fakeDeps(d.handle, db: db, kv: kv), config: config)));
     await t.pumpAndSettle();
     expect(find.text('0 of 8 glasses'), findsOneWidget);
+    // The habits came at 10:44 (fakeDeps' clock), the glance at 09:12: the chip says the later one.
+    expect(find.text('Offline · updated 10:44'), findsOneWidget);
+  });
+
+  testWidgets('the chip stops saying Offline once a refresh reaches the dashboard, and the glance is fetched again', (t) async {
+    await narrowMac(t);
+    final d = FakeDashboard()
+      ..glance = today()
+      ..online = false;
+    final kv = MemoryKv();
+    await kv.set('today.cache', jsonEncode({'fetchedAt': DateTime(2026, 11, 23, 9, 12).toIso8601String(), 'today': today(steps: 4980)}));
+    final deps = fakeDeps(d.handle, kv: kv, platform: AppPlatform.macos);
+    await t.pumpWidget(MaterialApp(home: HomeScreen(deps: deps, config: config)));
+    await t.pumpAndSettle();
     expect(find.text('Offline · updated 09:12'), findsOneWidget);
+    // The Mac's 2-minute refresh, with the window open and not focused (no resume, no sync from the screen).
+    d.online = true;
+    d.glance = today(steps: 7000);
+    await deps.habits.refresh();
+    await t.pumpAndSettle();
+    expect(find.textContaining('Offline'), findsNothing);
+    expect(find.text('7,000'), findsOneWidget);
+  });
+
+  testWidgets('a refresh that finds no dashboard says Offline at once, though the glance answered earlier', (t) async {
+    await narrowMac(t);
+    final d = FakeDashboard()..glance = today();
+    final deps = fakeDeps(d.handle, platform: AppPlatform.macos);
+    await t.pumpWidget(MaterialApp(home: HomeScreen(deps: deps, config: config)));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Offline'), findsNothing);
+    d.online = false;
+    await deps.habits.refresh();
+    await t.pumpAndSettle();
+    expect(find.text('Offline · updated 10:44'), findsOneWidget);
+  });
+
+  testWidgets('with the Mac window open but not focused (inactive: no resume comes), a glass from the web shows at the next refresh', (t) async {
+    await narrowMac(t);
+    final d = FakeDashboard()..glance = today();
+    final deps = fakeDeps(d.handle, platform: AppPlatform.macos);
+    await t.pumpWidget(MaterialApp(home: HomeScreen(deps: deps, config: config)));
+    await t.pumpAndSettle();
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await t.pump();
+    expect(find.text('0 of 8 glasses'), findsOneWidget);
+    d.glasses.add('web-1'); // added on the web
+    await deps.habits.refresh(); // MacRuntime's 2-minute refresh
+    await t.pumpAndSettle();
+    expect(find.text('1 of 8 glasses'), findsOneWidget);
+  });
+
+  testWidgets("on the Mac, the chip's Synced time follows the newest refresh, not only the hourly sync", (t) async {
+    await narrowMac(t);
+    final d = FakeDashboard()..glance = today();
+    final sync = FakeSync()..report = SyncReport(at: DateTime(2026, 11, 23, 9, 0), items: const [], via: 'http://192.168.1.10:8790');
+    var clockNow = DateTime(2026, 11, 23, 10, 44);
+    final deps = fakeDeps(d.handle, sync: sync, clock: () => clockNow, platform: AppPlatform.macos);
+    await t.pumpWidget(MaterialApp(home: HomeScreen(deps: deps, config: config)));
+    await t.pumpAndSettle();
+    expect(find.text('Synced 10:44 · via Tailscale'), findsOneWidget);
+    clockNow = DateTime(2026, 11, 23, 10, 46);
+    await deps.habits.refresh();
+    await t.pumpAndSettle();
+    expect(find.text('Synced 10:46 · via Tailscale'), findsOneWidget);
+  });
+
+  testWidgets('past midnight, the next refresh moves Today to the new day and fetches its glance', (t) async {
+    await narrowMac(t);
+    final d = FakeDashboard()..glance = today();
+    var clockNow = DateTime(2026, 11, 23, 23, 58);
+    final deps = fakeDeps(d.handle, clock: () => clockNow, platform: AppPlatform.macos);
+    await t.pumpWidget(MaterialApp(home: HomeScreen(deps: deps, config: config)));
+    await t.pumpAndSettle();
+    expect(find.text('Monday 23 November'), findsOneWidget);
+    clockNow = DateTime(2026, 11, 24, 0, 3);
+    d.glance = {...today(steps: 3456), 'date': '2026-11-24'};
+    await deps.habits.refresh();
+    await t.pumpAndSettle();
+    expect(find.text('Tuesday 24 November'), findsOneWidget);
+    expect(find.text('3,456'), findsOneWidget);
   });
 
   testWidgets('shows today from the dashboard', (t) async {

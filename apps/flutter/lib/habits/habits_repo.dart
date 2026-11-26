@@ -89,11 +89,26 @@ class HabitsRepo {
     return refreshWith(a);
   }
 
+  /// When the cached answer was asked for. Refreshes overlap (the Mac's timer, a sync, the screen opening), and an
+  /// answer that took longer (the first address timing out) may land after a newer one: it is older news and goes.
+  DateTime? _answerAsked;
+
+  /// The address the last answer came from (for the sync chip: "via home Wi-Fi").
+  Uri? via;
+
   Future<HabitsToday?> refreshWith(Api a) async {
     final asked = now();
     try {
-      final j = await a.get('/api/habits/today?date=${ymd(now())}');
+      final j = await a.get('/api/habits/today?date=${ymd(asked)}');
       final today = HabitsToday.fromJson(j);
+      final newer = _answerAsked;
+      if (newer != null && asked.isBefore(newer)) {
+        offline = false;
+        await _emit();
+        return null;
+      }
+      _answerAsked = asked;
+      via = a.activeBase;
       fetchedAt = now();
       await kv.set(cacheKey, jsonEncode({'fetchedAt': fetchedAt!.toIso8601String(), 'today': today.toJson()}));
       // The answer has every tap sent before it was asked for.
