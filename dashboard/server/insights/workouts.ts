@@ -128,14 +128,24 @@ export async function buildWorkouts(db: Db, from: string, to: string): Promise<W
   }
 }
 
+/**
+ * Weigh-ins in [from, to), oldest first: openGym's are the source, and a phone's weight counts only on a local day
+ * with no openGym weigh-in (spec §7.6). Shared by the weight chart and the web's health summary.
+ */
+export async function mergedWeighs(db: Db, from: Date, to: Date): Promise<(Weigh & { from: 'opengym' | 'phone' })[]> {
+  const [og, phone] = await Promise.all([load(db, 'weigh-in', from, to).then(weighsOf), phoneWeighs(db, from, to)])
+  const ogDays = new Set(og.map(x => localDate(x.at)))
+  return [
+    ...og.map(x => ({ ...x, from: 'opengym' as const })),
+    ...phone.filter(x => !ogDays.has(localDate(x.at))).map(x => ({ ...x, from: 'phone' as const })),
+  ].sort((a, b) => a.at.getTime() - b.at.getTime())
+}
+
 /** Every weigh-in in the range (kg), and for each day the mean of the weigh-in days in the 7 days up to it. */
 export async function weightSeries(db: Db, from: string, to: string): Promise<WeightSeries> {
   const w = rangeWindow({ from, to })
   const since = startOfLocalDay(addDays(from, -6))
-  const [og, phone] = await Promise.all([load(db, 'weigh-in', since, w.to).then(weighsOf), phoneWeighs(db, since, w.to)])
-  // openGym weigh-ins are the source; a phone weight counts only on a day with none (spec §7.6).
-  const ogDays = new Set(og.map(x => localDate(x.at)))
-  const all = [...og, ...phone.filter(x => !ogDays.has(localDate(x.at)))].sort((a, b) => a.at.getTime() - b.at.getTime())
+  const all = await mergedWeighs(db, since, w.to)
   const byDay = new Map<string, number[]>()
   for (const x of all) byDay.set(localDate(x.at), [...(byDay.get(localDate(x.at)) ?? []), x.kg])
   const dayMean = new Map([...byDay.entries()].map(([d, ks]) => [d, ks.reduce((p, q) => p + q, 0) / ks.length]))
