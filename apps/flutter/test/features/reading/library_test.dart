@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:personal_dashboard/app/deps.dart';
 import 'package:personal_dashboard/core/config.dart';
+import 'package:personal_dashboard/features/reading/downloads_screen.dart';
 import 'package:personal_dashboard/features/reading/library_screen.dart';
 
 import '../../habits/fake_dashboard.dart';
@@ -82,5 +83,33 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Welcome to Dead House'), findsOneWidget);
     expect(find.text('Monster Blood'), findsOneWidget);
+  });
+
+  testWidgets('hold a book for its sheet; a downloaded book shows it, and is in Settings › Downloads', (t) async {
+    k.pages[18] = {for (var p = 0; p < 23; p++) p: '<div><p>Page $p</p></div>'};
+    await show(t);
+    expect(find.byTooltip('Not downloaded'), findsWidgets);
+    await t.longPress(find.text('Stay Out of the Basement').last);
+    for (var i = 0; i < 20 && find.text('Download').evaluate().isEmpty; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Download'), findsOneWidget);
+    Navigator.of(t.element(find.text('Download'))).pop();
+    await t.pumpAndSettle();
+    final book = (await t.runAsync(() => deps.reader.library.cached()))!.firstWhere((b) => b.bookId == 102);
+    await t.runAsync(() => deps.reader.download(book));
+    for (var i = 0; i < 10; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await t.pump();
+    }
+    expect(find.byTooltip('Downloaded'), findsOneWidget);
+    await t.pumpWidget(MaterialApp(home: DownloadsScreen(deps: deps)));
+    for (var i = 0; i < 40 && find.byType(CircularProgressIndicator).evaluate().isNotEmpty; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await t.pump();
+    }
+    expect(find.text('1 book on this device'), findsOneWidget);
+    expect(find.text('Stay Out of the Basement'), findsOneWidget);
   });
 }

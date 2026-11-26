@@ -87,6 +87,10 @@ class FakeKavitaDashboard {
       progress[body['chapterId'] as int] = {...body, 'lastModifiedUtc': '2026-11-26T10:00:00'};
       return http.Response('', 200);
     }
+    if (k == '/api/Reader/pdf') {
+      final b = resources['pdf/${q['chapterId']}'];
+      return b == null ? http.Response('missing', 400) : http.Response.bytes(b, 200, headers: {'content-type': 'application/pdf'});
+    }
     if (k == '/api/Reader/chapter-info') return _utf8(kavitaFixture('chapter-info.json'));
     if (k.endsWith('/chapters')) return _utf8(kavitaFixture('chapters.json'));
     return http.Response('{"statusMessage":"not faked: $k"}', 404);

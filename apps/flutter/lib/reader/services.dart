@@ -1,4 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../core/api.dart';
 import '../core/db.dart';
@@ -8,13 +13,15 @@ import '../habits/covers.dart';
 import 'kavita_api.dart';
 import 'library_repo.dart';
 import 'models.dart';
+import 'offline/book_store.dart';
 import 'progress_queue.dart';
 import 'session_tracker.dart';
 
 /// The reader's parts, made from what the app already has (the dashboard connection, the local database).
 class ReaderServices {
-  ReaderServices({required this.api, required this.kv, required this.db, required this.now, required this.covers, this.afterLog})
-      : kavita = KavitaApi(api),
+  ReaderServices({required this.api, required this.kv, required this.db, required this.now, required this.covers, this.afterLog, Future<Directory> Function()? booksDir})
+      : _booksDir = booksDir ?? (() async => Directory('${(await getApplicationSupportDirectory()).path}/books')),
+        kavita = KavitaApi(api),
         queue = ProgressQueue(db),
         outbox = Outbox(db, clock: now) {
     library = LibraryRepo(api: api, kavita: kavita, kv: kv);
@@ -29,6 +36,68 @@ class ReaderServices {
   final ProgressQueue queue;
   final Outbox outbox;
   late final LibraryRepo library;
+
+  final Future<Directory> Function() _booksDir;
+  Future<BookStore?>? _store;
+
+  /// Downloaded books; null where the device has no app storage (tests).
+  Future<BookStore?> store() => _store ??= () async {
+        try {
+          return BookStore(await _booksDir());
+        } on Object {
+          return null;
+        }
+      }();
+
+  /// Downloads running now: book id → how far (0–1).
+  final downloads = ValueNotifier<Map<int, double>>(const {});
+
+  /// Every chapter of the book is on the device.
+  Future<bool> isDownloaded(LibraryBook b) async {
+    final s = await store();
+    if (s == null || b.chapterIds.isEmpty) return false;
+    for (final c in b.chapterIds) {
+      if (!await s.isDownloaded(c)) return false;
+    }
+    return true;
+  }
+
+  /// Downloads a book (carries on where it stopped). Throws when the network goes.
+  Future<void> download(LibraryBook b) async {
+    final s = await store();
+    if (s == null || downloads.value.containsKey(b.bookId)) return;
+    void set(double v) => downloads.value = {...downloads.value, b.bookId: v};
+    set(0);
+    try {
+      await s.download(b, kavita, pages: b.pages, onProgress: set);
+    } finally {
+      downloads.value = {...downloads.value}..remove(b.bookId);
+    }
+  }
+
+  Future<void> removeDownload(LibraryBook b) async {
+    final s = await store();
+    for (final c in b.chapterIds) {
+      await s?.remove(c);
+    }
+    downloads.value = {...downloads.value}; // tell the screens
+  }
+
+  Future<int> bytesOf(LibraryBook b) async {
+    final s = await store();
+    var n = 0;
+    for (final c in b.chapterIds) {
+      n += await s?.bytesUsed(c) ?? 0;
+    }
+    return n;
+  }
+
+  /// The last place read on this device, per chapter: where an offline book opens.
+  Future<void> rememberPlace(ReaderPosition p) => kv.set('reader.place.${p.chapterId}', jsonEncode(p.toJson()));
+  Future<ReaderPosition?> place(int chapterId) async {
+    final raw = await kv.get('reader.place.$chapterId');
+    return raw == null ? null : ReaderPosition.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+  }
 
   /// After a session is logged: try to send it (the habits' send-and-refresh).
   final Future<void> Function()? afterLog;

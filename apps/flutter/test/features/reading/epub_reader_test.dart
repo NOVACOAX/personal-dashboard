@@ -14,6 +14,15 @@ import '../../support/fakes.dart';
 
 const book = LibraryBook(bookId: 101, title: 'Welcome to Dead House', source: 'kavita', kavitaSeriesId: 1, kavitaVolumeId: 20, libraryId: 1, chapterIds: [20], format: 'epub', pages: 20);
 
+/// Lets real disk work (the book store) and the screen move on together.
+Future<void> settle(WidgetTester t) async {
+  for (var i = 0; i < 40; i++) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 15)));
+    await t.pump(const Duration(milliseconds: 20));
+    if (i > 6 && find.byType(CircularProgressIndicator).evaluate().isEmpty) return;
+  }
+}
+
 void main() {
   late FakeKavitaDashboard k;
   late AppDeps deps;
@@ -31,11 +40,10 @@ void main() {
 
   Future<void> open(WidgetTester t) async {
     await t.pumpWidget(MaterialApp(home: EpubReaderScreen(deps: deps, book: book, surface: surface, onPosition: positions.add)));
-    // The spinner turns until the WebView says it's ready.
-    for (var i = 0; i < 5; i++) {
-      await t.pump(const Duration(milliseconds: 20));
-    }
+    // The spinner turns until the WebView says it's ready; the book store's files are real disk work.
+    await settle(t);
     surface.emit({'type': 'ready'});
+    await settle(t);
     await t.pumpAndSettle();
   }
 
@@ -50,10 +58,10 @@ void main() {
   testWidgets('reaching the end of a page loads the next one under it', (t) async {
     await open(t);
     surface.emit({'type': 'edge', 'dir': 'next', 'page': 3});
-    await t.pumpAndSettle();
+    await settle(t);
     expect(surface.of('append').single, startsWith('Hearth.append(4,"<div class=\\"calibre\\"><div><p>Page 4.</p>'));
     surface.emit({'type': 'edge', 'dir': 'prev', 'page': 3});
-    await t.pumpAndSettle();
+    await settle(t);
     expect(surface.of('prepend').single, startsWith('Hearth.prepend(2,'));
   });
 
@@ -83,6 +91,7 @@ void main() {
     await t.tap(find.byTooltip('Contents'));
     await t.pumpAndSettle();
     await t.tap(find.text('Start'));
+    await settle(t);
     await t.pumpAndSettle();
     expect(surface.of('open').last, contains('"page":0'));
     expect(positions.last.page, 0);

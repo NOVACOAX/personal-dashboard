@@ -79,7 +79,11 @@ class AppDeps {
     this.openWeb,
     this.mac,
     this.resign,
-  });
+    Future<Directory> Function()? booksDir,
+  }) : _booksDir = booksDir;
+
+  /// Where downloaded books go (tests pass a temporary folder).
+  final Future<Directory> Function()? _booksDir;
 
   final ConfigStore configs;
   final http.Client client;
@@ -127,5 +131,5 @@ class AppDeps {
   Api api(Config c) => Api(c, client: client);
 
   /// Hearth's Kavita reader (build 5): the library, Kavita through the dashboard, the reading log.
-  late final ReaderServices reader = ReaderServices(api: habits.api, kv: kv, db: habits.db, now: now, covers: habits.covers, afterLog: habits.sync);
+  late final ReaderServices reader = ReaderServices(api: habits.api, kv: kv, db: habits.db, now: now, covers: habits.covers, afterLog: habits.sync, booksDir: _booksDir);
 }

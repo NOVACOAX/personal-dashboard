@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/deps.dart';
 import '../../app/router.dart';
 import '../../core/config.dart';
+import '../reading/downloads_screen.dart';
 import '../setup/permissions_screen.dart';
 import 'live_tracking_screen.dart';
 import '../status/status_screen.dart';
@@ -50,6 +51,12 @@ class SettingsScreen extends StatelessWidget {
             subtitle: const Text('Doom-scroll apps opening and closing, through Shortcuts'),
             onTap: () => openLiveTracking(context, deps),
           ),
+        ListTile(
+          leading: const Icon(Icons.download_done),
+          title: const Text('Downloads'),
+          subtitle: const Text('Books kept to read with no network'),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DownloadsScreen(deps: deps))),
+        ),
         ListTile(
           leading: const Icon(Icons.sync),
           title: const Text('Sync'),

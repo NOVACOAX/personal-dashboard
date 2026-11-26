@@ -33,7 +33,7 @@ class EpubReaderScreen extends StatefulWidget {
 class EpubReaderScreenState extends State<EpubReaderScreen> with WidgetsBindingObserver {
   late final ReaderSurface surface;
   late final ReaderBridge bridge;
-  late final PageLoader loader;
+  late PageLoader loader;
   StreamSubscription<String>? _messages;
   final _ready = Completer<void>();
 
@@ -96,31 +96,38 @@ class EpubReaderScreenState extends State<EpubReaderScreen> with WidgetsBindingO
   ({Color bg, Color fg, Color fg2, Color bar, Color line}) get colors => themeColors(settings.pageTheme(_system));
 
   Future<void> _start() async {
-    final kavita = widget.deps.reader.kavita;
+    final r = widget.deps.reader;
+    final kavita = r.kavita;
     settings = await ReaderSettings.load(widget.deps.kv);
     if (!mounted) return;
     unawaited(surface.setBackground(colors.bg));
+    final store = await r.store();
     try {
       info = await kavita.chapterInfo(chapterId);
     } on Object {
       final b = widget.book;
-      info = ChapterInfo(pages: b.pages ?? 1, format: b.format, seriesId: b.kavitaSeriesId ?? 0, volumeId: b.kavitaVolumeId ?? 0, libraryId: b.libraryId ?? 0, title: b.title);
+      info = await store?.info(chapterId) ??
+          ChapterInfo(pages: b.pages ?? 1, format: b.format, seriesId: b.kavitaSeriesId ?? 0, volumeId: b.kavitaVolumeId ?? 0, libraryId: b.libraryId ?? 0, title: b.title);
     }
     try {
       toc = await kavita.chapters(chapterId);
     } on Object {
-      toc = const [];
+      toc = await store?.toc(chapterId) ?? const [];
     }
+    // Downloaded pages first; the pages read are kept, with the next three.
+    loader = PageLoader(kavita, store: store, pages: pages);
     // Places that waited go first, so Kavita's answer below is the newest.
-    await widget.deps.reader.flushQueue();
+    await r.flushQueue();
+    ReaderPosition? at;
     try {
-      final p = await kavita.getProgress(chapterId);
-      if (p != null) {
-        page = p.page.clamp(0, pages - 1);
-        xpath = p.page >= pages ? null : p.bookScrollId;
-      }
+      at = await kavita.getProgress(chapterId);
     } on Object {
-      // Offline: from the start (Task 8 keeps the last place on the device).
+      // Offline: where this device left it.
+      at = await r.place(chapterId);
+    }
+    if (at != null) {
+      page = at.page.clamp(0, pages - 1);
+      xpath = at.page >= pages ? null : at.bookScrollId;
     }
     final String html;
     try {
@@ -188,6 +195,7 @@ class EpubReaderScreenState extends State<EpubReaderScreen> with WidgetsBindingO
       at: widget.deps.now(), deliberateBack: wentBack,
     );
     tracker.position(p);
+    unawaited(widget.deps.reader.rememberPlace(p));
     widget.onPosition?.call(p);
   }
 

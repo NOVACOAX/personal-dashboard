@@ -9,6 +9,7 @@ import '../../core/config.dart';
 import '../../habits/models.dart';
 import '../../reader/models.dart';
 import '../../reader/open_book.dart';
+import 'book_sheet.dart';
 import 'timer_screen.dart';
 
 /// The Reading tab (build 5, mockup (a)): Continue reading, then the Kavita books (the ones being read and the single
@@ -29,6 +30,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   List<ReadingBook> _paper = const [];
   StreamSubscription<List<LibraryBook>>? _sub;
 
+  /// Books on the device (all their chapters downloaded).
+  Set<int> _downloaded = const {};
+
   Timer? _tick;
   var _timerRuns = false;
 
@@ -36,6 +40,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   void initState() {
     super.initState();
     _load();
+    widget.deps.reader.downloads.addListener(_onDownloads);
     // While a paper-book timer runs and this tab is open, the dashboard is asked every 30 s, so a Stop on the web
     // shows here.
     _tick = Timer.periodic(const Duration(seconds: 30), (_) {
@@ -60,6 +65,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           _continue = cont;
         });
       }
+      await _checkDownloads();
     });
     unawaited(widget.deps.habits.readingBooks().then((p) {
       if (mounted) setState(() => _paper = p);
@@ -69,9 +75,25 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void dispose() {
     _tick?.cancel();
+    widget.deps.reader.downloads.removeListener(_onDownloads);
     unawaited(_sub?.cancel());
     super.dispose();
   }
+
+  void _onDownloads() {
+    if (mounted) setState(() {});
+    unawaited(_checkDownloads());
+  }
+
+  Future<void> _checkDownloads() async {
+    final out = <int>{};
+    for (final b in _books.where((b) => b.readable)) {
+      if (await widget.deps.reader.isDownloaded(b)) out.add(b.bookId);
+    }
+    if (mounted) setState(() => _downloaded = out);
+  }
+
+  void _sheet(LibraryBook b) => unawaited(showBookSheet(context, widget.deps, b, onOpen: () => unawaited(_open(b))));
 
   Future<void> _open(LibraryBook b) async {
     await widget.deps.reader.library.opened(b);
@@ -122,7 +144,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
               _heading(context, 'Kavita', trailing: '${kavita.length} ${kavita.length == 1 ? 'book' : 'books'}'),
               if (kavita.isEmpty)
                 Text('No Kavita books yet (the dashboard brings them in every night).', style: t.textTheme.bodyMedium?.copyWith(color: s.onSurfaceVariant)),
-              if (grid.isNotEmpty) BookGrid(books: grid, deps: widget.deps, onOpen: (b) => unawaited(_open(b))),
+              if (grid.isNotEmpty)
+                BookGrid(books: grid, deps: widget.deps, onOpen: (b) => unawaited(_open(b)), onHold: _sheet, downloaded: _downloaded),
               if (series.isNotEmpty || other.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Card.filled(
@@ -137,7 +160,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         subtitle: Text('${e.value.length} books · ${e.value.where((b) => b.status == 'finished').length} read'),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                          builder: (_) => SeriesScreen(title: e.key, books: e.value, deps: widget.deps, onOpen: _open),
+                          builder: (_) => SeriesScreen(title: e.key, books: e.value, deps: widget.deps, onOpen: _open, onHold: _sheet, downloaded: _downloaded),
                         )),
                       ),
                     for (final b in other)
@@ -200,24 +223,32 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
 /// A split series' books (Goosebumps), opened from its row.
 class SeriesScreen extends StatelessWidget {
-  const SeriesScreen({super.key, required this.title, required this.books, required this.deps, required this.onOpen});
+  const SeriesScreen({super.key, required this.title, required this.books, required this.deps, required this.onOpen, this.onHold, this.downloaded = const {}});
   final String title;
   final List<LibraryBook> books;
   final AppDeps deps;
   final Future<void> Function(LibraryBook) onOpen;
+  final void Function(LibraryBook)? onHold;
+  final Set<int> downloaded;
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(title)),
-        body: ListView(padding: const EdgeInsets.all(16), children: [BookGrid(books: books, deps: deps, onOpen: (b) => unawaited(onOpen(b)))]),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          BookGrid(books: books, deps: deps, onOpen: (b) => unawaited(onOpen(b)), onHold: onHold, downloaded: downloaded),
+        ]),
       );
 }
 
 /// Covers in rows of three (more on a wide Mac window), with the title and how far.
 class BookGrid extends StatelessWidget {
-  const BookGrid({super.key, required this.books, required this.deps, required this.onOpen});
+  const BookGrid({super.key, required this.books, required this.deps, required this.onOpen, this.onHold, this.downloaded = const {}});
   final List<LibraryBook> books;
   final AppDeps deps;
   final void Function(LibraryBook) onOpen;
+
+  /// Press and hold: the book's sheet (download, remove).
+  final void Function(LibraryBook)? onHold;
+  final Set<int> downloaded;
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
@@ -234,9 +265,10 @@ class BookGrid extends StatelessWidget {
           for (final b in books)
             InkWell(
               onTap: () => onOpen(b),
+              onLongPress: onHold == null ? null : () => onHold!(b),
               borderRadius: BorderRadius.circular(6),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                AspectRatio(aspectRatio: 2 / 3, child: BookCover(path: b.cover, deps: deps, progress: b.fraction)),
+                AspectRatio(aspectRatio: 2 / 3, child: BookCover(path: b.cover, deps: deps, progress: b.fraction, badge: _badge(b))),
                 const SizedBox(height: 4),
                 Text(b.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.textTheme.bodySmall),
                 Text(
@@ -248,6 +280,23 @@ class BookGrid extends StatelessWidget {
         ],
       );
     });
+  }
+}
+
+extension on BookGrid {
+  /// Not downloaded (a cloud), downloading (a ring), downloaded (a tick).
+  Widget _badge(LibraryBook b) {
+    final going = deps.reader.downloads.value[b.bookId];
+    final icon = going != null ? null : downloaded.contains(b.bookId) ? Icons.check : Icons.cloud_download_outlined;
+    return Tooltip(
+      message: going != null ? 'Downloading' : downloaded.contains(b.bookId) ? 'Downloaded' : 'Not downloaded',
+      child: Container(
+        width: 24, height: 24,
+        decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+        alignment: Alignment.center,
+        child: icon != null ? Icon(icon, size: 15, color: Colors.white) : SizedBox(width: 16, height: 16, child: CircularProgressIndicator(value: going, strokeWidth: 2.4, color: Colors.white)),
+      ),
+    );
   }
 }
 
