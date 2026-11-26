@@ -35,11 +35,11 @@ export function undoBody(card: HabitCard): HabitUndoBody | null {
 }
 
 /** Post a tap, then fetch the dashboard's answer (also after a failed post, so the page is never left stale). */
-export async function tapAndRefresh(
+export async function tapAndRefresh<T = HabitsToday>(
   post: (path: string, body: unknown) => Promise<unknown>,
-  get: () => Promise<HabitsToday>,
+  get: () => Promise<T>,
   path: string, body: unknown,
-): Promise<HabitsToday> {
+): Promise<T> {
   try {
     await post(path, body)
   } catch (e) {
@@ -47,4 +47,19 @@ export async function tapAndRefresh(
     throw e
   }
   return get()
+}
+
+/**
+ * Orders answers to requests for the same data: each request takes a number when it starts, and its answer is used
+ * only if no request that started later has been answered already. A slow refresh can't overwrite a tap's answer.
+ */
+export function newestWins(state: { started: number; applied: number } = { started: 0, applied: 0 }) {
+  return {
+    begin: (): number => ++state.started,
+    accept(n: number): boolean {
+      if (n < state.applied) return false
+      state.applied = n
+      return true
+    },
+  }
 }

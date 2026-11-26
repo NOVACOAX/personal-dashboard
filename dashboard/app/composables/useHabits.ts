@@ -12,10 +12,17 @@ export function useHabits() {
   /** Bumped after every tap and change, so the calendars refetch their history. */
   const changes = useState<number>('habits-changes', () => 0)
 
-  const get = () => $fetch<HabitsToday>('/api/habits/today')
+  // Every fetch of today's answer is numbered: a slow one never overwrites a newer one (a tap's refetch).
+  const order = newestWins(useState('habits-order', () => ({ started: 0, applied: 0 })).value)
+  async function get(): Promise<HabitsToday | null> {
+    const n = order.begin()
+    const v = await $fetch<HabitsToday>('/api/habits/today')
+    return order.accept(n) ? v : null
+  }
   async function refresh(): Promise<void> {
     try {
-      today.value = await get()
+      const v = await get()
+      if (v) today.value = v
       failed.value = false
     } catch {
       failed.value = !today.value
@@ -26,7 +33,8 @@ export function useHabits() {
     if (busy.value.has(card.id)) return false
     busy.value = new Set([...busy.value, card.id])
     try {
-      today.value = await tapAndRefresh((p, b) => $fetch(p, { method: 'POST', body: b as Record<string, unknown> }), get, path, body)
+      const v = await tapAndRefresh((p, b) => $fetch(p, { method: 'POST', body: b as Record<string, unknown> }), get, path, body)
+      if (v) today.value = v
       changes.value++
       return true
     } catch (e) {

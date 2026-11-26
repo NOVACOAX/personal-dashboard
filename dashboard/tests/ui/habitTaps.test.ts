@@ -65,3 +65,14 @@ test('a failed tap still refreshes, then throws', async () => {
   )).rejects.toThrow('offline')
   expect(calls).toEqual(['post', 'get'])
 })
+
+test('an answer to an older request never replaces a newer one (a slow minute refresh lands after a tap\'s)', async () => {
+  const { newestWins } = await import('../../app/utils/habitTaps')
+  const order = newestWins()
+  const refresh = order.begin() // the minute refresh starts first …
+  const afterTap = order.begin() // … the tap's refetch starts later
+  expect(order.accept(afterTap)).toBe(true) // and answers first: 4 glasses
+  expect(order.accept(refresh)).toBe(false) // the slow refresh's 3 glasses is dropped
+  const next = order.begin()
+  expect(order.accept(next)).toBe(true)
+})

@@ -13,7 +13,6 @@ const { today, failed, busy, changes, refresh, tap, undo } = useHabits()
 const { range, dates, phrase, key: rangeK, presets, set: setRange } = usePageRange('habits')
 
 onMounted(refresh)
-useMinuteRefresh(refresh, () => true)
 
 const habits = computed(() => today.value?.habits ?? [])
 const plants = computed(() => today.value?.plants ?? [])
@@ -55,13 +54,23 @@ const newOpen = ref(false)
 
 const { data: healthRaw, error: healthError } = useAsyncData(() => `health-${rangeK.value}`, () => $fetch<HealthSummary>('/api/health/summary', { query: { from: dates.value.from, to: dates.value.to } }).then(v => ({ v, k: rangeK.value })), { server: false, lazy: true })
 const health = computed(() => (healthRaw.value?.k === rangeK.value ? healthRaw.value.v : null))
+// Today's steps (the tile and the by-hour card) come from their own small fetch, refreshed each minute with the habits.
+const { data: todayHealth, error: todayHealthError, refresh: refreshTodayHealth } = useAsyncData(() => `health-today-${date.value}`, () => $fetch<HealthSummary>('/api/health/summary', { query: { from: date.value, to: date.value } }), { server: false, lazy: true })
+useMinuteRefresh(() => Promise.all([refresh(), refreshTodayHealth()]), () => true)
+// "Goal met X of Y days" is the dashboard's own count, from the steps habit's history (each day on its own goal).
+const stepsMet = computed(() => {
+  const id = habits.value.find(h => h.kind === 'steps')?.id
+  const hist = id === undefined ? undefined : histories.value[id]
+  return hist ? metOfDue(hist.days) : null
+})
 const stepsGoal = computed(() => habits.value.find(h => h.kind === 'steps')?.goal.target ?? null)
 const tiles = computed(() => {
   const s = health.value
   if (!s) return []
-  const todayRow = s.days.find(d => d.date === date.value)
-  const todaySteps = s.todayByHour.reduce((a, b) => a + b, 0)
-  const split = todayRow && todayRow.steps ? s.devices.filter(d => todayRow.stepsByDevice[d.id]).map(d => `${d.name} ${Math.round((todayRow.stepsByDevice[d.id]! / todayRow.steps!) * 100)}%`).join(' · ') : ''
+  const t = todayHealth.value
+  const todayRow = t?.days.at(-1)
+  const todaySteps = t ? t.todayByHour.reduce((a, b) => a + b, 0) : null
+  const split = t && todayRow?.steps ? t.devices.filter(d => todayRow.stepsByDevice[d.id]).map(d => `${d.name} ${Math.round((todayRow.stepsByDevice[d.id]! / todayRow.steps!) * 100)}%`).join(' · ') : ''
   const avgSteps = averageOf(s.days.map(d => d.steps))
   const rhr = newestOf(s.days.map(d => ({ date: d.date, v: d.restingHr })))
   const hrv = newestOf(s.days.map(d => ({ date: d.date, v: d.hrvMs })))
@@ -69,7 +78,7 @@ const tiles = computed(() => {
   const kcal = averageOf(s.days.map(d => d.activeKcal))
   const km = averageOf(s.days.map(d => d.distanceKm))
   return [
-    { label: 'Steps today', value: todaySteps.toLocaleString('en'), note: split, color: 'var(--c-steps)' },
+    { label: 'Steps today', value: todaySteps === null ? '–' : todaySteps.toLocaleString('en'), note: split, color: 'var(--c-steps)' },
     { label: 'Steps a day', value: avgSteps === null ? '–' : Math.round(avgSteps).toLocaleString('en'), note: `average, ${phrase.value}`, color: 'var(--c-steps)' },
     { label: 'Resting heart rate', value: rhr ? `${rhr.v} bpm` : '–', note: rhr ? when(rhr.date) : 'no readings yet' },
     { label: 'HRV', value: hrv ? `${hrv.v} ms` : '–', note: hrv ? when(hrv.date) : 'no readings yet' },
@@ -118,8 +127,8 @@ const tiles = computed(() => {
       <template v-else><UiSkeleton v-for="i in 6" :key="i" class="h-[104px] rounded-[10px] bg-muted-foreground/10" /></template>
     </section>
     <div class="grid">
-      <HealthStepsCard class="s8" :summary="health" :failed="!!healthError" :goal="stepsGoal" :phrase="phrase" />
-      <HealthTodayHoursCard class="s4" :summary="health" :failed="!!healthError" />
+      <HealthStepsCard class="s8" :summary="health" :failed="!!healthError" :goal="stepsGoal" :met="stepsMet" :phrase="phrase" />
+      <HealthTodayHoursCard class="s4" :summary="todayHealth ?? null" :failed="!!todayHealthError" />
       <HealthHeartCard class="s4" :summary="health" :failed="!!healthError" />
       <HealthEnergyCard class="s4" :summary="health" :failed="!!healthError" />
       <HealthWeightCard class="s4" :summary="health" :failed="!!healthError" />

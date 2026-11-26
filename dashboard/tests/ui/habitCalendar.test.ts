@@ -51,3 +51,45 @@ test('day values read as Hearth writes them', () => {
   expect(dayValueText('custom', d('x', 'met', 1, 1))).toBe('Done')
   expect(dayValueText('workouts', d('x', 'notDue', 0, 0))).toBe('—')
 })
+
+test('month rows never build an impossible date (Safari parses "2026-02-30" as NaN and toISOString throws)', () => {
+  const parse = Date.parse
+  const spy = vi.spyOn(Date, 'parse').mockImplementation((s: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s)
+    if (m && Number(m[3]) > new Date(Date.UTC(Number(m[1]), Number(m[2]), 0)).getUTCDate()) return Number.NaN
+    return parse(s)
+  })
+  try {
+    const rows = calendarMonths([], '2025-11-27', '2026-11-26')
+    expect(rows).toHaveLength(13)
+    expect(rows.find(r => r.month === '2026-02')!.cells.filter(c => c !== null)).toHaveLength(28)
+    expect(rows.find(r => r.month === '2026-04')!.cells.filter(c => c !== null)).toHaveLength(30)
+  } finally { spy.mockRestore() }
+})
+
+describe('the habit calendar card: a cell per day, per week over 3 months, per month over 6', () => {
+  test('up to 92 days, one cell per day with the dashboard\'s status', async () => {
+    const { overviewCells } = await import('../../app/utils/habitCalendar')
+    const o = overviewCells([d('2026-11-25', 'missed'), d('2026-11-26', 'open')], '2026-11-24', '2026-11-26')
+    expect(o.unit).toBe('day')
+    expect(o.cells.map(c => [c.from, c.status, c.met, c.due])).toEqual([['2026-11-24', 'none', 0, 0], ['2026-11-25', 'missed', 0, 1], ['2026-11-26', 'open', 0, 0]])
+  })
+  test('93 to 183 days: Monday weeks clipped to the range, with days met of days due', async () => {
+    const { overviewCells } = await import('../../app/utils/habitCalendar')
+    // 2026-08-26 (a Wednesday) … 2026-11-26: 93 days
+    const o = overviewCells([d('2026-08-26'), d('2026-08-27', 'missed'), d('2026-08-31', 'notDue')], '2026-08-26', '2026-11-26')
+    expect(o.unit).toBe('week')
+    expect(o.cells[0]).toEqual({ from: '2026-08-26', to: '2026-08-30', status: 'share', met: 1, due: 2 })
+    expect(o.cells[1]).toMatchObject({ from: '2026-08-31', to: '2026-09-06', status: 'notDue', met: 0, due: 0 })
+    expect(o.cells[2]).toMatchObject({ status: 'none' })
+    expect(o.cells.at(-1)).toMatchObject({ from: '2026-11-23', to: '2026-11-26' })
+  })
+  test('over 183 days: a cell per month', async () => {
+    const { overviewCells } = await import('../../app/utils/habitCalendar')
+    const o = overviewCells([d('2026-11-02'), d('2026-11-03')], '2025-11-27', '2026-11-26')
+    expect(o.unit).toBe('month')
+    expect(o.cells).toHaveLength(13)
+    expect(o.cells[0]).toMatchObject({ from: '2025-11-27', to: '2025-11-30', status: 'none' })
+    expect(o.cells.at(-1)).toEqual({ from: '2026-11-01', to: '2026-11-26', status: 'share', met: 2, due: 2 })
+  })
+})

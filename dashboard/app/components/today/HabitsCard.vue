@@ -6,12 +6,13 @@ import type { HealthSummary } from '~~/shared/types/health'
 // The same answers as the Habits page and Hearth: a tap posts, then the card shows the dashboard's new answer.
 const { today, failed, busy, refresh, tap, undo } = useHabits()
 onMounted(refresh)
-useMinuteRefresh(refresh, () => true)
 
 const habits = computed(() => today.value?.habits ?? [])
 const plants = computed(() => today.value?.plants ?? [])
 const date = computed(() => today.value?.date ?? todayLocal())
-const { data: health } = useAsyncData(() => `habits-card-health-${date.value}`, () => $fetch<HealthSummary>('/api/health/summary', { query: { from: date.value, to: date.value } }), { server: false, lazy: true })
+const { data: health, refresh: refreshHealth } = useAsyncData(() => `habits-card-health-${date.value}`, () => $fetch<HealthSummary>('/api/health/summary', { query: { from: date.value, to: date.value } }), { server: false, lazy: true })
+// Habits and steps refresh together each minute, so the Steps ring and "Steps today" never disagree.
+useMinuteRefresh(() => Promise.all([refresh(), refreshHealth()]), () => true)
 const steps = computed(() => (health.value?.todayByHour ?? []).reduce((a, b) => a + b, 0))
 const hourMax = computed(() => Math.max(1, ...(health.value?.todayByHour ?? [])))
 const split = computed(() => {

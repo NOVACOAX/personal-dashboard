@@ -41,11 +41,13 @@ export function calendarMonths(days: HabitDay[], from: string, to: string): { mo
   const cell = cellsByDate(days)
   const rows: { month: string; cells: (CalendarCell | null)[] }[] = []
   for (let m = to.slice(0, 7); m >= from.slice(0, 7);) {
+    const [y, mo] = m.split('-').map(Number) as [number, number]
+    // The month's length by arithmetic: never build "2026-02-30" (Safari can't parse it).
+    const len = new Date(Date.UTC(y, mo, 0)).getUTCDate()
     rows.push({ month: m, cells: Array.from({ length: 31 }, (_, i) => {
       const date = `${m}-${String(i + 1).padStart(2, '0')}`
-      return shift(date, 0) !== date || date < from || date > to ? null : cell(date)
+      return i >= len || date < from || date > to ? null : cell(date)
     }) })
-    const [y, mo] = m.split('-').map(Number) as [number, number]
     m = mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`
   }
   return rows
@@ -79,3 +81,27 @@ export function calendarList(days: HabitDay[], details: Record<string, string[]>
 
 /** Status words, as in Hearth. */
 export const STATUS_WORDS = { met: 'Met', missed: 'Missed', notDue: 'Not due', open: 'Today', none: 'No data yet' } satisfies Record<CalendarStatus, string>
+
+/**
+ * A cell of the habit calendar card. A day keeps its own status; a week or month is `share` (days met of days due,
+ * drawn as a fill), `notDue` when nothing was due, or `none` when the dashboard has no day in it.
+ */
+export type OverviewCell = { from: string; to: string; status: CalendarStatus | 'share'; met: number; due: number }
+
+/** The card's cells over the range: per day up to 92 days, per Monday week up to 183, else per month. */
+export function overviewCells(days: HabitDay[], from: string, to: string): { unit: 'day' | 'week' | 'month'; cells: OverviewCell[] } {
+  const n = daysApart(from, to) + 1
+  const all = calendarWeeks(days, from, to).flatMap(w => w.cells).filter((c): c is CalendarCell => c !== null)
+  const tally = (s: CalendarStatus) => ({ met: s === 'met' ? 1 : 0, due: s === 'met' || s === 'missed' ? 1 : 0 })
+  if (n <= 92) return { unit: 'day', cells: all.map(c => ({ from: c.date, to: c.date, status: c.status, ...tally(c.status) })) }
+  const unit = n <= 183 ? 'week' : 'month'
+  const keyOf = (date: string) => (unit === 'week' ? shift(date, -weekdayOf(date)) : date.slice(0, 7))
+  const groups = new Map<string, CalendarCell[]>()
+  for (const c of all) groups.set(keyOf(c.date), [...(groups.get(keyOf(c.date)) ?? []), c])
+  return { unit, cells: [...groups.values()].map((g) => {
+    const met = g.filter(c => c.status === 'met').length
+    const due = met + g.filter(c => c.status === 'missed').length
+    const status = g.every(c => c.status === 'none') ? 'none' : due ? 'share' : 'notDue'
+    return { from: g[0]!.date, to: g.at(-1)!.date, status, met, due }
+  }) }
+}
