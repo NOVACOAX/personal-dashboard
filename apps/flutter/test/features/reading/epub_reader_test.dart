@@ -89,6 +89,39 @@ void main() {
     expect(positions.last.deliberateBack, isTrue);
   });
 
+  testWidgets('places go to Kavita; closing the reader logs the session for the dashboard', (t) async {
+    var clock = DateTime(2026, 11, 26, 20, 40);
+    deps = fakeDeps((http.Request r) async => await k.maybe(r) ?? await FakeDashboard().handle(r), clock: () => clock);
+    await open(t);
+    surface.emit({'type': 'position', 'page': 4, 'xpath': '//body/div[1]/p[1]', 'progress': .2});
+    await t.pumpAndSettle();
+    expect(k.saved.last, containsPair('pageNum', 4));
+    clock = clock.add(const Duration(minutes: 3));
+    surface.emit({'type': 'activity'});
+    await t.pumpAndSettle();
+    await t.pumpWidget(const SizedBox());
+    await t.pumpAndSettle();
+    // Sent at once (it would wait in the outbox offline), exactly once by its client id.
+    final log = k.ingested.values.single;
+    expect(log, containsPair('chapterId', 20));
+    expect(log, containsPair('format', 'epub'));
+    expect(DateTime.parse(log['endAt'] as String).difference(DateTime.parse(log['startAt'] as String)), const Duration(minutes: 3));
+  });
+
+  testWidgets('offline, a place waits for Kavita and goes when the book is opened again', (t) async {
+    await open(t);
+    k.online = false;
+    surface.emit({'type': 'position', 'page': 6, 'xpath': '//body/div[1]/p[1]', 'progress': 0});
+    await t.pumpAndSettle();
+    expect((await deps.reader.queue.pending()).single.page, 6);
+    k.online = true;
+    await t.pumpWidget(const SizedBox());
+    surface = FakeReaderSurface();
+    await open(t);
+    expect(await deps.reader.queue.pending(), isEmpty);
+    expect(k.saved.where((s) => s['pageNum'] == 6), hasLength(1));
+  });
+
   testWidgets('a picture in the page comes from Kavita through the dashboard, inlined; a missing one is left out', (t) async {
     k.pages[20]![3] = '<div><svg><image xlink:href="/api/kavita/api/Book/20/book-resources?file=cover.jpeg"/></svg><img src="/api/kavita/api/Book/20/book-resources?file=gone.png"></div>';
     k.resources['20/cover.jpeg'] = [255, 216, 255];

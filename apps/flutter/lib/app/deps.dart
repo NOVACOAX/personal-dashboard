@@ -127,5 +127,5 @@ class AppDeps {
   Api api(Config c) => Api(c, client: client);
 
   /// Hearth's Kavita reader (build 5): the library, Kavita through the dashboard, the reading log.
-  late final ReaderServices reader = ReaderServices(api: habits.api, kv: kv, db: habits.db, now: now, covers: habits.covers);
+  late final ReaderServices reader = ReaderServices(api: habits.api, kv: kv, db: habits.db, now: now, covers: habits.covers, afterLog: habits.sync);
 }

@@ -42,14 +42,22 @@ class FakeKavitaDashboard {
   final progress = <int, Map<String, dynamic>>{};
   final saved = <Map<String, dynamic>>[];
 
+  /// Reading sessions Hearth sent to `/api/ingest/reading`, by client id.
+  final ingested = <String, Map<String, dynamic>>{};
+
   /// A progress POST fails with this status (null: it works).
   int? failProgress;
 
   Future<http.Response?> maybe(http.Request r) async {
     if (!online) throw http.ClientException('offline');
     final p = r.url.path;
-    if (!(p == '/api/books' || p.startsWith('/api/kavita/') || p.startsWith('/api/images/'))) return null;
+    if (!(p == '/api/books' || p == '/api/ingest/reading' || p.startsWith('/api/kavita/') || p.startsWith('/api/images/'))) return null;
     requests.add('${r.method} ${r.url.path}${r.url.hasQuery ? '?${r.url.query}' : ''}');
+    if (p == '/api/ingest/reading') {
+      final body = jsonDecode(r.body) as Map<String, dynamic>;
+      ingested[body['clientId'] as String] = body;
+      return _json({'ok': true});
+    }
     if (p == '/api/books') {
       final f = r.url.queryParameters['format'], st = r.url.queryParameters['status'];
       return _json({'books': [for (final b in books) if ((f == null || (f == 'physical') == (b['source'] == 'physical')) && (st == null || b['status'] == st)) b], 'counts': {}});

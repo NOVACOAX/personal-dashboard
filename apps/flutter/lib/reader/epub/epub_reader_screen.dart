@@ -30,12 +30,16 @@ class EpubReaderScreen extends StatefulWidget {
   State<EpubReaderScreen> createState() => EpubReaderScreenState();
 }
 
-class EpubReaderScreenState extends State<EpubReaderScreen> {
+class EpubReaderScreenState extends State<EpubReaderScreen> with WidgetsBindingObserver {
   late final ReaderSurface surface;
   late final ReaderBridge bridge;
   late final PageLoader loader;
   StreamSubscription<String>? _messages;
   final _ready = Completer<void>();
+
+  /// Reading time: Kavita's progress live, and Hearth's own log (Task 7).
+  late final tracker = widget.deps.reader.tracker(widget.book);
+  Timer? _tick;
 
   ReaderSettings settings = const ReaderSettings();
   late int chapterId = widget.book.chapterIds.first;
@@ -65,11 +69,22 @@ class EpubReaderScreenState extends State<EpubReaderScreen> {
     loader = PageLoader(widget.deps.reader.kavita);
     _messages = surface.messages.listen(_onMessage);
     unawaited(KeepAwake.set(true));
+    WidgetsBinding.instance.addObserver(this);
+    _tick = Timer.periodic(const Duration(seconds: 30), (_) => tracker.tick());
     unawaited(_start());
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // In the background the session ends; the next scroll or page starts a new one.
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) tracker.paused();
+  }
+
+  @override
   void dispose() {
+    tracker.closed();
+    _tick?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     unawaited(KeepAwake.set(false));
     unawaited(_messages?.cancel());
     if (widget.surface == null) surface.dispose();
@@ -96,6 +111,8 @@ class EpubReaderScreenState extends State<EpubReaderScreen> {
     } on Object {
       toc = const [];
     }
+    // Places that waited go first, so Kavita's answer below is the newest.
+    await widget.deps.reader.flushQueue();
     try {
       final p = await kavita.getProgress(chapterId);
       if (p != null) {
@@ -158,16 +175,20 @@ class EpubReaderScreenState extends State<EpubReaderScreen> {
 
   /// Messages for the parts that come later (the reading log, highlights).
   @protected
-  void onOther(ReaderMessage? m) {}
+  void onOther(ReaderMessage? m) {
+    if (m is ActivityMessage) tracker.activity();
+  }
 
   void _report({bool back = false}) {
     final i = info;
     if (i == null) return;
     if (back) wentBack = true;
-    widget.onPosition?.call(ReaderPosition(
+    final p = ReaderPosition(
       seriesId: i.seriesId, volumeId: i.volumeId, chapterId: chapterId, libraryId: i.libraryId, page: page, bookScrollId: xpath,
       at: widget.deps.now(), deliberateBack: wentBack,
-    ));
+    );
+    tracker.position(p);
+    widget.onPosition?.call(p);
   }
 
   Future<void> _edge(bool next, int at) async {
