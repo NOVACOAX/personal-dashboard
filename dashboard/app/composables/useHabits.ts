@@ -9,6 +9,8 @@ export function useHabits() {
   const today = useState<HabitsToday | null>('habits-today', () => null)
   const failed = useState<boolean>('habits-today-failed', () => false)
   const busy = useState<Set<number>>('habits-busy', () => new Set())
+  /** Bumped after every tap and change, so the calendars refetch their history. */
+  const changes = useState<number>('habits-changes', () => 0)
 
   const get = () => $fetch<HabitsToday>('/api/habits/today')
   async function refresh(): Promise<void> {
@@ -25,6 +27,7 @@ export function useHabits() {
     busy.value = new Set([...busy.value, card.id])
     try {
       today.value = await tapAndRefresh((p, b) => $fetch(p, { method: 'POST', body: b as Record<string, unknown> }), get, path, body)
+      changes.value++
       return true
     } catch (e) {
       notify('error', errorText(e))
@@ -42,5 +45,23 @@ export function useHabits() {
     return body ? run(card, '/api/habits/logs/undo', body) : false
   }
 
-  return { today, failed, busy, refresh, tap, undo }
+  /** A change that isn't a tap (goals, own habits, plants): send it, then refresh. True when it went through. */
+  const saving = ref(false)
+  async function change(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body: Record<string, unknown> | undefined, done: string): Promise<boolean> {
+    if (saving.value) return false
+    saving.value = true
+    try {
+      await $fetch(path, { method, body })
+      notify('ok', done)
+      return true
+    } catch (e) {
+      notify('error', errorText(e))
+      return false
+    } finally {
+      saving.value = false
+      await refresh()
+      changes.value++
+    }
+  }
+  return { today, failed, busy, saving, changes, refresh, tap, undo, change }
 }

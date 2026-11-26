@@ -157,6 +157,8 @@ describe('isRangeFor', () => {
     expect(isRangeFor('music', { preset: 'all' })).toBe(false)
     expect(isRangeFor('places', { preset: 'all' })).toBe(true)
     expect(isRangeFor('codingInsights', { preset: 'year' })).toBe(false)
+    expect(isRangeFor('habits', { preset: '365d' })).toBe(true)
+    expect(isRangeFor('habits', { preset: 'today' })).toBe(false)
   })
 
   test('custom ranges: real dates, in order, at most 400 days', () => {

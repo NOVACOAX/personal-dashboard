@@ -3,7 +3,7 @@
 
 export type RangePreset = 'today' | '7d' | '30d' | 'year' | '180d' | '365d' | 'all'
 export type PickedRange = { preset: RangePreset } | { from: string; to: string }
-export type RangePage = 'music' | 'watching' | 'reading' | 'screentime' | 'workouts' | 'coding' | 'codingInsights' | 'places'
+export type RangePage = 'music' | 'watching' | 'reading' | 'screentime' | 'workouts' | 'coding' | 'codingInsights' | 'places' | 'habits'
 
 export const RANGE_PRESETS = {
   'today': { label: 'Today', phrase: 'today' },
@@ -27,6 +27,8 @@ export const RANGE_PAGES = {
   coding: { presets: ['today', '7d', '30d', 'year', 'all'], default: '7d' },
   codingInsights: { presets: ['30d', '180d', '365d', 'all'], default: '365d' },
   places: { presets: ['today', '7d', '30d', 'year', 'all'], default: '7d' },
+  // Habit calendars and health charts; "today" alone is in the cards already.
+  habits: { presets: ['7d', '30d', '180d', '365d'], default: '30d' },
 } satisfies Record<RangePage, { presets: RangePreset[]; default: RangePreset }>
 
 /** The first day WakaTime's history is saved for (Coding's "All"). */

@@ -86,3 +86,9 @@ describe('4c: Settings is rebuilt from shadcn parts', () => {
     expect(settingsFiles().filter(f => new RegExp(`${tag}[\\s>]`).test(template(f)))).toEqual([])
   })
 })
+
+test('the page grid (.grid, 12 columns) never reaches a shadcn part that uses Tailwind\'s `grid` utility', () => {
+  // Dialogs, the checkbox and the calendars carry class="grid …" and data-slot; twelve columns squash them.
+  const rule = base.match(/(^|\n)\s*([^{}\n]*\.grid(?![-\w])[^{}]*)\{[^}]*grid-template-columns/)
+  expect(rule?.[2]?.trim()).toBe('.grid:not([data-slot])')
+})

@@ -32,3 +32,26 @@ export function weightDaySeries(s: HealthSummary): ChartSeries {
     { name: 'Phone', data: s.days.map(d => (d.weightFrom === 'phone' ? d.weightKg : null)) },
   ] }
 }
+
+const DM = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' })
+/** A chart's day label: '25 Nov'. */
+export const dayLabel = (date: string): string => DM.format(new Date(`${date}T00:00:00Z`))
+
+/** Each phone's share of the range's steps, in whole percent (0 when there were none). */
+export function deviceShares(s: HealthSummary): { id: string; name: string; pct: number }[] {
+  const totals = s.devices.map(d => s.days.reduce((a, day) => a + (day.stepsByDevice[d.id] ?? 0), 0))
+  const all = totals.reduce((a, b) => a + b, 0)
+  return s.devices.map((d, i) => ({ id: d.id, name: d.name, pct: all ? Math.round((totals[i]! / all) * 100) : 0 }))
+}
+
+/** The mean of the values that exist; null when none does. */
+export function averageOf(values: (number | null)[]): number | null {
+  const v = values.filter((x): x is number => x !== null)
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
+}
+
+/** The latest day that has a value. */
+export function newestOf<T extends { date: string; v: number | null }>(days: T[]): T | null {
+  for (let i = days.length - 1; i >= 0; i--) if (days[i]!.v !== null) return days[i]!
+  return null
+}

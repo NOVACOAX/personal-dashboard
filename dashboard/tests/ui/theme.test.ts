@@ -121,12 +121,12 @@ describe('room to breathe (spacing tokens)', () => {
   const component = (f: string) => readFileSync(resolve(__dirname, '../../app/components/ui', f), 'utf8')
 
   test('the grid, page column and cards use the tokens, not literal gaps', () => {
-    expect(rule('.grid')).toContain('gap: var(--gap)')
+    expect(rule('.grid:not([data-slot])')).toContain('gap: var(--gap)')
     expect(rule('.wrap')).toContain('gap: var(--gap)')
     expect(component('Card.vue')).toContain('p-(--pad)')
     expect(component('StatTile.vue')).toContain('p-(--pad-tile)')
     expect(rule('.rows > *')).toContain('min-height: var(--row)')
-    for (const s of ['.grid', '.wrap']) expect(rule(s), s).not.toMatch(/gap:\s*16px/)
+    for (const s of ['.grid:not([data-slot])', '.wrap']) expect(rule(s), s).not.toMatch(/gap:\s*16px/)
   })
 
   test('cards get a 14px inner gap, larger headings and values, and a roomier page', () => {
