@@ -135,6 +135,21 @@ describe('habits API', () => {
     expect(card(v, 'plants').progressText).toBe('No plants yet')
   })
 
+  it('steps are judged from the first day with step data: earlier days are left out, never missed', async () => {
+    const steps = (date: string) => ({ deviceId: 'phone', metric: 'steps', startAt: new Date(at('09:00', date)), bucketSec: 60, value: 9000 })
+    await db.insert(healthBucket).values([steps(addDays(D, -2)), steps(addDays(D, -1))])
+    const id = card(await today(), 'steps').id
+    const h = await get<HabitHistory>('/habits/[id]/history.get.ts', { from: addDays(D, -5), to: D, date: D }, { id: String(id) })
+    expect(h.days.map(d => [d.date, d.status])).toEqual([[addDays(D, -2), 'met'], [addDays(D, -1), 'met'], [D, 'open']])
+    expect(h.streak).toMatchObject({ current: 2, best: 2 })
+  })
+
+  it('with no step data at all, steps are judged from today only', async () => {
+    const id = card(await today(), 'steps').id
+    const h = await get<HabitHistory>('/habits/[id]/history.get.ts', { from: addDays(D, -5), to: D, date: D }, { id: String(id) })
+    expect(h.days.map(d => d.date)).toEqual([D])
+  })
+
   it('own habits: create, replay, tick, edit and archive', async () => {
     const body = { clientId: 'h1', name: 'Stretch', icon: 'self_improvement', schedule: { type: 'weekdays', days: [1, 3, 5] } }
     const a = await send<HabitCard>('/habits/index.post.ts', body)

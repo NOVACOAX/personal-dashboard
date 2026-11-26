@@ -36,7 +36,10 @@ interface Context { today: string; plan: WorkoutPlan | null; glassMl: number; pl
 
 interface Scored { card: HabitCard; days: JudgedDay[] }
 
-/** The first day a habit is judged: log-kept habits from the day they were added, data-kept ones up to a window back. */
+/**
+ * The first day a habit is judged: log-kept habits from the day they were added, steps from the first step data, the
+ * other data-kept ones up to a window back.
+ */
 async function firstDay(db: Db, h: HabitRow, ctx: Context): Promise<string | null> {
   const windowStart = addDays(ctx.today, -(WINDOW_DAYS - 1))
   let from = windowStart
@@ -46,6 +49,11 @@ async function firstDay(db: Db, h: HabitRow, ctx: Context): Promise<string | nul
     const added = localDate(h.createdAt)
     const tapped = first?.at ? localDate(new Date(first.at)) : added
     from = tapped < added ? tapped : added
+  }
+  if (h.kind === 'steps') {
+    // From the first day a phone sent steps: days before the app existed have no data and are never "missed".
+    const [first] = await queryRows<{ at: Date | string | null }>(db, sql`select min(start_at) as at from health_bucket where metric = 'steps'`)
+    from = first?.at ? localDate(new Date(first.at)) : ctx.today
   }
   if (h.kind === 'plants') {
     if (!ctx.plants.length) return null
