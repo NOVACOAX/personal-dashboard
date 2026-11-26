@@ -1,5 +1,6 @@
 import { HOME_TZ } from '../../lib/dates'
 import { HttpError, jsonFetch } from '../../lib/http'
+import type { AnnotationDto } from './annotations'
 
 export type KavitaConfig = { baseUrl: string; apiKey: string }
 
@@ -116,6 +117,15 @@ export function kavitaClient(cfg: KavitaConfig, fetchFn: typeof fetch) {
     seriesMetadata: (seriesId: number) => get<KavitaSeriesMetadata>(`/api/Series/metadata?seriesId=${seriesId}`),
     /** The cover image (no login needed; the API key goes in the query). */
     seriesCover: (seriesId: number) => fetchFn(`${base}/api/image/series-cover?${new URLSearchParams({ seriesId: String(seriesId), apiKey: cfg.apiKey })}`, { signal: AbortSignal.timeout(15_000) }),
+    /** Every annotation (highlight) of the key's user, all pages (`POST /api/Annotation/all-filtered`, an empty filter). */
+    async annotationsAll(): Promise<AnnotationDto[]> {
+      const out: AnnotationDto[] = []
+      for (let page = 1; ; page++) {
+        const items = await post<AnnotationDto[]>(`/api/Annotation/all-filtered?PageNumber=${page}&PageSize=${PAGE_SIZE}`, { statements: [], combination: 1, limitTo: 0 })
+        out.push(...items)
+        if (items.length < PAGE_SIZE) return out
+      }
+    },
     /** Kavita only returns sessions in the libraries named here (none named: none returned). */
     readingHistory: ({ start, end, page, libraries = [] }: { start: string; end: string; page: number; libraries?: number[] }) => {
       const q = new URLSearchParams({ StartDate: start, EndDate: end, TimeZoneId: HOME_TZ, PageNumber: String(page), PageSize: String(PAGE_SIZE) })
