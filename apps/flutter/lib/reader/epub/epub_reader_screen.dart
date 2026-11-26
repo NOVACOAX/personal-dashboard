@@ -1,9 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/deps.dart';
 import '../../core/api.dart';
+import '../highlight_bar.dart';
+import '../highlights.dart';
+import '../highlights_sheet.dart';
 import '../keep_awake.dart';
 import '../models.dart';
 import '../reader_settings.dart';
@@ -58,6 +62,14 @@ class EpubReaderScreenState extends State<EpubReaderScreen> with WidgetsBindingO
   /// The user went back on purpose in this session (contents, the progress bar, a highlight): Kavita may go lower.
   var wentBack = false;
   final firstWords = <int, String>{};
+
+  /// This chapter's highlights (Kavita's and those waiting), the selection or highlight the bar is over.
+  List<Annotation> highlights = const [];
+  SelectionMessage? _selection;
+  Annotation? _tapped;
+
+  /// Highlights drawn by Hearth (made here, so not yet in Kavita's pages): drawn again when their page loads.
+  final _drawn = <String>{};
 
   int get pages => info?.pages ?? widget.book.pages ?? 1;
 
@@ -114,6 +126,7 @@ class EpubReaderScreenState extends State<EpubReaderScreen> with WidgetsBindingO
     } on Object {
       toc = await store?.toc(chapterId) ?? const [];
     }
+    highlights = await r.highlights.forChapter(chapterId);
     // Downloaded pages first; the pages read are kept, with the next three.
     loader = PageLoader(kavita, store: store, pages: pages);
     // Places that waited go first, so Kavita's answer below is the newest.
@@ -141,7 +154,21 @@ class EpubReaderScreenState extends State<EpubReaderScreen> with WidgetsBindingO
     await _ready.future;
     if (!mounted) return;
     await bridge.open([(page: page, html: html)], _js(), page: page, xpath: xpath);
+    await _paintHighlights(page);
     setState(() => _loading = false);
+  }
+
+  static String keyOf(Annotation a) => '${a.id ?? a.localId}';
+
+  /// Kavita's highlights take their colours; those Hearth drew (or that wait) are drawn on [onPage].
+  Future<void> _paintHighlights(int onPage) async {
+    await bridge.colors({for (final a in highlights) keyOf(a): HighlightsRepo.slotColor(a.selectedSlotIndex)});
+    final mine = [for (final a in highlights) if (a.pageNumber == onPage && (a.id == null || _drawn.contains(keyOf(a)))) a];
+    if (mine.isNotEmpty) {
+      await bridge.draw(onPage, [
+        for (final a in mine) {'id': keyOf(a), 'xPath': a.xPath, 'endingXPath': a.endingXPath, 'text': a.selectedText, 'color': HighlightsRepo.slotColor(a.selectedSlotIndex)},
+      ]);
+    }
   }
 
   void _fail(String message) {
@@ -183,7 +210,79 @@ class EpubReaderScreenState extends State<EpubReaderScreen> with WidgetsBindingO
   /// Messages for the parts that come later (the reading log, highlights).
   @protected
   void onOther(ReaderMessage? m) {
-    if (m is ActivityMessage) tracker.activity();
+    switch (m) {
+      case ActivityMessage():
+        tracker.activity();
+      case SelectionMessage():
+        if (mounted) {
+          setState(() {
+            _selection = m;
+            _tapped = null;
+          });
+        }
+      case SelectionClearedMessage():
+        if (mounted && _selection != null) setState(() => _selection = null);
+      case TapHighlightMessage(:final id):
+        final a = highlights.where((h) => keyOf(h) == id).firstOrNull;
+        if (mounted && a != null) {
+          setState(() {
+            _tapped = a;
+            _selection = null;
+          });
+        }
+      default:
+    }
+  }
+
+  ({int chapterId, int volumeId, int seriesId, int libraryId}) get _where =>
+      (chapterId: chapterId, volumeId: info?.volumeId ?? 0, seriesId: info?.seriesId ?? 0, libraryId: info?.libraryId ?? 0);
+
+  Future<void> _highlight(SelectionMessage sel, String color, {String? note}) async {
+    setState(() => _selection = null);
+    final a = await widget.deps.reader.highlights.add(where: _where, page: sel.page, xPath: sel.xPath, endingXPath: sel.endingXPath, text: sel.text, color: color, note: note);
+    highlights = [...highlights, a];
+    _drawn.add(keyOf(a));
+    await bridge.clearSelection();
+    await bridge.draw(sel.page, [{'id': keyOf(a), 'xPath': a.xPath, 'endingXPath': a.endingXPath, 'text': a.selectedText, 'color': color}]);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _noteOnSelection(SelectionMessage sel) async {
+    final text = await showNoteEditor(context, title: 'Note', quote: sel.text, quoteColor: highlightColor(context, 'amber'));
+    if (text != null) await _highlight(sel, 'amber', note: text);
+  }
+
+  Future<void> _recolor(Annotation a, String color) async {
+    final b = await widget.deps.reader.highlights.edit(a, color: color);
+    highlights = [for (final h in highlights) keyOf(h) == keyOf(a) ? b : h];
+    await bridge.colors({keyOf(b): color});
+    if (mounted) setState(() => _tapped = null);
+  }
+
+  Future<void> _editNote(Annotation a) async {
+    final text = await showNoteEditor(context, title: 'Note', initial: a.note, quote: a.selectedText, quoteColor: highlightColor(context, HighlightsRepo.slotColor(a.selectedSlotIndex)));
+    if (text == null) return;
+    final b = await widget.deps.reader.highlights.edit(a, note: text);
+    highlights = [for (final h in highlights) keyOf(h) == keyOf(a) ? b : h];
+    if (mounted) setState(() => _tapped = null);
+  }
+
+  Future<void> _delete(Annotation a) async {
+    setState(() => _tapped = null);
+    await widget.deps.reader.highlights.remove(a);
+    highlights = [for (final h in highlights) if (keyOf(h) != keyOf(a)) h];
+    await bridge.removeHighlight(keyOf(a));
+  }
+
+  Future<void> _openHighlights() async {
+    final r = widget.deps.reader;
+    final picked = await showHighlightsSheet(context, highlights: highlights, onBookNote: (text) async {
+      await r.highlights.bookNote(widget.book.bookId, text);
+      unawaited(widget.deps.habits.sync().catchError((Object _) {}));
+    });
+    if (picked == null) return;
+    if (picked.hold) return _editNote(picked.annotation);
+    await jump(picked.annotation.pageNumber, at: picked.annotation.xPath);
   }
 
   void _report({bool back = false}) {
@@ -220,6 +319,7 @@ class EpubReaderScreenState extends State<EpubReaderScreen> with WidgetsBindingO
     } else {
       await bridge.prepend(target, html);
     }
+    await _paintHighlights(target);
   }
 
   /// To [to] (from the contents, the progress bar, a link or a highlight); going back is on purpose.
@@ -235,6 +335,7 @@ class EpubReaderScreenState extends State<EpubReaderScreen> with WidgetsBindingO
     }
     _remember(target, html);
     await bridge.open([(page: target, html: html)], _js(), page: target, xpath: at);
+    await _paintHighlights(target);
     page = target;
     xpath = at;
     inPage = 0;
@@ -265,7 +366,9 @@ class EpubReaderScreenState extends State<EpubReaderScreen> with WidgetsBindingO
 
   /// Extra buttons for the top bar (highlights come with Task 9).
   @protected
-  List<Widget> extraActions(Color fg) => const [];
+  List<Widget> extraActions(Color fg) => [
+        IconButton(tooltip: 'Highlights', color: fg, icon: const Icon(Icons.bookmarks_outlined), onPressed: () => unawaited(_openHighlights())),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -283,6 +386,29 @@ class EpubReaderScreenState extends State<EpubReaderScreen> with WidgetsBindingO
               child: ColoredBox(
                 color: c.bg,
                 child: Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: c.fg)))),
+              ),
+            ),
+          if (_selection != null || _tapped != null)
+            Positioned(
+              left: 8, right: 8,
+              top: ((_selection?.rect.top ?? 80) - 64).clamp(8, MediaQuery.sizeOf(context).height - 160).toDouble(),
+              child: Center(
+                child: _selection != null
+                    ? HighlightBar(
+                        onColor: (c) => unawaited(_highlight(_selection!, c)),
+                        onNote: () => unawaited(_noteOnSelection(_selection!)),
+                        onCopy: () {
+                          unawaited(Clipboard.setData(ClipboardData(text: _selection!.text)));
+                          setState(() => _selection = null);
+                          unawaited(bridge.clearSelection());
+                        },
+                      )
+                    : HighlightBar(
+                        current: HighlightsRepo.slotColor(_tapped!.selectedSlotIndex),
+                        onColor: (c) => unawaited(_recolor(_tapped!, c)),
+                        onNote: () => unawaited(_editNote(_tapped!)),
+                        onDelete: () => unawaited(_delete(_tapped!)),
+                      ),
               ),
             ),
           if (_bars || _error != null)

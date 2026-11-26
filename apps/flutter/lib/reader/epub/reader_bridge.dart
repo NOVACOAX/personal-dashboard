@@ -110,9 +110,11 @@ class ReaderBridge {
   Future<void> noMore(String dir) => _call('noMore', [dir]);
   Future<void> settings(Map<String, Object> s) => _call('settings', [s]);
   Future<void> scrollToXPath(int page, String xpath) => _call('scrollToXPath', [page, xpath]);
-  Future<void> colors(Map<int, String> byId) => _call('colors', [byId.map((k, v) => MapEntry('$k', v))]);
+  Future<void> colors(Map<String, String> byId) => _call('colors', [byId]);
   Future<void> draw(int page, List<Map<String, Object?>> highlights) => _call('draw', [page, highlights]);
   Future<void> clearSelection() => _call('clearSelection', []);
+  Future<void> removeHighlight(String id) => _call('remove', [id]);
+  Future<void> renameHighlight(String from, String to) => _call('rename', [from, to]);
   Future<void> next() => _call('next', []);
   Future<void> prev() => _call('prev', []);
 }

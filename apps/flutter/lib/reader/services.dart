@@ -11,6 +11,7 @@ import '../core/kv.dart';
 import '../core/outbox.dart';
 import '../habits/covers.dart';
 import 'kavita_api.dart';
+import 'highlights.dart';
 import 'library_repo.dart';
 import 'models.dart';
 import 'offline/book_store.dart';
@@ -36,6 +37,7 @@ class ReaderServices {
   final ProgressQueue queue;
   final Outbox outbox;
   late final LibraryRepo library;
+  late final HighlightsRepo highlights = HighlightsRepo(kavita: kavita, kv: kv, outbox: outbox);
 
   final Future<Directory> Function() _booksDir;
   Future<BookStore?>? _store;

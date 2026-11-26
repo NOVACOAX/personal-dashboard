@@ -45,14 +45,27 @@ class FakeKavitaDashboard {
   /// Reading sessions Hearth sent to `/api/ingest/reading`, by client id.
   final ingested = <String, Map<String, dynamic>>{};
 
+  /// Kavita's annotations by id; the next create's answer can be lost after Kavita made it.
+  final annotations = <int, Map<String, dynamic>>{};
+  var nextAnnotationId = 50;
+  bool loseNextCreate = false;
+
+  /// Notes on a book posted through the dashboard (`/api/books/:id/notes`).
+  final notes = <Map<String, dynamic>>[];
+
   /// A progress POST fails with this status (null: it works).
   int? failProgress;
 
   Future<http.Response?> maybe(http.Request r) async {
     if (!online) throw http.ClientException('offline');
     final p = r.url.path;
-    if (!(p == '/api/books' || p == '/api/ingest/reading' || p.startsWith('/api/kavita/') || p.startsWith('/api/images/'))) return null;
+    if (!(p == '/api/books' || p == '/api/ingest/reading' || RegExp(r'^/api/books/\d+/notes$').hasMatch(p) || p.startsWith('/api/kavita/') || p.startsWith('/api/images/'))) return null;
     requests.add('${r.method} ${r.url.path}${r.url.hasQuery ? '?${r.url.query}' : ''}');
+    final note = RegExp(r'^/api/books/(\d+)/notes$').firstMatch(p);
+    if (note != null && r.method == 'POST') {
+      notes.add({'bookId': int.parse(note[1]!), ...jsonDecode(r.body) as Map<String, dynamic>});
+      return _json({'id': notes.length});
+    }
     if (p == '/api/ingest/reading') {
       final body = jsonDecode(r.body) as Map<String, dynamic>;
       ingested[body['clientId'] as String] = body;
@@ -90,6 +103,25 @@ class FakeKavitaDashboard {
     if (k == '/api/Reader/pdf') {
       final b = resources['pdf/${q['chapterId']}'];
       return b == null ? http.Response('missing', 400) : http.Response.bytes(b, 200, headers: {'content-type': 'application/pdf'});
+    }
+    if (k == '/api/Annotation/all') return _json([for (final a in annotations.values) if (a['chapterId'] == int.parse(q['chapterId']!)) a]);
+    if (k == '/api/Annotation/create' && r.method == 'POST') {
+      final a = {...jsonDecode(r.body) as Map<String, dynamic>, 'id': nextAnnotationId++};
+      a.remove('clientId');
+      annotations[a['id'] as int] = a;
+      if (loseNextCreate) {
+        loseNextCreate = false;
+        throw http.ClientException('connection reset');
+      }
+      return _json(a);
+    }
+    if (k == '/api/Annotation/update' && r.method == 'POST') {
+      final a = jsonDecode(r.body) as Map<String, dynamic>;
+      annotations[a['id'] as int] = {...annotations[a['id'] as int]!, ...a};
+      return _json(annotations[a['id'] as int]!);
+    }
+    if (k == '/api/Annotation' && r.method == 'DELETE') {
+      return annotations.remove(int.parse(q['annotationId']!)) == null ? http.Response('{"title":"no"}', 400) : http.Response('', 200);
     }
     if (k == '/api/Reader/chapter-info') return _utf8(kavitaFixture('chapter-info.json'));
     if (k.endsWith('/chapters')) return _utf8(kavitaFixture('chapters.json'));

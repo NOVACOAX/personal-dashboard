@@ -196,6 +196,10 @@ export async function addNote(db: Db, bookId: number, text: string, o: ImportedR
   const [row] = await db.insert(bookNote).values({ bookId, text, sourceId: o.sourceId ?? null, ...(o.createdAt ? { createdAt: o.createdAt } : {}) }).returning()
   return noteOf(row!)
 }
+export async function findNoteBySource(db: Db, bookId: number, sourceId: string): Promise<BookNote | null> {
+  const [row] = await db.select().from(bookNote).where(and(eq(bookNote.bookId, bookId), eq(bookNote.sourceId, sourceId)))
+  return row ? noteOf(row) : null
+}
 export async function listNotes(db: Db, bookId: number): Promise<BookNote[]> {
   return (await db.select().from(bookNote).where(and(eq(bookNote.bookId, bookId), isNull(bookNote.deletedAt))).orderBy(sql`${bookNote.createdAt} desc`)).map(noteOf)
 }

@@ -186,9 +186,16 @@
 
   /** Kavita's injected highlights take their colour from Dart's map (annotation id → colour). */
   function paint(scope) {
-    for (const h of scope.querySelectorAll('app-epub-highlight[id^="epub-highlight-"]')) {
-      const c = state.colors[h.id.slice('epub-highlight-'.length)]
+    for (const h of scope.querySelectorAll('app-epub-highlight')) {
+      const c = state.colors[h.getAttribute('data-hl') || (h.id || '').slice('epub-highlight-'.length)]
       if (c) h.setAttribute('data-color', c)
+    }
+  }
+
+  /** Takes a highlight out of the page (deleted), leaving its words. */
+  function unwrap(id) {
+    for (const h of pagesEl.querySelectorAll(`app-epub-highlight[data-hl="${id}"], app-epub-highlight#epub-highlight-${id}`)) {
+      h.replaceWith(doc.createTextNode(h.textContent))
     }
   }
 
@@ -409,7 +416,10 @@
     /** Annotation id → colour, for the highlights Kavita put in its pages. */
     colors(map) { state.colors = map || {}; paint(pagesEl) },
     /** Highlights Kavita hasn't got yet (made offline, or still being sent). */
-    draw(page, list) { const s = sectionOf(page); if (s) { drawHighlights(s.firstElementChild, list) } },
+    draw(page, list) { const s = sectionOf(page); if (s) { drawHighlights(s.firstElementChild, list); paint(s) } },
+    /** A highlight now known by Kavita's id (it was drawn under Hearth's own), or deleted (to null). */
+    rename(from, to) { for (const h of pagesEl.querySelectorAll(`app-epub-highlight[data-hl="${from}"]`)) h.setAttribute('data-hl', String(to)); paint(pagesEl) },
+    remove(id) { unwrap(id) },
     clearSelection() { const s = root.getSelection(); if (s) s.removeAllRanges() },
     next() { turn(1) },
     prev() { turn(-1) },

@@ -30,7 +30,7 @@ void main() {
     await b.open([(page: 2, html: '<div>"x"</div>')], {'mode': 'scroll'}, page: 2, xpath: '//body/div[1]');
     await b.append(3, '<p>y</p>');
     await b.scrollToXPath(2, '//body/div[1]/p[4]');
-    await b.colors({41: 'amber'});
+    await b.colors({'41': 'amber'});
     expect(sent[0], 'Hearth.open([{"page":2,"html":"<div>\\"x\\"</div>"}],{"mode":"scroll"},{"page":2,"xpath":"//body/div[1]"})');
     expect(sent[1], 'Hearth.append(3,"<p>y</p>")');
     expect(sent[2], 'Hearth.scrollToXPath(2,"//body/div[1]/p[4]")');

@@ -18,12 +18,16 @@ class DataColors extends ThemeExtension<DataColors> {
     required this.good,
     required this.bad,
     this.place = const Color(0xFF74820E),
+    this.photo = const Color(0xFFD13A82),
   });
 
   final Color coding, music, watch, read, workout, screen, doom, water, steps, plant, good, bad;
 
   /// Home and away on the Mac's day strip (tokens.css --c-place).
   final Color place;
+
+  /// Pink, the reader's fourth highlight colour (tokens.css --c-photo, as the web's highlights use it).
+  final Color photo;
 
   static const light = DataColors(
     coding: Color(0xFF3C55E4),
@@ -55,6 +59,7 @@ class DataColors extends ThemeExtension<DataColors> {
     good: Color(0xFF4CD38A),
     bad: Color(0xFFFF6B6B),
     place: Color(0xFFC6D35C),
+    photo: Color(0xFFFF72B2),
   );
 
   @override

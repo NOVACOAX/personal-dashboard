@@ -5,6 +5,7 @@ import '../core/api.dart';
 import '../core/db.dart';
 import '../core/kv.dart';
 import '../core/outbox.dart';
+import '../reader/highlights.dart';
 import '../reader/kavita_api.dart';
 import '../reader/progress_queue.dart';
 import 'covers.dart';
@@ -151,7 +152,9 @@ class HabitsRepo {
     // The reader's Kavita places that waited go with every drain (build 5).
     if (!drained.offline) {
       try {
-        await ProgressQueue(db).flush(KavitaApi(() async => a));
+        final kavita = KavitaApi(() async => a);
+        await ProgressQueue(db).flush(kavita);
+        await HighlightsRepo(kavita: kavita, kv: kv, outbox: outbox).flush();
       } on Object {
         // Kept for the next drain.
       }

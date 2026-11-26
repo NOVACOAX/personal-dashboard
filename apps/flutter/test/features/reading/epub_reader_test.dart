@@ -131,6 +131,40 @@ void main() {
     expect(k.saved.where((s) => s['pageNum'] == 6), hasLength(1));
   });
 
+  testWidgets('select text, pick green: Kavita gets the highlight and it shows at once; tap it to delete', (t) async {
+    await open(t);
+    surface.emit({'type': 'selection', 'page': 3, 'xPath': '//body/div[1]/p[1]', 'endingXPath': '//body/div[1]/p[2]', 'text': 'Page 3. Second', 'rect': {'x': 20, 'y': 200, 'w': 200, 'h': 40}});
+    await settle(t);
+    await t.tap(find.byTooltip('Green'));
+    await settle(t);
+    final made = k.annotations.values.single;
+    expect([made['selectedSlotIndex'], made['pageNumber'], made['xPath'], made['endingXPath'], made['selectedText']], [1, 3, '//body/div[1]/p[1]', '//body/div[1]/p[2]', 'Page 3. Second']);
+    expect(surface.of('draw').last, contains('"color":"green"'));
+    expect(surface.of('clearSelection'), isNotEmpty);
+    surface.emit({'type': 'tapHighlight', 'id': '${made['id']}'});
+    await settle(t);
+    await t.tap(find.byTooltip('Delete'));
+    await settle(t);
+    expect(k.annotations, isEmpty);
+    expect(surface.of('remove').single, 'Hearth.remove("${made['id']}")');
+  });
+
+  testWidgets('a highlight in the list jumps to its place on purpose', (t) async {
+    k.annotations[7] = {'id': 7, 'chapterId': 20, 'volumeId': 20, 'seriesId': 1, 'libraryId': 1, 'pageNumber': 1, 'xPath': '//body/div[1]/p[2]', 'endingXPath': '//body/div[1]/p[2]', 'selectedText': 'Second paragraph.', 'selectedSlotIndex': 0};
+    await open(t);
+    expect(surface.of('colors').last, contains('"7":"blue"'));
+    surface.emit({'type': 'tap', 'zone': 'middle'});
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Highlights'));
+    await settle(t);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Second paragraph.'));
+    await settle(t);
+    await t.pumpAndSettle();
+    expect(surface.of('open').last, endsWith('{"page":1,"xpath":"//body/div[1]/p[2]"})'));
+    expect(positions.last.deliberateBack, isTrue);
+  });
+
   testWidgets('a picture in the page comes from Kavita through the dashboard, inlined; a missing one is left out', (t) async {
     k.pages[20]![3] = '<div><svg><image xlink:href="/api/kavita/api/Book/20/book-resources?file=cover.jpeg"/></svg><img src="/api/kavita/api/Book/20/book-resources?file=gone.png"></div>';
     k.resources['20/cover.jpeg'] = [255, 216, 255];

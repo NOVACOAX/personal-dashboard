@@ -3,6 +3,8 @@
 /// viewer's page numbers (1-based).
 library;
 
+import 'dart:convert';
+
 int _int(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 String? _str(Object? v) => v is String && v.trim().isNotEmpty ? v : null;
 
@@ -109,18 +111,30 @@ class Annotation {
     // Kavita's `comment` is its editor's JSON; the text is `commentPlainText`. Hearth's own come back as plain text.
     final plain = _str(j['commentPlainText']);
     final raw = _str(j['comment']);
+    String? fromQuill(String s) {
+      try {
+        final ops = (jsonDecode(s) as Map)['ops'] as List;
+        return _str(ops.map((o) => (o as Map)['insert'] is String ? o['insert'] as String : '').join().trim());
+      } on Object {
+        return null;
+      }
+    }
+
     return Annotation(
       id: j['id'] == null || _int(j['id']) == 0 ? null : _int(j['id']), localId: _str(j['localId']),
       chapterId: _int(j['chapterId']), volumeId: _int(j['volumeId']), seriesId: _int(j['seriesId']), libraryId: _int(j['libraryId']),
       pageNumber: _int(j['pageNumber']), xPath: j['xPath'] as String? ?? '', endingXPath: j['endingXPath'] as String? ?? j['xPath'] as String? ?? '',
       selectedText: j['selectedText'] as String? ?? '', selectedSlotIndex: _int(j['selectedSlotIndex']),
-      comment: plain ?? (raw != null && !raw.startsWith('{') ? raw : null), createdUtc: _str(j['createdUtc']), context: _str(j['context']),
+      comment: plain ?? (raw == null ? null : raw.startsWith('{') ? fromQuill(raw) : raw), createdUtc: _str(j['createdUtc']), context: _str(j['context']),
     );
   }
 
   /// Kavita's `AnnotationDto` for create and update.
+  /// Kavita's web reader keeps a note as its editor's document (a Quill delta), so Hearth writes it the same way.
+  static String quill(String text) => jsonEncode({'ops': [{'insert': '$text\n'}]});
+
   Map<String, dynamic> toKavita() => {
-        'id': id ?? 0, 'xPath': xPath, 'endingXPath': endingXPath, 'selectedText': selectedText, 'comment': comment ?? '',
+        'id': id ?? 0, 'xPath': xPath, 'endingXPath': endingXPath, 'selectedText': selectedText, 'comment': comment == null || comment!.isEmpty ? '' : quill(comment!),
         'commentHtml': comment == null || comment!.isEmpty ? '' : noteHtml(comment!), 'containsSpoiler': false, 'pageNumber': pageNumber,
         'selectedSlotIndex': selectedSlotIndex, 'highlightCount': selectedText.length, 'chapterId': chapterId, 'volumeId': volumeId,
         'seriesId': seriesId, 'libraryId': libraryId, 'ownerUserId': 0, 'likes': const <int>[], 'context': context,
