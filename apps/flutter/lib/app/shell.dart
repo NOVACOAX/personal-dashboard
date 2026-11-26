@@ -6,7 +6,7 @@ import '../core/config.dart';
 import '../features/habits/habits_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/reading/page_sheet.dart';
-import '../features/reading/timer_screen.dart';
+import '../features/reading/library_screen.dart';
 import '../features/settings/live_tracking_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/status/status_screen.dart';
@@ -19,7 +19,7 @@ const wideBreakpoint = 700.0;
 /// From this width a Mac window's Habits shows the list and a habit's detail side by side.
 const twoPaneBreakpoint = 900.0;
 
-/// The app once connected: Today, Habits, Reading (the paper-book timer until the reader app joins it in build 5)
+/// The app once connected: Today, Habits, Reading (the library: Kavita books in Hearth's reader, paper books with the timer)
 /// and Settings, on a Material 3 navigation bar (approved build 2 mockups, decision 1).
 class MainShell extends StatefulWidget {
   const MainShell({super.key, required this.deps, required this.config, this.syncOnOpen = false});
@@ -154,7 +154,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         onOpenHabit: (h) => openHabit(context, d, h),
       ),
       HabitsScreen(deps: d),
-      TimerScreen(deps: d, config: c, visible: _tab == 2),
+      LibraryScreen(deps: d, config: c, visible: _tab == 2),
       SettingsScreen(deps: d, config: c),
     ]);
     return LayoutBuilder(builder: (context, box) {

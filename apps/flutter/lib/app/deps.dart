@@ -15,6 +15,7 @@ import 'platform.dart';
 import '../mac/day_extras.dart';
 import '../mac/mac_channel.dart';
 import '../mac/resign.dart';
+import '../reader/services.dart';
 import 'services.dart';
 
 /// Syncing as the screens see it (the real one runs the collectors; tests fake it).
@@ -124,4 +125,7 @@ class AppDeps {
   final ResignJob? resign;
 
   Api api(Config c) => Api(c, client: client);
+
+  /// Hearth's Kavita reader (build 5): the library, Kavita through the dashboard, the reading log.
+  late final ReaderServices reader = ReaderServices(api: habits.api, kv: kv, db: habits.db, now: now, covers: habits.covers);
 }

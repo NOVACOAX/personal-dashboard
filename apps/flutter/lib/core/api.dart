@@ -51,15 +51,19 @@ class Api {
   Future<Map<String, dynamic>> get(String path) => _send('GET', path);
   Future<Map<String, dynamic>> post(String path, Object body) => _send('POST', path, body);
 
-  /// The raw bytes of a GET (a book cover).
-  Future<List<int>> bytes(String path) async {
+  /// The body of a GET as text (a Kavita book page, which comes as `text/plain` HTML).
+  Future<String> text(String path) async => utf8.decode(await bytes(path), allowMalformed: true);
+
+  /// The raw bytes of a GET (a book cover, a picture in a book, a PDF). [limit] is for a big file (default [timeout]).
+  Future<List<int>> bytes(String path, {Duration? limit}) async {
+    final wait = limit ?? timeout;
     final bases = _active != null ? [_active!] : config.urls;
     Object? lastError;
     for (final base in bases) {
       final req = http.Request('GET', base.resolve(path))..headers['authorization'] = 'Bearer ${config.token}';
       final http.Response res;
       try {
-        res = await http.Response.fromStream(await _client.send(req).timeout(timeout)).timeout(timeout);
+        res = await http.Response.fromStream(await _client.send(req).timeout(wait)).timeout(wait);
       } on Exception catch (e) {
         if (e is! SocketException && e is! TimeoutException && e is! http.ClientException && e is! HandshakeException) rethrow;
         lastError = e;
