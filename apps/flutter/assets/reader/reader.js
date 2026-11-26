@@ -200,7 +200,7 @@
     if (s.size) r.style.setProperty('--size', `${s.size}px`)
     if (s.lineHeight) r.style.setProperty('--line', String(s.lineHeight))
     if (s.margin !== undefined) r.style.setProperty('--margin', `${s.margin}px`)
-    if (s.maxWidth) r.style.setProperty('--max', `${s.maxWidth}ch`)
+    if (s.maxWidth !== undefined) r.style.setProperty('--maxw', s.maxWidth ? `calc(${s.maxWidth}ch + ${2 * (s.margin || 0)}px)` : 'none')
     if (s.topInset !== undefined) r.style.setProperty('--top', `${s.topInset}px`)
     if (s.bottomInset !== undefined) r.style.setProperty('--bottom', `${s.bottomInset}px`)
     if (s.columns) r.style.setProperty('--columns', String(s.columns))
@@ -211,19 +211,16 @@
   /** The first element on screen, as Kavita's bookScrollId: a paragraph-like block of the topmost visible page. */
   function topElement() {
     const top = parseFloat(getComputedStyle(doc.documentElement).getPropertyValue('--top')) || 0
-    const x = state.mode === 'paged' ? 40 : root.innerWidth / 2
-    for (const y of [top + 8, top + 28, top + 56, top + 96]) {
+    const x = state.mode === 'paged' ? Math.min(root.innerWidth / 2, 80) : root.innerWidth / 2
+    const container = el => elementChildren(el).some(c => !INLINE.has(tagOf(c)) && c.textContent.trim())
+    // The first paragraph-like element under the point, probing down past margins between paragraphs.
+    for (let y = top + 8; y < top + 260; y += 12) {
       const at = doc.elementFromPoint(x, y)
       const p = pageRootOf(at)
       if (!p) continue
-      let el = blockOf(at, p.root)
-      // A container between paragraphs: take its first child below the point.
-      while (el && el !== p.root && elementChildren(el).some(c => !INLINE.has(tagOf(c)) && c.textContent.trim())) {
-        const below = elementChildren(el).find(c => c.getBoundingClientRect().bottom > y)
-        if (!below) break
-        el = below
-      }
-      if (el && el !== p.root) return { page: p.page, xpath: xpathOf(el, p.root), el }
+      const el = blockOf(at, p.root)
+      if (!el || el === p.root || container(el)) continue
+      return { page: p.page, xpath: xpathOf(el, p.root), el }
     }
     return null
   }
@@ -283,7 +280,8 @@
       pagesEl.scrollLeft = state.column * w
     } else {
       const top = parseFloat(getComputedStyle(doc.documentElement).getPropertyValue('--top')) || 0
-      doc.scrollingElement.scrollTop += el.getBoundingClientRect().top - top - 12
+      // Flush with the top edge: topElement() then reads back this same element, so reopening never drifts back.
+      doc.scrollingElement.scrollTop += Math.ceil(el.getBoundingClientRect().top - top)
     }
   }
 

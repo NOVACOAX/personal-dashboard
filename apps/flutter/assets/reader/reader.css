@@ -3,7 +3,7 @@
    blue --c-water). */
 :root {
   --bg: #fbfaf6; --fg: #1f1d1a; --fg2: #6b6660; --sel: rgba(59, 130, 246, .3);
-  --font: 'Literata', 'Iowan Old Style', Georgia, serif; --size: 18px; --line: 1.6; --margin: 24px; --max: 0;
+  --font: 'Literata', 'Iowan Old Style', Georgia, serif; --size: 18px; --line: 1.6; --margin: 24px;
   --top: 0px; --bottom: 28px; --columns: 1;
   --amber: rgba(167, 116, 6, .32); --green: rgba(17, 137, 90, .32); --pink: rgba(209, 58, 130, .32); --blue: rgba(27, 125, 207, .32);
 }
@@ -19,9 +19,9 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
 ::-webkit-scrollbar { display: none; }
 ::selection { background: var(--sel); }
 
-#pages { padding: calc(var(--top) + 16px) var(--margin) calc(var(--bottom) + 24px); box-sizing: border-box; }
-:root:not([data-mode='paged']) #pages { max-width: calc(var(--max) * 1ch + 2 * var(--margin)); margin: 0 auto; }
-:root[style*='--max: 0'] #pages, :root:not([style*='--max']) #pages { max-width: none; }
+#pages { padding: calc(var(--top) + 16px) var(--margin) calc(var(--bottom) + 24px); box-sizing: border-box; font-size: var(--size); }
+/* A wide window (the Mac): one centred column of about 70 characters (--maxw is set by reader.js). */
+:root:not([data-mode='paged']) #pages { max-width: var(--maxw, none); margin: 0 auto; }
 
 /* The book's text in Hearth's settings, whatever the book's own CSS says; its layout (indents, centring) stays. */
 .book-content, .book-content * {
