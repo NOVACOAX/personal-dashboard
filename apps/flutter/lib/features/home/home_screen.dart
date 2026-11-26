@@ -40,7 +40,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static const cacheKey = 'today.cache';
   Map<String, dynamic>? _today;
   DateTime? _fetchedAt;
+
+  /// The last attempt to reach the dashboard, by the glance or by a habits refresh (whichever came last), found none.
   var _offline = false;
+
+  /// The glance's own last attempt found no dashboard (it is fetched again as soon as a refresh gets through).
+  var _glanceOffline = false;
+
+  /// What the habits repo said last time it emitted: a change means it heard from the dashboard (or failed to).
+  DateTime? _habitsAt;
+  bool? _habitsOffline;
+  Future<void>? _glancing;
+
+  /// The glance is fetched again after this long, when a habits refresh brings news (the Mac refreshes every 2
+  /// minutes with the window open but not focused, when no resume comes).
+  static const glanceEvery = Duration(minutes: 5);
 
   /// The dashboard answered, but with an error.
   var _loadFailed = false;
@@ -60,10 +74,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _habitsSub = widget.deps.habits.view().listen((v) async {
       final waiting = await widget.deps.habits.outbox.pending();
       if (!mounted) return;
+      final h = widget.deps.habits;
+      // A tap re-emits the same state; only a refresh (an answer, or none) says something about the dashboard.
+      final news = h.fetchedAt != _habitsAt || h.offline != _habitsOffline;
       setState(() {
         _habits = v;
         _waiting = waiting;
+        if (news) {
+          _habitsAt = h.fetchedAt;
+          _habitsOffline = h.offline;
+          _offline = h.offline;
+        }
       });
+      if (news && !h.offline && _glanceStale()) unawaited(_refreshGlance());
     });
     // The Mac syncs on its own every hour (MacRuntime), which refreshes the extras: the chip follows it.
     _extrasSub = widget.deps.dayExtras?.view().skip(1).listen((_) async {
@@ -113,6 +136,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _refresh() async {
     unawaited(widget.deps.habits.refresh().catchError((_) => null));
     unawaited(widget.deps.dayExtras?.refresh().catchError((_) => null));
+    await _refreshGlance();
+  }
+
+  /// The glance is old, from another day, or its last try found no dashboard.
+  bool _glanceStale() {
+    final at = _fetchedAt, n = widget.deps.now();
+    if (_glanceOffline || at == null) return true;
+    return n.difference(at) >= glanceEvery || at.year != n.year || at.month != n.month || at.day != n.day;
+  }
+
+  /// `/api/today`, one at a time.
+  Future<void> _refreshGlance() => _glancing ??= _fetchGlance().whenComplete(() => _glancing = null);
+
+  Future<void> _fetchGlance() async {
     try {
       final n = widget.deps.now();
       final date = '${n.year}-${two(n.month)}-${two(n.day)}';
@@ -124,18 +161,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _today = today;
         _fetchedAt = at;
         _offline = false;
+        _glanceOffline = false;
         _loadFailed = false;
       });
     } on ApiUnreachable {
-      if (mounted) setState(() => _offline = true);
+      if (mounted) {
+        setState(() {
+          _offline = true;
+          _glanceOffline = true;
+        });
+      }
     } on ApiException {
       if (mounted) {
         setState(() {
           _offline = false;
+          _glanceOffline = false;
           _loadFailed = true;
         });
       }
     }
+  }
+
+  /// The last time anything came from the dashboard: the glance or today's habits.
+  DateTime? get _updatedAt {
+    final a = _fetchedAt, b = widget.deps.habits.fetchedAt;
+    if (a == null || b == null) return a ?? b;
+    return a.isAfter(b) ? a : b;
   }
 
   Future<void> _syncIfDue() async {
@@ -203,20 +254,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final now = widget.deps.now();
 
     final problem = _report?.items.where((i) => !i.ok).firstOrNull;
-    final offline = _offline || widget.deps.habits.offline;
+    final offline = _offline;
+    final updated = _updatedAt;
+    // The Mac has no collectors: its sync is today's habits and data, refreshed every 2 minutes between the hourly
+    // syncs, so the chip says the newest of them (a phone's chip stays the last full sync, its uploads).
+    final h = widget.deps.habits;
+    final (DateTime, String?)? synced = widget.deps.platform.isMac && h.via != null && h.fetchedAt != null && (_report == null || h.fetchedAt!.isAfter(_report!.at))
+        ? (h.fetchedAt!, h.via.toString())
+        : _report == null
+        ? null
+        : (_report!.at, _report!.via);
     final (IconData chipIcon, Color chipColor, String chipText) = offline
         ? (
             Icons.cloud_off,
             scheme.error,
-            _waiting > 0 ? 'Offline · $_waiting waiting to send' : _fetchedAt == null ? 'Offline' : 'Offline · updated ${clock(_fetchedAt!)}',
+            _waiting > 0 ? 'Offline · $_waiting waiting to send' : updated == null ? 'Offline' : 'Offline · updated ${clock(updated)}',
           )
         : _loadFailed
         ? (Icons.error_outline, scheme.error, "Couldn't load today")
         : problem != null
         ? (Icons.error_outline, scheme.error, '${problem.label} needs attention')
-        : _report != null
-        ? (Icons.cloud_done_outlined, colors.good, 'Synced ${clock(_report!.at)} · via ${viaName(_report!.via)}')
-        : (Icons.cloud_queue, scheme.onSurfaceVariant, _fetchedAt == null ? 'Not synced yet' : 'Updated ${clock(_fetchedAt!)}');
+        : synced != null
+        ? (Icons.cloud_done_outlined, colors.good, 'Synced ${clock(synced.$1)} · via ${viaName(synced.$2)}')
+        : (Icons.cloud_queue, scheme.onSurfaceVariant, updated == null ? 'Not synced yet' : 'Updated ${clock(updated)}');
 
     final steps = _tile('steps');
     final screen = _tile('screen');

@@ -1,5 +1,12 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:personal_dashboard/core/api.dart';
+import 'package:personal_dashboard/core/config.dart';
 import 'package:personal_dashboard/core/db.dart';
 import 'package:personal_dashboard/core/outbox.dart';
 import 'package:personal_dashboard/habits/habits_repo.dart';
@@ -201,5 +208,33 @@ void main() {
     await repo.startTimer(2, 'The Overstory'); // as the widget's Start does
     expect((await view()).timer!.startPage, 257);
     expect((await repo.lastBook())!.page, 257);
+  });
+
+  test('an older answer that arrives after a newer one never replaces it (a slow refresh cannot bring an undone glass back)', () async {
+    // The Mac asks twice: first while the web still had a glass (that answer is slow: the first address times out),
+    // then after the glass was undone. The slow answer lands last.
+    final slow = Completer<void>();
+    var calls = 0;
+    var t = DateTime(2026, 11, 26, 4, 5);
+    final client = MockClient((r) async {
+      final first = ++calls == 1;
+      if (first) await slow.future;
+      return http.Response(jsonEncode(todayJson(water: first ? 250 : 0, waterIds: first ? ['g1'] : const [], date: '2026-11-26')), 200);
+    });
+    final r = HabitsRepo(
+      db: db,
+      kv: DbKv(db),
+      api: () async => Api(const Config(urls: [], token: 'pd_x', deviceName: 'mac', installId: 'i').withUrls([Uri.parse('https://a.ts.net')]), client: client),
+      now: () => t,
+    );
+    final older = r.refresh();
+    await pumpEventQueue();
+    t = t.add(const Duration(minutes: 2));
+    await r.refresh();
+    expect(cardOf((await r.current())!, 'Water').value, 0);
+    slow.complete();
+    await older;
+    expect(cardOf((await r.current())!, 'Water').value, 0, reason: 'the newer answer stays');
+    expect(r.offline, isFalse);
   });
 }

@@ -7,7 +7,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 FLUTTER=${FLUTTER:-$HOME/develop/flutter/bin/flutter}
-REPO=$(cd ../.. && pwd)
+# HEARTH_REPO: the checkout to record instead of this one (a branch build that should keep re-signing from main).
+REPO=${HEARTH_REPO:-$(cd ../.. && pwd)}
 DEST="$HOME/Applications/Hearth.app"
 NEW=build/macos/Build/Products/Release/Hearth.app
 
