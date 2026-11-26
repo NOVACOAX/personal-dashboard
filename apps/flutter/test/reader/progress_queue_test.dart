@@ -48,8 +48,8 @@ void main() {
     expect(k.progress[20]!['pageNum'], 40);
   });
 
-  test('going back on purpose is sent', () async {
-    k.progress[20] = {'volumeId': 20, 'chapterId': 20, 'pageNum': 40, 'seriesId': 1, 'libraryId': 1, 'bookScrollId': null, 'lastModifiedUtc': '2026-11-26T18:00:00'};
+  test('going back on purpose (after Kavita last moved) is sent', () async {
+    k.progress[20] = {'volumeId': 20, 'chapterId': 20, 'pageNum': 40, 'seriesId': 1, 'libraryId': 1, 'bookScrollId': null, 'lastModifiedUtc': '2026-11-26T16:00:00'};
     await q.add(at(30, back: true));
     expect(await q.flush(kavita), (sent: 1, dropped: 0));
     expect(k.saved.single['pageNum'], 30);
@@ -79,5 +79,27 @@ void main() {
     await habits.drainWith(api);
     expect(k.saved.single['pageNum'], 9);
     expect(await q.pending(), isEmpty);
+  });
+
+  test('a place Kavita refuses is dropped and the rest still go', () async {
+    await q.add(at(7, chapter: 18, minute: 0));
+    await q.add(at(9, minute: 1));
+    k.failProgress = 400;
+    await q.flush(kavita);
+    k.failProgress = null;
+    expect(await q.pending(), isEmpty);
+  });
+
+  test('a place made before Kavita last moved is dropped, even one gone back to on purpose', () async {
+    // Kavita moved at 18:00 (on the Mac); the queued place is from 17:00.
+    k.progress[20] = {'volumeId': 20, 'chapterId': 20, 'pageNum': 40, 'seriesId': 1, 'libraryId': 1, 'bookScrollId': null, 'lastModifiedUtc': '2026-11-26T18:00:00'};
+    await q.add(at(30, back: true));
+    expect(await q.flush(kavita), (sent: 0, dropped: 1));
+    expect(k.progress[20]!['pageNum'], 40);
+  });
+
+  test('Kavita\'s time is UTC', () async {
+    k.progress[20] = {'volumeId': 20, 'chapterId': 20, 'pageNum': 4, 'seriesId': 1, 'libraryId': 1, 'bookScrollId': null, 'lastModifiedUtc': '2026-11-26T18:00:00.123'};
+    expect((await kavita.getProgress(20))!.at, DateTime.utc(2026, 11, 26, 18, 0, 0, 123));
   });
 }

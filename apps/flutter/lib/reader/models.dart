@@ -8,6 +8,13 @@ import 'dart:convert';
 int _int(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 String? _str(Object? v) => v is String && v.trim().isNotEmpty ? v : null;
 
+/// Kavita's `*Utc` times come without a zone: they are UTC.
+DateTime _utc(Object? v) {
+  final s = '${v ?? ''}';
+  final zoned = RegExp(r'(Z|[+-]\d\d:?\d\d)$').hasMatch(s);
+  return DateTime.tryParse(zoned || s.isEmpty ? s : '${s}Z')?.toUtc() ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+}
+
 /// Kavita's `MangaFormat`: 3 EPUB, 4 PDF; anything else Hearth doesn't read.
 String formatOf(Object? kavitaFormat) => switch (_int(kavitaFormat)) { 3 => 'epub', 4 => 'pdf', _ => 'other' };
 
@@ -31,7 +38,7 @@ class ReaderPosition {
   static ReaderPosition fromJson(Map<String, dynamic> j) => ReaderPosition(
         seriesId: _int(j['seriesId']), volumeId: _int(j['volumeId']), chapterId: _int(j['chapterId']), libraryId: _int(j['libraryId']),
         page: _int(j['pageNum'] ?? j['page']), bookScrollId: _str(j['bookScrollId']),
-        at: DateTime.tryParse('${j['at'] ?? j['lastModifiedUtc'] ?? ''}') ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        at: _utc(j['at'] ?? j['lastModifiedUtc']),
         deliberateBack: j['deliberateBack'] == true,
       );
 

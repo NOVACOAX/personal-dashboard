@@ -38,18 +38,28 @@ class PageLoader {
     return inline(chapterId, html);
   }
 
-  Future<String> _html(int chapterId, int page) async {
-    final kept = await store?.pageHtml(chapterId, page);
+  /// Online, the page comes fresh from Kavita (which puts its current highlights in it) and replaces the kept copy;
+  /// the kept copy is for when Kavita can't be reached. Fetching ahead ([fresh] false) only fills gaps.
+  Future<String> _html(int chapterId, int page, {bool fresh = true}) async {
+    final kept = fresh ? null : await store?.pageHtml(chapterId, page);
     if (kept != null) return kept;
-    final html = await kavita.page(chapterId, page);
-    await store?.savePage(chapterId, page, html);
-    return html;
+    try {
+      final html = await kavita.page(chapterId, page);
+      await store?.savePage(chapterId, page, html);
+      return html;
+    } on ApiUnreachable {
+      return await store?.pageHtml(chapterId, page) ?? (throw ApiUnreachable('page $page not downloaded'));
+    } on ApiException {
+      final copy = await store?.pageHtml(chapterId, page);
+      if (copy != null) return copy;
+      rethrow;
+    }
   }
 
   Future<void> _ahead(int chapterId, int page, int pages) async {
     for (var p = page + 1; p <= page + 3 && p < pages; p++) {
       try {
-        final html = await _html(chapterId, p);
+        final html = await _html(chapterId, p, fresh: false);
         for (final f in filesIn(html, chapterId)) {
           await _resource(chapterId, f);
         }

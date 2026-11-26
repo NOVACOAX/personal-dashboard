@@ -104,10 +104,35 @@ class ReaderServices {
   /// After a session is logged: try to send it (the habits' send-and-refresh).
   final Future<void> Function()? afterLog;
 
-  /// A place to Kavita now; if Kavita can't be reached (or is failing), it waits in [queue].
+  /// When each open chapter last agreed with Kavita (opened at its place, or a place sent).
+  final _synced = <int, DateTime>{};
+
+  /// Kavita is further on than an open reader (the user read on elsewhere meanwhile): the screen moves there.
+  void Function(ReaderPosition kavita)? onBehind;
+
+  /// A quiet spell after which the next place is checked against Kavita first.
+  static const recheckAfter = Duration(minutes: 10);
+
+  /// A reader opened a chapter at Kavita's place.
+  void opened(int chapterId) => _synced[chapterId] = now();
+
+  /// A place to Kavita now; if Kavita can't be reached (or is failing), it waits in [queue]. After a quiet spell, a
+  /// reader left open may be behind Kavita (read further on another device): then nothing is sent, and [onBehind]
+  /// moves the reader to Kavita's place, so Kavita never goes back because a phone was picked up again.
   Future<void> sendProgress(ReaderPosition p) async {
     try {
+      final synced = _synced[p.chapterId];
+      if (!p.deliberateBack && (synced == null || now().difference(synced) > recheckAfter)) {
+        final there = await kavita.getProgress(p.chapterId);
+        if (there != null && there.page > p.page && (synced == null || there.at.isAfter(synced))) {
+          _synced[p.chapterId] = now();
+          onBehind?.call(there);
+          return;
+        }
+      }
       await kavita.saveProgress(p);
+      _synced[p.chapterId] = now();
+      await queue.sentLive(p);
     } on ApiUnreachable {
       await queue.add(p);
     } on ApiException catch (e) {

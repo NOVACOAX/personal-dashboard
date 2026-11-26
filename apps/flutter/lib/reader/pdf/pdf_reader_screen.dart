@@ -116,6 +116,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> with WidgetsBindingOb
   @override
   void dispose() {
     tracker.closed();
+    widget.deps.reader.onBehind = null;
     _tick?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     unawaited(KeepAwake.set(false));
@@ -139,6 +140,13 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> with WidgetsBindingOb
       at = await r.place(chapterId);
     }
     page = (at?.page ?? 1).clamp(1, pages);
+    r.opened(chapterId);
+    r.onBehind = (there) {
+      if (mounted && there.chapterId == chapterId) {
+        surface.goTo(there.page);
+        _onPage(there.page);
+      }
+    };
     var bytes = await store?.pdf(chapterId);
     if (bytes == null) {
       try {

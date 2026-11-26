@@ -89,7 +89,12 @@ class SessionTracker {
   /// The app went to the background: the session ends now.
   void paused() {
     _flushPlace();
-    if (_start != null) _end(now());
+    if (_start == null) return;
+    // A book put down with the screen on isn't being read: the session ends at most a heartbeat after the last
+    // page turn or touch.
+    final t = now();
+    final cap = _lastActivity?.add(heartbeat);
+    _end(cap != null && cap.isBefore(t) ? cap : t);
   }
 
   /// The reader closed.

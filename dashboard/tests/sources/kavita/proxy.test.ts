@@ -118,3 +118,10 @@ test('Kavita errors pass through; not set up → 503; not allowed → 404; Kavit
   const down = (async () => { throw new TypeError('fetch failed') }) as unknown as typeof fetch
   await expect(proxyKavita(cfgFor(), req('GET', '/api/Book/1/book-info'), down)).rejects.toMatchObject({ statusCode: 502 })
 })
+
+test('files from inside a book are never run as a page of the dashboard', async () => {
+  const k = kavita(() => new Response('<svg onload="alert(1)"/>', { status: 200, headers: { 'content-type': 'image/svg+xml' } }))
+  const r = await proxyKavita(cfgFor(), req('GET', '/api/Book/20/book-resources', 'file=x.svg'), k.fn)
+  expect(r.headers['X-Content-Type-Options']).toBe('nosniff')
+  expect(r.headers['Content-Security-Policy']).toBe('sandbox')
+})

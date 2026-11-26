@@ -113,4 +113,14 @@ void main() {
     expect(await store.pdf(64), [37, 80, 68, 70]);
     expect(await store.isDownloaded(64), isTrue);
   });
+
+  test('online, a page comes fresh from Kavita (its highlights now) and replaces the kept copy; offline, the kept copy', () async {
+    await store.savePage(20, 2, '<div><p>Two.</p></div>');
+    k.pages[20]![2] = '<div><p><app-epub-highlight id="epub-highlight-9">Two.</app-epub-highlight></p></div>';
+    final html = await PageLoader(kavita, store: store).page(20, 2);
+    expect(html, contains('epub-highlight-9'));
+    expect(await store.pageHtml(20, 2), contains('epub-highlight-9'));
+    k.online = false;
+    expect(await PageLoader(kavita, store: store).page(20, 2), contains('epub-highlight-9'));
+  });
 }

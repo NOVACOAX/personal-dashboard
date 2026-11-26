@@ -60,10 +60,11 @@ test('a highlight removed in Kavita is soft-deleted; Notion and hand-made ones a
   const { db, bookIds } = await setUp()
   await addHighlight(db, bookIds[0]!, { quote: 'From Notion', color: 'amber' }, { sourceId: 'notion:abc' })
   await addHighlight(db, bookIds[0]!, { quote: 'Typed on the web' })
-  await runJob(db, kavitaAnnotations, { fetch: kavita([mine]), now })
-  expect((await runJob(db, kavitaAnnotations, { fetch: kavita([]), now })).stats).toMatchObject({ deleted: 1 })
+  const other = { ...mine, id: 4, selectedText: 'Another one' }
+  await runJob(db, kavitaAnnotations, { fetch: kavita([mine, other]), now })
+  expect((await runJob(db, kavitaAnnotations, { fetch: kavita([other]), now })).stats).toMatchObject({ deleted: 1 })
   const all = await rows(db, bookIds[0]!)
-  expect(all.map(r => [r.quote === mine.selectedText ? 'kavita' : r.quote, r.deletedAt !== null])).toEqual([['From Notion', false], ['Typed on the web', false], ['kavita', true]])
+  expect(all.map(r => [r.quote === mine.selectedText ? 'kavita' : r.quote, r.deletedAt !== null])).toEqual([['From Notion', false], ['Typed on the web', false], ['kavita', true], ['Another one', false]])
 })
 
 test('a Kavita highlight deleted on the dashboard stays deleted (no copy comes back)', async () => {
@@ -94,4 +95,11 @@ test('every page of annotations is read', async () => {
     return Response.json(many.slice((page - 1) * size, page * size))
   }) as typeof globalThis.fetch
   expect((await runJob(db, kavitaAnnotations, { fetch, now })).stats).toMatchObject({ added: 130 })
+})
+
+test('an empty answer from Kavita (a hiccup) deletes nothing', async () => {
+  const { db, bookIds } = await setUp()
+  await runJob(db, kavitaAnnotations, { fetch: kavita([mine]), now })
+  expect((await runJob(db, kavitaAnnotations, { fetch: kavita([]), now })).stats).toMatchObject({ deleted: 0 })
+  expect(await listHighlights(db, bookIds[0]!)).toHaveLength(1)
 })

@@ -104,6 +104,14 @@ void main() {
     expect(k.notes.single['clientId'], isNotNull);
   });
 
+  test('two highlights made at once, while a drain runs too, each reach Kavita exactly once', () async {
+    final other = HighlightsRepo(kavita: KavitaApi(() async => api), kv: repo.kv, outbox: Outbox(outbox.db));
+    await Future.wait([add(page: 2, text: 'first'), add(page: 4, text: 'second'), other.flush(), repo.flush()]);
+    await repo.flush();
+    expect(k.annotations.values.map((a) => a['selectedText']).toList()..sort(), ['first', 'second']);
+    expect((await repo.forChapter(20)).map((a) => a.id), everyElement(isNotNull));
+  });
+
   testWidgets('the highlights sheet lists them in page order; tapping one gives it back', (t) async {
     final list = [
       const Annotation(id: 2, chapterId: 20, volumeId: 20, seriesId: 1, libraryId: 1, pageNumber: 9, xPath: 'b', endingXPath: 'b', selectedText: 'Later on', selectedSlotIndex: 2),

@@ -119,4 +119,13 @@ void main() {
     tracker.closed();
     expect(logged, isEmpty);
   });
+
+  test('put down for 8 minutes with the screen on, then closed: the session ends soon after the last touch', () {
+    tracker.position(at(2));
+    advance(const Duration(minutes: 3));
+    tracker.activity();
+    advance(const Duration(minutes: 8));
+    tracker.closed();
+    expect(logged.single.endAt, t0.add(const Duration(minutes: 5)));
+  });
 }

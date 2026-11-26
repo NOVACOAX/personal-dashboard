@@ -94,7 +94,9 @@ export const kavitaAnnotations = defineJob({
     }
     const live = new Set(list.map(a => `kavita:${a.id}`))
     let deleted = 0
-    for (const r of existing.values()) {
+    // An empty answer while the dashboard holds some is taken as Kavita having a hiccup, not the user deleting them all
+    // (a row deleted here never comes back).
+    for (const r of list.length === 0 ? [] : existing.values()) {
       if (r.deletedAt || live.has(r.sourceId!)) continue
       await db.update(bookHighlight).set({ deletedAt: new Date() }).where(and(eq(bookHighlight.id, r.id)))
       deleted++

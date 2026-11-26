@@ -73,7 +73,8 @@ export async function proxyKavita(cfg: KavitaConfig | null, req: KavitaRequest, 
     clearTimeout(timer)
   }
 
-  const headers: Record<string, string> = { 'Cache-Control': 'private, no-store' }
+  // A book's files (SVG, HTML) come from the dashboard's address: never sniffed or run as one of its pages.
+  const headers: Record<string, string> = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': 'sandbox' }
   for (const h of PASSED) {
     const v = res.headers.get(h)
     if (v) headers[h] = v

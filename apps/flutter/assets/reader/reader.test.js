@@ -92,3 +92,29 @@ test('a highlight whose text is not there draws nothing', () => {
   R.drawHighlight(root, { id: 9, xPath: '//body/div[1]/blockquote[2]', endingXPath: '//body/div[1]/blockquote[3]', text: 'not in this book', color: 'pink' })
   assert.equal(root.innerHTML, before)
 })
+
+test('a selection across two touching paragraphs gives text Kavita (and Hearth) can place', () => {
+  const { root } = page('book-page.html')
+  const bqs = root.querySelectorAll('div.calibre1 > blockquote')
+  const a = bqs[1].firstChild
+  const b = bqs[2].firstChild
+  // What a DOM Range gives: the text nodes glued together, nothing between the paragraphs.
+  const glued = a.data.slice(10) + b.data.slice(0, 30)
+  const range = { startContainer: a, startOffset: 10, endContainer: b, endOffset: 30, toString: () => glued }
+  const s = R.selectionXPaths(range, root)
+  assert.equal(s.text, a.data.slice(10) + '\n' + b.data.slice(0, 30))
+  R.drawHighlight(root, { id: 'n', xPath: s.xPath, endingXPath: s.endingXPath, text: s.text, color: 'green' })
+  assert.equal(root.querySelectorAll('[data-hl="n"]').length, 2)
+})
+
+test('a selection ending at an element boundary (after an italic word) counts that word', () => {
+  const { root } = page('book-page.html')
+  const italic = root.querySelector('blockquote span.italic')
+  const bq = italic.parentElement
+  const prev = bq.previousElementSibling
+  const at = Array.prototype.indexOf.call(bq.childNodes, italic) + 1
+  const range = { startContainer: prev.firstChild, startOffset: 0, endContainer: bq, endOffset: at, toString: () => '' }
+  const s = R.selectionXPaths(range, root)
+  const upTo = Array.prototype.slice.call(bq.childNodes, 0, at).map(c => c.textContent).join('')
+  assert.equal(s.text, prev.textContent + '\n' + upTo)
+})

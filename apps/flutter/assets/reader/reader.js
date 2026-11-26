@@ -71,13 +71,44 @@
     return out
   }
 
-  /** A selection's first and last blocks as Kavita XPaths, and its text. */
+  /** The characters of `el`'s text before the boundary (`node`, `offset`), as a Range counts it. */
+  function offsetIn(el, node, offset) {
+    // Text before `node` inside `el`, in document order.
+    let n = 0
+    let found = false
+    ;(function walk(x) {
+      for (const c of x.childNodes) {
+        if (found) return
+        if (c === node) { found = true; return }
+        if (c.nodeType === 3) n += c.data.length
+        else walk(c)
+      }
+    })(el)
+    if (node === el) n = 0
+    if (node.nodeType === 3) return n + offset
+    // An element boundary: plus the text of its first `offset` children.
+    return n + Array.prototype.slice.call(node.childNodes, 0, offset).reduce((t, c) => t + c.textContent.length, 0)
+  }
+
+  /**
+   * A selection's first and last blocks as Kavita XPaths, and its text with a newline between paragraphs, as
+   * Kavita's web reader saves it. A Range's own text glues touching paragraphs together ("end.Start"), which Kavita
+   * (joining paragraphs with blank lines) then can't find, so the highlight would never be placed.
+   */
   function selectionXPaths(range, pageRoot) {
-    return {
-      xPath: xpathOf(blockOf(range.startContainer, pageRoot), pageRoot),
-      endingXPath: xpathOf(blockOf(range.endContainer, pageRoot), pageRoot),
-      text: range.toString(),
+    const start = blockOf(range.startContainer, pageRoot)
+    const end = blockOf(range.endContainer, pageRoot)
+    let text = range.toString()
+    if (start && end && start !== end && start.parentElement === end.parentElement && range.startOffset !== undefined) {
+      const els = elementsBetween(start, end)
+      if (els[els.length - 1] === end) {
+        const parts = els.map(e => e.textContent)
+        parts[0] = parts[0].slice(offsetIn(start, range.startContainer, range.startOffset))
+        parts[parts.length - 1] = parts[parts.length - 1].slice(0, offsetIn(end, range.endContainer, range.endOffset))
+        text = parts.join('\n')
+      }
     }
+    return { xPath: xpathOf(start, pageRoot), endingXPath: xpathOf(end, pageRoot), text }
   }
 
   // ---------------------------------------------------------------- highlights, as Kavita draws them

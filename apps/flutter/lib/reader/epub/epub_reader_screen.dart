@@ -95,6 +95,7 @@ class EpubReaderScreenState extends State<EpubReaderScreen> with WidgetsBindingO
   @override
   void dispose() {
     tracker.closed();
+    widget.deps.reader.onBehind = null;
     _tick?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     unawaited(KeepAwake.set(false));
@@ -142,6 +143,11 @@ class EpubReaderScreenState extends State<EpubReaderScreen> with WidgetsBindingO
       page = at.page.clamp(0, pages - 1);
       xpath = at.page >= pages ? null : at.bookScrollId;
     }
+    r.opened(chapterId);
+    // Read on elsewhere while this stayed open: go there rather than send Kavita back.
+    r.onBehind = (there) {
+      if (mounted && there.chapterId == chapterId) unawaited(jump(there.page, at: there.bookScrollId));
+    };
     final String html;
     try {
       html = await loader.page(chapterId, page);
