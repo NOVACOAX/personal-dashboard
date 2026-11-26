@@ -1,0 +1,48 @@
+/* Hearth's EPUB reader: the page around Kavita's own HTML (its book CSS is scoped to .book-content). Themes as in the
+   build 5 mockups; highlight colours are the dashboard's (tokens.css: amber --c-read, green --c-music, pink --c-photo,
+   blue --c-water). */
+:root {
+  --bg: #fbfaf6; --fg: #1f1d1a; --fg2: #6b6660; --sel: rgba(59, 130, 246, .3);
+  --font: 'Literata', 'Iowan Old Style', Georgia, serif; --size: 18px; --line: 1.6; --margin: 24px; --max: 0;
+  --top: 0px; --bottom: 28px; --columns: 1;
+  --amber: rgba(167, 116, 6, .32); --green: rgba(17, 137, 90, .32); --pink: rgba(209, 58, 130, .32); --blue: rgba(27, 125, 207, .32);
+}
+:root[data-theme='sepia'] { --bg: #f4ecd8; --fg: #3b2f1e; --fg2: #7a6a50; }
+:root[data-theme='dark'] {
+  --bg: #141414; --fg: #d9d4cc; --fg2: #8f8a82; --sel: rgba(96, 165, 250, .35);
+  --amber: rgba(234, 181, 62, .38); --green: rgba(47, 202, 134, .36); --pink: rgba(255, 114, 178, .36); --blue: rgba(85, 182, 255, .38);
+}
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); -webkit-text-size-adjust: 100%; }
+html { opacity: 0; transition: opacity .12s; }
+html.ready { opacity: 1; }
+body { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+::-webkit-scrollbar { display: none; }
+::selection { background: var(--sel); }
+
+#pages { padding: calc(var(--top) + 16px) var(--margin) calc(var(--bottom) + 24px); box-sizing: border-box; }
+:root:not([data-mode='paged']) #pages { max-width: calc(var(--max) * 1ch + 2 * var(--margin)); margin: 0 auto; }
+:root[style*='--max: 0'] #pages, :root:not([style*='--max']) #pages { max-width: none; }
+
+/* The book's text in Hearth's settings, whatever the book's own CSS says; its layout (indents, centring) stays. */
+.book-content, .book-content * {
+  font-family: var(--font) !important; line-height: var(--line) !important; color: var(--fg) !important; background-color: transparent !important;
+}
+.book-content { font-size: var(--size) !important; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
+.book-content img, .book-content svg, .book-content image { max-width: 100%; height: auto; }
+.book-content .kavita-scale-width-container { width: auto; height: auto; max-height: 90vh; }
+.book-content a { text-decoration: underline; text-decoration-color: var(--fg2); }
+section.book-content + section.book-content { margin-top: 1.2em; }
+
+app-epub-highlight { background: var(--blue); border-radius: 2px; cursor: pointer; }
+app-epub-highlight[data-color='amber'] { background: var(--amber); }
+app-epub-highlight[data-color='green'] { background: var(--green); }
+app-epub-highlight[data-color='pink'] { background: var(--pink); }
+app-epub-highlight[data-color='blue'] { background: var(--blue); }
+
+/* Pages: one Kavita page at a time, laid out in screen-wide columns (two side by side in a wide window). */
+:root[data-mode='paged'], :root[data-mode='paged'] body { height: 100%; overflow: hidden; }
+:root[data-mode='paged'] #pages {
+  height: 100vh; overflow: hidden; column-count: var(--columns); column-gap: calc(2 * var(--margin)); column-fill: auto;
+  padding: calc(var(--top) + 24px) var(--margin) calc(var(--bottom) + 16px);
+}
+:root[data-mode='paged'] .book-content img { max-height: calc(100vh - var(--top) - var(--bottom) - 64px); }
