@@ -33,9 +33,9 @@ export function weightDaySeries(s: HealthSummary): ChartSeries {
   ] }
 }
 
-const DM = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' })
-/** A chart's day label: '25 Nov'. */
-export const dayLabel = (date: string): string => DM.format(new Date(`${date}T00:00:00Z`))
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+/** A chart's day label: '25 Nov', 'Sep' never 'Sept'. */
+export const dayLabel = (date: string): string => `${Number(date.slice(8, 10))} ${MONTHS[Number(date.slice(5, 7)) - 1]}`
 
 /** Each phone's share of the range's steps, in whole percent (0 when there were none). */
 export function deviceShares(s: HealthSummary): { id: string; name: string; pct: number }[] {

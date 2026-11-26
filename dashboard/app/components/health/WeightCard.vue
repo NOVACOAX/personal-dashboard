@@ -18,10 +18,12 @@ const option = computed<EChartsOption>(() => {
       return `<b>${fmtShortDate(s.days[x.dataIndex]!.date)}</b><br>${x.value} kg · ${x.seriesName === 'openGym' ? 'openGym' : 'from a phone'}`
     } },
     xAxis: { type: 'category', data: w.dates, ...axis(), axisLabel: { ...axis().axisLabel, formatter: (v: string) => dayLabel(v) } },
-    yAxis: { type: 'value', scale: true, ...axis(), axisLabel: { ...axis().axisLabel, formatter: (v: number) => `${v} kg` } },
+    // A couple of kilos either side of the weigh-ins, so one point doesn't stretch the axis from 30 to 100 kg.
+    yAxis: { type: 'value', min: (v: { min: number }) => Math.floor(v.min - 2), max: (v: { max: number }) => Math.ceil(v.max + 2), ...axis(), axisLabel: { ...axis().axisLabel, formatter: (v: number) => `${v} kg` } },
     series: [
-      { name: 'openGym', type: 'line', data: w.series[0]!.data, connectNulls: true, symbolSize: 7, lineStyle: { opacity: 0 }, itemStyle: { color: c } },
-      { name: 'Phone', type: 'line', data: w.series[1]!.data, connectNulls: true, symbolSize: 7, symbol: 'circle', lineStyle: { opacity: 0 }, itemStyle: { color: css('--panel'), borderColor: c, borderWidth: 1.6 } },
+      // Line series draw a hollow symbol by default: openGym's weigh-ins are filled, a phone's hollow.
+      { name: 'openGym', type: 'line', data: w.series[0]!.data, connectNulls: true, symbol: 'circle', showAllSymbol: true, symbolSize: 7, lineStyle: { opacity: 0 }, itemStyle: { color: c } },
+      { name: 'Phone', type: 'line', data: w.series[1]!.data, connectNulls: true, symbolSize: 7, symbol: 'circle', showAllSymbol: true, lineStyle: { opacity: 0 }, itemStyle: { color: css('--panel'), borderColor: c, borderWidth: 1.6 } },
     ],
   }
 })

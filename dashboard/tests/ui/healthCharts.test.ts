@@ -32,6 +32,7 @@ test('weight splits openGym weigh-ins from phone ones', () => {
 test('chart days read "25 Nov"; shares and averages skip days without data', async () => {
   const { dayLabel, deviceShares, averageOf, newestOf } = await import('../../app/utils/healthCharts')
   expect(dayLabel('2026-11-05')).toBe('5 Nov')
+  expect(dayLabel('2026-09-29')).toBe('29 Sep')
   const s = sum([day('2026-11-21', { steps: 300, stepsByDevice: { a: 225, i: 75 } }), day('2026-11-22', { steps: 100, stepsByDevice: { a: 75, i: 25 } })])
   expect(deviceShares(s)).toEqual([{ id: 'a', name: 'Xiaomi', pct: 75 }, { id: 'i', name: 'iPhone', pct: 25 }])
   expect(deviceShares(sum([day('2026-11-21')]))).toEqual([{ id: 'a', name: 'Xiaomi', pct: 0 }, { id: 'i', name: 'iPhone', pct: 0 }])
