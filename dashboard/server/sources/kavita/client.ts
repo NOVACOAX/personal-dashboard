@@ -116,15 +116,18 @@ export function kavitaClient(cfg: KavitaConfig, fetchFn: typeof fetch) {
     seriesMetadata: (seriesId: number) => get<KavitaSeriesMetadata>(`/api/Series/metadata?seriesId=${seriesId}`),
     /** The cover image (no login needed; the API key goes in the query). */
     seriesCover: (seriesId: number) => fetchFn(`${base}/api/image/series-cover?${new URLSearchParams({ seriesId: String(seriesId), apiKey: cfg.apiKey })}`, { signal: AbortSignal.timeout(15_000) }),
-    readingHistory: ({ start, end, page }: { start: string; end: string; page: number }) => {
+    /** Kavita only returns sessions in the libraries named here (none named: none returned). */
+    readingHistory: ({ start, end, page, libraries = [] }: { start: string; end: string; page: number; libraries?: number[] }) => {
       const q = new URLSearchParams({ StartDate: start, EndDate: end, TimeZoneId: HOME_TZ, PageNumber: String(page), PageSize: String(PAGE_SIZE) })
+      for (const id of libraries) q.append('Libraries', String(id))
       return get<ReadingHistoryItem[]>(`/api/Stats/reading-history?${q}`)
     },
-    /** Every page of reading history between two dates (YYYY-MM-DD). */
+    /** Every page of reading history between two dates (YYYY-MM-DD), in every library. */
     async readingHistoryAll(start: string, end: string): Promise<ReadingHistoryItem[]> {
+      const libraries = (await get<KavitaLibraryDto[]>('/api/Library/libraries')).map(l => l.id)
       const out: ReadingHistoryItem[] = []
       for (let page = 1; ; page++) {
-        const items = await this.readingHistory({ start, end, page })
+        const items = await this.readingHistory({ start, end, page, libraries })
         out.push(...items)
         if (items.length < PAGE_SIZE) return out
       }

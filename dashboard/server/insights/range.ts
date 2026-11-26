@@ -10,6 +10,7 @@ import type { LaneKey, RangeDay, RangeMinutes, RangeStripKey, RangeView } from '
 import { clip } from './day'
 import { type DoomEntry, doomLabel, getDoomSettings } from './doom'
 import { PIN_LANES, laneOf } from './lanes'
+import { readingEventsCountedOnce } from './readingOverlap'
 import { type ListedPhoto, photoOf, videoLengths } from './photos'
 import { YmdDay } from './window'
 
@@ -138,8 +139,8 @@ export async function buildRange(db: Db, from: string, to: string, now = new Dat
   const days: Window[] = dates.map(d => ({ from: startOfLocalDay(d), to: startOfLocalDay(addDays(d, 1)) }))
 
   const [events, prevEvents, stays, places, doom] = await Promise.all([
-    listEvents(db, win).then(mergeWorkouts),
-    listEvents(db, prevWin).then(mergeWorkouts),
+    listEvents(db, win).then(mergeWorkouts).then(readingEventsCountedOnce),
+    listEvents(db, prevWin).then(mergeWorkouts).then(readingEventsCountedOnce),
     listStayRows(db, win.from, win.to, now),
     listPlaces(db),
     getDoomSettings(db),

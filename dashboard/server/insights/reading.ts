@@ -5,41 +5,59 @@ import { addDays, localDate, startOfLocalDay } from '../lib/dates'
 import { queryRows } from '../lib/sql'
 import { previousRange, rangeWindow } from '../places/range'
 import { datesBetween } from './coding/range'
+import { withoutKavitaOverlap } from './readingOverlap'
 import type { BookDetail, ReadingDay, ReadingSummary } from '../../shared/types/reading'
 
 type Row = {
   source: string; start_at: Date | string; end_at: Date | string | null; data: Record<string, unknown>
   book_id: number | null; title: string | null; authors: string[] | null; genres: string[] | null; status: string | null; book_source: string | null
 }
-type S = { start: Date; end: Date | null; min: number; pages: number; medium: 'kavita' | 'physical'; bookKey: string; bookId: number | null; title: string; authors: string[]; genres: string[]; finished: boolean }
+type S = {
+  start: Date; end: Date | null; min: number; pages: number; medium: 'kavita' | 'physical'; bookKey: string; bookId: number | null; title: string
+  authors: string[]; genres: string[]; finished: boolean; source: string; seriesId: number | null
+}
 
 const asDate = (v: Date | string) => (v instanceof Date ? v : new Date(v))
 const round1 = (n: number) => Math.round(n * 10) / 10
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0)
+/** How far before a window a session can start and still reach into it (Hearth's longest is 12 h). */
+const LOOKBACK_MS = 12 * 3600_000
 
-/** Kavita and timer sessions starting in [from, to), each with its book when one matches. */
+/**
+ * Reading sessions starting in [from, to), each with its book when one matches: Kavita's, the paper-book timer's and
+ * Hearth's reader's, with Hearth's counted only where Kavita has no session of the same series (`readingOverlap.ts`).
+ */
 async function loadSessions(db: Db, from: Date, to: Date, bookId?: number): Promise<S[]> {
+  // Kavita sessions that started a little before `from` can still cover Hearth time inside the window.
   const rows = await queryRows<Row>(db, sql`
     select e.source, e.start_at, e.end_at, e.data, b.id as book_id, b.title, b.authors, b.genres, b.status, b.source as book_source
     from event e
     left join book b on ${bookOfReadingEvent('b')}
-    where e.kind = 'reading' and e.source in ('kavita', 'book')
-      and e.start_at >= ${from.toISOString()} and e.start_at < ${to.toISOString()}
-      ${bookId === undefined ? sql`` : sql`and b.id = ${bookId}`}
+    where e.kind = 'reading' and e.source in ('kavita', 'book', 'hearth')
+      and e.start_at >= ${new Date(from.getTime() - LOOKBACK_MS).toISOString()} and e.start_at < ${to.toISOString()}
     order by e.start_at`)
-  return rows.map((r) => {
+  const all = rows.map((r): S => {
     const start = asDate(r.start_at)
     const end = r.end_at ? asDate(r.end_at) : null
     const d = r.data
-    const medium = r.source === 'kavita' ? 'kavita' as const : 'physical' as const
+    const medium = r.source === 'book' ? 'physical' as const : 'kavita' as const
     const min = medium === 'kavita' && d.durationSec !== undefined ? num(d.durationSec) / 60 : end ? Math.max(0, end.getTime() - start.getTime()) / 60_000 : 0
     const title = r.title ?? (typeof d.seriesName === 'string' ? d.seriesName : typeof d.title === 'string' ? d.title : 'Unknown book')
     return {
       start, end, min, pages: num(d.pagesRead), medium,
       bookKey: r.book_id !== null ? `b${r.book_id}` : `${medium}:${title}`, bookId: r.book_id, title,
       authors: r.authors ?? [], genres: r.genres ?? [], finished: r.status === 'finished',
+      source: r.source, seriesId: d.seriesId === undefined || d.seriesId === null ? null : num(d.seriesId),
     }
   })
+  const once = withoutKavitaOverlap(all, (x, start, end) => {
+    const whole = Math.max(1, (x.end ?? x.start).getTime() - x.start.getTime())
+    const share = (end.getTime() - start.getTime()) / whole
+    return { ...x, start, end, min: (end.getTime() - start.getTime()) / 60_000, pages: Math.round(x.pages * share) }
+  })
+  return once
+    .filter(x => x.start >= from && x.start < to && (bookId === undefined || x.bookId === bookId))
+    .sort((a, b) => a.start.getTime() - b.start.getTime())
 }
 
 /** Reading minutes per local day in [from, to] (Kavita, the paper-book timer and later the reader: every reading event), as the Reading page counts them. */
@@ -118,7 +136,7 @@ export async function buildReadingSummary(db: Db, from: string, to: string): Pro
   const [cur, before, heat, kavitaAny, done] = await Promise.all([
     loadSessions(db, w.from, w.to), loadSessions(db, pw.from, pw.to),
     loadSessions(db, startOfLocalDay(heatFrom), w.to),
-    queryRows<{ n: number }>(db, sql`select 1 as n from event where source = 'kavita' and kind = 'reading' limit 1`),
+    queryRows<{ n: number }>(db, sql`select 1 as n from event where source in ('kavita', 'hearth') and kind = 'reading' limit 1`),
     queryRows<{ id: number; d: string }>(db, sql`select id, finished_on::text as d from book where finished_on is not null`),
   ])
   const finishedOn = new Map(done.map(r => [r.id, r.d]))

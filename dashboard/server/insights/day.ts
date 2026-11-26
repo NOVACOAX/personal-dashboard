@@ -10,6 +10,7 @@ import { excludedItemIds, isExcluded } from '../sources/jellyfin/excluded'
 import { clusterPhotos, photoOf, videoLengths } from './photos'
 import { dayWindow } from './window'
 import { liveEvents } from './live'
+import { readingEventsCountedOnce } from './readingOverlap'
 
 const MIN = 60_000
 const MERGE_GAP_MS = 5 * MIN
@@ -176,7 +177,8 @@ export async function buildDay(db: Db, date: string, now = new Date()): Promise<
   ])
   // Trailers (Jellyfin's Trailers library) are left out everywhere.
   // A watch workout that is also an openGym workout is shown once (spec §7.3).
-  const events = mergeWorkouts(all.filter(e => !(e.source === 'jellyfin' && e.kind === 'watch' && isExcluded(excluded, (e.data as Record<string, unknown>).itemId))))
+  // Hearth's reading counts only where Kavita has no session of the same book (build 5).
+  const events = readingEventsCountedOnce(mergeWorkouts(all.filter(e => !(e.source === 'jellyfin' && e.kind === 'watch' && isExcluded(excluded, (e.data as Record<string, unknown>).itemId)))))
   const ctx: LabelCtx = { appNames: appNames ?? {} }
   // Today: what's playing now, before its source saves it.
   if (now >= from && now < to) events.push(...await liveEvents(db, now, events))

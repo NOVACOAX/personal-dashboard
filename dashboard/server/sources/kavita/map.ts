@@ -15,7 +15,8 @@ export function historyToEvents(items: ReadingHistoryItem[]): NewEvent[] {
     kind: 'reading',
     startAt: utc(s.startTimeUtc),
     endAt: utc(s.endTimeUtc),
-    externalId: `session:${s.sessionId}`,
+    // Kavita lists a session once per series it read, so the series is part of the id.
+    externalId: `session:${s.sessionId}:${s.seriesId}`,
     data: {
       seriesId: s.seriesId,
       seriesName: s.seriesName,
