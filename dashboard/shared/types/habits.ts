@@ -75,3 +75,21 @@ export interface HabitHistory {
   /** What happened on each day, as lines for the calendar's day dialog ("09:12 · 250 ml", "Basil"). */
   details: Record<string, string[]>
 }
+
+/** `POST /api/habits/logs` (checked by `server/habits/params.ts` `LogBody`): a glass, a watering or a tick. */
+export interface HabitLogBody {
+  /** Fresh per tap: a replay of the same id is a no-op. */
+  clientId: string
+  habitKey?: 'water' | 'plants'
+  habitId?: number
+  /** ISO time of the tap, with its offset; `utcOffsetMin` is the tapping device's. */
+  at: string
+  utcOffsetMin?: number
+  /** Water: ml (the glass size when left out). */
+  amount?: number
+  /** Plants: these plants; left out, every plant that's due (all when none is). */
+  plantIds?: number[]
+}
+
+/** `POST /api/habits/logs/undo`: takes back the log with client id `target`. */
+export interface HabitUndoBody { clientId?: string; target: string }

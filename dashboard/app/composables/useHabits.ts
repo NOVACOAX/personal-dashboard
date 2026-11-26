@@ -1,0 +1,46 @@
+import type { HabitCard, HabitsToday } from '~~/shared/types/habits'
+
+/**
+ * Today's habits, shared by the Habits page and the Today card. A tap posts with a fresh client id and then shows
+ * the dashboard's new answer, so a glass tapped on the phone at the same time is counted too. While a habit's
+ * request is in flight its id is in `busy`, and its buttons are disabled: a double click can't log twice.
+ */
+export function useHabits() {
+  const today = useState<HabitsToday | null>('habits-today', () => null)
+  const failed = useState<boolean>('habits-today-failed', () => false)
+  const busy = useState<Set<number>>('habits-busy', () => new Set())
+
+  const get = () => $fetch<HabitsToday>('/api/habits/today')
+  async function refresh(): Promise<void> {
+    try {
+      today.value = await get()
+      failed.value = false
+    } catch {
+      failed.value = !today.value
+    }
+  }
+
+  async function run(card: HabitCard, path: string, body: unknown): Promise<boolean> {
+    if (busy.value.has(card.id)) return false
+    busy.value = new Set([...busy.value, card.id])
+    try {
+      today.value = await tapAndRefresh((p, b) => $fetch(p, { method: 'POST', body: b as Record<string, unknown> }), get, path, body)
+      return true
+    } catch (e) {
+      notify('error', errorText(e))
+      return false
+    } finally {
+      const next = new Set(busy.value)
+      next.delete(card.id)
+      busy.value = next
+    }
+  }
+
+  const tap = (card: HabitCard, kind: TapKind, plantId?: number) => run(card, '/api/habits/logs', logBody(card, kind, plantId))
+  async function undo(card: HabitCard): Promise<boolean> {
+    const body = undoBody(card)
+    return body ? run(card, '/api/habits/logs/undo', body) : false
+  }
+
+  return { today, failed, busy, refresh, tap, undo }
+}

@@ -3,7 +3,7 @@ import type { Db } from '../db/client'
 import { clientAction, habitLog, plant } from '../db/schema'
 import { HOME_TZ, addDays, localDate } from '../lib/dates'
 import { queryRows } from '../lib/sql'
-import type { PlantRow } from '../../shared/types/habits'
+import type { HabitLogBody, PlantRow } from '../../shared/types/habits'
 import { type PlantInput, type PlantLog, plantDueDate } from './engine'
 import { type HabitRow, glassMl, listHabits } from './store'
 
@@ -14,7 +14,7 @@ export class HabitError extends Error {
   }
 }
 
-export interface LogInput { clientId: string; habitKey?: 'water' | 'plants'; habitId?: number; at: string; utcOffsetMin?: number; amount?: number; plantIds?: number[] }
+export type LogInput = HabitLogBody
 
 export async function findHabit(db: Db, ref: { habitKey?: string; habitId?: number }): Promise<HabitRow> {
   const h = (await listHabits(db)).find(x => (ref.habitId !== undefined ? x.id === ref.habitId : x.key === ref.habitKey))
