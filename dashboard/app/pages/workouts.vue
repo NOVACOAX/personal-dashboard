@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { EChartsOption } from 'echarts'
 import { ExternalLink } from 'lucide-vue-next'
+import type { HealthSummary } from '~~/shared/types/health'
 import type { WeightSeries, WorkoutsSummary } from '~~/shared/types/workouts'
 
 // Workouts and weight (spec §8.7): from openGym on the server.
@@ -22,6 +23,11 @@ const s = computed(() => (raw.value?.r === rangeK.value ? raw.value.v : null))
 const weightFrom = computed(() => (dates.value.days < 90 ? shiftDate(dates.value.to, -89) : dates.value.from))
 const { data: weight, error: weightError } = useAsyncData(() => `weight-${weightFrom.value}-${dates.value.to}`, () => $fetch<WeightSeries>('/api/weight', { query: { from: weightFrom.value, to: dates.value.to } }), opts)
 
+// Steps and heart from the phones (Health Connect / Apple Health), over the same range.
+const { data: healthRaw, error: healthError } = useAsyncData(() => `workouts-health-${rangeK.value}`, () => $fetch<HealthSummary>('/api/health/summary', { query: q.value }).then(v => ({ v, r: rangeK.value })), opts)
+const health = computed(() => (healthRaw.value?.r === rangeK.value ? healthRaw.value.v : null))
+const avgSteps = computed(() => (health.value ? averageOf(health.value.days.map(d => d.steps)) : null))
+
 const tonnes = (kg: number) => (kg >= 10_000 ? `${Math.round(kg / 100) / 10} t` : `${kg.toLocaleString('en')} kg`)
 const tiles = computed(() => {
   const x = s.value
@@ -35,7 +41,7 @@ const tiles = computed(() => {
     { label: 'Volume', value: tonnes(t.volumeKg.value), delta: delta(t.volumeKg.value, t.volumeKg.previous, 'more'), note: 'weight × reps, done sets' },
     { label: 'Personal records', value: String(t.prs.value), delta: countDelta(t.prs.value, t.prs.previous, 'more'), note: phrase.value },
     { label: 'Weight', value: w ? `${w.latest} kg` : '–', note: w?.change !== null && w?.change !== undefined ? `${w.change > 0 ? '+' : w.change < 0 ? '−' : '±'}${Math.abs(w.change)} kg since the last weigh-in before` : w ? 'latest weigh-in' : 'no weigh-ins yet' },
-    { label: 'Steps', value: '—', note: 'Comes with the phone app' },
+    { label: 'Steps', value: avgSteps.value === null ? '–' : Math.round(avgSteps.value).toLocaleString('en'), note: avgSteps.value === null ? 'none from the phones yet' : `a day, ${phrase.value}`, color: 'var(--c-steps)' },
   ]
 })
 
@@ -102,7 +108,7 @@ const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(is
     <p v-if="error && !s" class="m-0 text-[13px] text-destructive" role="alert">Couldn't load workouts for this range. Try refreshing the page.</p>
     <section v-else class="tiles" aria-label="Summary">
       <template v-if="s">
-        <StatTile v-for="t in tiles" :key="t.label" :label="t.label" :value="t.value" :delta="t.delta" :note="t.note" />
+        <StatTile v-for="t in tiles" :key="t.label" :label="t.label" :value="t.value" :delta="t.delta" :note="t.note" :color="t.color" />
       </template>
       <template v-else>
         <UiSkeleton v-for="i in 6" :key="i" class="h-[104px] rounded-[10px] bg-muted-foreground/10" />
@@ -170,12 +176,8 @@ const when = (iso: string) => (localDateOf(iso) === today ? `Today ${fmtClock(is
         </Card>
       </template>
 
-      <Card class="s12" title="Health from the phones">
-        <div class="two">
-          <EmptyState title="Steps and distance" text="Counted once even when both phones are in your pocket." stage2 />
-          <EmptyState title="Heart rate, resting HR, HRV" text="From Apple Health and Health Connect." stage2 />
-        </div>
-      </Card>
+      <HealthStepsCard class="s6" :summary="health" :failed="!!healthError" :phrase="phrase" compact />
+      <HealthHeartCard class="s6" :summary="health" :failed="!!healthError" :phrase="phrase" compact />
     </div>
   </div>
 </template>
@@ -196,7 +198,5 @@ h1 { display: flex; align-items: center; gap: 10px; }
 .pr { color: var(--c-workout); }
 .rows { display: flex; flex-direction: column; gap: 10px; }
 .muted { color: var(--text-muted); }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-@media (max-width: 859.98px) { .two { grid-template-columns: 1fr; } }
 .head-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 </style>

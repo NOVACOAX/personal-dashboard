@@ -92,7 +92,6 @@
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .legend i { flex: none; width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
   .tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-muted); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; width: fit-content; }
-  .tag.stage2 { color: var(--c-water); border-color: var(--c-water); }
   .faces { display: flex; flex-wrap: wrap; gap: 8px; }
 
   @media (max-width: 1100px) {
