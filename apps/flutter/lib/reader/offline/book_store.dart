@@ -60,6 +60,9 @@ class BookStore {
     await tmp.rename(f.path);
   }
 
+  /// A PDF fetched while reading, kept (the book isn't marked downloaded by this).
+  Future<void> savePdf(int chapterId, List<int> bytes) => _write(_file(chapterId, 'book.pdf'), bytes);
+
   Future<void> savePage(int chapterId, int page, String html) => _write(_page(chapterId, page), utf8.encode(html));
 
   Future<void> saveResource(int chapterId, String file, List<int> bytes) async {

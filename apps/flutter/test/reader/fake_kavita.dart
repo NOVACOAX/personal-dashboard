@@ -123,6 +123,9 @@ class FakeKavitaDashboard {
     if (k == '/api/Annotation' && r.method == 'DELETE') {
       return annotations.remove(int.parse(q['annotationId']!)) == null ? http.Response('{"title":"no"}', 400) : http.Response('', 200);
     }
+    if (k == '/api/Reader/chapter-info' && q['chapterId'] == '64') {
+      return _json({'chapterNumber': '-100000', 'volumeId': 63, 'seriesName': 'A Lie In Church', 'seriesFormat': 4, 'seriesId': 2, 'libraryId': 1, 'chapterTitle': 'A Lie in Church', 'pages': 347});
+    }
     if (k == '/api/Reader/chapter-info') return _utf8(kavitaFixture('chapter-info.json'));
     if (k.endsWith('/chapters')) return _utf8(kavitaFixture('chapters.json'));
     return http.Response('{"statusMessage":"not faked: $k"}', 404);
