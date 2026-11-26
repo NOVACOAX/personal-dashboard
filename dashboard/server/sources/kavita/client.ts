@@ -77,9 +77,29 @@ export function kavitaClient(cfg: KavitaConfig, fetchFn: typeof fetch) {
     }
   }
 
+  /**
+   * Any call, answered as Kavita's own `Response` (not read): for the reader's pass-through, which streams bodies.
+   * Same login and one re-login on 401. `signal` limits only the wait for the answer, never the body.
+   */
+  async function raw(method: string, pathAndQuery: string, init: { body?: string; headers?: Record<string, string>; signal?: AbortSignal } = {}): Promise<Response> {
+    if (!token) await login()
+    const send = () => fetchFn(`${base}${pathAndQuery}`, {
+      method,
+      headers: { ...init.headers, Authorization: `Bearer ${token}`, ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      body: init.body,
+      signal: init.signal,
+    })
+    const res = await send()
+    if (res.status !== 401) return res
+    await res.body?.cancel()
+    await login()
+    return send()
+  }
+
   // Paths checked against the running Kavita 0.9.0.2 on 2026-11-19 (its swagger page is off in production).
   return {
     login,
+    raw,
     /** Every series in every library the key's user can see. */
     async allSeries(): Promise<KavitaSeriesDto[]> {
       const out: KavitaSeriesDto[] = []
