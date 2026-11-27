@@ -34,3 +34,13 @@ test('a highlight is restored through its route', async () => {
   expect(await statusOf(callRoute(`${R}/highlights/[hid].delete.ts`, { params }))).toBe(404)
   expect(await callRoute(`${R}/highlights/[hid]/restore.post.ts`, { params })).toMatchObject({ id: h.id })
 })
+
+test('a note sent again with the same clientId (Hearth\'s outbox retrying) is stored once', async () => {
+  db = await createTestDb()
+  const id = await upsertKavitaBook(db, { seriesId: 1, libraryId: 1, title: 'T', authors: [], year: null, pages: null, genres: [], description: null, pagesRead: 0 })
+  const post = () => callRoute<{ id: number; text: string }>(`${R}/notes.post.ts`, { params: { id: String(id) }, body: { text: 'A thought about the whole book', clientId: '6f1c2a9e-3b7d-4c11-9a0e-2d5b8f7e1a01' } })
+  const a = await post()
+  const b = await post()
+  expect(b.id).toBe(a.id)
+  expect((await list(id)).map(x => x.id)).toEqual([a.id])
+})

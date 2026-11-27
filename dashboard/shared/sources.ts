@@ -20,7 +20,7 @@ export const SOURCES = {
   google: { label: 'Google Calendar', jobs: ['calendar-sync', 'calendar-backfill', 'calendar-recheck'], anchor: 'google', reconnect: 'oauth' },
   jellyfin: { label: 'Jellyfin', jobs: ['jellyfin-plays', 'jellyfin-now', 'jellyfin-played-backfill', 'jellyfin-libraries'], anchor: 'jellyfin', reconnect: 'key' },
   immich: { label: 'Immich', jobs: ['immich-photos', 'immich-people', 'immich-resync'], anchor: 'immich', reconnect: 'key' },
-  kavita: { label: 'Kavita', jobs: ['kavita-reading', 'kavita-library', 'kavita-backfill'], anchor: 'kavita', reconnect: 'key' },
+  kavita: { label: 'Kavita', jobs: ['kavita-reading', 'kavita-library', 'kavita-backfill', 'kavita-annotations'], anchor: 'kavita', reconnect: 'key' },
   opengym: { label: 'openGym', jobs: ['opengym-sync'], anchor: 'opengym', reconnect: 'none' },
   owntracks: { label: 'OwnTracks', jobs: ['owntracks-stays'], anchor: 'owntracks', reconnect: 'helper' },
   youtube: { label: 'YouTube', jobs: ['youtube-lengths', 'youtube-derive', 'youtube-reread'], anchor: 'youtube', reconnect: 'key' },

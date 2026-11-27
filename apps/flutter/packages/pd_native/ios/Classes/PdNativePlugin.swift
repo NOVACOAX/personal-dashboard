@@ -18,6 +18,16 @@ public class PdNativePlugin: NSObject, FlutterPlugin {
         UIApplication.shared.open(url) { ok in result(ok) }
       }
     }
+    // `pd/screen`: the screen stays on while the reader is open (build 5).
+    let screen = FlutterMethodChannel(name: "pd/screen", binaryMessenger: registrar.messenger())
+    screen.setMethodCallHandler { call, result in
+      guard call.method == "keepOn" else { return result(FlutterMethodNotImplemented) }
+      let on = (call.arguments as? [String: Any])?["on"] as? Bool ?? false
+      DispatchQueue.main.async {
+        UIApplication.shared.isIdleTimerDisabled = on
+        result(true)
+      }
+    }
     registrar.publish(plugin)
   }
 }

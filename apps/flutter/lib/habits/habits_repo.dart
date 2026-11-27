@@ -5,6 +5,9 @@ import '../core/api.dart';
 import '../core/db.dart';
 import '../core/kv.dart';
 import '../core/outbox.dart';
+import '../reader/highlights.dart';
+import '../reader/kavita_api.dart';
+import '../reader/progress_queue.dart';
 import 'covers.dart';
 import 'models.dart';
 import 'overlay.dart';
@@ -144,7 +147,20 @@ class HabitsRepo {
   }
 
   /// Sends what waits.
-  Future<DrainResult> drainWith(Api a) => outbox.drain(a, onRefused: onRefused);
+  Future<DrainResult> drainWith(Api a) async {
+    final drained = await outbox.drain(a, onRefused: onRefused);
+    // The reader's Kavita places that waited go with every drain (build 5).
+    if (!drained.offline) {
+      try {
+        final kavita = KavitaApi(() async => a);
+        await ProgressQueue(db).flush(kavita);
+        await HighlightsRepo(kavita: kavita, kv: kv, outbox: outbox).flush();
+      } on Object {
+        // Kept for the next drain.
+      }
+    }
+    return drained;
+  }
 
   /// Decides about a tap the dashboard refused; true when it was handled (dropped) rather than failed. A timer
   /// action is never kept as failed: a start that clashes with a running timer says so (spec §7.2a) and the running

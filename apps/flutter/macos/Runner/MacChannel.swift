@@ -2,6 +2,7 @@ import Cocoa
 import FlutterMacOS
 import ServiceManagement
 import WidgetKit
+import IOKit.pwr_mgt
 
 /// Hearth's `pd/mac` channel: what Dart asks of the Mac (lib/mac/mac_channel.dart), and the Mac's events for Dart
 /// (`wake` after sleep, `url` for a widget's link).
@@ -10,14 +11,29 @@ final class MacChannel: NSObject {
   static let helperPlist = "app.hearth.dashboard.screentime.plist"
 
   private let channel: FlutterMethodChannel
+  /// `pd/screen`: the display stays on while the reader is open (build 5).
+  private let screen: FlutterMethodChannel
+  private var awake: IOPMAssertionID = 0
   /// A widget link that started Hearth before Dart was listening.
   private var pendingUrl: String?
   private weak var app: AppDelegate?
 
   init(messenger: FlutterBinaryMessenger, app: AppDelegate) {
     channel = FlutterMethodChannel(name: "pd/mac", binaryMessenger: messenger)
+    screen = FlutterMethodChannel(name: "pd/screen", binaryMessenger: messenger)
     self.app = app
     super.init()
+    screen.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "keepOn", let self else { return result(FlutterMethodNotImplemented) }
+      let on = (call.arguments as? [String: Any])?["on"] as? Bool ?? false
+      if on, self.awake == 0 {
+        IOPMAssertionCreateWithName(kIOPMAssertionTypeNoDisplaySleep as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn), "Reading in Hearth" as CFString, &self.awake)
+      } else if !on, self.awake != 0 {
+        IOPMAssertionRelease(self.awake)
+        self.awake = 0
+      }
+      result(true)
+    }
     channel.setMethodCallHandler { [weak self] call, result in self?.handle(call, result) }
     NSWorkspace.shared.notificationCenter.addObserver(
       self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)

@@ -23,7 +23,7 @@ class AppDb extends GeneratedDatabase {
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -39,10 +39,12 @@ class AppDb extends GeneratedDatabase {
               sending_at integer
             )''');
           await customStatement('create table kv (key text primary key, value text not null)');
+          await _readerTables();
         },
         onUpgrade: (m, from, to) async {
           // 2 (build 2): an item being sent is claimed, so Undo can't take it back mid-send.
           if (from < 2) await customStatement('alter table outbox add column sending_at integer');
+          if (from < 3) await _readerTables();
         },
         beforeOpen: (details) async {
           await customStatement('pragma journal_mode = wal');
@@ -50,6 +52,29 @@ class AppDb extends GeneratedDatabase {
           await customStatement('pragma busy_timeout = 5000');
         },
       );
+}
+
+extension on AppDb {
+  /// 3 (build 5): the reader's own log of reading sessions, and Kavita places waiting to be sent.
+  Future<void> _readerTables() async {
+    await customStatement('''
+      create table if not exists reading_session (
+        id integer primary key autoincrement,
+        client_id text not null unique,
+        series_id integer not null,
+        volume_id integer not null,
+        chapter_id integer not null,
+        title text not null,
+        format text not null,
+        start_at integer not null,
+        end_at integer not null,
+        start_page integer not null,
+        end_page integer not null,
+        words_read integer,
+        sent integer not null default 0
+      )''');
+    await customStatement('create table if not exists pending_progress (chapter_id integer primary key, body text not null, at integer not null)');
+  }
 }
 
 /// [KeyValueStore] in the `kv` table.

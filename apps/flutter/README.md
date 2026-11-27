@@ -11,6 +11,7 @@ Flutter is at `~/develop/flutter/bin/flutter` (not on `PATH`).
 ```bash
 ~/develop/flutter/bin/flutter test
 ~/develop/flutter/bin/flutter analyze
+node --test 'assets/reader/*.test.js'   # reader.js (needs `npm install` in assets/reader once)
 ```
 
 ## Build and install on the Android phone
@@ -71,10 +72,31 @@ opens it. Run it from the main checkout.
 - **Xcode project:** `ruby tool/mac_configure.rb` (signing, macOS 14, the helper phase) and
   `ruby tool/mac_add_widgets.rb` (the widget extension; also points the iPhone's at `widgets_shared/`).
 
+## The Kavita reader (stage 2 build 5)
+
+The Reading tab is a library: Continue reading, the user's Kavita books (EPUB and PDF) and the paper books with the
+timer. Hearth reaches Kavita **only through the dashboard** (`/api/kavita/...`, an allow-list, with the device token);
+it never holds a Kavita key.
+
+- **EPUB:** Kavita's own page HTML in a WebView (`assets/reader/reader.html`, `reader.js`, `reader.css`), so positions
+  (`bookScrollId`) and highlights use Kavita's XPaths and line up with its web reader. Scrolling by default; Pages,
+  three themes, fonts, size, spacing and margins in Aa, kept per device.
+- **PDF:** pdfrx.
+- **Reading time:** every place goes to Kavita's progress (a heartbeat keeps its session open); Hearth also logs each
+  session and sends it to `/api/ingest/reading` through the outbox. The dashboard counts Kavita's sessions and only
+  the Hearth minutes they don't cover. Places that couldn't be sent wait (`pending_progress`) and never move Kavita
+  backwards unless the user went back on purpose.
+- **Offline:** hold a book → Download (pages, pictures, contents or the PDF, under app support `books/`); the book
+  being read keeps the next three pages anyway. Settings › Downloads.
+- **Highlights:** select text → four colours, Note, Copy; kept in Kavita (queued offline), imported by the dashboard.
+- The screen stays on while a book is open (`pd/screen` channel).
+
 ## Layout
 
 - `lib/core/` — setup code, config (secure storage), API client with Tailscale → LAN fallback, local database, outbox.
 - `lib/collectors/` — Android screen time (`pd/usage` channel) and Health Connect (`pd/health` channel).
+- `lib/reader/` — the Kavita reader: the pass-through API, library, EPUB (WebView) and PDF readers, reading log,
+  progress queue, downloads, highlights.
 - `lib/sync/` — the sync runner and the hourly background job (WorkManager).
 - `lib/features/` — setup, permissions, home and sync status screens (mockups:
   `docs/superpowers/specs/2026-11-22-stage2-mockups/build1.html`).

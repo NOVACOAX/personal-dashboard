@@ -9,6 +9,11 @@ import { historyToEvents } from './map'
 
 const WINDOW_DAYS = 30
 const BACKFILL_WINDOWS = 13 // ~1 year
+/**
+ * `.v2`: the first backfill asked Kavita without naming any library, which returns no sessions at all, so it is
+ * run once more now that it names them.
+ */
+const BACKFILL_DONE = 'kavita.backfillDone.v2'
 
 async function clientFor(db: Db, fetchFn: typeof fetch) {
   const cfg = await getSourceConfig<KavitaConfig>(db, 'kavita')
@@ -33,7 +38,7 @@ export const kavitaBackfill = defineJob({
   cron: '20 4 * * *',
   runOnBoot: true,
   async run({ db, fetch, now }) {
-    if (await getSetting<boolean>(db, 'kavita.backfillDone')) return { skipped: 'already-done' }
+    if (await getSetting<boolean>(db, BACKFILL_DONE)) return { skipped: 'already-done' }
     const client = await clientFor(db, fetch)
     if (!client) return NOT_CONFIGURED
     let end = localDate(now())
@@ -45,7 +50,7 @@ export const kavitaBackfill = defineJob({
       saved += events.length
       end = start
     }
-    await setSetting(db, 'kavita.backfillDone', true)
+    await setSetting(db, BACKFILL_DONE, true)
     return { windows: BACKFILL_WINDOWS, saved }
   },
 })

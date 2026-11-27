@@ -144,7 +144,8 @@ export async function deleteBook(db: Db, id: number): Promise<boolean> {
  * - a timer session by its book id;
  * - a Kavita session of a split series by the chapters it read (each volume book holds its chapter ids), to the one
  *   volume holding most of them;
- * - any other Kavita session (no chapter ids, or none matching) by series, to the series' first book.
+ * - any other Kavita session (no chapter ids, or none matching) by series, to the series' first book;
+ * - a session from Hearth's reader the same way as a Kavita one (its chapter is in `chapterIds`).
  */
 export function bookOfReadingEvent(b: string) {
   const t = sql.raw(b)
@@ -153,7 +154,7 @@ export function bookOfReadingEvent(b: string) {
   // of its chapters, then the first in the series.
   return sql`(
     (e.source = 'book' and ${t}.id = (e.data->>'bookId')::int)
-    or (e.source = 'kavita' and ${t}.id = (
+    or (e.source in ('kavita', 'hearth') and ${t}.id = (
       select bv.id from book bv where bv.kavita_series_id = (e.data->>'seriesId')::int
       order by cardinality(array(select unnest(bv.kavita_chapter_ids) intersect select unnest(${chapters}))) desc, bv.series_index nulls last, bv.id
       limit 1
@@ -164,7 +165,7 @@ export function bookOfReadingEvent(b: string) {
 /** Last time a reading session of each book ended. */
 const LAST_READ = sql`(
   select max(coalesce(e.end_at, e.start_at)) from event e
-  where e.kind = 'reading' and e.source in ('kavita', 'book') and ${bookOfReadingEvent('book')}
+  where e.kind = 'reading' and e.source in ('kavita', 'book', 'hearth') and ${bookOfReadingEvent('book')}
 )`
 
 export async function getBook(db: Db, id: number): Promise<Book | null> {
@@ -194,6 +195,10 @@ export type ImportedRow = { sourceId?: string | null; createdAt?: Date }
 export async function addNote(db: Db, bookId: number, text: string, o: ImportedRow = {}): Promise<BookNote> {
   const [row] = await db.insert(bookNote).values({ bookId, text, sourceId: o.sourceId ?? null, ...(o.createdAt ? { createdAt: o.createdAt } : {}) }).returning()
   return noteOf(row!)
+}
+export async function findNoteBySource(db: Db, bookId: number, sourceId: string): Promise<BookNote | null> {
+  const [row] = await db.select().from(bookNote).where(and(eq(bookNote.bookId, bookId), eq(bookNote.sourceId, sourceId)))
+  return row ? noteOf(row) : null
 }
 export async function listNotes(db: Db, bookId: number): Promise<BookNote[]> {
   return (await db.select().from(bookNote).where(and(eq(bookNote.bookId, bookId), isNull(bookNote.deletedAt))).orderBy(sql`${bookNote.createdAt} desc`)).map(noteOf)

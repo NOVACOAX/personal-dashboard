@@ -118,7 +118,8 @@ void main() {
     await t.pumpAndSettle();
     // Started on the web meanwhile; the phone doesn't know yet.
     d.timer = {'bookId': 3, 'title': 'Piranesi', 'startedAt': '2026-11-23T06:58:00.000Z', 'startPage': 64, 'pausedAt': null, 'needsPage': false};
-    await t.tap(find.text('Start'));
+    // The library lists the paper books being read, each with its own Start (build 5).
+    await t.tap(find.text('Start').first);
     await t.pumpAndSettle();
     expect(find.text('A timer was already running for Piranesi'), findsOneWidget);
     expect(find.text('Started 09:58 at page 64'), findsOneWidget);
@@ -182,11 +183,13 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Reading')));
     await t.pumpAndSettle();
-    expect(find.text('Stop'), findsOneWidget);
+    // The Reading tab is the library (build 5): a running timer is its paper-books row.
+    expect(find.text('Book timer running'), findsOneWidget);
     d.timer = null; // stopped on the web
     await t.pump(const Duration(seconds: 31));
     await t.pumpAndSettle();
-    expect(find.text('Start'), findsOneWidget);
+    expect(find.text('Book timer running'), findsNothing);
+    expect(find.text('Start'), findsWidgets);
     // Started on the web while the phone is in the background: back in the app, it shows.
     d.timer = {'bookId': 3, 'title': 'Piranesi', 'startedAt': '2026-11-23T06:58:00.000Z', 'startPage': 64, 'pausedAt': null, 'needsPage': false};
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);

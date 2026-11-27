@@ -14,6 +14,7 @@ g.getValidatedQuery = async (e: FakeEvent, parse: (v: unknown) => unknown) => pa
 g.getQuery = (e: FakeEvent) => e.query ?? {}
 g.readBody = async (e: FakeEvent) => e.body
 g.getRouterParam = (e: FakeEvent, name: string) => e.params[name]
+g.setResponseStatus = () => {}
 
 export async function callRoute<T = unknown>(path: string, e: FakeEvent): Promise<T> {
   const mod = await import(path) as { default: (e: FakeEvent) => Promise<T> }

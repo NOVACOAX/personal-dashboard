@@ -39,7 +39,8 @@ export const BookPatchBody = z.union([
   }).partial().strict(),
 ])
 
-export const NoteBody = z.object({ text: text(10_000) })
+/** Hearth's outbox sends a client id with each note, so a retry stores it once. */
+export const NoteBody = z.object({ text: text(10_000), clientId: z.string().trim().min(1).max(100).optional() })
 export const HighlightBody = z.object({
   quote: text(10_000),
   page: page.nullable().optional(),

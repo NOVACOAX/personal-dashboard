@@ -37,6 +37,8 @@ export function laneOf(e: EventRow): LaneKey | null {
     // TV YouTube nobody has matched to the user's account yet counts nowhere.
     case 'youtube/watch': return data.music === true ? 'music' : data.owner === 'mine' ? 'watching' : null
     case 'kavita/reading':
+    // Hearth's reader: only after readingEventsCountedOnce has cut away what Kavita's own sessions cover.
+    case 'hearth/reading':
     case 'book/reading': return 'reading'
     case 'opengym/workout':
     case 'health/workout': return 'workout'

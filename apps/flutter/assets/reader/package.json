@@ -1,0 +1,9 @@
+{
+  "name": "hearth-reader-js-tests",
+  "private": true,
+  "description": "Tests of reader.js (Hearth's EPUB reader in a WebView), run with `node --test`. Not part of the app.",
+  "type": "commonjs",
+  "devDependencies": {
+    "linkedom": "^0.18.12"
+  }
+}

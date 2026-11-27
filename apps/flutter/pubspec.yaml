@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.3.0+4
+version: 1.4.0+5
 
 environment:
   sdk: ^3.11.4
@@ -49,6 +49,8 @@ dependencies:
     path: packages/pd_native
   home_widget: ^0.10.0
   connectivity_plus: ^7.3.2
+  webview_flutter: ^4.14.1
+  pdfrx: ^2.4.7
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +73,13 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # The EPUB reader's page (build 5): reader.js runs in a WebView. Only these files are bundled (not its tests).
+  assets:
+    - assets/reader/reader.html
+    - assets/reader/reader.js
+    - assets/reader/reader.css
+    - assets/reader/fonts/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

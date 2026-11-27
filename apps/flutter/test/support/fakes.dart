@@ -96,7 +96,7 @@ class FakeSync implements SyncService {
 const testConfig = Config(urls: [], token: 'pd_x', deviceName: 'android', installId: 'install-1');
 
 /// Deps whose HTTP calls go to [handler]. Habits keep their cache and outbox in an in-memory database ([db]).
-AppDeps fakeDeps(Future<http.Response> Function(http.Request r) handler, {MemoryConfigStore? configs, KeyValueStore? kv, FakeSync? sync, DateTime? now, DateTime Function()? clock, AppDb? db, Uri? launchedFrom, Stream<bool>? networkUp, Directory? coverDir, AppPlatform platform = AppPlatform.android, Directory? appGroup, FakeHealth? health, MacChannel? mac}) {
+AppDeps fakeDeps(Future<http.Response> Function(http.Request r) handler, {MemoryConfigStore? configs, KeyValueStore? kv, FakeSync? sync, DateTime? now, DateTime Function()? clock, AppDb? db, Uri? launchedFrom, Stream<bool>? networkUp, Directory? coverDir, AppPlatform platform = AppPlatform.android, Directory? appGroup, FakeHealth? health, MacChannel? mac, Directory? booksDir}) {
   final cfgs = configs ?? MemoryConfigStore();
   final client = MockClient(handler);
   DateTime time() => clock?.call() ?? now ?? DateTime(2026, 11, 23, 10, 44);
@@ -115,6 +115,7 @@ AppDeps fakeDeps(Future<http.Response> Function(http.Request r) handler, {Memory
     initialWidgetUri: () async => launchedFrom,
     networkUp: networkUp,
     now: time,
+    booksDir: () async => booksDir ?? Directory.systemTemp.createTempSync('books'),
     habits: HabitsRepo(
       db: database,
       kv: DbKv(database),
