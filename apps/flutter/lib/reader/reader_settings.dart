@@ -9,6 +9,7 @@ enum ReaderMode { scroll, paged }
 enum ReaderTheme { light, sepia, dark }
 
 /// The four fonts the user approved (build 5 mockups): Literata, Source Serif, Atkinson Hyperlegible and the system's.
+/// The first three are bundled with reader.css (assets/reader/fonts); the fallbacks after them are only a safety net.
 enum ReaderFont {
   literata('Literata', "'Literata', 'Iowan Old Style', Georgia, serif"),
   sourceSerif('Source Serif', "'Source Serif 4', 'Source Serif Pro', 'Iowan Old Style', Georgia, serif"),

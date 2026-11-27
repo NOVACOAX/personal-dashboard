@@ -1,6 +1,16 @@
 /* Hearth's EPUB reader: the page around Kavita's own HTML (its book CSS is scoped to .book-content). Themes as in the
    build 5 mockups; highlight colours are the dashboard's (tokens.css: amber --c-read, green --c-music, pink --c-photo,
    blue --c-water). */
+/* The reader's bundled fonts (assets/reader/fonts, SIL Open Font License 1.1, from github.com/google/fonts).
+   Literata and Source Serif 4 are variable fonts (every weight in one file). */
+@font-face { font-family: 'Literata'; src: url('fonts/Literata.ttf') format('truetype'); font-weight: 200 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Literata'; src: url('fonts/Literata-Italic.ttf') format('truetype'); font-weight: 200 900; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Source Serif 4'; src: url('fonts/SourceSerif4.ttf') format('truetype'); font-weight: 200 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Source Serif 4'; src: url('fonts/SourceSerif4-Italic.ttf') format('truetype'); font-weight: 200 900; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible'; src: url('fonts/AtkinsonHyperlegible-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible'; src: url('fonts/AtkinsonHyperlegible-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible'; src: url('fonts/AtkinsonHyperlegible-Bold.ttf') format('truetype'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible'; src: url('fonts/AtkinsonHyperlegible-BoldItalic.ttf') format('truetype'); font-weight: 700; font-style: italic; font-display: swap; }
 :root {
   --bg: #fbfaf6; --fg: #1f1d1a; --fg2: #6b6660; --sel: rgba(59, 130, 246, .3);
   --font: 'Literata', 'Iowan Old Style', Georgia, serif; --size: 18px; --line: 1.6; --margin: 24px;

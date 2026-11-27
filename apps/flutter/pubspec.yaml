@@ -79,6 +79,7 @@ flutter:
     - assets/reader/reader.html
     - assets/reader/reader.js
     - assets/reader/reader.css
+    - assets/reader/fonts/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
