@@ -5,7 +5,7 @@ import WidgetKit
 /// The App Group Hearth shares with its widgets (`lib/widgets/widget_actions.dart`, `appGroupId`). The Mac's is
 /// team-prefixed: the Mac app has no provisioning profile (docs/handoff-mac-test.md).
 #if os(macOS)
-let appGroup = "TEAMID0000.app.hearth.dashboard"
+let appGroup = Bundle.main.object(forInfoDictionaryKey: "HearthAppGroup") as? String ?? ""  // $(DEVELOPMENT_TEAM).app.hearth.dashboard
 #else
 let appGroup = "group.app.hearth.dashboard"
 #endif

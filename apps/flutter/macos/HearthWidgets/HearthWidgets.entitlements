@@ -6,7 +6,7 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>TEAMID0000.app.hearth.dashboard</string>
+		<string>$(DEVELOPMENT_TEAM).app.hearth.dashboard</string>
 	</array>
 </dict>
 </plist>

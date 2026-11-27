@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -40,4 +42,26 @@ android {
 
 flutter {
     source = "../.."
+}
+
+// HTTPS everywhere, except the dashboard's home-network address (used only when Tailscale is off). The address is
+// `hearth.lanHost` in android/local.properties (not committed); the example below is used without it.
+val lanHost: String = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}.getProperty("hearth.lanHost", "192.168.1.10")
+val networkConfigDir = layout.buildDirectory.dir("generated/hearth-res")
+android.sourceSets["main"].res.srcDir(networkConfigDir)
+networkConfigDir.get().file("xml/network_security_config.xml").asFile.apply {
+    parentFile.mkdirs()
+    writeText(
+        """
+        <?xml version="1.0" encoding="utf-8"?>
+        <network-security-config>
+            <base-config cleartextTrafficPermitted="false" />
+            <domain-config cleartextTrafficPermitted="true">
+                <domain includeSubdomains="false">$lanHost</domain>
+            </domain-config>
+        </network-security-config>
+        """.trimIndent() + "\n",
+    )
 }

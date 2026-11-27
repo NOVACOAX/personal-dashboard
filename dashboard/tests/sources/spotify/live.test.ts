@@ -96,14 +96,14 @@ test('live job persists state across runs and saves the closed play', async () =
 describe('the player sample (GET /me/player)', () => {
   const player = {
     is_playing: true, progress_ms: 42_000, currently_playing_type: 'track',
-    device: { id: 'd1', name: 'The user’s MacBook', type: 'Computer' },
+    device: { id: 'd1', name: 'Studio MacBook', type: 'Computer' },
     item: { uri: 'spotify:track:A', type: 'track', name: 'Song A', duration_ms: 150 * S, artists: [{ uri: 'spotify:artist:X', name: 'X' }], album: { id: 'AL1', name: 'Album' } },
   }
 
   test('keeps the device name and type', async () => {
     const fetch = fakeFetch({ '/me/player?': player })
     const s = await spotifyClient('tok', fetch).currentlyPlaying()
-    expect(s).toMatchObject({ deviceName: 'The user’s MacBook', deviceType: 'Computer', progressMs: 42_000 })
+    expect(s).toMatchObject({ deviceName: 'Studio MacBook', deviceType: 'Computer', progressMs: 42_000 })
     expect(fetch.calls[0].url).toBe('https://api.spotify.com/v1/me/player?additional_types=episode')
   })
 
@@ -117,7 +117,7 @@ describe('the player sample (GET /me/player)', () => {
     await runJob(db, spotifyLive, { fetch: fakeFetch({ '/me/player?': player }), now: () => new Date(T0) })
     expect(await getSetting(db, 'spotify.now')).toMatchObject({
       at: new Date(T0).toISOString(),
-      sample: { uri: 'spotify:track:A', deviceName: 'The user’s MacBook', isPlaying: true, progressMs: 42_000 },
+      sample: { uri: 'spotify:track:A', deviceName: 'Studio MacBook', isPlaying: true, progressMs: 42_000 },
     })
     await runJob(db, spotifyLive, { fetch: fakeFetch({ '/me/player?': { status: 204 } }), now: () => new Date(T0 + 60 * S) })
     expect(await getSetting(db, 'spotify.now')).toEqual({ sample: null, at: new Date(T0 + 60 * S).toISOString(), pausedSince: null })

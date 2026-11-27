@@ -1,0 +1,3 @@
+// Copy to Signing.xcconfig (gitignored) and put your Apple team id in it: Xcode → Settings → Accounts, or the
+// "Team ID" in developer.apple.com → Membership. The iOS and macOS targets include it; nothing else needs changing.
+DEVELOPMENT_TEAM = YOUR_TEAM_ID

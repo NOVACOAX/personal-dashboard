@@ -4,7 +4,7 @@ import type { NowItem } from '../../shared/types/now'
 const AT = Date.parse('2026-11-21T18:00:00Z')
 const item = (o: Partial<NowItem> = {}): NowItem => ({
   source: 'spotify', kind: 'track', title: 'Song', subtitle: 'A', image: null, isPlaying: true, progressMs: 60_000,
-  durationMs: 200_000, device: 'The user’s MacBook', client: 'Spotify', sampledAt: new Date(AT).toISOString(), link: null, ...o,
+  durationMs: 200_000, device: 'Studio MacBook', client: 'Spotify', sampledAt: new Date(AT).toISOString(), link: null, ...o,
 })
 
 describe('nowProgress', () => {
@@ -28,7 +28,7 @@ test('fmtElapsed: m:ss under an hour, h:mm:ss over', () => {
 })
 
 test('nowMeta names the device and the source', () => {
-  expect(nowMeta(item())).toBe('on the user’s MacBook · Spotify')
+  expect(nowMeta(item())).toBe('on Studio MacBook · Spotify')
   expect(nowMeta(item({ source: 'jellyfin', device: "Living Room TV" }))).toBe("on Living Room TV · Jellyfin")
   expect(nowMeta(item({ device: null }))).toBe('Spotify')
 })

@@ -1,9 +1,9 @@
 # Sets up the macOS Runner for Hearth on the Mac (stage 2 build 4). Run from apps/flutter: ruby tool/mac_configure.rb
 # (safe to run again).
 # - macOS 14 everywhere (interactive widgets; Xcode 27 refuses anything below 12).
-# - Signed by hand with "Apple Development", team TEAMID0000, and NO provisioning profile: a free account's Mac
+# - Signed by hand with "Apple Development", your team (Signing.xcconfig), and NO provisioning profile: a free account's Mac
 #   profile lasts 7 days, an app without one never expires (docs/handoff-mac-test.md). So no application-identifier
-#   and the team-prefixed App Group TEAMID0000.app.hearth.dashboard.
+#   and the team-prefixed App Group <team>.app.hearth.dashboard.
 # - Release builds are arm64 only: Xcode 27's lipo breaks Flutter's universal-binary check, and this Mac is arm64.
 require 'xcodeproj'
 
@@ -20,7 +20,7 @@ proj.targets.each do |t|
     next unless t.name == 'Runner'
     s['CODE_SIGN_STYLE'] = 'Manual'
     s['CODE_SIGN_IDENTITY'] = 'Apple Development'
-    s['DEVELOPMENT_TEAM'] = 'TEAMID0000'
+    s.delete('DEVELOPMENT_TEAM') # from Signing.xcconfig, through Configs/AppInfo.xcconfig
     s['PROVISIONING_PROFILE_SPECIFIER'] = ''
     s['ENABLE_HARDENED_RUNTIME'] = 'NO'
     s['ARCHS'] = 'arm64' unless c.name == 'Debug'

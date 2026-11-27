@@ -12,7 +12,9 @@ cd "$(dirname "$0")/.."
 FLUTTER=${FLUTTER:-$HOME/develop/flutter/bin/flutter}
 PROFILES="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 APP=build/ios/iphoneos/Runner.app
-IDS="TEAMID0000.app.hearth.dashboard TEAMID0000.app.hearth.dashboard.widgets"
+TEAM=$(sed -n 's/^DEVELOPMENT_TEAM *= *\([A-Z0-9]*\).*/\1/p' Signing.xcconfig 2>/dev/null || true)
+[ -n "$TEAM" ] || { echo "Set DEVELOPMENT_TEAM in apps/flutter/Signing.xcconfig first." >&2; exit 1; }
+IDS="$TEAM.app.hearth.dashboard $TEAM.app.hearth.dashboard.widgets"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
@@ -32,7 +34,7 @@ if [ "${1:-}" = "--check" ]; then
   # The newest profile Xcode made for the app is the one on the phone.
   best=-1
   for f in "$PROFILES"/*.mobileprovision; do
-    [ -f "$f" ] && [ "$(app_id "$f")" = "TEAMID0000.app.hearth.dashboard" ] || continue
+    [ -f "$f" ] && [ "$(app_id "$f")" = "$TEAM.app.hearth.dashboard" ] || continue
     s=$(left "$f"); [ "$s" -gt "$best" ] && best=$s
   done
   echo "$best"

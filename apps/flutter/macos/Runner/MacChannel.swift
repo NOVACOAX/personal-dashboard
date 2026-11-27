@@ -7,7 +7,8 @@ import IOKit.pwr_mgt
 /// Hearth's `pd/mac` channel: what Dart asks of the Mac (lib/mac/mac_channel.dart), and the Mac's events for Dart
 /// (`wake` after sleep, `url` for a widget's link).
 final class MacChannel: NSObject {
-  static let appGroup = "TEAMID0000.app.hearth.dashboard"
+  /// Team-prefixed (`$(DEVELOPMENT_TEAM).app.hearth.dashboard`, from Info.plist): the Mac app has no provisioning profile.
+  static let appGroup = Bundle.main.object(forInfoDictionaryKey: "HearthAppGroup") as? String ?? ""
   static let helperPlist = "app.hearth.dashboard.screentime.plist"
 
   private let channel: FlutterMethodChannel

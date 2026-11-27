@@ -1,2 +1,4 @@
 // The widget extension's version follows the app's (FLUTTER_BUILD_NAME / FLUTTER_BUILD_NUMBER from pubspec.yaml).
 #include "../Flutter/Generated.xcconfig"
+// Signing: DEVELOPMENT_TEAM, from the gitignored apps/flutter/Signing.xcconfig (see Signing.example.xcconfig).
+#include? "../../Signing.xcconfig"

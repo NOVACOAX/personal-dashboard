@@ -1,2 +1,4 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"
 #include "Generated.xcconfig"
+// Signing: DEVELOPMENT_TEAM, from the gitignored apps/flutter/Signing.xcconfig (see Signing.example.xcconfig).
+#include? "../../Signing.xcconfig"

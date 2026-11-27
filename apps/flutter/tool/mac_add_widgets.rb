@@ -3,10 +3,13 @@
 # - iOS: HearthWidgets compiles widgets_shared/{Shared,HomeWidgets,Intents}.swift (LockWidgets.swift and the bundle
 #   stay in ios/HearthWidgets/).
 # - macOS: a HearthWidgets extension, bundle id app.hearth.dashboard.widgets (the iPhone's id: no new App ID),
-#   sandboxed, App Group TEAMID0000.app.hearth.dashboard, signed by hand with Apple Development and no profile, like
+#   sandboxed, App Group <team>.app.hearth.dashboard, signed by hand with Apple Development and no profile, like
 #   the app. It compiles all of widgets_shared/ plus macos/HearthWidgets/MacWidgetsBundle.swift, and is embedded in
 #   Hearth.app/Contents/PlugIns.
 require 'xcodeproj'
+# The Apple team, from the gitignored Signing.xcconfig (copy Signing.example.xcconfig).
+TEAM = File.read(File.join(__dir__, '..', 'Signing.xcconfig'))[/^DEVELOPMENT_TEAM\s*=\s*(\w+)/, 1] rescue nil
+abort 'Set DEVELOPMENT_TEAM in apps/flutter/Signing.xcconfig first' unless TEAM
 
 SHARED = %w[Shared.swift HomeWidgets.swift Intents.swift].freeze
 
@@ -52,7 +55,7 @@ ext.build_configurations.each do |c|
   s['CODE_SIGN_ENTITLEMENTS'] = 'HearthWidgets/HearthWidgets.entitlements'
   s['CODE_SIGN_STYLE'] = 'Manual'
   s['CODE_SIGN_IDENTITY'] = 'Apple Development'
-  s['DEVELOPMENT_TEAM'] = 'TEAMID0000'
+  s['DEVELOPMENT_TEAM'] = TEAM
   s['PROVISIONING_PROFILE_SPECIFIER'] = ''
   s['MACOSX_DEPLOYMENT_TARGET'] = '14.0'
   s['SWIFT_VERSION'] = '5.0'
@@ -63,7 +66,7 @@ ext.build_configurations.each do |c|
 end
 
 attrs = mac.root_object.attributes['TargetAttributes'] ||= {}
-attrs[ext.uuid] = { 'CreatedOnToolsVersion' => '27.2', 'DevelopmentTeam' => 'TEAMID0000', 'ProvisioningStyle' => 'Manual' }
+attrs[ext.uuid] = { 'CreatedOnToolsVersion' => '27.2', 'DevelopmentTeam' => TEAM, 'ProvisioningStyle' => 'Manual' }
 
 runner.add_dependency(ext)
 embed = runner.new_copy_files_build_phase('Embed Foundation Extensions')

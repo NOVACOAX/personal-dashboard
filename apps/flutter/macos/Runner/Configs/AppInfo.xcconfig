@@ -11,4 +11,6 @@ PRODUCT_NAME = Hearth
 PRODUCT_BUNDLE_IDENTIFIER = app.hearth.dashboard
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 app.hearth. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 the Hearth contributors. MIT License.
+// Signing: DEVELOPMENT_TEAM, from the gitignored apps/flutter/Signing.xcconfig (see Signing.example.xcconfig).
+#include? "../../../Signing.xcconfig"

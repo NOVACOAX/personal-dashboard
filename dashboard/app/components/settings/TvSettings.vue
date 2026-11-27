@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { tvStatusLine, type TvStatusView } from '~/utils/tv'
 
-// The TV (Living Room TV) over ADB: its address, whether it answers, and how its YouTube is counted.
+// The TV over ADB: its address, whether it answers, and how its YouTube is counted.
 const { data: tv, refresh: refreshTv } = await useFetch<{ address: string; status: TvStatusView | null }>('/api/settings/tv')
 const tvLine = computed(() => tvStatusLine(tv.value?.status ?? null))
 const address = ref(tv.value?.address ?? '')
@@ -18,7 +18,7 @@ async function saveAddress() {
 
 <template>
   <div class="st-block">
-    <p class="st-help">Living Room TV: <span :class="tvLine.tone === 'bad' ? 'st-bad' : ''">{{ tvLine.text }}</span></p>
+    <p class="st-help">The TV: <span :class="tvLine.tone === 'bad' ? 'st-bad' : ''">{{ tvLine.text }}</span></p>
     <form class="st-form" @submit.prevent="saveAddress">
       <div class="st-field">
         <UiLabel for="tv-address">TV address (ADB)</UiLabel>

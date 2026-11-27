@@ -13,6 +13,17 @@ Both apps join the external Docker network `pd-shared`, so the dashboard can rea
 openGym's MCP container (`opengym-mcp`, added 2026-11-21) serves the MCP tools at `http://opengym.home/mcp`, proxied by `opengym-web`. Each request needs a scoped `ogt_` token from openGym's Settings → Integrations → API tokens. Claude Code connects with `claude mcp add --transport http --scope user opengym http://opengym.home/mcp --header "Authorization: Bearer ogt_…"`. It's LAN/tailnet http only, so it can't be added as a claude.ai connector. That needs public https.
 Apply compose changes once and wait for them to finish: two `apply` runs at once collided on 2026-11-21 and removed `opengym-api` until a third apply recreated it.
 
+## Local settings
+
+Nothing about a particular home network is committed. Set these yourself:
+- `deploy/.env` (gitignored) on the Mac: `HOST=<the server's ssh name>` for `deploy.sh`.
+- In the server's `config/secrets.env`:
+  - `APP_URLS`: the addresses the phone apps try, in order, comma-separated (e.g. `https://home-server.example.ts.net:10000,http://192.168.1.10:8790`).
+  - `TV_ADDRESS`: the Android TV's ADB address until one is saved in Settings (e.g. `192.168.1.20:5555`).
+  - `TV_NAME`: the TV's device name as Jellyfin reports it.
+- `apps/flutter/android/local.properties`: `hearth.lanHost=<the server's LAN address>` (the one plain-http address Android allows).
+- `apps/flutter/Signing.xcconfig`: your Apple team id (copy `Signing.example.xcconfig`).
+
 ## Secrets
 
 Nothing secret is in the compose files. `deploy/init-secrets.sh` runs on the server (deploy.sh calls it) and creates, once:

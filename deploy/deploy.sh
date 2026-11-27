@@ -5,6 +5,8 @@
 # - `apply` only recreates the container when the app definition changes; a new image under the same
 #   tag doesn't count. So each deploy stamps the new image id into BUILD_ID, then checks it's running.
 set -eu
+# Local settings (gitignored): HOST=<your server's ssh name>. See deploy/README.md.
+[ -f deploy/.env ] && . ./deploy/.env
 HOST=${HOST:-home-server}
 SRC='~/personal-dashboard-src'
 COMPOSE="$SRC/deploy/casaos/personal-dashboard.yml"

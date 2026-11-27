@@ -1,9 +1,12 @@
 # Adds the HearthWidgets WidgetKit extension (ios/HearthWidgets/) to ios/Runner.xcodeproj and embeds it in the app,
 # and the Shortcuts action (ios/Runner/LogAppEventIntent.swift) to the app. Run from apps/flutter:
 # ruby tool/ios_add_widgets.rb (each part is skipped when it's already there).
-# Bundle id app.hearth.dashboard.widgets, App Group group.app.hearth.dashboard, team TEAMID0000 (free account: keep
+# Bundle id app.hearth.dashboard.widgets, App Group group.app.hearth.dashboard, your team (free account: keep
 # the ids; it allows 10 new App IDs a week).
 require 'xcodeproj'
+# The Apple team, from the gitignored Signing.xcconfig (copy Signing.example.xcconfig).
+TEAM = File.read(File.join(__dir__, '..', 'Signing.xcconfig'))[/^DEVELOPMENT_TEAM\s*=\s*(\w+)/, 1] rescue nil
+abort 'Set DEVELOPMENT_TEAM in apps/flutter/Signing.xcconfig first' unless TEAM
 
 proj = Xcodeproj::Project.open(File.join(__dir__, '..', 'ios', 'Runner.xcodeproj'))
 runner = proj.targets.find { |t| t.name == 'Runner' }
@@ -40,7 +43,7 @@ ext.build_configurations.each do |c|
   s['GENERATE_INFOPLIST_FILE'] = 'NO'
   s['CODE_SIGN_ENTITLEMENTS'] = 'HearthWidgets/HearthWidgets.entitlements'
   s['CODE_SIGN_STYLE'] = 'Automatic'
-  s['DEVELOPMENT_TEAM'] = 'TEAMID0000'
+  s['DEVELOPMENT_TEAM'] = TEAM
   s['IPHONEOS_DEPLOYMENT_TARGET'] = '17.0'
   s['SWIFT_VERSION'] = '5.0'
   s['TARGETED_DEVICE_FAMILY'] = '1'
@@ -49,7 +52,7 @@ ext.build_configurations.each do |c|
 end
 
 attrs = proj.root_object.attributes['TargetAttributes'] ||= {}
-attrs[ext.uuid] = { 'CreatedOnToolsVersion' => '27.2', 'DevelopmentTeam' => 'TEAMID0000', 'ProvisioningStyle' => 'Automatic' }
+attrs[ext.uuid] = { 'CreatedOnToolsVersion' => '27.2', 'DevelopmentTeam' => TEAM, 'ProvisioningStyle' => 'Automatic' }
 
 # Embed the extension, before Flutter's "Thin Binary" script (after it, Xcode reports a dependency cycle).
 runner.add_dependency(ext)

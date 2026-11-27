@@ -3,9 +3,10 @@ import type { Db } from '../db/client'
 import type { AdbErrorKind } from '../lib/adb'
 import { getSetting, setSetting } from './store'
 
-/** The TV ("Living Room TV") answers ADB here; the user fixed its address on 2026-11-20. */
-export const TV_DEFAULT_ADDRESS = '192.168.1.20:5555'
-export const TV_NAME = "Living Room TV"
+/** Where the TV answers ADB until an address is saved in Settings: `TV_ADDRESS`, or this example. */
+export const TV_DEFAULT_ADDRESS = process.env.TV_ADDRESS || '192.168.1.20:5555'
+/** The TV's own device name (what Jellyfin reports as its DeviceName): `TV_NAME`, or this example. */
+export const TV_NAME = process.env.TV_NAME || 'Living Room TV'
 
 /** Written by the `tv-apps` job each run. */
 export type TvStatus = { state: 'ok' | AdbErrorKind; at: string }

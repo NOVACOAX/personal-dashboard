@@ -24,7 +24,7 @@ const emit = defineEmits<{ changed: [] }>()
           It counts time on the active tab's website (the site name only, never the full address; private windows are ignored) and, on
           youtube.com, each video you watch and how many seconds actually played. It sends every minute.
         </p>
-        <p class="st-help">In its options, the dashboard address is:</p>
+        <p class="st-help">In its options, the dashboard address is its Tailscale HTTPS one (the first of <code>APP_URLS</code>), for example:</p>
         <code class="st-cmd">https://home-server.example.ts.net:10000</code>
         <p class="st-help">and the device token is one from Account › Device tokens, named after the browser (e.g. <code>chrome-mac</code>). Set-up steps are in <code>browser-extension/README.md</code>.</p>
       </div>

@@ -10,7 +10,7 @@ const NOW = new Date('2026-11-21T18:00:00Z')
 const ago = (min: number) => new Date(NOW.getTime() - min * 60_000).toISOString()
 const sample: Sample = {
   isPlaying: true, progressMs: 30_000, uri: 'spotify:track:T1', type: 'track', name: 'Song', durationMs: 200_000,
-  artists: [{ uri: 'a', name: 'A' }, { uri: 'b', name: 'B' }], album: 'Album', deviceType: 'Computer', deviceName: 'The user’s MacBook',
+  artists: [{ uri: 'a', name: 'A' }, { uri: 'b', name: 'B' }], album: 'Album', deviceType: 'Computer', deviceName: 'Studio MacBook',
   art: { albumId: 'AL1', albumImage: 'https://i.scdn.co/x', artistIds: [], context: null },
 }
 const jf = (kind: NowItem['kind'], min = 1): NowItem => ({
@@ -26,7 +26,7 @@ test('nothing sampled yet → empty parts', async () => {
 test('a Spotify sample 2 min old is playing now; 4 min old is not', async () => {
   const db = await createTestDb()
   await setSetting(db, 'spotify.now', { sample, at: ago(2) })
-  expect((await buildNow(db, NOW)).music).toMatchObject([{ source: 'spotify', title: 'Song', subtitle: 'A, B', device: 'The user’s MacBook' }])
+  expect((await buildNow(db, NOW)).music).toMatchObject([{ source: 'spotify', title: 'Song', subtitle: 'A, B', device: 'Studio MacBook' }])
   await setSetting(db, 'spotify.now', { sample, at: ago(4) })
   expect((await buildNow(db, NOW)).music).toEqual([])
 })
@@ -54,7 +54,7 @@ test('isFresh: within 3 minutes', () => {
 test('nowFromSpotify: links, art, device; nothing playing → null', () => {
   expect(nowFromSpotify({ sample, at: ago(0) })).toEqual({
     source: 'spotify', kind: 'track', title: 'Song', subtitle: 'A, B', image: '/api/images/spotify-album/AL1',
-    isPlaying: true, progressMs: 30_000, durationMs: 200_000, device: 'The user’s MacBook', client: 'Spotify',
+    isPlaying: true, progressMs: 30_000, durationMs: 200_000, device: 'Studio MacBook', client: 'Spotify',
     sampledAt: ago(0), link: 'https://open.spotify.com/track/T1', pausedSince: null,
   })
   expect(nowFromSpotify({ sample: null, at: ago(0) })).toBeNull()

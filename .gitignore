@@ -8,3 +8,13 @@ node_modules
 .DS_Store
 dashboard/server/data/
 graphify-out/
+
+# Private notes and tooling, kept locally only
+docs/superpowers/
+docs/handoff-*.md
+.claude/
+.serena/
+CLAUDE.local.md
+
+# Local settings (copy the committed examples)
+apps/flutter/Signing.xcconfig

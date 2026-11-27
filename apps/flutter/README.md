@@ -2,9 +2,9 @@
 
 One Flutter app for Android (now), iPhone and Mac (later builds). It sets itself up from the QR code in
 Dashboard › Settings › Account › Device tokens, uploads Android screen time and Health Connect data to the dashboard
-every hour and on open, and shows a glance at today. Design: `docs/superpowers/specs/2026-11-22-stage2-apps-design.md`.
+every hour and on open, and shows a glance at today.
 
-Flutter is at `~/develop/flutter/bin/flutter` (not on `PATH`).
+The tool scripts use `$FLUTTER`, or `~/develop/flutter/bin/flutter` without it.
 
 ## Test
 
@@ -32,7 +32,7 @@ health backfill position; the dashboard keeps all data).
 tool/ios_resign.sh
 ```
 
-Builds a release with automatic signing (team `TEAMID0000`, the bundle ids `app.hearth.dashboard` and
+Builds a release with automatic signing (your team, from `Signing.xcconfig`: copy `Signing.example.xcconfig`; the bundle ids `app.hearth.dashboard` and
 `app.hearth.dashboard.widgets`, App Group `group.app.hearth.dashboard`: don't change them, the free account allows only
 10 new App IDs a week) and installs it over the app on the iPhone found by `xcrun devicectl`, unlocked and plugged in
 or on the same Wi-Fi. It drops a cached profile with under 3 days left, so each run gives 7 more days, and prints the
@@ -59,9 +59,9 @@ tool/install_mac_app.sh
 Builds a release (arm64), installs it as `~/Applications/Hearth.app`, records this checkout for the iPhone re-sign and
 opens it. Run it from the main checkout.
 
-- **Signed with no provisioning profile** (Apple Development, team `TEAMID0000`): a free account's Mac profile lasts
+- **Signed with no provisioning profile** (Apple Development, your team from `Signing.xcconfig`): a free account's Mac profile lasts
   7 days; without one the Mac app never expires. So the Mac's App Group is the team-prefixed
-  `TEAMID0000.app.hearth.dashboard` and the token is in the login keychain (`docs/handoff-mac-test.md`).
+  `<team id>.app.hearth.dashboard` and the token is in the login keychain.
 - **Always running:** a login item with no window and no Dock icon. Opening Hearth (Spotlight, a widget) shows the
   window; closing it hides it again. It syncs every hour, on wake and when the network comes back.
 - **Setup:** make a token `hearth-mac` in the dashboard's Settings › Devices and paste its setup code.
@@ -98,8 +98,7 @@ it never holds a Kavita key.
 - `lib/reader/` — the Kavita reader: the pass-through API, library, EPUB (WebView) and PDF readers, reading log,
   progress queue, downloads, highlights.
 - `lib/sync/` — the sync runner and the hourly background job (WorkManager).
-- `lib/features/` — setup, permissions, home and sync status screens (mockups:
-  `docs/superpowers/specs/2026-11-22-stage2-mockups/build1.html`).
+- `lib/features/` — setup, permissions, home and sync status screens.
 - `android/app/src/main/kotlin/app/hearth/dashboard/` — the two method channels.
 - `packages/pd_native/ios/` — the iPhone's `pd/health` (Apple Health) and `pd/app` channels.
 - `ios/HearthWidgets/` — the iPhone widgets (WidgetKit); their buttons queue taps in the App Group
