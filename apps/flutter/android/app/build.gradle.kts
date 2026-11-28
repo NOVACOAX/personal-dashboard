@@ -45,8 +45,9 @@ flutter {
 }
 
 // HTTPS everywhere, except the dashboard's home-network address (used only when Tailscale is off). The address is
-// `hearth.lanHost` in android/local.properties (not committed); the example below is used without it.
-val lanHost: String = Properties().apply {
+// `hearth.lanHost` from `-Phearth.lanHost=…` or android/local.properties (not committed); the example below without
+// either. The emulator reaches the Mac at 10.0.2.2.
+val lanHost: String = (findProperty("hearth.lanHost") as String?) ?: Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }.getProperty("hearth.lanHost", "192.168.1.10")
 val networkConfigDir = layout.buildDirectory.dir("generated/hearth-res")

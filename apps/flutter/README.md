@@ -1,10 +1,40 @@
-# Personal Dashboard — phone app
+# Hearth: the Personal Dashboard app
 
-One Flutter app for Android (now), iPhone and Mac (later builds). It sets itself up from the QR code in
-Dashboard › Settings › Account › Device tokens, uploads Android screen time and Health Connect data to the dashboard
-every hour and on open, and shows a glance at today.
+One Flutter app for Android, iPhone and Mac. It sets itself up from the QR code in the dashboard's
+Settings › Account › Device tokens, then:
 
-The tool scripts use `$FLUTTER`, or `~/develop/flutter/bin/flutter` without it.
+- sends screen time (Android usage stats; the Mac's and iPhone's through the Mac helper) and health data (Health
+  Connect, Apple Health) to the dashboard every hour and on open;
+- shows today at a glance and your habits (water, plants, steps, reading, doom-scrolling, your own), with home-screen
+  widgets on all three;
+- reads your Kavita books (EPUB and PDF) and times paper books, sending reading time back.
+
+<table>
+  <tr>
+    <td><img src="../../docs/screenshots/hearth-android-today.png" alt="Today: habits and a glance at the day" width="220"></td>
+    <td><img src="../../docs/screenshots/hearth-android-habits.png" alt="Habits: streaks and the week" width="220"></td>
+    <td><img src="../../docs/screenshots/hearth-android-reading.png" alt="Reading: Kavita books and paper books with a timer" width="220"></td>
+    <td><img src="../../docs/screenshots/hearth-android-sync.png" alt="Sync: what was sent and any problems" width="220"></td>
+  </tr>
+</table>
+
+<sub>Android emulator, made-up demo data.</sub>
+
+## Setup
+
+The tool scripts use `$FLUTTER`, or `~/develop/flutter/bin/flutter` without it. Two local files hold what is specific to
+you; neither is committed:
+
+- **`Signing.xcconfig`** (iPhone and Mac): copy `Signing.example.xcconfig` and put your Apple team id in it. Every
+  Xcode target and the tool scripts read it; the Mac's App Group becomes `<team id>.app.hearth.dashboard`.
+- **`android/local.properties`** (Android): `hearth.lanHost=<your server's LAN address>`, the one address Android may
+  reach over plain http (everything else must be https, e.g. Tailscale). It can also be passed per build:
+  `flutter build apk --android-project-arg=hearth.lanHost=…`.
+
+**Trying it in the Android emulator:** run the dashboard on the Mac with `APP_URLS=http://10.0.2.2:3000` (the
+emulator's name for the Mac; bind the server to `127.0.0.1`, not only `::1`), build with
+`--android-project-arg=hearth.lanHost=10.0.2.2`, then make a device token and use **Paste instead** on the setup
+screen.
 
 ## Test
 
@@ -14,27 +44,27 @@ The tool scripts use `$FLUTTER`, or `~/develop/flutter/bin/flutter` without it.
 node --test 'assets/reader/*.test.js'   # reader.js (needs `npm install` in assets/reader once)
 ```
 
-## Build and install on the Android phone
+## Android
 
 ```bash
 ~/develop/flutter/bin/flutter build apk --release
 ~/Library/Android/sdk/platform-tools/adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
-**Signing:** release builds are signed with this Mac's debug keystore (`~/.android/debug.keystore`). Android only
-installs an update over the app when the signature matches, so keep building on this Mac (or copy that keystore to
+**Signing:** release builds are signed with the build machine's debug keystore (`~/.android/debug.keystore`). Android only
+installs an update over the app when the signature matches, so keep building on the same machine (or copy that keystore to
 another one). Building elsewhere means uninstalling first, which loses the app's local state (the sync status and the
 health backfill position; the dashboard keeps all data).
 
-## Build and install on the iPhone (free Apple account: re-sign every 7 days)
+## iPhone (free Apple account: re-sign every 7 days)
 
 ```bash
 tool/ios_resign.sh
 ```
 
-Builds a release with automatic signing (your team, from `Signing.xcconfig`: copy `Signing.example.xcconfig`; the bundle ids `app.hearth.dashboard` and
-`app.hearth.dashboard.widgets`, App Group `group.app.hearth.dashboard`: don't change them, the free account allows only
-10 new App IDs a week) and installs it over the app on the iPhone found by `xcrun devicectl`, unlocked and plugged in
+Builds a release with automatic signing (your team from `Signing.xcconfig`; the bundle ids `app.hearth.dashboard`
+and `app.hearth.dashboard.widgets`, App Group `group.app.hearth.dashboard`: keep them once installed, a free account
+allows only 10 new App IDs a week) and installs it over the app on the iPhone found by `xcrun devicectl`, unlocked and plugged in
 or on the same Wi-Fi. It drops a cached profile with under 3 days left, so each run gives 7 more days, and prints the
 new end. The app keeps its data and token. From 2 days before, the app's Today screen and the dashboard's
 Settings › Account say when it stops.
@@ -50,7 +80,7 @@ Settings › Account say when it stops.
 - **New Xcode targets** (once): `ruby tool/ios_add_widgets.rb` adds the widget extension and the Shortcuts action.
   `swift tool/ios_icon.swift out.png` draws the 1024 px icon.
 
-## The Mac (stage 2 build 4)
+## Mac
 
 ```bash
 tool/install_mac_app.sh
@@ -59,8 +89,8 @@ tool/install_mac_app.sh
 Builds a release (arm64), installs it as `~/Applications/Hearth.app`, records this checkout for the iPhone re-sign and
 opens it. Run it from the main checkout.
 
-- **Signed with no provisioning profile** (Apple Development, your team from `Signing.xcconfig`): a free account's Mac profile lasts
-  7 days; without one the Mac app never expires. So the Mac's App Group is the team-prefixed
+- **Signed with no provisioning profile** (Apple Development, your team from `Signing.xcconfig`): a free account's
+  Mac profile lasts 7 days; without one the Mac app never expires. So the Mac's App Group is the team-prefixed
   `<team id>.app.hearth.dashboard` and the token is in the login keychain.
 - **Always running:** a login item with no window and no Dock icon. Opening Hearth (Spotlight, a widget) shows the
   window; closing it hides it again. It syncs every hour, on wake and when the network comes back.
@@ -72,9 +102,9 @@ opens it. Run it from the main checkout.
 - **Xcode project:** `ruby tool/mac_configure.rb` (signing, macOS 14, the helper phase) and
   `ruby tool/mac_add_widgets.rb` (the widget extension; also points the iPhone's at `widgets_shared/`).
 
-## The Kavita reader (stage 2 build 5)
+## The Kavita reader
 
-The Reading tab is a library: Continue reading, the user's Kavita books (EPUB and PDF) and the paper books with the
+The Reading tab is a library: Continue reading, your Kavita books (EPUB and PDF) and the paper books with the
 timer. Hearth reaches Kavita **only through the dashboard** (`/api/kavita/...`, an allow-list, with the device token);
 it never holds a Kavita key.
 
@@ -85,7 +115,7 @@ it never holds a Kavita key.
 - **Reading time:** every place goes to Kavita's progress (a heartbeat keeps its session open); Hearth also logs each
   session and sends it to `/api/ingest/reading` through the outbox. The dashboard counts Kavita's sessions and only
   the Hearth minutes they don't cover. Places that couldn't be sent wait (`pending_progress`) and never move Kavita
-  backwards unless the user went back on purpose.
+  backwards unless you went back on purpose.
 - **Offline:** hold a book → Download (pages, pictures, contents or the PDF, under app support `books/`); the book
   being read keeps the next three pages anyway. Settings › Downloads.
 - **Highlights:** select text → four colours, Note, Copy; kept in Kavita (queued offline), imported by the dashboard.
@@ -99,7 +129,8 @@ it never holds a Kavita key.
   progress queue, downloads, highlights.
 - `lib/sync/` — the sync runner and the hourly background job (WorkManager).
 - `lib/features/` — setup, permissions, home and sync status screens.
-- `android/app/src/main/kotlin/app/hearth/dashboard/` — the two method channels.
+- `android/app/src/main/kotlin/app/hearth/dashboard/` — the app and its home-screen widgets.
+- `packages/pd_native/android/` — the Android `pd/usage`, `pd/health` and `pd/screen` channels.
 - `packages/pd_native/ios/` — the iPhone's `pd/health` (Apple Health) and `pd/app` channels.
 - `ios/HearthWidgets/` — the iPhone widgets (WidgetKit); their buttons queue taps in the App Group
   (`lib/widgets/widget_inbox.dart` moves them into the outbox).

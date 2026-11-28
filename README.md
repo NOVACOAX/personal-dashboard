@@ -17,6 +17,14 @@ history there.
   </tr>
 </table>
 
+And **Hearth**, the companion app (Android, iPhone, Mac):
+
+<p>
+  <img src="docs/screenshots/hearth-android-today.png" alt="Hearth: Today" width="200">
+  <img src="docs/screenshots/hearth-android-habits.png" alt="Hearth: Habits" width="200">
+  <img src="docs/screenshots/hearth-android-reading.png" alt="Hearth: Reading" width="200">
+</p>
+
 <sub>Screenshots use made-up demo data.</sub>
 
 ## What's in it
