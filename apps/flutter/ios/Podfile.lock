@@ -69,7 +69,7 @@ SPEC CHECKSUMS:
   home_widget: 54b4f6b36ed8d64cfee594a476225c35c3e45091
   mobile_scanner: 9157936403f5a0644ca3779a38ff8404c5434a93
   package_info_plus: af8e2ca6888548050f16fa2f1938db7b5a5df499
-  pd_native: 49ebc66ad8476cc7145eb1f3ce322025ec0b6e2b
+  pd_native: dd2de93866998d0e1d889d48c2024472416834bf
   pdfium_flutter: e5a6e881af0b182d5b0465ebad23a8a20caa28d4
   url_launcher_ios: 7a95fa5b60cc718a708b8f2966718e93db0cef1b
   webview_flutter_wkwebview: 8ebf4fded22593026f7dbff1fbff31ea98573c8d
