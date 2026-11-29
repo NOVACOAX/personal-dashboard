@@ -14,14 +14,23 @@ import '../../support/fakes.dart';
 
 const book = LibraryBook(bookId: 101, title: 'Welcome to Dead House', source: 'kavita', kavitaSeriesId: 1, kavitaVolumeId: 20, libraryId: 1, chapterIds: [20], format: 'epub', pages: 20);
 
-/// Lets real disk work (the book store) and the screen move on together.
-Future<void> settle(WidgetTester t) async {
-  for (var i = 0; i < 40; i++) {
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 15)));
+/// Lets real disk work (the book store) and the screen move on together until [done].
+///
+/// The book store's files are real I/O, which only moves on in real time (`runAsync`), while the screen runs in the
+/// test's fake time. How long that I/O takes depends on the machine's load: the whole suite runs files in parallel,
+/// and a fixed budget of real time (as here before) ran out in about a third of full runs. So this waits for what
+/// the test is about to check; [limit] only stops a test that would never get there, and its expectations then say
+/// what didn't happen.
+Future<void> until(WidgetTester t, bool Function() done, {Duration limit = const Duration(seconds: 10)}) async {
+  final waited = Stopwatch()..start();
+  while (!done() && waited.elapsed < limit) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     await t.pump(const Duration(milliseconds: 20));
-    if (i > 6 && find.byType(CircularProgressIndicator).evaluate().isEmpty) return;
   }
 }
+
+bool spinnerGone() => find.byType(CircularProgressIndicator).evaluate().isEmpty;
+bool shown(Finder f) => f.evaluate().isNotEmpty;
 
 void main() {
   late FakeKavitaDashboard k;
@@ -40,10 +49,12 @@ void main() {
 
   Future<void> open(WidgetTester t) async {
     await t.pumpWidget(MaterialApp(home: EpubReaderScreen(deps: deps, book: book, surface: surface, onPosition: positions.add)));
-    // The spinner turns until the WebView says it's ready; the book store's files are real disk work.
-    await settle(t);
+    // The spinner turns until the WebView says it's ready and the first page is in; the book store's files are real
+    // disk work.
+    await t.pump();
+    expect(spinnerGone(), isFalse);
     surface.emit({'type': 'ready'});
-    await settle(t);
+    await until(t, spinnerGone);
     await t.pumpAndSettle();
   }
 
@@ -58,10 +69,10 @@ void main() {
   testWidgets('reaching the end of a page loads the next one under it', (t) async {
     await open(t);
     surface.emit({'type': 'edge', 'dir': 'next', 'page': 3});
-    await settle(t);
+    await until(t, () => surface.of('append').isNotEmpty);
     expect(surface.of('append').single, startsWith('Hearth.append(4,"<div class=\\"calibre\\"><div><p>Page 4.</p>'));
     surface.emit({'type': 'edge', 'dir': 'prev', 'page': 3});
-    await settle(t);
+    await until(t, () => surface.of('prepend').isNotEmpty);
     expect(surface.of('prepend').single, startsWith('Hearth.prepend(2,'));
   });
 
@@ -90,8 +101,9 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Contents'));
     await t.pumpAndSettle();
+    final placesBefore = positions.length;
     await t.tap(find.text('Start'));
-    await settle(t);
+    await until(t, () => positions.length > placesBefore);
     await t.pumpAndSettle();
     expect(surface.of('open').last, contains('"page":0'));
     expect(positions.last.page, 0);
@@ -134,17 +146,18 @@ void main() {
   testWidgets('select text, pick green: Kavita gets the highlight and it shows at once; tap it to delete', (t) async {
     await open(t);
     surface.emit({'type': 'selection', 'page': 3, 'xPath': '//body/div[1]/p[1]', 'endingXPath': '//body/div[1]/p[2]', 'text': 'Page 3. Second', 'rect': {'x': 20, 'y': 200, 'w': 200, 'h': 40}});
-    await settle(t);
+    await until(t, () => shown(find.byTooltip('Green')));
+    final drawsBefore = surface.of('draw').length;
     await t.tap(find.byTooltip('Green'));
-    await settle(t);
+    await until(t, () => surface.of('draw').length > drawsBefore);
     final made = k.annotations.values.single;
     expect([made['selectedSlotIndex'], made['pageNumber'], made['xPath'], made['endingXPath'], made['selectedText']], [1, 3, '//body/div[1]/p[1]', '//body/div[1]/p[2]', 'Page 3. Second']);
     expect(surface.of('draw').last, contains('"color":"green"'));
     expect(surface.of('clearSelection'), isNotEmpty);
     surface.emit({'type': 'tapHighlight', 'id': '${made['id']}'});
-    await settle(t);
+    await until(t, () => shown(find.byTooltip('Delete')));
     await t.tap(find.byTooltip('Delete'));
-    await settle(t);
+    await until(t, () => surface.of('remove').isNotEmpty);
     expect(k.annotations, isEmpty);
     expect(surface.of('remove').single, 'Hearth.remove("${made['id']}")');
   });
@@ -156,10 +169,11 @@ void main() {
     surface.emit({'type': 'tap', 'zone': 'middle'});
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Highlights'));
-    await settle(t);
+    await until(t, () => shown(find.text('Second paragraph.')));
     await t.pumpAndSettle();
+    final placesBefore = positions.length;
     await t.tap(find.text('Second paragraph.'));
-    await settle(t);
+    await until(t, () => positions.length > placesBefore);
     await t.pumpAndSettle();
     expect(surface.of('open').last, endsWith('{"page":1,"xpath":"//body/div[1]/p[2]"})'));
     expect(positions.last.deliberateBack, isTrue);
