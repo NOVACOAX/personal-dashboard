@@ -8,6 +8,11 @@ set -eu
 # Local settings (gitignored): HOST=<your server's ssh name>. See deploy/README.md.
 [ -f deploy/.env ] && . ./deploy/.env
 HOST=${HOST:-home-server}
+# ntfy's tailnet HTTPS address (e.g. https://home-server.example.ts.net:10001), kept out of the repo.
+if [ -z "${NTFY_PUBLIC_URL:-}" ]; then
+  echo 'Set NTFY_PUBLIC_URL in deploy/.env (see deploy/README.md)' >&2
+  exit 1
+fi
 SRC='~/personal-dashboard-src'
 COMPOSE="$SRC/deploy/casaos/personal-dashboard.yml"
 
@@ -22,7 +27,7 @@ ssh "$HOST" "set -e
   IMG=\$(docker image inspect personal-dashboard:local -f '{{.Id}}')
   STAMPED=\$HOME/.cache/personal-dashboard.yml
   mkdir -p \$HOME/.cache
-  sed \"s|BUILD_ID: dev|BUILD_ID: \$IMG|\" $COMPOSE > \$STAMPED
+  sed -e \"s|BUILD_ID: dev|BUILD_ID: \$IMG|\" -e \"s|: ntfy-public-url\$|: $NTFY_PUBLIC_URL|\" $COMPOSE > \$STAMPED
   if ! casaos-cli app-management list apps 2>/dev/null | grep -q '^personal-dashboard '; then
     echo 'Image built. First install: casaos-cli app-management install --file '\$STAMPED' (see deploy/README.md)'
     exit 0
@@ -37,4 +42,8 @@ ssh "$HOST" "set -e
     exit 1
   fi
   for i in \$(seq 1 40); do curl -sf localhost:8790/api/health >/dev/null && break; sleep 2; done
-  echo \"dashboard running \$(echo \$IMG | cut -c8-19)\""
+  echo \"dashboard running \$(echo \$IMG | cut -c8-19)\"
+  # ntfy (reminders) is a warning, not a failure: the dashboard is up without it.
+  NTFY_OK=
+  for i in \$(seq 1 20); do curl -sf localhost:8791/v1/health | grep -q '\"healthy\":true' && NTFY_OK=1 && break; sleep 2; done
+  [ -n \"\$NTFY_OK\" ] && echo 'ntfy healthy' || echo 'WARNING: ntfy not healthy'"

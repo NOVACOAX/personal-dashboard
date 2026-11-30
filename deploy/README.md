@@ -16,7 +16,7 @@ Apply compose changes once and wait for them to finish: two `apply` runs at once
 ## Local settings
 
 Nothing about a particular home network is committed. Set these yourself:
-- `deploy/.env` (gitignored) on the Mac: `HOST=<the server's ssh name>` for `deploy.sh`.
+- `deploy/.env` (gitignored) on the Mac: `HOST=<the server's ssh name>` for `deploy.sh`, and `NTFY_PUBLIC_URL=<ntfy's tailnet HTTPS address>` (e.g. `https://home-server.example.ts.net:10001`), which `deploy.sh` stamps into the app definition.
 - In the server's `config/secrets.env`:
   - `APP_URLS`: the addresses the phone apps try, in order, comma-separated (e.g. `https://home-server.example.ts.net:10000,http://192.168.1.10:8790`).
   - `TV_ADDRESS`: the Android TV's ADB address until one is saved in Settings (e.g. `192.168.1.20:5555`).
@@ -46,6 +46,25 @@ HTTPS (tailnet only, for the iPhone): `https://home-server.example.ts.net:10000`
 
 DNS: `dashboard.home` and `opengym.home` → 192.168.1.10 are Pi-hole local records (`pihole-FTL --config dns.hosts`).
 Nginx Proxy Manager (port 80) has a proxy host for each: `dashboard.home → 192.168.1.10:8790`, `opengym.home → 192.168.1.10:8794` (added by the user 2026-11-18).
+
+## ntfy (reminders, stage 3)
+
+Reminders reach the phones through a self-hosted ntfy, the `ntfy` service in the Personal Dashboard app (container `personal-dashboard-ntfy`, `binwiederhier/ntfy`, pinned).
+- Port 8791 on the LAN; HTTPS on the tailnet at `https://<server>.ts.net:10001` (`sudo tailscale serve --bg --https=10001 http://127.0.0.1:8791`, run by hand). The dashboard reaches it inside the app as `http://ntfy:80`.
+- Data in `/DATA/AppData/personal-dashboard/ntfy/`: users, tokens, and a 12-hour message cache. Attachments off.
+- Deny-all, sign-up off. Two users: `dashboard` (write-only on `pd-*`, used through a token) and `hugh` (read-only on `pd-*`, the phones' login).
+- The iPhone is woken through ntfy.sh (`upstream-base-url`). ntfy.sh sees a message id and a hashed topic, never the text; the app then fetches the message from the server over Tailscale.
+- Secrets in `config/secrets.env`: `REMINDER_KEY` (signs notification buttons) and `NTFY_URL`, added by `init-secrets.sh`; `NTFY_TOKEN`, added by `deploy/ntfy-setup.sh`. Its tailnet address comes from `NTFY_PUBLIC_URL` in `deploy/.env`: `deploy.sh` stamps it into ntfy's `NTFY_BASE_URL` and the dashboard's `NTFY_PUBLIC_URL` (shown in Settings › Reminders).
+
+Setup, once:
+```sh
+./deploy/deploy.sh                                   # adds the container
+ssh <server> sh ~/personal-dashboard-src/deploy/ntfy-setup.sh   # user dashboard + NTFY_TOKEN
+ssh <server> -t docker exec -it personal-dashboard-ntfy ntfy user add hugh   # your own password
+ssh <server> sh ~/personal-dashboard-src/deploy/ntfy-setup.sh   # gives hugh read-only
+./deploy/deploy.sh                                   # the dashboard picks up NTFY_TOKEN
+```
+`deploy.sh` waits for ntfy's health and prints a warning (not a failure) if it isn't healthy.
 
 ## Map files
 

@@ -17,6 +17,8 @@ services:
       IMPORT_DIR: /data/imports
       # Replaced with the image id by deploy.sh, so CasaOS sees a change and swaps in the new image.
       BUILD_ID: dev
+      # Shown in Settings › Reminders. Replaced by deploy.sh with NTFY_PUBLIC_URL from deploy/.env.
+      NTFY_PUBLIC_URL: ntfy-public-url
     volumes:
       - /DATA/AppData/personal-dashboard/imports:/data/imports
       - /DATA/AppData/personal-dashboard/config:/config:ro
@@ -69,6 +71,46 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  # Reminders reach the phones through ntfy (stage 3). Deny-all: the dashboard publishes with its own
+  # write-only token, the phones read with Hugh's read-only login. Users: deploy/ntfy-setup.sh.
+  # The iPhone is woken through ntfy.sh (upstream), which sees only a message id and a hashed topic.
+  # The dashboard doesn't depend on it: it must start even if ntfy is down.
+  ntfy:
+    image: binwiederhier/ntfy:v2.38.1
+    command: serve
+    container_name: personal-dashboard-ntfy
+    restart: unless-stopped
+    ports:
+      - "8791:80"
+    environment:
+      TZ: Africa/Nairobi
+      # ntfy's tailnet HTTPS address. Replaced by deploy.sh with NTFY_PUBLIC_URL from deploy/.env.
+      NTFY_BASE_URL: ntfy-public-url
+      NTFY_UPSTREAM_BASE_URL: https://ntfy.sh
+      NTFY_BEHIND_PROXY: "true"
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_CACHE_DURATION: 12h
+      NTFY_AUTH_FILE: /var/lib/ntfy/user.db
+      NTFY_AUTH_DEFAULT_ACCESS: deny-all
+      NTFY_ENABLE_SIGNUP: "false"
+      NTFY_ENABLE_LOGIN: "true"
+    volumes:
+      - /DATA/AppData/personal-dashboard/ntfy:/var/lib/ntfy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 http://localhost:80/v1/health -O - | grep -Eq '\"healthy\" *: *true'"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+    x-casaos:
+      ports:
+        - container: "80"
+          description:
+            en_us: ntfy (reminders to the phones); HTTPS on the tailnet at :10001
+      volumes:
+        - container: /var/lib/ntfy
+          description:
+            en_us: ntfy's users, tokens and 12-hour message cache
 
 networks:
   pd-shared:
