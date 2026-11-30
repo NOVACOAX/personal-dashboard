@@ -33,8 +33,8 @@ test('ensureTopic makes pd-<name>-<6 hex> and keeps it', async () => {
 })
 
 test('ensureTopic slugs any name and falls back to "device"', async () => {
-  const [a, b] = await db.insert(deviceToken).values([{ name: 'Hugh’s Mac  Book!', tokenHash: 'h4' }, { name: '✨', tokenHash: 'h5' }]).returning()
-  expect(await ensureTopic(db, a!.id)).toMatch(/^pd-hugh-s-mac-book-[0-9a-f]{6}$/)
+  const [a, b] = await db.insert(deviceToken).values([{ name: 'Sam’s Mac  Book!', tokenHash: 'h4' }, { name: '✨', tokenHash: 'h5' }]).returning()
+  expect(await ensureTopic(db, a!.id)).toMatch(/^pd-sam-s-mac-book-[0-9a-f]{6}$/)
   expect(await ensureTopic(db, b!.id)).toMatch(/^pd-device-[0-9a-f]{6}$/)
 })
 

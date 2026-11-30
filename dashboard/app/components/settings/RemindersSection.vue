@@ -64,7 +64,7 @@ async function copy(text: string) {
           <p class="st-help"><b>Set up a phone</b></p>
           <ol class="st-steps">
             <li>Install the ntfy app.</li>
-            <li>In its settings, add the server <code>{{ data.ntfyAddress }}</code> with the user <code>hugh</code> and your ntfy password.</li>
+            <li>In its settings, add the server <code>{{ data.ntfyAddress }}</code> with your ntfy user and password.</li>
             <li>Subscribe to that phone's topic below, on that server.</li>
             <li>Keep Tailscale on.</li>
           </ol>

@@ -73,7 +73,7 @@ services:
       retries: 10
 
   # Reminders reach the phones through ntfy (stage 3). Deny-all: the dashboard publishes with its own
-  # write-only token, the phones read with Hugh's read-only login. Users: deploy/ntfy-setup.sh.
+  # write-only token, the phones read with your own read-only login. Users: deploy/ntfy-setup.sh.
   # The iPhone is woken through ntfy.sh (upstream), which sees only a message id and a hashed topic.
   # The dashboard doesn't depend on it: it must start even if ntfy is down.
   ntfy:

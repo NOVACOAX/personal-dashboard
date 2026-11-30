@@ -52,7 +52,7 @@ Nginx Proxy Manager (port 80) has a proxy host for each: `dashboard.home → 192
 Reminders reach the phones through a self-hosted ntfy, the `ntfy` service in the Personal Dashboard app (container `personal-dashboard-ntfy`, `binwiederhier/ntfy`, pinned).
 - Port 8791 on the LAN; HTTPS on the tailnet at `https://<server>.ts.net:10001` (`sudo tailscale serve --bg --https=10001 http://127.0.0.1:8791`, run by hand). The dashboard reaches it inside the app as `http://ntfy:80`.
 - Data in `/DATA/AppData/personal-dashboard/ntfy/`: users, tokens, and a 12-hour message cache. Attachments off.
-- Deny-all, sign-up off. Two users: `dashboard` (write-only on `pd-*`, used through a token) and `hugh` (read-only on `pd-*`, the phones' login).
+- Deny-all, sign-up off. Two users: `dashboard` (write-only on `pd-*`, used through a token) and your own user (read-only on `pd-*`, the phones' login).
 - The iPhone is woken through ntfy.sh (`upstream-base-url`). ntfy.sh sees a message id and a hashed topic, never the text; the app then fetches the message from the server over Tailscale.
 - Secrets in `config/secrets.env`: `REMINDER_KEY` (signs notification buttons) and `NTFY_URL`, added by `init-secrets.sh`; `NTFY_TOKEN`, added by `deploy/ntfy-setup.sh`. Its tailnet address comes from `NTFY_PUBLIC_URL` in `deploy/.env`: `deploy.sh` stamps it into ntfy's `NTFY_BASE_URL` and the dashboard's `NTFY_PUBLIC_URL` (shown in Settings › Reminders).
 
@@ -60,8 +60,8 @@ Setup, once:
 ```sh
 ./deploy/deploy.sh                                   # adds the container
 ssh <server> sh ~/personal-dashboard-src/deploy/ntfy-setup.sh   # user dashboard + NTFY_TOKEN
-ssh <server> -t docker exec -it personal-dashboard-ntfy ntfy user add hugh   # your own password
-ssh <server> sh ~/personal-dashboard-src/deploy/ntfy-setup.sh   # gives hugh read-only
+ssh <server> -t docker exec -it personal-dashboard-ntfy ntfy user add <your name>   # your own password
+ssh <server> sh ~/personal-dashboard-src/deploy/ntfy-setup.sh   # gives your user read-only
 ./deploy/deploy.sh                                   # the dashboard picks up NTFY_TOKEN
 ```
 `deploy.sh` waits for ntfy's health and prints a warning (not a failure) if it isn't healthy.

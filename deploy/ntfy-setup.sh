@@ -1,7 +1,7 @@
 #!/bin/sh
-# Run ON THE SERVER after ntfy's first deploy, and again after adding the `hugh` user. Safe to run again.
+# Run ON THE SERVER after ntfy's first deploy, and again after adding your own ntfy user. Safe to run again.
 # - user `dashboard`: write-only on pd-* topics, with a token stored as NTFY_TOKEN in secrets.env;
-# - user `hugh` (the phones): read-only on pd-*. Hugh adds this user himself, with his own password.
+# - every other user (your phones' login, which you add yourself with your own password): read-only on pd-*.
 # Prints nothing secret. After it adds NTFY_TOKEN, redeploy so the dashboard picks it up.
 set -eu
 C=personal-dashboard-ntfy
@@ -28,9 +28,12 @@ if ! grep -q '^NTFY_TOKEN=' "$SECRETS"; then
   echo "NTFY_TOKEN added to secrets.env (redeploy to pick it up)"
 fi
 
-if has_user hugh; then
-  ntfy access hugh 'pd-*' read-only >/dev/null
-  echo "hugh: read-only on pd-*"
+PHONE_USERS=$(ntfy user list 2>&1 | sed -n 's/^user \([^ ]*\) .*/\1/p' | grep -vx -e dashboard -e '\*' || true)
+if [ -n "$PHONE_USERS" ]; then
+  for u in $PHONE_USERS; do
+    ntfy access "$u" 'pd-*' read-only >/dev/null
+    echo "$u: read-only on pd-*"
+  done
 else
-  echo "Run: ssh $(hostname) -t docker exec -it personal-dashboard-ntfy ntfy user add hugh   then run this script again."
+  echo "Run: ssh $(hostname) -t docker exec -it personal-dashboard-ntfy ntfy user add <your name>   then run this script again."
 fi
