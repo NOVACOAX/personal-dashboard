@@ -294,3 +294,21 @@ export const clientAction = pgTable('client_action', {
   result: jsonb('result'),
   at: tsz('at').notNull().defaultNow(),
 })
+
+/**
+ * One reminder sent through ntfy (stage 3). `outcome` stays null until a button is tapped (or build 2 decides it
+ * was ignored or cleared); `failed` when ntfy refused it. Buttons carry a signed, one-time reminder id.
+ */
+export const reminder = pgTable('reminder', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  kind: text('kind').notNull(),
+  deviceTokenId: integer('device_token_id').references(() => deviceToken.id),
+  topic: text('topic').notNull(),
+  title: text('title').notNull(),
+  message: text('message').notNull(),
+  data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
+  sentAt: tsz('sent_at').notNull().defaultNow(),
+  ntfyId: text('ntfy_id'),
+  outcome: text('outcome').$type<'acted' | 'snoozed' | 'ignored' | 'cleared' | 'failed'>(),
+  outcomeAt: tsz('outcome_at'),
+}, t => [index('reminder_sent_at').on(t.sentAt)])
