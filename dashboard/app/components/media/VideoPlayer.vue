@@ -27,8 +27,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="vjs-host" data-vjs-player>
-    <video ref="el" class="video-js" playsinline :aria-label="label" />
+  <!-- Video.js takes over the inner div and replaces its class with the <video>'s ("video-js"), so the
+       positioning lives on the outer one; on the inner div .vjs-host was lost and the player fell into the
+       stage's 12-column grid as a thin strip (tests/ui/videoPlayer.test.ts). -->
+  <div class="vjs-host">
+    <div data-vjs-player>
+      <video ref="el" class="video-js" playsinline :aria-label="label" />
+    </div>
   </div>
 </template>
 
