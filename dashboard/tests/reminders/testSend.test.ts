@@ -119,3 +119,12 @@ test('recent route: the last 20 reminders, newest first', async () => {
   expect(reminders[0]!.id).toBeGreaterThan(reminders[19]!.id)
   expect(Object.keys(reminders[0]!).sort()).toEqual(['deviceTokenId', 'error', 'id', 'kind', 'outcome', 'outcomeAt', 'sentAt', 'title'])
 })
+
+test('recent route: overnight checks never push a test out of the list', async () => {
+  await ensureTopic(db, phone)
+  const { id } = await send(phone)
+  await db.insert(reminder).values(Array.from({ length: 25 }, () => ({ kind: 'overnight', deviceTokenId: phone, topic: 't', title: 'Overnight check', message: 'm' })))
+  const { reminders } = await callRoute<{ reminders: Array<{ id: number, kind: string }> }>('../../server/api/reminders/recent.get.ts', { params: {} })
+  expect(reminders.map(r => r.id)).toContain(id)
+  expect(reminders.every(r => r.kind === 'test')).toBe(true)
+})

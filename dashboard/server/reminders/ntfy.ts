@@ -25,22 +25,34 @@ export async function publish(
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ id: string }> {
   const ctrl = new AbortController()
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
-  let res: Response
+  let timer: ReturnType<typeof setTimeout> | undefined
+  // The 10 s covers the whole exchange, body included, not just the headers.
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      ctrl.abort()
+      reject(new NtfyError("ntfy didn't answer in 10 s"))
+    }, TIMEOUT_MS)
+  })
+  const exchange = async (): Promise<{ id: string }> => {
+    let res: Response
+    try {
+      res = await fetchImpl(`${cfg.ntfyUrl.replace(/\/+$/, '')}/`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${cfg.ntfyToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(msg),
+        signal: ctrl.signal,
+      })
+    } catch {
+      throw new NtfyError(ctrl.signal.aborted ? "ntfy didn't answer in 10 s" : 'ntfy unreachable')
+    }
+    if (!res.ok) throw new NtfyError(`ntfy answered ${res.status}`)
+    const body = await res.json().catch(() => null) as { id?: unknown } | null
+    if (!body || typeof body.id !== 'string') throw new NtfyError('ntfy answered without a message id')
+    return { id: body.id }
+  }
   try {
-    res = await fetchImpl(`${cfg.ntfyUrl.replace(/\/+$/, '')}/`, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${cfg.ntfyToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(msg),
-      signal: ctrl.signal,
-    })
-  } catch {
-    throw new NtfyError(ctrl.signal.aborted ? "ntfy didn't answer in 10 s" : 'ntfy unreachable')
+    return await Promise.race([exchange(), timeout])
   } finally {
     clearTimeout(timer)
   }
-  if (!res.ok) throw new NtfyError(`ntfy answered ${res.status}`)
-  const body = await res.json().catch(() => null) as { id?: unknown } | null
-  if (!body || typeof body.id !== 'string') throw new NtfyError('ntfy answered without a message id')
-  return { id: body.id }
 }

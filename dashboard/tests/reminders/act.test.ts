@@ -77,3 +77,9 @@ test('act route: 503 without REMINDER_KEY', async () => {
   await expect(p).rejects.toMatchObject({ statusCode: 503, statusMessage: "Reminders aren't set up on the server" })
   expect((await row(id)).outcome).toBeNull()
 })
+
+test('act route: a tap on a reminder marked failed (ntfy answered late) records acted', async () => {
+  await db.update(reminder).set({ outcome: 'failed', outcomeAt: new Date('2026-11-30T10:00:00Z'), data: { error: "ntfy didn't answer in 10 s" } }).where(eq(reminder.id, id))
+  expect(await tap({ r: String(id), a: 'test', s: signAction(KEY, id, 'test') })).toEqual({ ok: true })
+  expect((await row(id)).outcome).toBe('acted')
+})

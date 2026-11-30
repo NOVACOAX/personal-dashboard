@@ -75,3 +75,16 @@ describe('reminderConfig', () => {
     stub({ NTFY_URL: undefined }); expect(reminderConfig()).toBeNull()
   })
 })
+
+test('publish throws NtfyError when the answer stalls after the headers', async () => {
+  vi.useFakeTimers()
+  try {
+    const fake = (async () => new Response(new ReadableStream({ start() {} }), { status: 200 })) as unknown as typeof fetch
+    const p = publish(cfg, msg, fake)
+    const check = expect(p).rejects.toThrow(new NtfyError("ntfy didn't answer in 10 s"))
+    await vi.advanceTimersByTimeAsync(10_000)
+    await check
+  } finally {
+    vi.useRealTimers()
+  }
+})
