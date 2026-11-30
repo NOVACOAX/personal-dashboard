@@ -103,4 +103,30 @@ void main() {
     await t.tap(find.text('Open Settings'));
     expect(opened, 1);
   });
+
+  test('checking again runs the helper now and returns once it has answered in the log', () async {
+    files.log.writeAsStringSync('2026-11-25T10:10:00Z Full Disk Access is missing for knowledgeC.db\n');
+    final kicking = _KickShell(() => files.log.writeAsStringSync('2026-11-25T10:11:00Z sent 3 sessions for Mac\n', mode: FileMode.append));
+    await runHelperNow(kicking, files, wait: const Duration(seconds: 2), poll: const Duration(milliseconds: 10));
+    expect(kicking.calls, contains('/bin/launchctl kickstart gui/501/app.hearth.dashboard.screentime'));
+    expect((await readHelperStatus(files, channel)).fdaMissing, isFalse);
+  });
+
+  test('checking again gives up after the wait when the helper says nothing', () async {
+    final sw = Stopwatch()..start();
+    await runHelperNow(_KickShell(() {}), files, wait: const Duration(milliseconds: 100), poll: const Duration(milliseconds: 10));
+    expect(sw.elapsed, lessThan(const Duration(seconds: 2)));
+  });
+}
+
+/// Like FakeShell, but a kickstart makes the helper "run" ([onKick] writes its log line) a moment later.
+class _KickShell extends FakeShell {
+  _KickShell(this.onKick);
+  final void Function() onKick;
+  @override
+  Future<({int code, String out})> run(String exe, List<String> args, {Map<String, String>? env}) async {
+    final r = await super.run(exe, args, env: env);
+    if (args.isNotEmpty && args.first == 'kickstart') Future.delayed(const Duration(milliseconds: 30), onKick);
+    return r;
+  }
 }

@@ -131,7 +131,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 const TextSpan(text: 'hearth-mac', style: TextStyle(fontWeight: FontWeight.w600)),
                 const TextSpan(text: ' in '),
                 const TextSpan(text: 'Dashboard › Settings › Devices', style: TextStyle(fontWeight: FontWeight.w600)),
-                const TextSpan(text: ', copy the setup code under its QR code and paste it here.'),
+                TextSpan(text: SetupCode.canUseBareToken() ? ', then paste its token (or the setup code under its QR code) here.' : ', copy the setup code under its QR code and paste it here.'),
               ]),
               style: t.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
             ),
@@ -164,7 +164,7 @@ class _SetupScreenState extends State<SetupScreen> {
               label: const Text('Scan code'),
             ),
             const SizedBox(height: 8),
-            TextButton(onPressed: _paste, child: const Text('Paste instead')),
+            TextButton(onPressed: _paste, child: Text(SetupCode.canUseBareToken() ? 'Paste token' : 'Paste instead')),
           ],
         ),
       _Stage.connecting => Column(
@@ -248,9 +248,11 @@ class _PasteSheetState extends State<_PasteSheet> {
     try {
       SetupCode.parse(_text.text, httpsOnly: widget.httpsOnly);
     } on FormatException {
-      // A token on its own has no addresses; only a new token's setup code carries them.
+      // A token on its own works only when this copy of Hearth has the dashboard's addresses built in.
       final bare = _text.text.trim().startsWith('pd_');
-      setState(() => _error = bare ? 'That is only the token. Scan the QR code, or paste the text under it, from a new token.' : "That isn't a dashboard code");
+      setState(() => _error = bare
+          ? (SetupCode.canUseBareToken() ? "That token isn't complete" : 'That is only the token. Scan the QR code, or paste the text under it, from a new token.')
+          : SetupCode.canUseBareToken() ? "That isn't a token or a setup code" : "That isn't a dashboard code");
       return;
     }
     final onCode = widget.onCode;
@@ -269,9 +271,9 @@ class _PasteSheetState extends State<_PasteSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!inline) ...[
-            Text('Paste the setup code', style: t.textTheme.headlineSmall),
+            Text(SetupCode.canUseBareToken() ? 'Paste the token' : 'Paste the setup code', style: t.textTheme.headlineSmall),
             const SizedBox(height: 8),
-            Text('Copy it from Settings › Devices on the dashboard (the text under the QR code).',
+            Text(SetupCode.canUseBareToken() ? 'The device token from Settings › Devices on the dashboard (pd_…), or the setup code under its QR code.' : 'Copy it from Settings › Devices on the dashboard (the text under the QR code).',
                 style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
             const SizedBox(height: 16),
           ],
@@ -281,7 +283,7 @@ class _PasteSheetState extends State<_PasteSheet> {
             minLines: 1,
             maxLines: 4,
             style: const TextStyle(fontFamily: 'monospace'),
-            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: 'Setup code', errorText: _error, errorMaxLines: 3),
+            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: SetupCode.canUseBareToken() ? 'Token or setup code' : 'Setup code', errorText: _error, errorMaxLines: 3),
             onChanged: (_) => _error == null ? null : setState(() => _error = null),
           ),
           const SizedBox(height: 16),

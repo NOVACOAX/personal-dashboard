@@ -12,7 +12,9 @@ REPO=${HEARTH_REPO:-$(cd ../.. && pwd)}
 DEST="$HOME/Applications/Hearth.app"
 NEW=build/macos/Build/Products/Release/Hearth.app
 
-"$FLUTTER" build macos --release
+# hearth.local.json (gitignored): the dashboard's addresses, so a bare token can set Hearth up.
+DEFINES=""; [ -f hearth.local.json ] && DEFINES="--dart-define-from-file=hearth.local.json"
+"$FLUTTER" build macos --release $DEFINES
 
 # Quit the running Hearth (it asks the engine first; give it a moment).
 osascript -e 'tell application id "app.hearth.dashboard" to quit' >/dev/null 2>&1 || true

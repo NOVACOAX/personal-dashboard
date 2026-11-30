@@ -6,6 +6,7 @@ import '../../mac/helper.dart';
 import 'helper_card.dart';
 import 'resign_card.dart';
 import '../../mac/resign.dart';
+import '../../mac/shell.dart';
 import 'web_card.dart';
 
 import '../../app/data_colors.dart';
@@ -26,7 +27,7 @@ class StatusScreen extends StatefulWidget {
   State<StatusScreen> createState() => _StatusScreenState();
 }
 
-class _StatusScreenState extends State<StatusScreen> {
+class _StatusScreenState extends State<StatusScreen> with WidgetsBindingObserver {
   SyncReport? _report;
   int _pending = 0;
   List<FailedItem> _failed = const [];
@@ -44,10 +45,36 @@ class _StatusScreenState extends State<StatusScreen> {
   /// The iPhone app's signature end (free Apple account: 7 days).
   DateTime? _expires;
 
+  var _checkingHelper = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Back from System Settings (Full Disk Access turned on?): ask the helper again at once, not in up to 10 minutes.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _helper?.fdaMissing == true) unawaited(_checkHelper());
+  }
+
+  Future<void> _checkHelper() async {
+    if (_checkingHelper || widget.deps.mac == null) return;
+    setState(() => _checkingHelper = true);
+    try {
+      await runHelperNow(const ProcessShell(), macHelperFiles());
+    } finally {
+      if (mounted) setState(() => _checkingHelper = false);
+    }
+    await _load();
   }
 
   Future<void> _load() async {
@@ -183,6 +210,7 @@ class _StatusScreenState extends State<StatusScreen> {
                       ? widget.deps.mac?.openUrl(Uri.parse('x-apple.systempreferences:com.apple.LoginItems-Settings.extension'))
                       : widget.deps.mac?.openFullDiskAccess()),
                   onShowLog: () => unawaited(widget.deps.mac?.openUrl(Uri.file(macHelperFiles().log.path))),
+                  onCheckAgain: _checkingHelper ? null : () => unawaited(_checkHelper()),
                 ),
                 const SizedBox(height: 12),
                 ResignCard(

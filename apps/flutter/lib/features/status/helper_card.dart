@@ -6,10 +6,13 @@ import '../../mac/helper.dart';
 /// "Screen time on this Mac" on the Mac's Sync screen (approved build 4 mockup (d)): the last upload, how far the
 /// iPhone is synced, and what needs the user (Full Disk Access, or allowing the helper in Login Items).
 class HelperCard extends StatelessWidget {
-  const HelperCard({super.key, required this.status, required this.now, required this.onOpenSettings, required this.onShowLog});
+  const HelperCard({super.key, required this.status, required this.now, required this.onOpenSettings, required this.onShowLog, this.onCheckAgain});
   final HelperStatus? status;
   final DateTime now;
   final VoidCallback onOpenSettings, onShowLog;
+
+  /// Runs the helper now and reads the card again (null while that runs).
+  final VoidCallback? onCheckAgain;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +59,7 @@ class HelperCard extends StatelessWidget {
           Row(children: [
             if (s != null && (s.fdaMissing || approval))
               FilledButton.icon(onPressed: onOpenSettings, icon: const Icon(Icons.open_in_new, size: 18), label: const Text('Open Settings')),
+            if (s != null && s.fdaMissing) TextButton(onPressed: onCheckAgain, child: const Text('Check again')),
             TextButton(onPressed: onShowLog, child: const Text('Show Log')),
           ]),
         ]),

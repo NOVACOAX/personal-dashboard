@@ -35,4 +35,33 @@ void main() {
   test('on the iPhone a code with no https address is refused', () {
     expect(() => SetupCode.parse('{"v":1,"urls":["http://192.168.1.10:8790"],"token":"pd_x","name":"iphone"}', httpsOnly: true), throwsFormatException);
   });
+
+  group('a bare token', () {
+    const builtIn = ['https://a.ts.net:10000', 'http://192.168.1.10:8790'];
+
+    test('uses the addresses built into this copy of Hearth', () {
+      final c = SetupCode.parse('  pd_abc\n', builtInUrls: builtIn);
+      expect(c.urls, [Uri.parse('https://a.ts.net:10000'), Uri.parse('http://192.168.1.10:8790')]);
+      expect(c.token, 'pd_abc');
+    });
+
+    test('on the iPhone keeps only the https one', () {
+      expect(SetupCode.parse('pd_abc', builtInUrls: builtIn, httpsOnly: true).urls, [Uri.parse('https://a.ts.net:10000')]);
+    });
+
+    test('is refused when this copy has no addresses built in', () {
+      expect(() => SetupCode.parse('pd_abc', builtInUrls: const []), throwsFormatException);
+      expect(SetupCode.canUseBareToken(const []), isFalse);
+      expect(SetupCode.canUseBareToken(builtIn), isTrue);
+    });
+
+    test('is refused on the iPhone when no built-in address is https', () {
+      expect(() => SetupCode.parse('pd_abc', builtInUrls: const ['http://192.168.1.10:8790'], httpsOnly: true), throwsFormatException);
+    });
+
+    test('a setup code still uses its own addresses', () {
+      final c = SetupCode.parse('{"v":1,"urls":["https://b.ts.net"],"token":"pd_x","name":"a"}', builtInUrls: builtIn);
+      expect(c.urls, [Uri.parse('https://b.ts.net')]);
+    });
+  });
 }

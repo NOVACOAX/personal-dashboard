@@ -18,3 +18,4 @@ CLAUDE.local.md
 
 # Local settings (copy the committed examples)
 apps/flutter/Signing.xcconfig
+apps/flutter/hearth.local.json

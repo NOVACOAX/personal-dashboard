@@ -81,6 +81,20 @@ Future<HelperStatus> readHelperStatus(HelperFiles f, MacChannel channel, {DateTi
   );
 }
 
+/// Runs the helper now (it otherwise runs every 10 minutes), e.g. right after Full Disk Access is turned on, and waits
+/// up to [wait] for its answer to reach the log, so the card can be read again at once.
+Future<void> runHelperNow(Shell shell, HelperFiles files, {Duration wait = const Duration(seconds: 20), Duration poll = const Duration(milliseconds: 500)}) async {
+  int size() => files.log.existsSync() ? files.log.lengthSync() : 0;
+  final before = size();
+  final uid = (await shell.run('/usr/bin/id', ['-u'])).out.trim();
+  await shell.run('/bin/launchctl', ['kickstart', 'gui/$uid/${HelperFiles.newLabel}']);
+  final end = DateTime.now().add(wait);
+  while (DateTime.now().isBefore(end)) {
+    await Future<void>.delayed(poll);
+    if (size() != before) return;
+  }
+}
+
 List<String> _tail(File log) {
   if (!log.existsSync()) return const [];
   final r = log.openSync();

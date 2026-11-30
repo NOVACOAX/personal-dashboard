@@ -22,7 +22,7 @@ Settings › Account › Device tokens, then:
 
 ## Setup
 
-The tool scripts use `$FLUTTER`, or `~/develop/flutter/bin/flutter` without it. Two local files hold what is specific to
+The tool scripts use `$FLUTTER`, or `~/develop/flutter/bin/flutter` without it. These local files hold what is specific to
 you; neither is committed:
 
 - **`Signing.xcconfig`** (iPhone and Mac): copy `Signing.example.xcconfig` and put your Apple team id in it. Every
@@ -30,6 +30,10 @@ you; neither is committed:
 - **`android/local.properties`** (Android): `hearth.lanHost=<your server's LAN address>`, the one address Android may
   reach over plain http (everything else must be https, e.g. Tailscale). It can also be passed per build:
   `flutter build apk --android-project-arg=hearth.lanHost=…`.
+- **`hearth.local.json`** (optional, all three): copy `hearth.example.json` and put your dashboard's addresses in it
+  (the server's `APP_URLS`). Built in, they let a bare device token (`pd_…`) set Hearth up instead of the setup code.
+  `tool/ios_resign.sh` and `tool/install_mac_app.sh` pass it; Android builds need
+  `--dart-define-from-file=hearth.local.json`.
 
 **Trying it in the Android emulator:** run the dashboard on the Mac with `APP_URLS=http://10.0.2.2:3000` (the
 emulator's name for the Mac; bind the server to `127.0.0.1`, not only `::1`), build with
@@ -47,7 +51,7 @@ node --test 'assets/reader/*.test.js'   # reader.js (needs `npm install` in asse
 ## Android
 
 ```bash
-~/develop/flutter/bin/flutter build apk --release
+~/develop/flutter/bin/flutter build apk --release --dart-define-from-file=hearth.local.json
 ~/Library/Android/sdk/platform-tools/adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 

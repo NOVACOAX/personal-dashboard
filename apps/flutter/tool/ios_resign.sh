@@ -62,7 +62,9 @@ for f in "$PROFILES"/*.mobileprovision; do
   case " $IDS " in *" $id "*) [ "$(left "$f")" -lt "$KEEP" ] && rm -f "$f" && echo "Removed the old profile for $id" ;; esac
 done
 
-"$FLUTTER" build ios --release
+# hearth.local.json (gitignored): the dashboard's addresses, so a bare token can set Hearth up.
+DEFINES=""; [ -f hearth.local.json ] && DEFINES="--dart-define-from-file=hearth.local.json"
+"$FLUTTER" build ios --release $DEFINES
 xcrun devicectl device install app --device "$DEVICE" "$APP"
 security cms -D -i "$APP/embedded.mobileprovision" > "$TMP/e.plist"
 echo "Hearth re-signed. It works until $(plutil -extract ExpirationDate raw -o - "$TMP/e.plist") (UTC)."
