@@ -1,0 +1,24 @@
+import { fmtClock } from './format'
+
+/** One row of GET /api/reminders/recent. */
+export interface RecentReminder {
+  id: number
+  kind: string
+  deviceTokenId: number | null
+  title: string
+  sentAt: string
+  outcome: 'acted' | 'snoozed' | 'ignored' | 'cleared' | 'failed' | null
+  outcomeAt: string | null
+  error: string | null
+}
+
+export interface ReminderDevice { deviceTokenId: number, name: string, topic: string | null, lastUsedAt: string | null }
+
+/** How the last test to a device went: "Sent 14:05", "Tapped 14:06" or "Failed: ntfy unreachable". */
+export function lastTestLine(recent: RecentReminder[], deviceTokenId: number): { text: string, tone: 'plain' | 'good' | 'bad' } | null {
+  const last = recent.filter(r => r.kind === 'test' && r.deviceTokenId === deviceTokenId).sort((a, b) => b.id - a.id)[0]
+  if (!last) return null
+  if (last.outcome === 'acted') return { text: `Tapped ${fmtClock(last.outcomeAt ?? last.sentAt)}`, tone: 'good' }
+  if (last.outcome === 'failed') return { text: last.error ? `Failed: ${last.error}` : 'Failed', tone: 'bad' }
+  return { text: `Sent ${fmtClock(last.sentAt)}`, tone: 'plain' }
+}

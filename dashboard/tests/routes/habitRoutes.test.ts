@@ -6,7 +6,7 @@ const api = join(__dirname, '../../server/api')
 // Nitro lets a folder `x/` shadow `x.get.ts` and friends next to it (it 404'd for Jellyfin in production), so the
 // habits and plants routes keep each handler either in a folder's index file or in a file with no folder twin.
 test('habit routes resolve (no folder shadowing)', () => {
-  for (const base of ['habits', 'plants']) {
+  for (const base of ['habits', 'plants', 'reminders']) {
     const walk = (dir: string) => {
       const entries = readdirSync(dir)
       for (const e of entries) {
