@@ -21,6 +21,7 @@ class FakePdfSurface implements PdfSurface {
   int? initialPage;
   void Function(int)? onPage;
   VoidCallback? onActivity;
+  VoidCallback? onTap;
   final goneTo = <int>[];
   @override
   Widget build(BuildContext context, PdfView v) {
@@ -28,6 +29,7 @@ class FakePdfSurface implements PdfSurface {
     initialPage = v.initialPage;
     onPage = v.onPage;
     onActivity = v.onActivity;
+    onTap = v.onTap;
     return const SizedBox.expand();
   }
 
@@ -64,6 +66,25 @@ void main() {
     await t.pumpWidget(MaterialApp(home: PdfReaderScreen(deps: deps, book: book, surface: surface)));
     await settle(t);
   }
+
+  testWidgets('a tap the viewer reports shows the bars, and Back closes the reader', (t) async {
+    // pdfrx's viewer takes every tap itself, so the reader must hear taps through the view (onTap), not around it.
+    await t.pumpWidget(MaterialApp(
+      home: Builder(builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PdfReaderScreen(deps: deps, book: book, surface: surface))),
+            child: const Text('Library'),
+          )),
+    ));
+    await t.tap(find.text('Library'));
+    await settle(t);
+    expect(find.byTooltip('Back'), findsNothing);
+    surface.onTap!();
+    await settle(t);
+    await t.tap(find.byTooltip('Back'));
+    await settle(t);
+    await t.pump(const Duration(seconds: 1)); // the page transition
+    expect(find.byType(PdfReaderScreen), findsNothing);
+  });
 
   testWidgets('opens the PDF from Kavita at Kavita\'s page', (t) async {
     await open(t);

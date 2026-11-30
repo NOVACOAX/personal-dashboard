@@ -12,7 +12,7 @@ import '../settings_sheet.dart';
 
 /// What the PDF view is given.
 class PdfView {
-  const PdfView({required this.data, required this.name, required this.initialPage, required this.paged, required this.dark, required this.background, required this.onPage, required this.onActivity});
+  const PdfView({required this.data, required this.name, required this.initialPage, required this.paged, required this.dark, required this.background, required this.onPage, required this.onActivity, required this.onTap});
   final Uint8List data;
   final String name;
 
@@ -22,6 +22,10 @@ class PdfView {
   final Color background;
   final void Function(int page) onPage;
   final VoidCallback onActivity;
+
+  /// A single tap on the page (shows or hides the bars). pdfrx's viewer wins every tap over a GestureDetector around
+  /// it, so the surface reports taps itself.
+  final VoidCallback onTap;
 }
 
 /// Draws the PDF (pdfrx; tests use a fake).
@@ -59,7 +63,11 @@ class PdfrxSurface implements PdfSurface {
                 controller: _pages,
                 itemCount: doc.pages.length,
                 onPageChanged: (i) => v.onPage(i + 1),
-                itemBuilder: (context, i) => Padding(padding: const EdgeInsets.all(8), child: PdfPageView(document: doc, pageNumber: i + 1)),
+                itemBuilder: (context, i) => GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: v.onTap,
+                  child: Padding(padding: const EdgeInsets.all(8), child: PdfPageView(document: doc, pageNumber: i + 1)),
+                ),
               );
             },
           )
@@ -68,7 +76,15 @@ class PdfrxSurface implements PdfSurface {
             sourceName: v.name,
             controller: _controller,
             initialPageNumber: v.initialPage,
-            params: PdfViewerParams(backgroundColor: v.background, onPageChanged: (n) { if (n != null) v.onPage(n); }),
+            params: PdfViewerParams(
+              backgroundColor: v.background,
+              onPageChanged: (n) { if (n != null) v.onPage(n); },
+              // false: pdfrx still does its own handling (links, clearing a selection).
+              onGeneralTap: (context, controller, d) {
+                if (d.type == PdfViewerGeneralTapType.tap) v.onTap();
+                return false;
+              },
+            ),
           );
     return Listener(onPointerDown: (_) => v.onActivity(), onPointerSignal: (_) => v.onActivity(), onPointerMove: (_) => v.onActivity(), child: page(view));
   }
@@ -191,14 +207,11 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> with WidgetsBindingOb
         child: Stack(children: [
           if (d != null)
             Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.translucent,
+              child: surface.build(context, PdfView(
+                data: d, name: 'kavita-pdf-$chapterId', initialPage: page, paged: settings.mode == ReaderMode.paged,
+                dark: theme == ReaderTheme.dark, background: c.bg, onPage: _onPage, onActivity: tracker.activity,
                 onTap: () => setState(() => _bars = !_bars),
-                child: surface.build(context, PdfView(
-                  data: d, name: 'kavita-pdf-$chapterId', initialPage: page, paged: settings.mode == ReaderMode.paged,
-                  dark: theme == ReaderTheme.dark, background: c.bg, onPage: _onPage, onActivity: tracker.activity,
-                )),
-              ),
+              )),
             )
           else if (_error != null)
             Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: c.fg))))

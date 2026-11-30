@@ -52,7 +52,26 @@ class _StatusScreenState extends State<StatusScreen> with WidgetsBindingObserver
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
+    unawaited(_followRunning());
   }
+
+  /// A sync already running (Hearth syncs on open and resume) shows here when it ends, not only after a reload.
+  Future<void> _followRunning() async {
+    final run = widget.deps.sync.running;
+    if (run == null) return;
+    setState(() => _syncing = true);
+    try {
+      await run;
+    } catch (_) {
+      // Its report (or the last one) is what _load shows.
+    } finally {
+      if (mounted) setState(() => _syncing = false);
+    }
+    await _load();
+  }
+
+  /// Something reads Off (usage access, Health Connect): its permission may have just been given, so look again.
+  bool get _somethingOff => _report?.items.any((i) => i.action != null) ?? false;
 
   @override
   void dispose() {
@@ -63,7 +82,9 @@ class _StatusScreenState extends State<StatusScreen> with WidgetsBindingObserver
   /// Back from System Settings (Full Disk Access turned on?): ask the helper again at once, not in up to 10 minutes.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _helper?.fdaMissing == true) unawaited(_checkHelper());
+    if (state != AppLifecycleState.resumed) return;
+    if (_helper?.fdaMissing == true) unawaited(_checkHelper());
+    if (_somethingOff && !_syncing) unawaited(_syncNow());
   }
 
   Future<void> _checkHelper() async {
@@ -245,9 +266,12 @@ class _StatusScreenState extends State<StatusScreen> with WidgetsBindingObserver
               ),
               const SizedBox(height: 8),
               TextButton(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => PermissionsScreen(deps: widget.deps, onDone: (ctx) => Navigator.of(ctx).pop()),
-                )),
+                onPressed: () async {
+                  await Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => PermissionsScreen(deps: widget.deps, onDone: (ctx) => Navigator.of(ctx).pop()),
+                  ));
+                  if (mounted && _somethingOff && !_syncing) await _syncNow();
+                },
                 child: const Text('Permissions'),
               ),
             ]),

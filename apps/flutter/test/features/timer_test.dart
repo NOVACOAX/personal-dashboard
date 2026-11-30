@@ -29,6 +29,26 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  testWidgets('opened from the library, the timer has a way back (the Mac and iPhone have no back key)', (t) async {
+    await t.pumpWidget(MaterialApp(
+      home: Builder(builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TimerScreen(deps: deps, config: config))),
+            child: const Text('Library'),
+          )),
+    ));
+    await t.tap(find.text('Library'));
+    await t.pumpAndSettle();
+    expect(find.byType(TimerScreen), findsOneWidget);
+    await t.tap(find.byTooltip('Back'));
+    await t.pumpAndSettle();
+    expect(find.byType(TimerScreen), findsNothing);
+  });
+
+  testWidgets('as the first screen, the timer shows no back button', (t) async {
+    await show(t);
+    expect(find.byTooltip('Back'), findsNothing);
+  });
+
   testWidgets('start runs offline with a ticking clock', (t) async {
     await show(t);
     expect(find.text('The Overstory'), findsOneWidget);

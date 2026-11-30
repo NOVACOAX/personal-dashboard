@@ -91,6 +91,8 @@ class _TimerScreenState extends State<TimerScreen> {
     final t = Theme.of(context);
     final s = t.colorScheme;
     return Scaffold(
+      // Opened from the library: a way back (the Mac and the iPhone have no back key).
+      appBar: Navigator.of(context).canPop() ? AppBar(toolbarHeight: 48) : null,
       body: SafeArea(
         child: StreamBuilder<HabitsToday?>(
           stream: widget.deps.habits.view(),

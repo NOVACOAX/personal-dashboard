@@ -82,6 +82,8 @@ class FakeSync implements SyncService {
   @override
   Future<bool> due() async => false;
   @override
+  Future<SyncReport>? get running => null;
+  @override
   Future<SyncReport> syncNow(Config c) async {
     runs++;
     return report = SyncReport(at: DateTime.utc(2026, 11, 23, 7, 42), items: const [], via: c.urls.first.toString());

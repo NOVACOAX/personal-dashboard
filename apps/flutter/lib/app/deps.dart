@@ -23,6 +23,9 @@ abstract class SyncService {
   Future<SyncReport?> lastReport();
   Future<bool> due();
   Future<SyncReport> syncNow(Config config);
+
+  /// The sync running now (on open, resume or a tap), so a screen can show its result when it ends; null when idle.
+  Future<SyncReport>? get running;
   Future<int> pending();
   Future<List<FailedItem>> failed();
 }
@@ -35,6 +38,9 @@ class DbSyncService implements SyncService {
   /// The screens' habits, so a sync's refresh shows on them at once.
   final HabitsRepo? habits;
   Future<SyncReport>? _running;
+
+  @override
+  Future<SyncReport>? get running => _running;
 
   @override
   Future<SyncReport?> lastReport() => SyncRunner(const [], Outbox(db), db).lastReport();
