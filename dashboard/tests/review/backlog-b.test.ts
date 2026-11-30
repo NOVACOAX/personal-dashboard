@@ -10,7 +10,7 @@ import { runJob } from '../../server/jobs/runner'
 import { getSetting, setSetting } from '../../server/settings/store'
 import { setSourceConfig } from '../../server/lib/sourceConfig'
 import { jobRunPrune } from '../../server/jobs/prune'
-import { isPublicApiPath } from '../../server/auth/public'
+import { isPublicApiPath, requiresAuth } from '../../server/auth/public'
 import { mergeSourceConfig } from '../../server/lib/sourceConfig'
 import { calendarRecheck } from '../../server/sources/google/jobs'
 import { makeOpengymSync } from '../../server/sources/opengym/jobs'
@@ -43,9 +43,12 @@ test('#7 every API route needs a login or token, except health, login and the au
   const paths = files.map(f => `/api/${relative(root, f).replace(/(\/index)?\.(get|post|put|delete)\.ts$/, '').replace(/\[([^\]]+)\]/g, 'x')}`)
   expect(paths.length).toBeGreaterThan(20)
   const open = paths.filter(isPublicApiPath).sort()
-  expect(open).toEqual(['/api/auth/login', '/api/health'])
+  // A reminder button's signed, one-time URL is its own auth; every other reminders route needs a login.
+  expect(open).toEqual(['/api/auth/login', '/api/health', '/api/reminders/act'])
+  for (const p of ['/api/reminders/test', '/api/reminders/devices', '/api/reminders/devices/1/topic', '/api/reminders/recent']) expect(requiresAuth(p)).toBe(true)
   expect(isPublicApiPath('/api/_auth/session')).toBe(true)
-  for (const sneaky of ['/api/healthz', '/api/health/../tokens', '/api/auth/login2', '/API/tokens']) expect(isPublicApiPath(sneaky)).toBe(false)
+  for (const sneaky of ['/api/healthz', '/api/health/../tokens', '/api/auth/login2', '/API/tokens', '/api/reminders/act/',
+    '/api/reminders/actx', '/api/reminders/test', '/api/reminders/devices', '/API/reminders/act']) expect(isPublicApiPath(sneaky)).toBe(false)
 })
 
 test('#13 changing a source address forgets the account chosen on the old server', () => {
