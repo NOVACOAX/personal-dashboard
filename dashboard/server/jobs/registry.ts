@@ -18,6 +18,7 @@ import { wakatimeBackfill, wakatimeRecent } from '../sources/wakatime/jobs'
 import { youtubeLengths } from '../sources/youtube/lengths'
 import { youtubeDerive, youtubeReread } from '../sources/youtube/derive'
 import { musicbrainzGenres } from '../sources/musicbrainz/genres'
+import { remindersOvernightCheck } from '../reminders/overnightJob'
 import { imageCachePrune } from './imageCachePrune'
 import { jobRunPrune } from './prune'
 import type { JobDef } from './runner'
@@ -38,4 +39,5 @@ export const jobs: JobDef[] = [
   musicbrainzGenres,
   jobRunPrune,
   imageCachePrune,
+  remindersOvernightCheck,
 ]

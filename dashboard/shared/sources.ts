@@ -32,7 +32,7 @@ export const SOURCES = {
 } satisfies Record<SourceId, SourceInfo>
 
 /** Jobs that keep the dashboard tidy and feed no source. */
-export const HOUSEKEEPING_JOBS: readonly string[] = ['job-history-prune', 'image-cache-prune', 'immich-prune', 'places-home']
+export const HOUSEKEEPING_JOBS: readonly string[] = ['job-history-prune', 'image-cache-prune', 'immich-prune', 'places-home', 'reminders-overnight-check']
 
 const BY_JOB = new Map<string, SourceId>(
   (Object.entries(SOURCES) as [SourceId, SourceInfo][]).flatMap(([id, s]) => s.jobs.map(j => [j, id] as const)),
