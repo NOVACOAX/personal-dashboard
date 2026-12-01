@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { UPCOMING_LIMIT, upcomingDayLabel, upcomingRows } from '../../app/utils/upcoming'
 import type { UpcomingDay, UpcomingEvent } from '../../shared/types/upcoming'
 
@@ -46,4 +48,9 @@ test('when and sub: all day, duration, place', () => {
 test('upcomingDayLabel', () => {
   expect(upcomingDayLabel('2026-12-03')).toEqual({ weekday: 'Thu', day: 3 })
   expect(upcomingDayLabel('2026-12-07')).toEqual({ weekday: 'Mon', day: 7 })
+})
+
+test('Coming up does not link to a future Today page (its tiles compare an empty day with the averages)', () => {
+  const src = readFileSync(resolve(__dirname, '../../app/components/today/UpcomingCard.vue'), 'utf8')
+  expect(src).not.toMatch(/<NuxtLink/)
 })

@@ -19,3 +19,7 @@ test('no plan, or no openGym folder', async () => {
 test('a rotation plan has no weekday names', () => {
   expect(weekRoutineNames({ routines: [{ id: 'a' }], week: {}, rotation: ['a', 'rest'] })).toEqual({})
 })
+
+test('a routine name that is not text reads as Workout and keeps the plan', async () => {
+  expect(weekRoutineNames({ routines: [{ id: 'a', name: 5 as unknown as string }], week: { 1: 'a' } })).toEqual({ 1: ['Workout'] })
+})

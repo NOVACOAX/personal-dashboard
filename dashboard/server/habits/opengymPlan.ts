@@ -27,7 +27,7 @@ export function parsePlan(state: OGState): WorkoutPlan | null {
 
 /** The routines planned on each weekday (1 = Mon … 7 = Sun), by name in plan order; ids of deleted routines don't count. */
 export function weekRoutineNames(state: OGState): Record<number, string[]> {
-  const byId = new Map((state.routines ?? []).map(r => [r.id, r.name?.trim() || 'Workout']))
+  const byId = new Map((state.routines ?? []).map(r => [r.id, (typeof r.name === 'string' && r.name.trim()) || 'Workout']))
   const out: Record<number, string[]> = {}
   for (const [d, v] of Object.entries(state.week ?? {})) {
     const day = Number(d) === 0 ? 7 : Number(d)

@@ -81,3 +81,21 @@ test('a rotation plan gives N a week and no per-day workouts', async () => {
   expect(v.perWeek).toBe(4)
   expect(v.days.every(d => d.workout === null)).toBe(true)
 })
+
+test('a timed event of a day or more shows as all-day on every day it covers, even one already running', async () => {
+  const db = await createTestDb()
+  await upsertEvents(db, [
+    cal('conf', at('2026-12-01', '14:00'), at('2026-12-05', '11:00'), { title: 'Conference', allDay: false }),
+    cal('trip', at('2026-12-07', '14:00'), at('2026-12-10', '11:00'), { title: 'Trip', allDay: false, location: 'Coast' }),
+    cal('early', at('2026-12-03', '08:00'), at('2026-12-03', '08:30'), { title: 'Early', allDay: false }),
+  ])
+  const v = await buildUpcoming(db, D, EMPTY)
+  expect(titles(v, '2026-12-03')).toEqual(['Conference', 'Early'])
+  expect(titles(v, '2026-12-04')).toEqual(['Conference'])
+  expect(titles(v, '2026-12-05')).toEqual(['Conference'])
+  expect(titles(v, '2026-12-06')).toEqual([])
+  expect(titles(v, '2026-12-07')).toEqual(['Trip'])
+  expect(titles(v, '2026-12-09')).toEqual(['Trip'])
+  expect(v.days[0]!.events[0]).toMatchObject({ allDay: true, end: null })
+  expect(v.days[4]!.events[0]).toMatchObject({ allDay: true, end: null, location: 'Coast' })
+})

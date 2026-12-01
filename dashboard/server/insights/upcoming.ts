@@ -7,13 +7,15 @@ import type { UpcomingDay, UpcomingEvent, UpcomingView } from '../../shared/type
 import { laneOf } from './lanes'
 
 const DAYS = 7
+const DAY_MS = 86_400_000
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
 /** 1 = Mon … 7 = Sun for a YYYY-MM-DD day. */
 const isoWeekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay() || 7
 
 /**
  * The seven local days after `date`: calendar events and the openGym plan's workouts. A timed event belongs to the day
- * it starts (one crossing midnight is not repeated); an all-day event shows on every day it covers.
+ * it starts (one crossing midnight is not repeated); an all-day event, or a timed one of a day or more, shows as
+ * all-day on every day it covers.
  */
 export async function buildUpcoming(db: Db, date: string, planDir = OPENGYM_DIR()): Promise<UpcomingView> {
   const dates = Array.from({ length: DAYS }, (_, i) => addDays(date, i + 1))
@@ -34,14 +36,15 @@ export async function buildUpcoming(db: Db, date: string, planDir = OPENGYM_DIR(
       title: str(d.title) ?? '(no title)',
       location: str(d.location),
     }
-    if (!allDay) {
+    const until = e.endAt ?? new Date(e.startAt.getTime() + DAY_MS)
+    // A timed event of a day or more (a trip, a conference) reads as all-day on each day it covers.
+    if (!allDay && (!e.endAt || until.getTime() - e.startAt.getTime() < DAY_MS)) {
       byDay.get(localDate(e.startAt))?.push(ev)
       continue
     }
-    const end = e.endAt ?? new Date(e.startAt.getTime() + 86_400_000)
+    const spanning: UpcomingEvent = { ...ev, allDay: true, end: null }
     for (const day of dates) {
-      const t = startOfLocalDay(day)
-      if (t >= e.startAt && t < end) byDay.get(day)!.push(ev)
+      if (startOfLocalDay(day) < until && startOfLocalDay(addDays(day, 1)) > e.startAt) byDay.get(day)!.push(spanning)
     }
   }
 

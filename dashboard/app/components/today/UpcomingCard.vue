@@ -28,9 +28,9 @@ const more = computed(() => {
       <div class="cu">
         <ol class="week">
           <li v-for="d in days" :key="d.date" class="day">
-            <NuxtLink class="label" :to="{ path: '/', query: { date: d.date } }" :aria-label="fmtLongDate(d.date)">
-              <span class="wd">{{ d.label.weekday }}</span><span class="dn">{{ d.label.day }}</span>
-            </NuxtLink>
+            <h3 class="label">
+              <span class="wd">{{ d.label.weekday }}</span> <span class="dn">{{ d.label.day }}</span>
+            </h3>
             <div :id="`cu-${d.date}`" class="lines">
               <p v-if="!d.lines.length" class="none">—</p>
               <div v-for="(l, i) in d.lines" :key="i" class="line" :class="l.kind">
@@ -58,8 +58,7 @@ const more = computed(() => {
 .week { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .day { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .day:last-child { border-bottom: 0; }
-.label { display: flex; flex-direction: column; align-items: flex-start; color: inherit; text-decoration: none; line-height: 1.15; }
-.label:hover .dn { text-decoration: underline; }
+.label { margin: 0; display: flex; flex-direction: column; align-items: flex-start; font-weight: inherit; line-height: 1.15; }
 .wd { font-size: 12px; color: var(--text-muted); }
 .dn { font-size: 17px; font-weight: 600; }
 .lines { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
