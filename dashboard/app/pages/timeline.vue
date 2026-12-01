@@ -345,13 +345,17 @@ const rangeEnlarge = computed(() => `/places?from=${view.value.from}&to=${view.v
 <style scoped>
 .date-pick { color-scheme: light dark; min-width: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-/* source chips: shadcn Toggles (several can be on at once); "on" keeps the plain card look, off fades */
-.chip[data-state='on'] { background: var(--panel); }
-.chip i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; flex: none; }
-.chip.off { opacity: .45; }
-.chip.off i { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--text-muted); }
-.chip.nodata:not(.off) { color: var(--text-muted); }
-.chip.all { color: var(--brand); }
+/* source chips: shadcn Toggles (several can be on at once); "on" keeps the plain card look, off fades.
+   They render through reka's Primitive, and after a client-side navigation Vue doesn't give that button this
+   page's scope attribute, so the rules reach the chips from the .chips row with :deep(). Each chip keeps
+   its label's width (flex: none), otherwise a long row squashes them down to the toggle's 32px minimum. */
+.chips :deep(.chip) { flex: none; }
+.chips :deep(.chip[data-state='on']) { background: var(--panel); }
+.chips :deep(.chip i) { width: 9px; height: 9px; border-radius: 2px; display: inline-block; flex: none; }
+.chips :deep(.chip.off) { opacity: .45; }
+.chips :deep(.chip.off i) { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--text-muted); }
+.chips :deep(.chip.nodata:not(.off)) { color: var(--text-muted); }
+.chips :deep(.chip.all) { color: var(--brand); }
 .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .cmp { margin: -8px 0 0; color: var(--text-muted); font-size: 12px; }
 .rows { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -371,6 +375,6 @@ const rangeEnlarge = computed(() => `/places?from=${view.value.from}&to=${view.v
   .head h1 { font-size: 20px; }
   .tools { width: 100%; justify-content: space-between; }
   .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
-  .chip { flex: none; min-height: 44px; }
+  .chips :deep(.chip) { min-height: 44px; }
 }
 </style>
