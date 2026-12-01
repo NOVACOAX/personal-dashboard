@@ -141,6 +141,7 @@ const enlarge = computed(() => `/places?from=${date.value}&to=${date.value}`)
       <TodayPhotosCard class="s5" :warn="warn('immich')" :day="day" :failed="dayFailed" :people="people ?? null" :people-failed="!!peopleError" />
       <TodayReadingCard class="s4" :warn="warn('kavita')" />
       <TodayHabitsCard class="s8" />
+      <TodayUpcomingCard v-if="isToday" class="s12" :warn="warn('google')" :date="todayDate" />
       <TodayCalendarCard class="s4" :warn="warn('google')" :today="today" :failed="todayFailed" />
       <TodayBodyCard class="s4" :warn="warn('opengym')" :today="today" :failed="todayFailed" />
       <TodayCodingCard class="s4" :warn="warn('wakatime')" :today="today" :failed="todayFailed" />

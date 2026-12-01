@@ -1,4 +1,4 @@
-import { UPCOMING_LIMIT, dayLabel, upcomingRows } from '../../app/utils/upcoming'
+import { UPCOMING_LIMIT, upcomingDayLabel, upcomingRows } from '../../app/utils/upcoming'
 import type { UpcomingDay, UpcomingEvent } from '../../shared/types/upcoming'
 
 const iso = (hm: string) => new Date(`2026-12-03T${hm}:00+03:00`).toISOString()
@@ -43,7 +43,7 @@ test('when and sub: all day, duration, place', () => {
   ])
 })
 
-test('dayLabel', () => {
-  expect(dayLabel('2026-12-03')).toEqual({ weekday: 'Thu', day: 3 })
-  expect(dayLabel('2026-12-07')).toEqual({ weekday: 'Mon', day: 7 })
+test('upcomingDayLabel', () => {
+  expect(upcomingDayLabel('2026-12-03')).toEqual({ weekday: 'Thu', day: 3 })
+  expect(upcomingDayLabel('2026-12-07')).toEqual({ weekday: 'Mon', day: 7 })
 })

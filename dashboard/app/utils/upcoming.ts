@@ -24,6 +24,6 @@ export function upcomingRows(day: UpcomingDay, expanded: boolean): { lines: Upco
 const weekdayFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short' })
 
 /** 'Thu', 3 for 2026-12-03. */
-export function dayLabel(date: string): { weekday: string; day: number } {
+export function upcomingDayLabel(date: string): { weekday: string; day: number } {
   return { weekday: weekdayFmt.format(new Date(`${date}T00:00:00Z`)), day: Number(date.slice(8)) }
 }
