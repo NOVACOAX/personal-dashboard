@@ -25,13 +25,31 @@ export function parsePlan(state: OGState): WorkoutPlan | null {
   return null
 }
 
-/** The first plan found in the openGym state files; null when there's none (or no openGym data at all). */
-export async function readPlan(dir = OPENGYM_DIR()): Promise<WorkoutPlan | null> {
+/** The routines planned on each weekday (1 = Mon … 7 = Sun), by name in plan order; ids of deleted routines don't count. */
+export function weekRoutineNames(state: OGState): Record<number, string[]> {
+  const byId = new Map((state.routines ?? []).map(r => [r.id, (typeof r.name === 'string' && r.name.trim()) || 'Workout']))
+  const out: Record<number, string[]> = {}
+  for (const [d, v] of Object.entries(state.week ?? {})) {
+    const day = Number(d) === 0 ? 7 : Number(d)
+    const names = ([] as (string | null)[]).concat(v ?? []).flatMap(id => (id !== null && byId.has(id) ? [byId.get(id)!] : []))
+    if (day >= 1 && day <= 7 && names.length) out[day] = names
+  }
+  return out
+}
+
+/** The first plan found in the openGym state files, with that file's routine names per weekday. */
+export async function readPlanDetail(dir = OPENGYM_DIR()): Promise<{ plan: WorkoutPlan | null; names: Record<number, string[]> }> {
   for (const f of await listStateFiles(dir)) {
     try {
-      const plan = parsePlan(await readState(dir, f))
-      if (plan) return plan
+      const state = await readState(dir, f)
+      const plan = parsePlan(state)
+      if (plan) return { plan, names: weekRoutineNames(state) }
     } catch { /* a half-written state file: try the others, and the next call */ }
   }
-  return null
+  return { plan: null, names: {} }
+}
+
+/** The first plan found in the openGym state files; null when there's none (or no openGym data at all). */
+export async function readPlan(dir = OPENGYM_DIR()): Promise<WorkoutPlan | null> {
+  return (await readPlanDetail(dir)).plan
 }
