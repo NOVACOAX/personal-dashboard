@@ -28,3 +28,54 @@ export function lastTestLine(recent: RecentReminder[], deviceTokenId: number): {
 
 /** A calendar event's "Quiet during this" state (GET /api/calendar/quiet, and Today's calendar rows). */
 export interface QuietState { externalId: string; seriesId: string | null; quiet: boolean; quietScope: 'event' | 'series' | null; counts: boolean }
+
+// ---- Settings › Reminders (build 2) ----
+
+export type HHMM = string
+export interface Night { bed: HHMM; wake: HHMM; stopWork: HHMM }
+export type Nights = Record<1 | 2 | 3 | 4 | 5 | 6 | 7, Night>
+/** GET/PUT /api/reminders/settings. */
+export interface ReminderSettings {
+  nights: Nights
+  water: { on: boolean; gapMin: number; snoozeMin: number }
+  walk: { on: boolean; sittingMin: number; snoozeMin: number }
+  doom: { on: boolean; warnMin: number }
+  reading: { on: boolean; at: HHMM }
+  stopWork: { on: boolean }
+  sleep: { on: boolean; windDownMin: number; afterBedMin: number }
+  eyeBreaks: { on: boolean; everyMin: number; resetAwayMin: number }
+  earlyStartLeadMin: number
+}
+
+/** One row of GET /api/reminders/history. */
+export interface HistoryReminder {
+  id: number
+  kind: string
+  device: string | null
+  title: string
+  message: string
+  sentAt: string
+  outcome: RecentReminder['outcome']
+  outcomeAt: string | null
+}
+
+export const NIGHT_NAMES = ['Monday night', 'Tuesday night', 'Wednesday night', 'Thursday night', 'Friday night', 'Saturday night', 'Sunday night']
+
+const OUTCOMES: Record<NonNullable<RecentReminder['outcome']>, string> = { acted: 'Tapped', snoozed: 'Snoozed', ignored: 'Ignored', cleared: 'Cleared', failed: 'Failed' }
+export const outcomeLabel = (o: RecentReminder['outcome']): string => (o ? OUTCOMES[o] : 'Sent')
+
+/** Every night as Monday's (a copy, not shared objects). */
+export function sameEveryNight(nights: Nights): Nights {
+  const m = nights[1]
+  return Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(d => [d, { ...m }])) as unknown as Nights
+}
+
+/** The PUT's 400 ("Bad reminder settings: nights.3.bed: …; water.gapMin: …") as messages by field path. */
+export function settingsErrors(message: string): Record<string, string> {
+  const m = /^Bad reminder settings: (.*)$/.exec(message)
+  if (!m) return {}
+  return Object.fromEntries(m[1]!.split('; ').map((part) => {
+    const i = part.indexOf(': ')
+    return i < 0 ? [part, ''] : [part.slice(0, i), part.slice(i + 2)]
+  }))
+}

@@ -1,8 +1,39 @@
 <script setup lang="ts">
-import { type DeviceKind, KIND_LABELS, lastTestLine, type RecentReminder, type ReminderDevice } from '~/utils/reminders'
+import { type DeviceKind, KIND_LABELS, lastTestLine, type RecentReminder, type ReminderDevice, type ReminderSettings, settingsErrors } from '~/utils/reminders'
 
-// Settings › Reminders (stage 3, build 1): each device's ntfy topic and a Send test, to prove delivery and the
-// notification button on the real phones. The reminders themselves come in build 2.
+// Settings › Reminders (stage 3): pause for today, the nights, each reminder's switch and numbers (one Save), the
+// devices (topic, kind and Send test), and what was sent in the last 7 days.
+const { data: settingsRes, refresh: refreshSettings } = await useFetch<{ settings: ReminderSettings; paused: boolean }>('/api/reminders/settings')
+const form = ref<ReminderSettings | null>(settingsRes.value ? structuredClone(toRaw(settingsRes.value.settings)) : null)
+watch(() => settingsRes.value?.settings, (v) => { if (v && !form.value) form.value = structuredClone(toRaw(v)) })
+const paused = computed(() => settingsRes.value?.paused ?? false)
+const errors = ref<Record<string, string>>({})
+const saving = ref(false)
+const pausing = ref(false)
+
+async function setPaused(v: boolean) {
+  pausing.value = true
+  try {
+    await $fetch('/api/reminders/pause', { method: 'POST', body: { paused: v } })
+    await refreshSettings()
+  } catch (e) { notify('error', errorText(e)) } finally { pausing.value = false }
+}
+
+async function save() {
+  if (!form.value) return
+  saving.value = true
+  errors.value = {}
+  try {
+    const res = await $fetch<{ settings: ReminderSettings }>('/api/reminders/settings', { method: 'PUT', body: form.value })
+    form.value = structuredClone(res.settings)
+    await refreshSettings()
+    notify('ok', 'Reminders saved')
+  } catch (e) {
+    const msg = errorText(e)
+    errors.value = settingsErrors(msg)
+    notify('error', Object.keys(errors.value).length ? 'Some values need fixing' : msg)
+  } finally { saving.value = false }
+}
 type DevicesRes = { devices: ReminderDevice[]; ntfyAddress: string; ready: boolean }
 const { data, refresh: refreshDevices } = await useFetch<DevicesRes>('/api/reminders/devices')
 const { data: recentRes, refresh: refreshRecent } = await useFetch<{ reminders: RecentReminder[] }>('/api/reminders/recent', {
@@ -64,8 +95,25 @@ async function copy(text: string) {
 <template>
   <section id="reminders" class="st-section" aria-labelledby="reminders-h">
     <h2 id="reminders-h" class="st-section-h">Reminders</h2>
-    <SettingsPanel id="reminder-delivery" title="Delivery" sub="Reminders reach your phones through ntfy and the Mac through Hearth">
-      <p class="st-help">This section is for setting up and testing delivery for now.</p>
+    <SettingsPanel id="reminder-pause" title="Pause all for today" sub="No reminder is sent until tomorrow">
+      <div class="rm-pause">
+        <UiSwitch id="rm-paused" :model-value="paused" :disabled="pausing || !settingsRes" @update:model-value="v => setPaused(!!v)" />
+        <label for="rm-paused">{{ paused ? 'Paused until tomorrow' : 'Reminders are on' }}</label>
+      </div>
+    </SettingsPanel>
+
+    <p v-if="!form" class="st-help st-bad" role="alert">Couldn't load the reminder settings. Try refreshing the page.</p>
+    <form v-else class="rm-form" novalidate @submit.prevent="save">
+      <SettingsPanel id="reminder-nights" title="Sleep and stop work" sub="For each night of the week">
+        <SettingsRemindersSchedule v-model="form.nights" :errors="errors" />
+      </SettingsPanel>
+      <SettingsPanel id="reminder-rules" title="Reminders" sub="Each one goes to the one device you're using">
+        <SettingsRemindersRules v-model="form" :errors="errors" />
+        <div><UiButton type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save' }}</UiButton></div>
+      </SettingsPanel>
+    </form>
+
+    <SettingsPanel id="reminder-delivery" title="Devices" sub="Reminders reach your phones through ntfy and the Mac through Hearth">
       <p v-if="!data" class="st-help st-bad" role="alert">Couldn't load the devices. Try refreshing the page.</p>
       <p v-else-if="!data.ready" class="st-help st-bad" role="alert">Reminders aren't set up on the server.</p>
       <template v-else>
@@ -111,10 +159,16 @@ async function copy(text: string) {
         <p v-if="data.devices.length" class="st-help">Reminders go only to devices with a kind and a topic.</p>
       </template>
     </SettingsPanel>
+
+    <SettingsPanel id="reminder-history" title="Recent reminders" sub="The last 7 days">
+      <SettingsRemindersHistory />
+    </SettingsPanel>
   </section>
 </template>
 
 <style scoped>
+.rm-form { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.rm-pause { display: flex; align-items: center; gap: 10px; font-size: 14px; }
 .rm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .rm-row { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--line); }
 .rm-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

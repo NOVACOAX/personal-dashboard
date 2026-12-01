@@ -20,3 +20,30 @@ test('the newest test for the device wins; other kinds are ignored', () => {
   const list = [r({ id: 3, kind: 'overnight', sentAt: '2026-11-30T12:00:00Z' }), r({ id: 2, sentAt: '2026-11-30T11:30:00Z' }), r({ id: 1, outcome: 'acted', outcomeAt: '2026-11-30T11:06:00Z' })]
   expect(lastTestLine(list, 7)).toEqual({ text: 'Sent 14:30', tone: 'plain' })
 })
+
+describe('Settings › Reminders helpers (build 2)', async () => {
+  const { outcomeLabel, sameEveryNight, settingsErrors, NIGHT_NAMES } = await import('../../app/utils/reminders')
+
+  test('outcome labels', () => {
+    expect(['acted', 'snoozed', 'ignored', 'cleared', 'failed', null].map(o => outcomeLabel(o as never))).toEqual(['Tapped', 'Snoozed', 'Ignored', 'Cleared', 'Failed', 'Sent'])
+  })
+
+  test('same every night copies Monday to every night', () => {
+    const n = (bed: string) => ({ bed, wake: '09:00', stopWork: '23:00' })
+    const nights = { 1: n('23:30'), 2: n('00:00'), 3: n('00:00'), 4: n('00:00'), 5: n('01:00'), 6: n('01:00'), 7: n('00:00') }
+    const out = sameEveryNight(nights)
+    expect(Object.values(out).map(x => x.bed)).toEqual(Array(7).fill('23:30'))
+    out[2].bed = '22:00'
+    expect(out[3].bed).toBe('23:30')
+  })
+
+  test('night names', () => {
+    expect(NIGHT_NAMES).toEqual(['Monday night', 'Tuesday night', 'Wednesday night', 'Thursday night', 'Friday night', 'Saturday night', 'Sunday night'])
+  })
+
+  test('settings errors by field, from the 400 message', () => {
+    expect(settingsErrors('Bad reminder settings: nights.3.bed: Use HH:MM, 00:00 to 23:59; water.gapMin: Too small: expected number to be >=15'))
+      .toEqual({ 'nights.3.bed': 'Use HH:MM, 00:00 to 23:59', 'water.gapMin': 'Too small: expected number to be >=15' })
+    expect(settingsErrors('Something else')).toEqual({})
+  })
+})
