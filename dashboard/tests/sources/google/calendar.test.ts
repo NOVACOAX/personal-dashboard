@@ -96,3 +96,38 @@ test('jobs skip quietly until Google is connected', async () => {
   const db = await createTestDb()
   expect((await runJob(db, calendarSync, { fetch: fakeFetch({}), now })).stats).toEqual({ skipped: 'not-connected' })
 })
+
+describe('own, response and series (stage 3 reminders)', () => {
+  const own = { own: true }
+  const t = (over: Record<string, unknown>, cal = own) =>
+    eventToEvent('cal1', 'Work', gEvent('x', '2026-11-18T10:00:00+03:00', '2026-11-18T11:00:00+03:00', over), cal)!.data
+
+  test('accepted attendee → response accepted', () => {
+    expect(t({ attendees: [{ email: 'a' }, { self: true, responseStatus: 'accepted' }] })).toMatchObject({ response: 'accepted', own: true })
+  })
+  test('declined → declined', () => {
+    expect(t({ attendees: [{ self: true, responseStatus: 'declined' }, {}] }).response).toBe('declined')
+  })
+  test('no attendees, organizer.self → accepted', () => {
+    expect(t({ attendees: undefined, organizer: { self: true } }).response).toBe('accepted')
+    expect(t({ attendees: undefined, creator: { self: true } }).response).toBe('accepted')
+  })
+  test('no attendees, not self → null', () => {
+    expect(t({ attendees: undefined, organizer: { email: 'x' } }).response).toBeNull()
+  })
+  test('recurringEventId → seriesId', () => {
+    expect(t({ recurringEventId: 'ser1' }).seriesId).toBe('ser1')
+    expect(t({}).seriesId).toBeNull()
+  })
+  test('reader calendar → own false', () => {
+    expect(t({}, { own: false }).own).toBe(false)
+  })
+  test('the sync passes ownership from accessRole', async () => {
+    const db = await connected()
+    const cals = { items: [{ id: 'cal1', summary: 'Mine', selected: true, accessRole: 'owner' }, { id: 'cal2', summary: 'Shared', selected: true, accessRole: 'reader' }] }
+    const ev = { items: [gEvent('a', '2026-11-19T10:00:00Z', '2026-11-19T11:00:00Z')] }
+    await runJob(db, calendarSync, { fetch: fakeFetch({ '/calendarList': cals, '/calendars/cal1/events': ev, '/calendars/cal2/events': ev }), now })
+    const rows = await listEvents(db, all)
+    expect(Object.fromEntries(rows.map(e => [e.externalId, e.data.own]))).toEqual({ 'cal1:a': true, 'cal2:a': false })
+  })
+})

@@ -3,6 +3,7 @@ import type { DayView } from '~~/shared/types/insights'
 import { LANE_LABELS, laneColor } from '~/utils/lanes'
 import type { TrailPoint } from '~/utils/mapTrail'
 import { fmtDistance, whileHere, type Selection } from '~/utils/timelineSelect'
+import type { QuietState } from '~/utils/reminders'
 
 // What was picked on the lanes, in the feed or on the map. A photo cluster also gets "while here" (distance,
 // songs, time off the phone), worked out here from the day's trail and lanes, and a link into Immich.
@@ -27,6 +28,19 @@ const named = (counts: { id: string; count?: number }[]) => {
   const byId = new Map((props.people ?? []).map(p => [p.id, p.name]))
   return counts.flatMap(c => (byId.has(c.id) ? [{ id: c.id, name: byId.get(c.id)!, count: c.count }] : []))
 }
+
+// A calendar event picked on the lanes or in the list: whether it counts for reminders and is marked quiet.
+const calendarEventId = computed(() => {
+  const s = props.selection
+  if (s?.kind === 'block' && s.lane === 'calendar') return s.block.eventId ?? null
+  if (s?.kind === 'feed' && s.item.lane === 'calendar') return s.item.refs[0]?.id ?? null
+  return null
+})
+const { data: quietState, refresh: refreshQuiet } = useFetch<QuietState>('/api/calendar/quiet', {
+  query: computed(() => ({ id: calendarEventId.value ?? 0 })),
+  immediate: false, server: false, watch: false,
+})
+watch(calendarEventId, (id) => { if (id) void refreshQuiet(); else quietState.value = undefined }, { immediate: true })
 
 const panel = computed(() => {
   const s = props.selection
@@ -62,6 +76,7 @@ const immichLink = computed(() => {
         </template>
         <template v-if="selection.block.detail"><dt>Detail</dt><dd>{{ selection.block.detail }}</dd></template>
       </dl>
+      <CalendarQuietToggle v-if="calendarEventId && quietState" :ev="quietState" :title="selection.block.label" @changed="refreshQuiet()" />
       <p v-if="selection.block.doom" class="note"><i class="d" aria-hidden="true" />Counts as doom-scrolling: this app or site is on your doom list (Settings).</p>
     </template>
 
@@ -76,6 +91,7 @@ const immichLink = computed(() => {
         <div v-for="(id, i) in selection.item.photoIds.slice(0, SHOWN)" :key="id" class="ph"><MediaPhotoTile :ids="selection.item.photoIds" :index="i" :videos="day.photos.videos" /></div>
       </div>
       <p v-if="(selection.item.photoIds?.length ?? 0) > SHOWN" class="rest">+{{ selection.item.photoIds!.length - SHOWN }} more</p>
+      <CalendarQuietToggle v-if="calendarEventId && quietState" :ev="quietState" :title="selection.item.title" @changed="refreshQuiet()" />
       <div v-if="feedFaces.length" class="faces"><FaceChip v-for="f in feedFaces" :key="f.id" :src="personThumb(f.id)" :name="f.name" /></div>
     </template>
 

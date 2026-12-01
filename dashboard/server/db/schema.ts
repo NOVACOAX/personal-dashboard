@@ -322,3 +322,9 @@ export const reminderDevice = pgTable('reminder_device', {
   ntfyToken: text('ntfy_token'),
   createdAt: tsz('created_at').notNull().defaultNow(),
 })
+
+/** Calendar events marked "Quiet during this": `event:<externalId>` or `series:<calendarId>:<seriesId>`. */
+export const calendarQuiet = pgTable('calendar_quiet', {
+  key: text('key').primaryKey(),
+  createdAt: tsz('created_at').notNull().defaultNow(),
+})

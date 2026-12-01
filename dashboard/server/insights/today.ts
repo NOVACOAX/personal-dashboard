@@ -16,6 +16,7 @@ import { continueWatching } from './watching'
 import { dayWindow } from './window'
 import { dailySteps, hourlySteps } from '../health/steps'
 import { getAppDevices } from '../settings/appDevices'
+import { qualifies, quietKeys, quietScope } from '../reminders/calendar'
 
 const AVG_DAYS = 30
 const TOP_APPS = 8
@@ -134,15 +135,21 @@ function screenDetails(items: Item[], appNames: Record<string, string | null>, d
   }
 }
 
-function calendarDetails(events: EventRow[], now: Date): TodayView['calendar'] {
+function calendarDetails(events: EventRow[], now: Date, quiet: Set<string>): TodayView['calendar'] {
   return events.filter(e => laneOf(e) === 'calendar').map((e) => {
     const d = dataOf(e)
+    const scope = quietScope(e, quiet)
     return {
       start: e.startAt.toISOString(),
       end: d.allDay || !e.endAt ? null : e.endAt.toISOString(),
       title: str(d.title) ?? '(no title)',
       location: str(d.location),
       done: (e.endAt ?? e.startAt) < now,
+      externalId: e.externalId,
+      seriesId: str(d.seriesId),
+      quiet: scope !== null,
+      quietScope: scope,
+      counts: qualifies(e),
     }
   })
 }
@@ -199,7 +206,7 @@ export async function buildToday(db: Db, date: string, now = new Date()): Promis
   const { from, to } = dayWindow(date)
   const doom = await getDoomSettings(db)
   const appsFrom = await tvAppsFrom(db)
-  const [day, events, appNames, avg, body, watching, steps, byHour] = await Promise.all([
+  const [day, events, appNames, avg, body, watching, steps, byHour, quiet] = await Promise.all([
     buildDay(db, date, now),
     listEvents(db, { from, to }),
     loadAppNames(db),
@@ -209,6 +216,7 @@ export async function buildToday(db: Db, date: string, now = new Date()): Promis
     continueWatching(db, new Date(Math.min(now.getTime(), to.getTime()))),
     stepsTile(db, date),
     hourlySteps(db, date),
+    quietKeys(db),
   ])
 
   const items = events.map(e => clip(e, from, to))
@@ -243,5 +251,5 @@ export async function buildToday(db: Db, date: string, now = new Date()): Promis
     steps,
   ]
 
-  return { date, tiles, coding, screen, music, calendar: calendarDetails(events, now), body, watching, steps: { byHour } }
+  return { date, tiles, coding, screen, music, calendar: calendarDetails(events, now, quiet), body, watching, steps: { byHour } }
 }

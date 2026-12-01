@@ -163,9 +163,27 @@ test('calendar lists today in order and marks finished events', async () => {
   ])
   const v = await buildToday(db, D, at(D, '16:30'))
   expect(v.calendar).toEqual([
-    { start: '2026-11-17T21:00:00.000Z', end: null, title: 'Holiday', location: null, done: false },
-    { start: '2026-11-18T06:00:00.000Z', end: '2026-11-18T06:30:00.000Z', title: 'Standup', location: null, done: true },
-    { start: '2026-11-18T13:00:00.000Z', end: '2026-11-18T14:00:00.000Z', title: 'Dentist', location: 'Clinic', done: false },
+    { start: '2026-11-17T21:00:00.000Z', end: null, title: 'Holiday', location: null, done: false, externalId: 'd', seriesId: null, quiet: false, quietScope: null, counts: false },
+    { start: '2026-11-18T06:00:00.000Z', end: '2026-11-18T06:30:00.000Z', title: 'Standup', location: null, done: true, externalId: 'a', seriesId: null, quiet: false, quietScope: null, counts: false },
+    { start: '2026-11-18T13:00:00.000Z', end: '2026-11-18T14:00:00.000Z', title: 'Dentist', location: 'Clinic', done: false, externalId: 'b', seriesId: null, quiet: false, quietScope: null, counts: false },
+  ])
+})
+
+test('calendar: which events count for reminders, and which are quiet', async () => {
+  const db = await createTestDb()
+  const mine = { own: true, response: 'accepted', allDay: false, location: null }
+  await upsertEvents(db, [
+    { source: 'calendar', kind: 'calendar', startAt: at(D, '09:00'), endAt: at(D, '10:00'), externalId: 'c:s_1', data: { title: 'Standup', seriesId: 's', ...mine } },
+    { source: 'calendar', kind: 'calendar', startAt: at(D, '11:00'), endAt: at(D, '12:00'), externalId: 'c:one', data: { title: 'Dentist', seriesId: null, ...mine } },
+    { source: 'calendar', kind: 'calendar', startAt: at(D, '13:00'), endAt: at(D, '14:00'), externalId: 'c:sh', data: { title: 'Shared', ...mine, own: false } },
+  ])
+  const { calendarQuiet } = await import('../../server/db/schema')
+  await db.insert(calendarQuiet).values([{ key: 'series:c:s' }])
+  const v = await buildToday(db, D, NOW)
+  expect(v.calendar.map(c => [c.title, c.counts, c.quiet, c.quietScope, c.seriesId])).toEqual([
+    ['Standup', true, true, 'series', 's'],
+    ['Dentist', true, false, null, null],
+    ['Shared', false, false, null, null],
   ])
 })
 

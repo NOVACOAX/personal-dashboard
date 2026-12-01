@@ -4,7 +4,7 @@ import { jsonFetch } from '../../lib/http'
 
 const BASE = 'https://www.googleapis.com/calendar/v3'
 
-export type GCalendar = { id: string; summary: string; summaryOverride?: string; selected?: boolean }
+export type GCalendar = { id: string; summary: string; summaryOverride?: string; selected?: boolean; accessRole?: string; primary?: boolean }
 export type GEvent = {
   id: string
   status?: string
@@ -12,7 +12,21 @@ export type GEvent = {
   location?: string
   start: { dateTime?: string; date?: string }
   end: { dateTime?: string; date?: string }
-  attendees?: unknown[]
+  attendees?: { self?: boolean; responseStatus?: string }[]
+  recurringEventId?: string
+  organizer?: { self?: boolean }
+  creator?: { self?: boolean }
+}
+
+export type CalendarResponse = 'accepted' | 'declined' | 'tentative' | 'needsAction'
+const RESPONSES: readonly string[] = ['accepted', 'declined', 'tentative', 'needsAction'] satisfies CalendarResponse[]
+
+/** Hugh's own answer to an event. One he made himself with no guests counts as accepted (spec §5.8). */
+function responseOf(e: GEvent): CalendarResponse | null {
+  const self = e.attendees?.find(a => a?.self)
+  if (self) return RESPONSES.includes(self.responseStatus ?? '') ? self.responseStatus as CalendarResponse : null
+  if (!e.attendees?.length && (e.organizer?.self || e.creator?.self)) return 'accepted'
+  return null
 }
 
 export function calendarClient(token: string, fetchFn: typeof fetch) {
@@ -49,8 +63,11 @@ export function calendarClient(token: string, fetchFn: typeof fetch) {
   }
 }
 
-/** A Google event → a calendar event. Descriptions are left out (private, and long). */
-export function eventToEvent(calendarId: string, calendarName: string, e: GEvent): NewEvent | null {
+/**
+ * A Google event → a calendar event. Descriptions are left out (private, and long). `own`: the calendar is Hugh's
+ * (accessRole owner), so its events can count for reminders.
+ */
+export function eventToEvent(calendarId: string, calendarName: string, e: GEvent, cal: { own: boolean } = { own: false }): NewEvent | null {
   if (e.status === 'cancelled') return null
   const allDay = Boolean(e.start.date && !e.start.dateTime)
   const startAt = allDay ? startOfLocalDay(e.start.date!) : new Date(e.start.dateTime!)
@@ -69,6 +86,9 @@ export function eventToEvent(calendarId: string, calendarName: string, e: GEvent
       status: e.status ?? 'confirmed',
       allDay,
       attendees: e.attendees?.length ?? 0,
+      own: cal.own,
+      response: responseOf(e),
+      seriesId: e.recurringEventId ?? null,
     },
   }
 }

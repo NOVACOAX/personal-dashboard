@@ -22,7 +22,7 @@ async function syncWindow(db: Db, client: ReturnType<typeof calendarClient>, cal
   let events = 0
   for (const cal of calendars) {
     const name = cal.summaryOverride ?? cal.summary
-    const mapped = (await client.events(cal.id, from, to)).map(e => eventToEvent(cal.id, name, e)).filter((e): e is NewEvent => e !== null)
+    const mapped = (await client.events(cal.id, from, to)).map(e => eventToEvent(cal.id, name, e, { own: cal.accessRole === 'owner' })).filter((e): e is NewEvent => e !== null)
     await replaceWindow(db, 'calendar', ['calendar'], from, to, mapped, { prefix: `${cal.id}:` })
     events += mapped.length
   }

@@ -76,3 +76,13 @@ test('rows carry their lane key', () => {
   const view = day([lane('music', 'Music', { blocks: [block('2026-11-18T05:00:00Z', '2026-11-18T05:30:00Z')] })])
   expect(laneRows(view, ['music'])[0]!.key).toBe('music')
 })
+
+test('calendar blocks carry their event id (for Quiet during this), other lanes do not', () => {
+  const view = day([
+    lane('calendar', 'Calendar', { blocks: [{ ...block('2026-11-18T07:00:00Z', '2026-11-18T07:30:00Z'), refs: [{ source: 'calendar', id: 42 }] }] }),
+    lane('coding', 'Coding', { blocks: [{ ...block('2026-11-18T07:00:00Z', '2026-11-18T07:30:00Z'), refs: [{ source: 'wakatime', id: 7 }] }] }),
+  ])
+  const rows = laneRows(view, ['calendar', 'coding'])
+  expect(rows[0]!.blocks[0]!.eventId).toBe(42)
+  expect(rows[1]!.blocks[0]!.eventId).toBeUndefined()
+})

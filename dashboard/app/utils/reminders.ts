@@ -25,3 +25,6 @@ export function lastTestLine(recent: RecentReminder[], deviceTokenId: number): {
   if (last.outcome === 'failed') return { text: last.error ? `Failed: ${last.error}` : 'Failed', tone: 'bad' }
   return { text: `Sent ${fmtClock(last.sentAt)}`, tone: 'plain' }
 }
+
+/** A calendar event's "Quiet during this" state (GET /api/calendar/quiet, and Today's calendar rows). */
+export interface QuietState { externalId: string; seriesId: string | null; quiet: boolean; quietScope: 'event' | 'series' | null; counts: boolean }

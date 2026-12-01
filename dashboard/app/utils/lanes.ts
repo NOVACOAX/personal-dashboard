@@ -1,7 +1,8 @@
 import type { DayView, LaneKey } from '../../shared/types/insights'
 
 /** `pin` is what the entry is, not how long it is: a pin is a point in time (a photo, a weigh-in), a block has a duration. */
-export type LaneBlock = { start: number; end: number; label: string; detail?: string; doom: boolean; pin: boolean; stayId?: number }
+/** `eventId`: a calendar block's event row, for "Quiet during this" in the detail panel. */
+export type LaneBlock = { start: number; end: number; label: string; detail?: string; doom: boolean; pin: boolean; stayId?: number; eventId?: number }
 export type LaneRow = { key: LaneKey | 'places'; label: string; color: string; blocks: LaneBlock[] }
 
 /** Which entry of which row was picked: the row's key and the entry's place in it (rows are sorted by start). */
@@ -72,7 +73,7 @@ export function laneRows(day: DayView, order: LaneKey[]): LaneRow[] {
     const blocks: LaneBlock[] = [
       ...lane.blocks.map((b): LaneBlock => {
         const [start, end] = blockSpan(b.start, b.end, day.date)
-        return { start, end, label: b.label, ...(b.detail ? { detail: b.detail } : {}), doom: !!b.doom, pin: false }
+        return { start, end, label: b.label, ...(b.detail ? { detail: b.detail } : {}), doom: !!b.doom, pin: false, ...(key === 'calendar' && b.refs?.[0] ? { eventId: b.refs[0].id } : {}) }
       }),
       ...lane.pins.map((p): LaneBlock => {
         const at = minuteOfDay(p.at, day.date)
