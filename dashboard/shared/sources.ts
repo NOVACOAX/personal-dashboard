@@ -31,8 +31,8 @@ export const SOURCES = {
   notion: { label: 'Notion import', jobs: ['notion-books'], anchor: 'notion', reconnect: 'none' },
 } satisfies Record<SourceId, SourceInfo>
 
-/** Jobs that keep the dashboard tidy and feed no source. */
-export const HOUSEKEEPING_JOBS: readonly string[] = ['job-history-prune', 'image-cache-prune', 'immich-prune', 'places-home']
+/** Jobs that feed no source: house-keeping, and the reminders job (stage 3). */
+export const HOUSEKEEPING_JOBS: readonly string[] = ['job-history-prune', 'image-cache-prune', 'immich-prune', 'places-home', 'reminders']
 
 const BY_JOB = new Map<string, SourceId>(
   (Object.entries(SOURCES) as [SourceId, SourceInfo][]).flatMap(([id, s]) => s.jobs.map(j => [j, id] as const)),

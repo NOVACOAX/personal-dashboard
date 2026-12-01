@@ -12,6 +12,10 @@ export interface ReminderToSend {
   title: string
   message: string
   priority?: NtfyMessage['priority']
+  /** Stored with the reminder: the numbers in its text, and `snoozeMin` for its Snooze button. */
+  data?: Record<string, unknown>
+  /** The run's own clock (the reminders job); the database's now() when left out. */
+  sentAt?: Date
   /** Built once the row exists, since a button's signed URL carries the reminder's id. */
   actions?: (reminderId: number) => NtfyAction[]
 }
@@ -22,7 +26,8 @@ export interface ReminderToSend {
  */
 export async function sendReminder(db: Db, cfg: ReminderConfig, r: ReminderToSend): Promise<{ id: number, sentAt: Date }> {
   const [row] = await db.insert(reminder).values({
-    kind: r.kind, deviceTokenId: r.deviceTokenId, topic: r.topic, title: r.title, message: r.message,
+    kind: r.kind, deviceTokenId: r.deviceTokenId, topic: r.topic, title: r.title, message: r.message, data: r.data ?? {},
+    ...(r.sentAt ? { sentAt: r.sentAt } : {}),
   }).returning()
   const id = row!.id
   try {
@@ -33,7 +38,7 @@ export async function sendReminder(db: Db, cfg: ReminderConfig, r: ReminderToSen
     await db.update(reminder).set({ ntfyId }).where(eq(reminder.id, id))
   } catch (e) {
     if (!(e instanceof NtfyError)) throw e
-    await db.update(reminder).set({ outcome: 'failed', outcomeAt: sql`now()`, data: { error: e.message } }).where(eq(reminder.id, id))
+    await db.update(reminder).set({ outcome: 'failed', outcomeAt: sql`now()`, data: { ...r.data, error: e.message } }).where(eq(reminder.id, id))
     throw e
   }
   return { id, sentAt: row!.sentAt }

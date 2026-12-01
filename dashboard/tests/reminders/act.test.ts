@@ -83,3 +83,80 @@ test('act route: a tap on a reminder marked failed (ntfy answered late) records 
   expect(await tap({ r: String(id), a: 'test', s: signAction(KEY, id, 'test') })).toEqual({ ok: true })
   expect((await row(id)).outcome).toBe('acted')
 })
+
+describe('glass and snooze (build 2)', () => {
+  const NOW = new Date('2026-12-01T14:00:00+03:00')
+  let water: number, walk: number
+  beforeEach(async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
+    const { ensureBuiltins } = await import('../../server/habits/store')
+    await ensureBuiltins(db)
+    const rows = await db.insert(reminder).values([
+      { kind: 'water', topic: 't', title: 'Water', message: '1 of 8', data: { glasses: 1, snoozeMin: 30 } },
+      { kind: 'walk', topic: 't', title: 'Walk', message: 'Sitting', data: { snoozeMin: 20 } },
+    ]).returning()
+    ;[water, walk] = rows.map(r => r.id) as [number, number]
+  })
+  afterEach(() => vi.useRealTimers())
+  const glassLogs = async () => {
+    const { habitLog } = await import('../../server/db/schema')
+    return db.select().from(habitLog)
+  }
+  const q = (id: number, a: 'glass' | 'snooze') => ({ r: String(id), a, s: signAction(KEY, id, a) })
+
+  test('(RF 3) glass twice → one habit_log row', async () => {
+    expect(await tap(q(water, 'glass'))).toEqual({ ok: true })
+    expect(await tap(q(water, 'glass'))).toEqual({ ok: true, already: true })
+    const logs = await glassLogs()
+    expect(logs).toHaveLength(1)
+    expect(logs[0]).toMatchObject({ clientId: `reminder:${water}`, amount: 250, at: NOW, utcOffsetMin: 180 })
+    expect((await row(water)).outcome).toBe('acted')
+  })
+
+  test('(RF 3) glass twice at the same moment → one glass', async () => {
+    const res = await Promise.all([tap(q(water, 'glass')), tap(q(water, 'glass'))])
+    expect(res.filter(r => !r.already)).toHaveLength(1)
+    expect(await glassLogs()).toHaveLength(1)
+  })
+
+  test('(RF 3) glass then snooze → outcome stays acted, one glass', async () => {
+    await tap(q(water, 'glass'))
+    expect(await tap(q(water, 'snooze'))).toEqual({ ok: true, already: true })
+    expect((await row(water)).outcome).toBe('acted')
+    expect((await row(water)).data.snoozeUntil).toBeUndefined()
+    expect(await glassLogs()).toHaveLength(1)
+  })
+
+  test('snooze then glass → stays snoozed, no glass', async () => {
+    await tap(q(water, 'snooze'))
+    expect(await tap(q(water, 'glass'))).toEqual({ ok: true, already: true })
+    expect((await row(water)).outcome).toBe('snoozed')
+    expect(await glassLogs()).toHaveLength(0)
+  })
+
+  test('snooze sets snoozeUntil now+30 for water, keeping the other data', async () => {
+    expect(await tap(q(water, 'snooze'))).toEqual({ ok: true })
+    const r = await row(water)
+    expect(r.outcome).toBe('snoozed')
+    expect(r.data).toEqual({ glasses: 1, snoozeMin: 30, snoozeUntil: '2026-12-01T11:30:00.000Z' })
+  })
+
+  test('snooze on walk uses its 20 min', async () => {
+    await tap(q(walk, 'snooze'))
+    expect((await row(walk)).data.snoozeUntil).toBe('2026-12-01T11:20:00.000Z')
+  })
+
+  test('glass on a walk reminder → 403', async () => {
+    expect(await statusOf(tap(q(walk, 'glass')))).toBe(403)
+    expect((await row(walk)).outcome).toBeNull()
+    expect(await glassLogs()).toHaveLength(0)
+  })
+
+  test('glass on a failed reminder logs once', async () => {
+    await db.update(reminder).set({ outcome: 'failed', data: { error: 'ntfy unreachable', snoozeMin: 30 } }).where(eq(reminder.id, water))
+    expect(await tap(q(water, 'glass'))).toEqual({ ok: true })
+    expect(await tap(q(water, 'glass'))).toEqual({ ok: true, already: true })
+    expect(await glassLogs()).toHaveLength(1)
+    expect((await row(water)).outcome).toBe('acted')
+  })
+})

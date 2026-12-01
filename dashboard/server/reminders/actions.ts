@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
-/** What a notification button does. Build 2 adds 'glass' and 'snooze'. */
-export type ReminderAction = 'test'
-const ACTIONS: readonly string[] = ['test'] satisfies ReminderAction[]
+/** What a notification button does: the Send test check, +1 glass, or Snooze. */
+export type ReminderAction = 'test' | 'glass' | 'snooze'
+export const ACTIONS: readonly string[] = ['test', 'glass', 'snooze'] satisfies ReminderAction[]
 
 /** base64url HMAC-SHA256 of `${reminderId}:${action}`. */
 export function signAction(key: Buffer, reminderId: number, action: ReminderAction): string {
