@@ -328,3 +328,16 @@ export const calendarQuiet = pgTable('calendar_quiet', {
   key: text('key').primaryKey(),
   createdAt: tsz('created_at').notNull().defaultNow(),
 })
+
+/**
+ * "In use" pings from Hearth (stage 3 reminders): Mac Hearth about once a minute while awake, phone Hearth when it
+ * runs. The device's kind comes from `reminder_device`. Kept two days.
+ */
+export const presence = pgTable('presence', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  deviceTokenId: integer('device_token_id').notNull().references(() => deviceToken.id),
+  at: tsz('at').notNull(),
+  idleSec: integer('idle_sec').notNull(),
+  video: boolean('video').notNull(),
+  receivedAt: tsz('received_at').notNull().defaultNow(),
+}, t => [index('presence_device_at').on(t.deviceTokenId, sql`${t.at} desc`)])

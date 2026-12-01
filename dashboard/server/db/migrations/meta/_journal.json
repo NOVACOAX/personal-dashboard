@@ -113,6 +113,13 @@
       "when": 1796110993385,
       "tag": "0015_calendar_quiet",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796111759448,
+      "tag": "0016_presence",
+      "breakpoints": true
     }
   ]
 }
