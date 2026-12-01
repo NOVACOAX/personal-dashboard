@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { lastTestLine, type RecentReminder, type ReminderDevice } from '~/utils/reminders'
+import { type DeviceKind, KIND_LABELS, lastTestLine, type RecentReminder, type ReminderDevice } from '~/utils/reminders'
 
 // Settings › Reminders (stage 3, build 1): each device's ntfy topic and a Send test, to prove delivery and the
 // notification button on the real phones. The reminders themselves come in build 2.
@@ -28,6 +28,15 @@ async function makeTopic(d: ReminderDevice) {
   busy.value = d.deviceTokenId
   try {
     await $fetch(`/api/reminders/devices/${d.deviceTokenId}/topic`, { method: 'POST' })
+    await refreshDevices()
+  } catch (e) { notify('error', errorText(e)) } finally { busy.value = null }
+}
+
+async function setKind(d: ReminderDevice, value: string) {
+  const kind = (value || null) as DeviceKind | null
+  busy.value = d.deviceTokenId
+  try {
+    await $fetch(`/api/reminders/devices/${d.deviceTokenId}/kind`, { method: 'PUT', body: { kind } })
     await refreshDevices()
   } catch (e) { notify('error', errorText(e)) } finally { busy.value = null }
 }
@@ -84,12 +93,22 @@ async function copy(text: string) {
                 :class="['rm-meta', `rm-${lastTestLine(recent, d.deviceTokenId)!.tone}`]"
               >{{ lastTestLine(recent, d.deviceTokenId)!.text }}</span>
             </div>
+            <div class="rm-actions">
+            <UiNativeSelect
+              :id="`rm-kind-${d.deviceTokenId}`" :model-value="d.kind ?? ''" :aria-label="`What ${d.name} is`"
+              :disabled="busy === d.deviceTokenId" class="rm-kind" @update:model-value="v => setKind(d, String(v ?? ''))"
+            >
+              <UiNativeSelectOption value="">Not set</UiNativeSelectOption>
+              <UiNativeSelectOption v-for="(label, k) in KIND_LABELS" :key="k" :value="k">{{ label }}</UiNativeSelectOption>
+            </UiNativeSelect>
             <UiButton
               v-if="d.topic" type="button" variant="outline" size="sm" :disabled="busy === d.deviceTokenId" @click="sendTest(d)"
             >{{ busy === d.deviceTokenId ? 'Sending…' : 'Send test' }}</UiButton>
             <UiButton v-else type="button" variant="outline" size="sm" :disabled="busy === d.deviceTokenId" @click="makeTopic(d)">Make topic</UiButton>
+            </div>
           </li>
         </ul>
+        <p v-if="data.devices.length" class="st-help">Reminders go only to devices with a kind and a topic.</p>
       </template>
     </SettingsPanel>
   </section>
@@ -105,4 +124,6 @@ async function copy(text: string) {
 .rm-meta { font-size: 13px; color: var(--text-muted); }
 .rm-good { color: var(--good); }
 .rm-bad { color: var(--bad); }
+.rm-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.rm-kind { width: auto; min-width: 7.5rem; }
 </style>

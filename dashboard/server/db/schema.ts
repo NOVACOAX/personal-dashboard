@@ -312,3 +312,13 @@ export const reminder = pgTable('reminder', {
   outcome: text('outcome').$type<'acted' | 'snoozed' | 'ignored' | 'cleared' | 'failed'>(),
   outcomeAt: tsz('outcome_at'),
 }, t => [index('reminder_sent_at').on(t.sentAt)])
+
+/** A device that gets reminders: its ntfy topic, what it is (routing needs the kind), and its own ntfy login. */
+export const reminderDevice = pgTable('reminder_device', {
+  deviceTokenId: integer('device_token_id').primaryKey().references(() => deviceToken.id),
+  topic: text('topic').notNull().unique(),
+  kind: text('kind').$type<'mac' | 'iphone' | 'android'>(),
+  ntfyUser: text('ntfy_user'),
+  ntfyToken: text('ntfy_token'),
+  createdAt: tsz('created_at').notNull().defaultNow(),
+})

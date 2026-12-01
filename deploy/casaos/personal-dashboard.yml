@@ -82,7 +82,7 @@ services:
     container_name: personal-dashboard-ntfy
     restart: unless-stopped
     ports:
-      - "8791:80"
+      - "127.0.0.1:8791:80"
     environment:
       TZ: Africa/Nairobi
       # ntfy's tailnet HTTPS address. Replaced by deploy.sh with NTFY_PUBLIC_URL from deploy/.env.

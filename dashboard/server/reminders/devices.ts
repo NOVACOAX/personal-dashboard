@@ -1,39 +1,53 @@
 import { randomBytes } from 'node:crypto'
 import { and, eq, isNull } from 'drizzle-orm'
 import type { Db } from '../db/client'
-import { deviceToken } from '../db/schema'
-import { getSetting, setSetting } from '../settings/store'
+import { deviceToken, reminderDevice } from '../db/schema'
 
-/** A device that can get reminders: a non-revoked device token, and its ntfy topic once made. */
-export interface ReminderDevice { deviceTokenId: number, name: string, topic: string | null, lastUsedAt: string | null }
+export type DeviceKind = 'mac' | 'iphone' | 'android'
+export const DEVICE_KINDS: readonly DeviceKind[] = ['mac', 'iphone', 'android']
 
-type Stored = Array<{ deviceTokenId: number, topic: string }>
-const KEY = 'reminders.devices'
-const stored = async (db: Db): Promise<Stored> => (await getSetting<Stored>(db, KEY)) ?? []
+/**
+ * A device that can get reminders: a non-revoked device token, its ntfy topic once made, and its kind once set.
+ * Routing only ever picks a device with both.
+ */
+export interface ReminderDevice { deviceTokenId: number, name: string, topic: string | null, kind: DeviceKind | null, lastUsedAt: string | null }
 
 export async function listReminderDevices(db: Db): Promise<ReminderDevice[]> {
-  const topics = new Map((await stored(db)).map(d => [d.deviceTokenId, d.topic]))
-  const rows = await db.select({ id: deviceToken.id, name: deviceToken.name, lastUsedAt: deviceToken.lastUsedAt })
-    .from(deviceToken).where(isNull(deviceToken.revokedAt)).orderBy(deviceToken.id)
-  return rows.map(r => ({ deviceTokenId: r.id, name: r.name, topic: topics.get(r.id) ?? null, lastUsedAt: r.lastUsedAt?.toISOString() ?? null }))
+  const rows = await db.select({
+    id: deviceToken.id, name: deviceToken.name, lastUsedAt: deviceToken.lastUsedAt, topic: reminderDevice.topic, kind: reminderDevice.kind,
+  }).from(deviceToken).leftJoin(reminderDevice, eq(reminderDevice.deviceTokenId, deviceToken.id))
+    .where(isNull(deviceToken.revokedAt)).orderBy(deviceToken.id)
+  return rows.map(r => ({ deviceTokenId: r.id, name: r.name, topic: r.topic ?? null, kind: r.kind ?? null, lastUsedAt: r.lastUsedAt?.toISOString() ?? null }))
+}
+
+/** The name of a non-revoked device token; 404 otherwise. */
+async function liveToken(db: Db, deviceTokenId: number): Promise<{ name: string }> {
+  const [tok] = await db.select({ name: deviceToken.name }).from(deviceToken)
+    .where(and(eq(deviceToken.id, deviceTokenId), isNull(deviceToken.revokedAt)))
+  if (!tok) throw createError({ statusCode: 404, statusMessage: 'No such device' })
+  return tok
 }
 
 /** The topic of a non-revoked device (404 otherwise), or `null` if it has none yet. */
 export async function deviceTopic(db: Db, deviceTokenId: number): Promise<string | null> {
-  const [tok] = await db.select({ id: deviceToken.id }).from(deviceToken)
-    .where(and(eq(deviceToken.id, deviceTokenId), isNull(deviceToken.revokedAt)))
-  if (!tok) throw createError({ statusCode: 404, statusMessage: 'No such device' })
-  return (await stored(db)).find(d => d.deviceTokenId === deviceTokenId)?.topic ?? null
+  await liveToken(db, deviceTokenId)
+  const [row] = await db.select({ topic: reminderDevice.topic }).from(reminderDevice).where(eq(reminderDevice.deviceTokenId, deviceTokenId))
+  return row?.topic ?? null
 }
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24).replace(/-+$/, '') || 'device'
 
-/** `pd-<slug of name>-<6 hex>`, made once and kept. 404 for a revoked or missing token. */
+/** `pd-<slug of name>-<6 hex>`, made once and kept, safe to call in parallel. 404 for a revoked or missing token. */
 export async function ensureTopic(db: Db, deviceTokenId: number): Promise<string> {
-  const existing = await deviceTopic(db, deviceTokenId)
-  if (existing) return existing
-  const [tok] = await db.select({ name: deviceToken.name }).from(deviceToken).where(eq(deviceToken.id, deviceTokenId))
-  const topic = `pd-${slug(tok!.name)}-${randomBytes(3).toString('hex')}`
-  await setSetting(db, KEY, [...await stored(db), { deviceTokenId, topic }])
-  return topic
+  const { name } = await liveToken(db, deviceTokenId)
+  await db.insert(reminderDevice).values({ deviceTokenId, topic: `pd-${slug(name)}-${randomBytes(3).toString('hex')}` })
+    .onConflictDoNothing({ target: reminderDevice.deviceTokenId })
+  const [row] = await db.select({ topic: reminderDevice.topic }).from(reminderDevice).where(eq(reminderDevice.deviceTokenId, deviceTokenId))
+  return row!.topic
+}
+
+/** Set (or clear) what a device is. A kind needs a topic to be useful, so the topic is made if missing. */
+export async function setDeviceKind(db: Db, deviceTokenId: number, kind: DeviceKind | null): Promise<void> {
+  await ensureTopic(db, deviceTokenId)
+  await db.update(reminderDevice).set({ kind }).where(eq(reminderDevice.deviceTokenId, deviceTokenId))
 }

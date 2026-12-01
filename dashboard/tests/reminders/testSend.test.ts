@@ -106,9 +106,10 @@ test('topic route: makes and returns the topic; 404 for a revoked device', async
   const route = '../../server/api/reminders/devices/[id]/topic.post.ts'
   const { topic } = await callRoute<{ topic: string }>(route, { params: { id: String(phone) } })
   expect(topic).toMatch(/^pd-iphone-[0-9a-f]{6}$/)
-  await db.update(deviceToken).set({ revokedAt: new Date() })
-  const [other] = await db.insert(deviceToken).values({ name: 'x', tokenHash: 'h9', revokedAt: new Date() }).returning()
+  const [other] = await db.insert(deviceToken).values({ name: 'x', tokenHash: 'h9' }).returning()
+  await db.update(deviceToken).set({ revokedAt: new Date() }).where(eq(deviceToken.id, other!.id))
   expect(await statusOf(callRoute(route, { params: { id: String(other!.id) } }))).toBe(404)
+  expect(await statusOf(callRoute(route, { params: { id: String(phone) } }))).toBe(200)
 })
 
 test('recent route: the last 20 reminders, newest first', async () => {
@@ -127,4 +128,16 @@ test('recent route: overnight checks never push a test out of the list', async (
   const { reminders } = await callRoute<{ reminders: Array<{ id: number, kind: string }> }>('../../server/api/reminders/recent.get.ts', { params: {} })
   expect(reminders.map(r => r.id)).toContain(id)
   expect(reminders.every(r => r.kind === 'test')).toBe(true)
+})
+
+test('kind route: sets the kind; 400 for an unknown kind; 404 for a revoked device', async () => {
+  const route = '../../server/api/reminders/devices/[id]/kind.put.ts'
+  expect(await callRoute(route, { params: { id: String(phone) }, body: { kind: 'iphone' } })).toEqual({ ok: true })
+  const { listReminderDevices } = await import('../../server/reminders/devices')
+  expect((await listReminderDevices(db))[0]).toMatchObject({ kind: 'iphone' })
+  expect(await callRoute(route, { params: { id: String(phone) }, body: { kind: null } })).toEqual({ ok: true })
+  expect((await listReminderDevices(db))[0]!.kind).toBeNull()
+  expect(await statusOf(callRoute(route, { params: { id: String(phone) }, body: { kind: 'tv' } }))).not.toBe(200)
+  await db.update(deviceToken).set({ revokedAt: new Date() })
+  expect(await statusOf(callRoute(route, { params: { id: String(phone) }, body: { kind: 'mac' } }))).toBe(404)
 })
