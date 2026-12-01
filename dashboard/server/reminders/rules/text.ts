@@ -16,4 +16,5 @@ export const clock = (d: Date): string => fmt.format(d)
 
 export const MIN = 60_000
 export const minutesSince = (from: Date, now: Date) => (now.getTime() - from.getTime()) / MIN
-export const sentOf = (c: RuleContext, kind: ReminderKind): SentReminder[] => c.sentToday.filter(s => s.kind === kind)
+/** The reminders of a kind sent today. A failed send didn't reach the owner, so it doesn't use up a once-a-day reminder. */
+export const sentOf = (c: RuleContext, kind: ReminderKind): SentReminder[] => c.sentToday.filter(s => s.kind === kind && s.outcome !== 'failed')

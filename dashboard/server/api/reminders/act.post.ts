@@ -1,4 +1,4 @@
-import { and, eq, isNull, or, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import { getDb } from '../../db/client'
 import { reminder } from '../../db/schema'
 import { addLog } from '../../habits/logs'
@@ -12,7 +12,7 @@ const DEFAULT_SNOOZE_MIN = 30
  * A notification button (an ntfy "http" action). Public: the signed reminder id and action are its auth. One-time
  * across all of a reminder's buttons: the first tap records the outcome with a single conditional UPDATE; any later
  * tap of any button, or ntfy retrying, answers `already` and changes nothing. A reminder marked `failed` because ntfy
- * answered late can still be tapped once.
+ * answered late, or settled as ignored after an hour, can still be tapped once.
  * - test: `acted`.
  * - glass (water only): `acted`, and one glass logged with client id `reminder:<id>`, in the same transaction.
  * - snooze: `snoozed`, with `data.snoozeUntil` = now + the reminder's `data.snoozeMin`.
@@ -37,7 +37,9 @@ export default defineEventHandler(async (event) => {
 
   const now = new Date()
   // 'failed' too: ntfy can deliver a message after the publish timed out, and its button then still works.
-  const open = and(eq(reminder.id, id), or(isNull(reminder.outcome), eq(reminder.outcome, 'failed')))
+  // 'ignored' too: the job settles an untouched reminder after an hour, but the notification may still be on the
+  // lock screen, and a late tap is still the owner's answer.
+  const open = and(eq(reminder.id, id), or(isNull(reminder.outcome), inArray(reminder.outcome, ['failed', 'ignored'])))
   const done = await db.transaction(async (tx) => {
     if (a === 'snooze') {
       const min = typeof existing.data.snoozeMin === 'number' ? existing.data.snoozeMin : DEFAULT_SNOOZE_MIN

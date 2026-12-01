@@ -194,3 +194,10 @@ test('quiet hours: only afterBed, with use in the last 5 min', async () => {
   expect(sent[0]!.message).toBe("It's 00:40. Time to sleep.")
   void setting
 })
+
+test('steps uploaded just now may still miss the last minutes: phone use up to the upload is not confirmed', async () => {
+  await setSetting(db, 'app.devices', { p2: { name: 'Android', platform: 'android', lastHealthAt: NOW.toISOString() } })
+  await upsertEvents(db, [app('a1', 'android', '12:30', '13:59')])
+  const res = await run()
+  expect((res.stats as { due: string[] }).due).not.toContain('walk')
+})

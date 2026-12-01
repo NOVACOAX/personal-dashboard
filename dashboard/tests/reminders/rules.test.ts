@@ -152,3 +152,14 @@ describe('sleep', () => {
     expect(rules.afterBed(base(now, { anyUseWithin5Min: true, sentToday: [sent('afterBed', '00:30', { sentAt: T('00:30', '2026-12-02') })] }))).toBeNull()
   })
 })
+
+describe('review fixes', () => {
+  test('no doom reminder without a doom limit (habit archived)', () => {
+    expect(rules.doomLimit(base(T('09:30'), { doom: { minutes: 0, limitMin: 0 } }))).toBeNull()
+    expect(rules.doom40(base(T('15:00'), { doom: { minutes: 50, limitMin: 0 } }))).toBeNull()
+  })
+  test('a failed send does not use up a once-a-day reminder', () => {
+    expect(rules.windDown(base(T('23:35'), { sentToday: [sent('windDown', '23:30', { outcome: 'failed' })] }))).not.toBeNull()
+    expect(rules.reading(base(T('21:10'), { reading: { minutes: 0, goalMin: 20, now: false }, sentToday: [sent('reading', '21:00', { outcome: 'failed' })] }))).not.toBeNull()
+  })
+})

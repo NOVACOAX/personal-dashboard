@@ -15,7 +15,7 @@ export interface RecentReminder {
 export type DeviceKind = 'mac' | 'iphone' | 'android'
 export const KIND_LABELS: Record<DeviceKind, string> = { mac: 'Mac', iphone: 'iPhone', android: 'Android' }
 
-export interface ReminderDevice { deviceTokenId: number, name: string, topic: string | null, kind: DeviceKind | null, lastUsedAt: string | null }
+export interface ReminderDevice { deviceTokenId: number, name: string, topic: string | null, kind: DeviceKind | null, lastUsedAt: string | null, subscribed: boolean }
 
 /** How the last test to a device went: "Sent 14:05", "Tapped 14:06" or "Failed: ntfy unreachable". */
 export function lastTestLine(recent: RecentReminder[], deviceTokenId: number): { text: string, tone: 'plain' | 'good' | 'bad' } | null {

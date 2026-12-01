@@ -21,7 +21,7 @@ export type GEvent = {
 export type CalendarResponse = 'accepted' | 'declined' | 'tentative' | 'needsAction'
 const RESPONSES: readonly string[] = ['accepted', 'declined', 'tentative', 'needsAction'] satisfies CalendarResponse[]
 
-/** Hugh's own answer to an event. One he made himself with no guests counts as accepted (spec §5.8). */
+/** The owner's own answer to an event. One they made themselves with no guests counts as accepted (spec §5.8). */
 function responseOf(e: GEvent): CalendarResponse | null {
   const self = e.attendees?.find(a => a?.self)
   if (self) return RESPONSES.includes(self.responseStatus ?? '') ? self.responseStatus as CalendarResponse : null
@@ -64,7 +64,7 @@ export function calendarClient(token: string, fetchFn: typeof fetch) {
 }
 
 /**
- * A Google event → a calendar event. Descriptions are left out (private, and long). `own`: the calendar is Hugh's
+ * A Google event → a calendar event. Descriptions are left out (private, and long). `own`: the calendar is the owner's
  * (accessRole owner), so its events can count for reminders.
  */
 export function eventToEvent(calendarId: string, calendarName: string, e: GEvent, cal: { own: boolean } = { own: false }): NewEvent | null {

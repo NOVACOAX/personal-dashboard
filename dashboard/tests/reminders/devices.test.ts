@@ -22,7 +22,7 @@ test('lists only non-revoked tokens, with their topics and kinds', async () => {
   const topic = await ensureTopic(db, iphone)
   const list = await listReminderDevices(db)
   expect(list.map(d => d.deviceTokenId).sort()).toEqual([iphone, android].sort())
-  expect(list.find(d => d.deviceTokenId === iphone)).toEqual({ deviceTokenId: iphone, name: 'iPhone', topic, kind: null, lastUsedAt: '2026-11-30T10:00:00.000Z' })
+  expect(list.find(d => d.deviceTokenId === iphone)).toEqual({ deviceTokenId: iphone, name: 'iPhone', topic, kind: null, lastUsedAt: '2026-11-30T10:00:00.000Z', subscribed: false })
   expect(list.find(d => d.deviceTokenId === android)).toMatchObject({ name: 'android', topic: null, kind: null, lastUsedAt: null })
 })
 

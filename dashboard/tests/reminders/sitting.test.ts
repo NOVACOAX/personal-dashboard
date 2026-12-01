@@ -74,3 +74,14 @@ test('lastUse and activeKinds', () => {
   expect(lastUse(s, NOW)).toEqual({ mac: T('13:58'), iphone: T('13:50'), tv: NOW })
   expect(activeKinds(s, NOW).sort()).toEqual(['mac', 'tv'])
 })
+
+describe('review fixes', () => {
+  test('a phone glance during steady Mac use does not need fresh steps', () => {
+    const s = sittingSpell(sig({ use: [span('mac', '13:00', '14:00'), span('iphone', '13:30', '13:32')], stepsKnownUntil: { iphone: T('09:00') } }), NOW)!
+    expect(s).toMatchObject({ minutes: 60, confirmed: true })
+  })
+  test('phone use outside the Mac use still needs fresh steps', () => {
+    const s = sittingSpell(sig({ use: [span('mac', '13:00', '13:40'), span('iphone', '13:35', '14:00')], stepsKnownUntil: { iphone: T('09:00') } }), NOW)!
+    expect(s.confirmed).toBe(false)
+  })
+})

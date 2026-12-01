@@ -25,6 +25,11 @@ const LOOKBACK = 6 * HOUR
 /** An early start is the first event of the next day from this local time on (an event after midnight isn't one). */
 const EARLY_FROM = '04:00'
 const READING_NOW = 10 * MIN
+/**
+ * A phone's health store can receive a walk's steps a few minutes late, so an upload says nothing certain about its
+ * last minutes: steps count as known until this long before the upload.
+ */
+const HEALTH_LAG = 5 * MIN
 
 // ---- the night and the calendar ----
 
@@ -110,7 +115,7 @@ export async function readSignals(db: Db, now: Date): Promise<Signals> {
   for (const dev of Object.values(appDevices)) {
     const k = HEALTH_KIND[dev.platform]
     if (!k || !dev.lastHealthAt) continue
-    const at = new Date(dev.lastHealthAt)
+    const at = new Date(new Date(dev.lastHealthAt).getTime() - HEALTH_LAG)
     if (!stepsKnownUntil[k] || at > stepsKnownUntil[k]!) stepsKnownUntil[k] = at
   }
 

@@ -5,13 +5,17 @@ import type { EventRow } from '../events/store'
 
 const data = (e: EventRow) => e.data as Record<string, unknown>
 
+const MULTI_DAY_MS = 24 * 60 * 60_000
+
 /**
- * Whether a calendar event counts for reminders (spec §5.8): timed, on Hugh's own calendar, and accepted by him.
- * All-day events, shared calendars and events he declined, marked maybe or hasn't answered are ignored.
+ * Whether a calendar event counts for reminders (spec §5.8): timed, on the owner's own calendar, and accepted.
+ * All-day and multi-day events (a day or longer), shared calendars and events declined, marked maybe or not
+ * answered are ignored.
  */
 export function qualifies(e: EventRow): boolean {
   const d = data(e)
-  return e.source === 'calendar' && d.allDay !== true && d.own === true && d.response === 'accepted' && d.status !== 'cancelled'
+  const multiDay = e.endAt !== null && e.endAt.getTime() - e.startAt.getTime() >= MULTI_DAY_MS
+  return e.source === 'calendar' && d.allDay !== true && !multiDay && d.own === true && d.response === 'accepted' && d.status !== 'cancelled'
 }
 
 /** The calendar id part of `<calendarId>:<eventId>` (Google's event ids have no colon). */

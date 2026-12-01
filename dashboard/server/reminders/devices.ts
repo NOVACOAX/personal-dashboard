@@ -8,16 +8,17 @@ export const DEVICE_KINDS: readonly DeviceKind[] = ['mac', 'iphone', 'android']
 
 /**
  * A device that can get reminders: a non-revoked device token, its ntfy topic once made, and its kind once set.
- * Routing only ever picks a device with both.
+ * Routing only ever picks a device with both. `subscribed`: it has fetched its own ntfy login (GET
+ * /api/reminders/me), which is how Mac Hearth starts listening; phones read with the owner's login instead.
  */
-export interface ReminderDevice { deviceTokenId: number, name: string, topic: string | null, kind: DeviceKind | null, lastUsedAt: string | null }
+export interface ReminderDevice { deviceTokenId: number, name: string, topic: string | null, kind: DeviceKind | null, lastUsedAt: string | null, subscribed: boolean }
 
 export async function listReminderDevices(db: Db): Promise<ReminderDevice[]> {
   const rows = await db.select({
-    id: deviceToken.id, name: deviceToken.name, lastUsedAt: deviceToken.lastUsedAt, topic: reminderDevice.topic, kind: reminderDevice.kind,
+    id: deviceToken.id, name: deviceToken.name, lastUsedAt: deviceToken.lastUsedAt, topic: reminderDevice.topic, kind: reminderDevice.kind, ntfyUser: reminderDevice.ntfyUser,
   }).from(deviceToken).leftJoin(reminderDevice, eq(reminderDevice.deviceTokenId, deviceToken.id))
     .where(isNull(deviceToken.revokedAt)).orderBy(deviceToken.id)
-  return rows.map(r => ({ deviceTokenId: r.id, name: r.name, topic: r.topic ?? null, kind: r.kind ?? null, lastUsedAt: r.lastUsedAt?.toISOString() ?? null }))
+  return rows.map(r => ({ deviceTokenId: r.id, name: r.name, topic: r.topic ?? null, kind: r.kind ?? null, lastUsedAt: r.lastUsedAt?.toISOString() ?? null, subscribed: r.ntfyUser != null }))
 }
 
 /** The name of a non-revoked device token; 404 otherwise. */

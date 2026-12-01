@@ -159,4 +159,18 @@ describe('glass and snooze (build 2)', () => {
     expect(await glassLogs()).toHaveLength(1)
     expect((await row(water)).outcome).toBe('acted')
   })
+
+  test('a late tap on a reminder settled as ignored still counts, once', async () => {
+    await db.update(reminder).set({ outcome: 'ignored', outcomeAt: new Date('2026-12-01T11:00:00Z') }).where(eq(reminder.id, water))
+    expect(await tap(q(water, 'glass'))).toEqual({ ok: true })
+    expect(await tap(q(water, 'glass'))).toEqual({ ok: true, already: true })
+    expect(await glassLogs()).toHaveLength(1)
+    expect((await row(water)).outcome).toBe('acted')
+  })
+
+  test('a tap on a reminder cleared by a glass logged elsewhere adds nothing', async () => {
+    await db.update(reminder).set({ outcome: 'cleared' }).where(eq(reminder.id, water))
+    expect(await tap(q(water, 'glass'))).toEqual({ ok: true, already: true })
+    expect(await glassLogs()).toHaveLength(0)
+  })
 })

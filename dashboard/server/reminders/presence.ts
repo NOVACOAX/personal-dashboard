@@ -107,8 +107,9 @@ function lastWalkEnd(sig: Signals, now: Date): number | null {
  * It started at the latest of: the end of the last walk, the last move, and the end of the last gap of IDLE_GAP or
  * more with nothing in use on any device (or the first use seen). Idle for IDLE_GAP right now means it restarts now.
  * `confirmed` is false when a phone was in use during it after that phone's steps were last known (more than
- * ACTIVE_NOW after), or with no step data from that phone at all: a walk could hide there (§5.2 "never on stale
- * data"). Mac and TV use need no step data.
+ * ACTIVE_NOW after), or with no step data from that phone at all, at a time the Mac or TV wasn't also in use: a walk
+ * could hide there (§5.2 "never on stale data": only when the phone is the only signal). Mac and TV use need no
+ * step data.
  */
 export function sittingSpell(sig: Signals, now: Date): { since: Date, minutes: number, confirmed: boolean } | null {
   const spans = sig.use.filter(s => s.start <= now).map(s => ({ kind: s.kind, start: t(s.start), end: t(clip(s.end, now)) }))
@@ -128,11 +129,21 @@ export function sittingSpell(sig: Signals, now: Date): { since: Date, minutes: n
   const moves = sig.moves.filter(m => m <= now).map(t)
   const since = Math.min(t(now), Math.max(stretch, lastWalkEnd(sig, now) ?? -Infinity, ...moves))
 
+  // Phone use the Mac or TV doesn't already cover, after that phone's steps were last known, could hide a walk.
+  const seated = spans.filter(s => s.kind === 'mac' || s.kind === 'tv')
+  const uncovered = (from: number, to: number): number => {
+    let left: [number, number][] = [[from, to]]
+    for (const c of seated) {
+      left = left.flatMap(([a, b]): [number, number][] => (c.end <= a || c.start >= b ? [[a, b]] : [[a, Math.max(a, c.start)], [Math.min(b, c.end), b]]))
+        .filter(([a, b]) => b > a)
+    }
+    return left.reduce((n, [a, b]) => n + (b - a), 0)
+  }
   const confirmed = spans.every((s) => {
     if (s.kind !== 'iphone' && s.kind !== 'android') return true
-    if (s.end < since) return true
     const known = sig.stepsKnownUntil[s.kind]
-    return known !== undefined && s.end - t(known) <= ACTIVE_NOW
+    const staleFrom = Math.max(s.start, since, known === undefined ? -Infinity : t(known) + ACTIVE_NOW)
+    return staleFrom >= s.end || uncovered(staleFrom, s.end) === 0
   })
   return { since: new Date(since), minutes: Math.floor((t(now) - since) / MIN), confirmed }
 }

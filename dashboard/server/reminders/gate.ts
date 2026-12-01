@@ -9,6 +9,7 @@ const SWITCH: Record<ReminderKind, keyof ReminderSettings> = {
 /** These wait during an event marked "Quiet during this" and go out after it (spec §5.8). */
 const WAITS_FOR_EVENT: readonly ReminderKind[] = ['water', 'walk', 'doom40', 'doomLimit']
 /** Its own rule spaces it (one follow-up 30 min later, spec §5.5), so the once-an-hour limit doesn't apply. */
+const RETRY_FAILED_MIN = 10
 const OWN_SPACING: readonly ReminderKind[] = ['stopWork']
 
 /**
@@ -26,8 +27,12 @@ export function gate(due: Due, c: RuleContext): { send: true } | { send: false, 
   const newest = mine[mine.length - 1]
   if (!newest) return { send: true }
   if (newest.snoozeUntil && newest.snoozeUntil > c.now) return no('snoozed')
-  if (OWN_SPACING.includes(due.kind)) return { send: true }
+  // A snooze ends when it said it would, not an hour after the reminder.
+  if (newest.outcome === 'snoozed') return { send: true }
   const since = c.now.getTime() - newest.sentAt.getTime()
+  // A failed send (ntfy down) never reached the owner: try again after a short wait.
+  if (newest.outcome === 'failed') return since < RETRY_FAILED_MIN * MIN ? no('retry wait') : { send: true }
+  if (OWN_SPACING.includes(due.kind)) return { send: true }
   if (since < 60 * MIN) return no('once an hour')
   // Back-off: n ignored in a row (newest first) → wait 60 × n min, at most 3 h. A second ignored water waits 2 h.
   let n = 0

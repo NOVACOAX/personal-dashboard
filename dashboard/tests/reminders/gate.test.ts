@@ -69,3 +69,16 @@ test('off switch blocks', () => {
   expect(gate(due('windDown'), ctx(T('23:30'), { settings: off }))).toEqual({ send: false, reason: 'off' })
   expect(gate(due('walk'), ctx(T('14:00'), { settings: off }))).toEqual({ send: true })
 })
+
+describe('review fixes', () => {
+  test('a snooze ends when it says: walk snoozed 13:31 for 20 min goes again at 13:51', () => {
+    const s = [sent('walk', T('13:30'), { outcome: 'snoozed', snoozeUntil: T('13:51') })]
+    expect(gate(due('walk'), ctx(T('13:50'), { sentToday: s }))).toEqual({ send: false, reason: 'snoozed' })
+    expect(gate(due('walk'), ctx(T('13:51'), { sentToday: s }))).toEqual({ send: true })
+  })
+  test('a failed send is retried after 10 min, not an hour', () => {
+    const s = [sent('water', T('13:30'), { outcome: 'failed' })]
+    expect(gate(due('water'), ctx(T('13:35'), { sentToday: s }))).toEqual({ send: false, reason: 'retry wait' })
+    expect(gate(due('water'), ctx(T('13:40'), { sentToday: s }))).toEqual({ send: true })
+  })
+})

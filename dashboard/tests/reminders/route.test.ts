@@ -3,8 +3,8 @@ import { pickDevice } from '../../server/reminders/route'
 
 const NOW = new Date('2026-12-01T14:00:00+03:00')
 const ago = (min: number) => new Date(NOW.getTime() - min * 60_000)
-const dev = (id: number, kind: ReminderDevice['kind'], topic: string | null = `pd-${id}`, lastUsedAt: string | null = null): ReminderDevice =>
-  ({ deviceTokenId: id, name: `d${id}`, topic, kind, lastUsedAt })
+const dev = (id: number, kind: ReminderDevice['kind'], topic: string | null = `pd-${id}`, lastUsedAt: string | null = null, subscribed = true): ReminderDevice =>
+  ({ deviceTokenId: id, name: `d${id}`, topic, kind, lastUsedAt, subscribed })
 const MAC = dev(1, 'mac')
 const IPHONE = dev(2, 'iphone')
 const ANDROID = dev(3, 'android')
@@ -49,4 +49,8 @@ test('Mac only, no phone use known: the phone device whose token was used last',
 
 test('no device usable → null', () => {
   expect(pickDevice({ iphone: ago(1) }, [dev(2, null), dev(3, 'android', null)], NOW)).toBeNull()
+})
+
+test('a Mac that has never fetched its ntfy login (Hearth not listening yet) gets nothing', () => {
+  expect(pickDevice({ mac: ago(1), android: ago(30) }, [dev(1, 'mac', 'pd-1', null, false), IPHONE, ANDROID], NOW)).toBe(ANDROID)
 })

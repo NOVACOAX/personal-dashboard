@@ -75,3 +75,10 @@ test('quiet GET: an event row\'s quiet state, 404 for a non-calendar event', asy
   expect(await get(cal.id)).toMatchObject({ quiet: true, quietScope: 'series' })
   expect(await statusOf(get(rows.find(r => r.source === 'wakatime')!.id))).toBe(404)
 })
+
+test('a timed multi-day event does not count (spec §5.8)', () => {
+  const trip = { ...row({}), startAt: new Date('2026-12-05T04:00:00Z'), endAt: new Date('2026-12-07T15:00:00Z') }
+  expect(qualifies(trip)).toBe(false)
+  const lateDinner = { ...row({}), startAt: new Date('2026-12-05T18:00:00Z'), endAt: new Date('2026-12-05T22:30:00Z') }
+  expect(qualifies(lateDinner)).toBe(true)
+})

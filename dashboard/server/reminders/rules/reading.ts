@@ -3,7 +3,7 @@ import { minutesSince, sentOf } from './text'
 import type { Rule } from './types'
 
 /**
- * Reading (spec §5.4): from `reading.at` until wind-down, while the Reading habit isn't met and Hugh isn't reading.
+ * Reading (spec §5.4): from `reading.at` until wind-down, while the Reading habit isn't met and the owner isn't reading.
  * At most two a day, the second at least an hour after the first.
  */
 export const reading: Rule = (c) => {
