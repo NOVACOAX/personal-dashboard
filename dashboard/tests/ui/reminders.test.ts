@@ -47,3 +47,22 @@ describe('Settings › Reminders helpers (build 2)', async () => {
     expect(settingsErrors('Something else')).toEqual({})
   })
 })
+
+describe('the Mac row says whether Hearth is listening (build 3)', async () => {
+  const { listeningLine } = await import('../../app/utils/reminders')
+  const NOW = new Date('2026-12-02T11:06:00Z') // 14:06 Nairobi
+  const d = (o: Partial<{ kind: 'mac' | 'iphone' | 'android' | null, lastPingAt: string | null, listening: boolean | null }>) =>
+    ({ kind: 'mac' as const, lastPingAt: null, listening: null, ...o })
+
+  test('listening: a ping under 2 min old that says listening', () => {
+    expect(listeningLine(d({ lastPingAt: '2026-12-02T11:05:00Z', listening: true }), NOW)).toEqual({ text: 'Listening · 14:05', tone: 'good' })
+  })
+  test('not listening: the newest ping says false, or is old', () => {
+    expect(listeningLine(d({ lastPingAt: '2026-12-02T11:05:00Z', listening: false }), NOW)).toEqual({ text: 'Not listening · last heard 14:05', tone: 'bad' })
+    expect(listeningLine(d({ lastPingAt: '2026-12-02T10:10:00Z', listening: true }), NOW)).toEqual({ text: 'Not listening · last heard 13:10', tone: 'bad' })
+  })
+  test('never pinged; phones get no line', () => {
+    expect(listeningLine(d({}), NOW)).toEqual({ text: "Hearth hasn't checked in", tone: 'plain' })
+    expect(listeningLine(d({ kind: 'iphone', lastPingAt: '2026-12-02T11:05:00Z' }), NOW)).toBeNull()
+  })
+})

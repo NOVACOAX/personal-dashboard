@@ -15,7 +15,23 @@ export interface RecentReminder {
 export type DeviceKind = 'mac' | 'iphone' | 'android'
 export const KIND_LABELS: Record<DeviceKind, string> = { mac: 'Mac', iphone: 'iPhone', android: 'Android' }
 
-export interface ReminderDevice { deviceTokenId: number, name: string, topic: string | null, kind: DeviceKind | null, lastUsedAt: string | null, subscribed: boolean }
+export interface ReminderDevice {
+  deviceTokenId: number, name: string, topic: string | null, kind: DeviceKind | null, lastUsedAt: string | null, subscribed: boolean
+  /** A Mac's newest presence ping, and whether Hearth's listener was open then; null for other kinds. */
+  lastPingAt: string | null, listening: boolean | null
+}
+
+/** Mac Hearth pings every minute; a ping older than this means it isn't (the server's MAC_ACTIVE). */
+const LISTEN_FRESH_MS = 2 * 60_000
+
+/** A Mac row's line: "Listening · 14:05", "Not listening · last heard 13:10" or "Hearth hasn't checked in". */
+export function listeningLine(d: Pick<ReminderDevice, 'kind' | 'lastPingAt' | 'listening'>, now: Date): { text: string, tone: 'plain' | 'good' | 'bad' } | null {
+  if (d.kind !== 'mac') return null
+  if (!d.lastPingAt) return { text: "Hearth hasn't checked in", tone: 'plain' }
+  const fresh = now.getTime() - new Date(d.lastPingAt).getTime() <= LISTEN_FRESH_MS
+  if (fresh && d.listening) return { text: `Listening · ${fmtClock(d.lastPingAt)}`, tone: 'good' }
+  return { text: `Not listening · last heard ${fmtClock(d.lastPingAt)}`, tone: 'bad' }
+}
 
 /** How the last test to a device went: "Sent 14:05", "Tapped 14:06" or "Failed: ntfy unreachable". */
 export function lastTestLine(recent: RecentReminder[], deviceTokenId: number): { text: string, tone: 'plain' | 'good' | 'bad' } | null {

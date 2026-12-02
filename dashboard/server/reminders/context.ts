@@ -15,7 +15,7 @@ import type { Timer } from '../books/timer'
 import { qualifies, quietKeys, quietScope } from './calendar'
 import { type ReminderDevice, listReminderDevices } from './devices'
 import { type NightPlan, nightAt, nightPlan } from './night'
-import { type Kind, MOVE_M, type Signals, type Span, lastUse, macVideoNow, presenceSpans, sittingSpell } from './presence'
+import { type Kind, MOVE_M, type Signals, type Span, lastUse, macListeningNow, macVideoNow, presenceSpans, sittingSpell } from './presence'
 import { REMINDER_KINDS, type ReminderKind, type RuleContext, type SentReminder } from './rules'
 import { type ReminderSettings, getReminderSettings, pausedToday } from './settings'
 
@@ -139,12 +139,13 @@ export async function readSentToday(db: Db, dayStart: Date): Promise<SentReminde
 // ---- the whole context ----
 
 /** Every read of a reminders run, once. Everything after this is pure. */
-export async function buildContext(db: Db, now: Date): Promise<{ ctx: RuleContext, devices: ReminderDevice[], last: Partial<Record<Kind, Date>> }> {
+export async function buildContext(db: Db, now: Date): Promise<{ ctx: RuleContext, devices: ReminderDevice[], last: Partial<Record<Kind, Date>>, macListening: boolean }> {
   await ensureBuiltins(db)
   const settings = await getReminderSettings(db)
   const today = localDate(now)
-  const [{ night, dayStart, quietEventNow }, paused, devices, sig, habits, glass] = await Promise.all([
+  const [{ night, dayStart, quietEventNow }, paused, devices, sig, habits, glass, macListening] = await Promise.all([
     nightContext(db, now, settings), pausedToday(db, now), listReminderDevices(db), readSignals(db, now), listHabits(db), glassMl(db),
+    macListeningNow(db, now),
   ])
   const habit = (key: string) => habits.find(h => h.key === key)
   const valueOf = async (key: string) => {
@@ -177,5 +178,5 @@ export async function buildContext(db: Db, now: Date): Promise<{ ctx: RuleContex
     codingLastAt: codingEnds.length ? new Date(Math.max(...codingEnds)) : null,
     anyUseWithin5Min: Object.values(last).some(d => now.getTime() - d.getTime() <= 5 * MIN),
   }
-  return { ctx, devices, last }
+  return { ctx, devices, last, macListening }
 }

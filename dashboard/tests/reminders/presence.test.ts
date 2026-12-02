@@ -71,3 +71,40 @@ test('macVideoNow: the newest Mac ping under 2 min old decides', async () => {
   expect(await macVideoNow(db, NOW)).toBe(true)
   expect(await macVideoNow(db, new Date('2026-12-01T14:05:00+03:00'))).toBe(false)
 })
+
+test('stores listening when sent, null when left out', async () => {
+  await ingest({ at: '2026-12-01T13:59:00+03:00', idleSec: 0, video: false, listening: true }, { id: mac, name: 'MacBook' })
+  await ingest({ at: '2026-12-01T13:59:30+03:00', idleSec: 0, video: false }, { id: phone, name: 'Phone' })
+  const rows = await db.select().from(presence).orderBy(presence.at)
+  expect(rows.map(r => r.listening)).toEqual([true, null])
+  expect(await statusOf(ingest({ at: NOW.toISOString(), idleSec: 0, video: false, listening: 'yes' }, { id: mac, name: 'MacBook' }))).toBe(400)
+})
+
+test('macListeningNow is true only when the newest Mac ping under 2 min old says listening: true', async () => {
+  const { macListeningNow } = await import('../../server/reminders/presence')
+  await setDeviceKind(db, mac, 'mac')
+  await setDeviceKind(db, phone, 'android')
+  const ping = (id: number, secAgo: number, listening: boolean | null) =>
+    db.insert(presence).values({ deviceTokenId: id, at: new Date(NOW.getTime() - secAgo * 1000), idleSec: 0, video: false, listening })
+
+  expect(await macListeningNow(db, NOW)).toBe(false)
+  await ping(mac, 30, true)
+  expect(await macListeningNow(db, NOW)).toBe(true)
+
+  // The newest says false, an older one said true.
+  await ping(mac, 10, false)
+  expect(await macListeningNow(db, NOW)).toBe(false)
+
+  await db.delete(presence)
+  await ping(mac, 180, true)
+  expect(await macListeningNow(db, NOW)).toBe(false)
+
+  await db.delete(presence)
+  await ping(phone, 10, true)
+  expect(await macListeningNow(db, NOW)).toBe(false)
+
+  // An older client that leaves the field out reads as not listening.
+  await db.delete(presence)
+  await ping(mac, 10, null)
+  expect(await macListeningNow(db, NOW)).toBe(false)
+})

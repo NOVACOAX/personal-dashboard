@@ -104,6 +104,29 @@ test('(RF 5) a Mac device with a topic but no kind gets nothing', async () => {
   expect(sent[0]!.topic).not.toBe(macTopic)
 })
 
+test('the job routes past a Mac whose newest ping says listening: false', async () => {
+  const { ensureTopic } = await import('../../server/reminders/devices')
+  const { reminderDevice } = await import('../../server/db/schema')
+  await setDeviceKind(db, mac, 'mac')
+  const macTopic = await ensureTopic(db, mac)
+  await db.update(reminderDevice).set({ ntfyUser: 'dev-x' }).where(eq(reminderDevice.deviceTokenId, mac))
+  await upsertEvents(db, [app('i1', 'ios', '13:00', '13:20')])
+  await db.insert(presence).values([
+    { deviceTokenId: mac, at: T('13:59'), idleSec: 5, video: false, listening: true },
+    { deviceTokenId: mac, at: new Date(NOW.getTime() - 20_000), idleSec: 5, video: false, listening: false },
+  ])
+  const res = await run()
+  expect(res.stats).toMatchObject({ sent: 'water', device: 'iphone' })
+  expect(sent.map(m => m.topic)).toEqual([topics.iphone])
+
+  await db.delete(reminder)
+  sent.length = 0
+  await db.insert(presence).values({ deviceTokenId: mac, at: new Date(NOW.getTime() - 5_000), idleSec: 5, video: false, listening: true })
+  const again = await run()
+  expect(again.stats).toMatchObject({ sent: 'water', device: 'mac' })
+  expect(sent.map(m => m.topic)).toEqual([macTopic])
+})
+
 test('(RF 4) nothing used for an hour → no publish, stats say no device', async () => {
   await upsertEvents(db, [app('i1', 'ios', '12:00', '13:00')])
   const res = await run()

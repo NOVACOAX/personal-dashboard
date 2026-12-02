@@ -4,7 +4,7 @@ import { habitLog, presence, reminder } from '../db/schema'
 import { listHabits } from '../habits/store'
 import { defineJob } from '../jobs/runner'
 import { appUrls } from '../lib/appUrls'
-import { localDate } from '../lib/dates'
+import { HOME_TZ, localDate } from '../lib/dates'
 import { getSetting, setSetting } from '../settings/store'
 import { actionUrl } from './actions'
 import { type ReminderConfig, reminderConfig } from './config'
@@ -62,7 +62,7 @@ function buttons(due: Due, cfg: ReminderConfig, id: number): NtfyAction[] {
 /** Once a day, from 03:00: presence older than 2 days, reminders older than a year. */
 async function prune(db: Db, now: Date): Promise<boolean> {
   const today = localDate(now)
-  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', hour: '2-digit', hourCycle: 'h23' }).format(now))
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: HOME_TZ, hour: '2-digit', hourCycle: 'h23' }).format(now))
   if (hour < PRUNE_AT_HOUR || (await getSetting<string>(db, PRUNED_ON)) === today) return false
   await db.delete(presence).where(lt(presence.at, new Date(now.getTime() - 2 * DAY)))
   await db.delete(reminder).where(lt(reminder.sentAt, new Date(now.getTime() - 365 * DAY)))
@@ -84,7 +84,7 @@ export const remindersJob = defineJob({
     const stats: Record<string, unknown> = {}
     if (await prune(db, now)) stats.pruned = true
 
-    const { ctx, devices, last } = await buildContext(db, now)
+    const { ctx, devices, last, macListening } = await buildContext(db, now)
     const settled = await settle(db, ctx)
     if (settled) {
       stats.settled = settled
@@ -103,7 +103,7 @@ export const remindersJob = defineJob({
 
     const next = passing[0]
     if (next) {
-      const device = pickDevice(last, devices, now)
+      const device = pickDevice(last, devices, now, macListening)
       if (!device) held[next.kind] = 'no device'
       else {
         stats.sent = next.kind

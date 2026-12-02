@@ -7,6 +7,7 @@ import { createTestDb, createTestDbUpTo } from '../helpers/db'
 import { statusOf } from '../helpers/route'
 
 let db: Db
+vi.mock('../../server/db/client', () => ({ getDb: () => db }))
 let iphone: number, android: number, old: number
 beforeEach(async () => {
   db = await createTestDb()
@@ -103,5 +104,35 @@ describe('migration 0014', () => {
     const { db: odb, migrateRest } = await createTestDbUpTo(13)
     await migrateRest()
     expect(await odb.select().from(reminderDevice)).toHaveLength(0)
+  })
+})
+
+describe('the devices list route (build 3)', () => {
+  test('a Mac row gains its newest ping time and listening; other kinds get nulls', async () => {
+    const { presence } = await import('../../server/db/schema')
+    const { callRoute } = await import('../helpers/route')
+    const [mac] = await db.insert(deviceToken).values({ name: 'MacBook', tokenHash: 'h4' }).returning()
+    await setDeviceKind(db, mac!.id, 'mac')
+    await setDeviceKind(db, iphone, 'iphone')
+    await db.insert(presence).values([
+      { deviceTokenId: mac!.id, at: new Date('2026-12-02T11:04:00Z'), idleSec: 0, video: false, listening: true },
+      { deviceTokenId: mac!.id, at: new Date('2026-12-02T11:05:00Z'), idleSec: 0, video: false, listening: false },
+      { deviceTokenId: iphone, at: new Date('2026-12-02T11:06:00Z'), idleSec: 0, video: false, listening: null },
+    ])
+    const res = await callRoute<{ devices: { deviceTokenId: number, lastPingAt: string | null, listening: boolean | null }[] }>(
+      '../../server/api/reminders/devices/index.get.ts', { params: {} })
+    const byId = Object.fromEntries(res.devices.map(d => [d.deviceTokenId, d]))
+    expect(byId[mac!.id]).toMatchObject({ lastPingAt: '2026-12-02T11:05:00.000Z', listening: false })
+    expect(byId[iphone]).toMatchObject({ lastPingAt: null, listening: null })
+    expect(byId[android]).toMatchObject({ lastPingAt: null, listening: null })
+  })
+
+  test('a Mac that never pinged: nulls', async () => {
+    const { callRoute } = await import('../helpers/route')
+    const [mac] = await db.insert(deviceToken).values({ name: 'MacBook', tokenHash: 'h4' }).returning()
+    await setDeviceKind(db, mac!.id, 'mac')
+    const res = await callRoute<{ devices: { deviceTokenId: number, lastPingAt: string | null, listening: boolean | null }[] }>(
+      '../../server/api/reminders/devices/index.get.ts', { params: {} })
+    expect(res.devices.find(d => d.deviceTokenId === mac!.id)).toMatchObject({ lastPingAt: null, listening: null })
   })
 })
