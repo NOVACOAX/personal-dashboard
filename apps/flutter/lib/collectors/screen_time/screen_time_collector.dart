@@ -7,23 +7,23 @@ import '../collector.dart';
 import 'sessionize.dart';
 import 'usage_channel.dart';
 
-/// Android screen time: the last 7 days of app sessions, sent every run in the Mac helper's format to
-/// `/api/ingest/screentime` (`platform: 'android'`). Android keeps these events for about a week.
+/// Android screen time: the last 7 days of app sessions (the 15-minute quick run: the last 6 hours), sent in the Mac
+/// helper's format to `/api/ingest/screentime` (`platform: 'android'`). Android keeps these events for about a week.
 class ScreenTimeCollector implements Collector {
-  ScreenTimeCollector(this.usage, this.kv, {required this.appVersion, required this.osBuild});
+  ScreenTimeCollector(this.usage, this.kv, {required this.appVersion, required this.osBuild, this.window = const Duration(days: 7)});
 
   final UsageSource usage;
   final KeyValueStore kv;
   final String appVersion;
   final String? osBuild;
 
-  /// Sessions starting in the last 7 days are sent...
-  static const window = Duration(days: 7);
+  /// Sessions starting in this window are sent...
+  final Duration window;
 
   /// ...but events are read from a day earlier, so a visit the window's edge cuts (screens of one app are joined
   /// into one session, keyed by its first start) is always built from its true first piece, and never sent again
   /// under a later start.
-  static const _lookBack = Duration(days: 8);
+  Duration get _lookBack => window + const Duration(days: 1);
 
   /// The dashboard keeps at most 20 icons per upload; the rest go next run.
   static const maxIcons = 20;
@@ -80,7 +80,8 @@ class ScreenTimeCollector implements Collector {
       return const CollectResult(ok: false, problem: "Couldn't reach the dashboard — will try again next hour");
     }
     if (icons.isNotEmpty) await kv.set(_kSentIcons, jsonEncode([...sent, ...icons.keys]));
-    return CollectResult(ok: true, summary: 'Sent ${plural(sessions.length, 'session')} from the last 7 days');
+    final span = window.inDays >= 1 && window.inHours % 24 == 0 ? plural(window.inDays, 'day') : plural(window.inHours, 'hour');
+    return CollectResult(ok: true, summary: 'Sent ${plural(sessions.length, 'session')} from the last $span');
   }
 
   Future<Set<String>> _sentIcons() async {

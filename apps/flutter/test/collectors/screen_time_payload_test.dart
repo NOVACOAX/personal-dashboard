@@ -139,6 +139,21 @@ void main() {
     }
     expect(starts, {s.millisecondsSinceEpoch / 1000});
   });
+
+  test('a 6-hour window sends only sessions starting in the last 6 h, read from a day before', () async {
+    final usage = FakeUsage(events: [
+      UsageEvent(pkg: 'com.old', type: UsageEvent.activityResumed, ts: now.subtract(const Duration(hours: 7))),
+      UsageEvent(pkg: 'com.old', type: UsageEvent.activityPaused, ts: now.subtract(const Duration(hours: 6, minutes: 50))),
+      UsageEvent(pkg: 'com.instagram.android', type: UsageEvent.activityResumed, ts: now.subtract(const Duration(hours: 5))),
+      UsageEvent(pkg: 'com.instagram.android', type: UsageEvent.activityPaused, ts: now.subtract(const Duration(hours: 4))),
+    ]);
+    final r = recordingApi();
+    final res = await ScreenTimeCollector(usage, MemoryKv(), appVersion: '1', osBuild: '16', window: const Duration(hours: 6)).run(r.api, config, now: now);
+    expect(usage.askedFrom, now.subtract(const Duration(hours: 30)));
+    final device = (r.bodies.single['devices'] as List).single as Map<String, dynamic>;
+    expect((device['sessions'] as List).map((s) => (s as Map)['bundleId']), ['com.instagram.android']);
+    expect(res.summary, 'Sent 1 session from the last 6 hours');
+  });
 }
 
 /// Returns only the events inside the asked range, as Android does.
