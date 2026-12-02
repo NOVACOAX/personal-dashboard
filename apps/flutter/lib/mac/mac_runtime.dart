@@ -37,6 +37,7 @@ class MacRuntime {
     this.presenceJobs = const [],
     this.presenceEvery = const Duration(seconds: 60),
     this.presenceLimit = const Duration(seconds: 20),
+    this.onTick = const [],
     this.networkUp,
     this.log,
     this.ticker = true,
@@ -52,6 +53,10 @@ class MacRuntime {
   final DateTime Function() now;
   final Duration every, retryEvery, quickEvery, jobEvery, tickEvery, limit, presenceEvery, presenceLimit;
   final List<MacJob> jobs, quickJobs, presenceJobs;
+
+  /// Run on every tick (the eye-break clock), each guarded: one that throws is logged once, never stops the tick.
+  final List<Future<void> Function()> onTick;
+  final _tickFailing = <int>{};
   final Stream<bool>? networkUp;
 
   /// Writes a line to Hearth's log (`~/Library/Logs/Hearth.log`): only changes and failures, not every tick.
@@ -105,6 +110,7 @@ class MacRuntime {
       if (_due(_lastQuick, quickEvery, t)) runQuick(t),
       if (_due(_lastJobs, jobEvery, t)) runJobs(t),
       if (_due(_lastPresence, presenceEvery, t)) runPresence(t),
+      for (var i = 0; i < onTick.length; i++) _hook(i),
     ]);
   }
 
@@ -137,6 +143,15 @@ class MacRuntime {
 
   Future<void> runQuick([DateTime? at]) => _quickRunning ??= _run('refresh', quickJobs, () => _lastQuick = at ?? now()).whenComplete(() => _quickRunning = null);
   Future<void> runJobs([DateTime? at]) => _jobsRunning ??= _run('job', jobs, () => _lastJobs = at ?? now()).whenComplete(() => _jobsRunning = null);
+
+  Future<void> _hook(int i) async {
+    try {
+      await onTick[i]().timeout(limit);
+      _tickFailing.remove(i);
+    } catch (e) {
+      if (_tickFailing.add(i)) log?.call('tick hook $i failed: ${e.runtimeType}');
+    }
+  }
 
   Future<void> runPresence([DateTime? at]) => _presenceRunning ??=
       _run('presence', presenceJobs, () => _lastPresence = at ?? now(), presenceLimit).whenComplete(() => _presenceRunning = null);

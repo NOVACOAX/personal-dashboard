@@ -293,6 +293,29 @@ void main() {
       rt.stop();
     });
   });
+
+  test('the onTick hooks run on every tick, and one that throws stops neither the others nor the tick', () async {
+    final seen = <String>[];
+    final rt = MacRuntime(
+      channel: channel,
+      sync: () async => true,
+      drainWidgets: () async {},
+      now: () => now,
+      onTick: [
+        () async => throw StateError('boom'),
+        () async => seen.add('eye'),
+      ],
+      ticker: false,
+      log: logged.add,
+    );
+    await rt.start();
+    await rt.tick();
+    now = now.add(const Duration(seconds: 30));
+    await rt.tick();
+    expect(seen, ['eye', 'eye']);
+    expect(logged.where((l) => l.contains('tick')), hasLength(1));
+    rt.stop();
+  });
 }
 
 class _RecordingJob implements MacJob {

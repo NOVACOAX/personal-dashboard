@@ -26,7 +26,9 @@ import 'mac/shell.dart';
 import 'mac/mac_runtime.dart';
 import 'mac/mac_widget_sink.dart';
 import 'mac/presence.dart';
+import 'mac/eye_breaks.dart';
 import 'mac/reminder_listener.dart';
+import 'mac/reminder_status.dart';
 import 'mac/resign.dart';
 import 'sync/background.dart';
 import 'widgets/widget_actions.dart';
@@ -77,6 +79,8 @@ Future<void> main() async {
           now: DateTime.now,
           log: hearthLog,
         );
+  final reminderStatus = mac == null ? null : ReminderStatusRepo(api: dashboardApi, kv: DbKv(db));
+  final eyeClock = mac == null ? null : EyeBreakClock(now: DateTime.now);
   final resign = mac == null ? null : ResignJob(shell: const ProcessShell(), kv: DbKv(db), now: DateTime.now, channel: mac, repo: hearthRepo());
   // The Mac widgets' taps: from the App Group's queue into the outbox, the same way as the iPhone's.
   Future<void> drainMacWidgets() async {
@@ -149,7 +153,17 @@ Future<void> main() async {
       },
       drainWidgets: drainMacWidgets,
       now: DateTime.now,
-      quickJobs: [HabitsRefreshJob(habits, log: hearthLog), if (listener != null) ReminderClearJob(listener)],
+      quickJobs: [HabitsRefreshJob(habits, log: hearthLog), ?reminderStatus, if (listener != null) ReminderClearJob(listener)],
+      onTick: [
+        if (eyeClock != null && reminderStatus != null)
+          EyeBreakJob(
+            channel: mac,
+            clock: eyeClock,
+            status: reminderStatus.current,
+            walkShownAt: () => listener?.walkShownAt,
+            now: DateTime.now,
+          ).step,
+      ],
       presenceJobs: [
         PresenceJob(channel: mac, api: dashboardApi, now: DateTime.now, listening: () => listener?.listening ?? false, log: hearthLog),
       ],
