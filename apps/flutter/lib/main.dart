@@ -24,6 +24,7 @@ import 'mac/inbox_watcher.dart';
 import 'mac/shell.dart';
 import 'mac/mac_runtime.dart';
 import 'mac/mac_widget_sink.dart';
+import 'mac/presence.dart';
 import 'mac/resign.dart';
 import 'sync/background.dart';
 import 'widgets/widget_actions.dart';
@@ -129,6 +130,19 @@ Future<void> main() async {
       drainWidgets: drainMacWidgets,
       now: DateTime.now,
       quickJobs: [HabitsRefreshJob(habits, log: hearthLog)],
+      presenceJobs: [
+        PresenceJob(
+          channel: mac,
+          api: () async {
+            final c = await configs.load();
+            return c == null ? null : Api(c, client: client);
+          },
+          now: DateTime.now,
+          // The reminder listener comes with build 3's Task 4.
+          listening: () => false,
+          log: hearthLog,
+        ),
+      ],
       jobs: [HelperMoveOver(const ProcessShell(), macHelperFiles(), mac), ?resign],
       networkUp: networkUp,
       log: hearthLog,
