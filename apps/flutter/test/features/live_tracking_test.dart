@@ -61,6 +61,15 @@ void queuedEvent(
   );
 }
 
+/// The iPhone's apps over the last 14 days (GET /api/screentime/apps), most-used first.
+const topApps = [
+  {'bundleId': 'com.burbn.instagram', 'name': 'Instagram', 'device': 'iPhone', 'minutes': 2000},
+  {'bundleId': 'net.whatsapp.WhatsApp', 'name': 'WhatsApp', 'device': 'iPhone', 'minutes': 1120},
+  {'bundleId': 'com.apple.mobilesafari', 'name': 'Safari', 'device': 'iPhone', 'minutes': 420},
+  {'bundleId': 'com.duolingo.DuolingoMobile', 'name': 'Duolingo', 'device': 'iPhone', 'minutes': 140},
+  {'bundleId': 'com.google.ios.youtube', 'name': 'YouTube', 'device': 'iPhone', 'minutes': 100},
+];
+
 void main() {
   late Directory box;
   setUp(() => box = Directory.systemTemp.createTempSync('group'));
@@ -72,6 +81,10 @@ void main() {
   }) async {
     if (r.url.path == '/api/settings/doom-list') {
       return http.Response(jsonEncode(doomList), 200);
+    }
+    if (r.url.path == '/api/screentime/apps') {
+      expect(r.url.queryParameters['device'], 'iphone');
+      return http.Response(jsonEncode(topApps), 200);
     }
     if (r.url.path == '/api/app/status') {
       return http.Response(
@@ -157,6 +170,45 @@ void main() {
       expect(await kv.get(liveLastKey), 'Instagram closed 10:41');
     },
   );
+
+  testWidgets(
+    'lists the top iPhone apps not on the doom list, with minutes a day, and marks the ones to type under Other app',
+    (t) async {
+      final configs = MemoryConfigStore()..saved = testConfig.withUrls([Uri.parse('https://a.ts.net:10000')]);
+      final deps = fakeDeps((r) => answer(r), configs: configs, platform: AppPlatform.ios, appGroup: box);
+      t.view.physicalSize = const Size(800, 2400);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(MaterialApp(home: LiveTrackingScreen(deps: deps)));
+      await t.pumpAndSettle();
+      expect(find.text('Your most-used iPhone apps'), findsOneWidget);
+      expect(find.text('WhatsApp · 1 h 20 min a day'), findsOneWidget);
+      expect(find.text('Safari · 30 min a day'), findsOneWidget);
+      expect(find.text('Duolingo · 10 min a day'), findsOneWidget);
+      // Doom apps are listed above already, not again here.
+      expect(find.textContaining('Instagram ·'), findsNothing);
+      expect(find.textContaining('YouTube ·'), findsNothing);
+      // An app with a case of its own needs nothing typed; one without says what to type.
+      expect(find.text('pick Other app and type "Duolingo"'), findsOneWidget);
+      expect(find.textContaining('type "WhatsApp"'), findsNothing);
+      expect(find.textContaining('your most-used apps'), findsOneWidget);
+    },
+  );
+
+  test("the Dart list of the action's apps matches the Swift enum's cases", () {
+    final swift = File('ios/Runner/LogAppEventIntent.swift').readAsStringSync();
+    final start = swift.indexOf('enum TrackedApp');
+    final body = swift.substring(start, swift.indexOf('static let typeDisplayRepresentation', start));
+    final cases = RegExp(r'^\s*case (.+)$', multiLine: true)
+        .allMatches(body)
+        .expand((m) => m.group(1)!.split(','))
+        .map((c) => c.trim())
+        .where((c) => c.isNotEmpty)
+        .toList();
+    expect(cases, contains('other'));
+    expect(shortcutApps, hasLength(cases.length));
+    expect(shortcutApps, containsAll(['Instagram', 'WhatsApp', 'LinkedIn', 'Netflix', 'Other app']));
+  });
 
   group('app events the action queued', () {
     late AppDb db;

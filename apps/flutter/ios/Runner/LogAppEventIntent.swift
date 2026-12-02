@@ -20,12 +20,23 @@ struct LogAppEventIntent: AppIntent {
   @Parameter(title: "Event", default: .opened)
   var event: AppEventKind
 
+  /// For Other app: the app's name as the dashboard knows it (Settings › Live app tracking lists them).
+  @Parameter(title: "Name")
+  var name: String?
+
   static var parameterSummary: some ParameterSummary {
-    Summary("Log \(\.$app) \(\.$event)")
+    When(\.$app, .equalTo, .other) {
+      Summary("Log \(\.$app) \(\.$name) \(\.$event)")
+    } otherwise: {
+      Summary("Log \(\.$app) \(\.$event)")
+    }
   }
 
   func perform() async throws -> some IntentResult {
-    await AppEventSender.log(app: app.label, event: event.rawValue)
+    let appName = app == .other ? (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines) : app.label
+    // Other app with no name: nothing to tell the dashboard.
+    guard !appName.isEmpty else { return .result() }
+    await AppEventSender.log(app: appName, event: event.rawValue)
     return .result()
   }
 }
@@ -36,17 +47,24 @@ enum AppEventKind: String, AppEnum {
   static let caseDisplayRepresentations: [AppEventKind: DisplayRepresentation] = [.opened: "Opened", .closed: "Closed"]
 }
 
-/// The doom-scroll apps (the dashboard's default list and the iPhone apps it knows the Android twins of). The
-/// dashboard matches the name against its doom list, so an app added there by the same name counts too.
+/// The doom-scroll apps (the dashboard's default list and the iPhone apps it knows the Android twins of), the most-used
+/// everyday apps (so the walk reminder sees the iPhone in use), and Other app with a typed name. The dashboard matches
+/// the name against its doom list, so an app added there by the same name counts too. Keep existing cases: saved
+/// automations refer to them. Hearth's guide lists these labels (`shortcutApps` in live_tracking_screen.dart).
 enum TrackedApp: String, AppEnum {
   case instagram, tiktok, x, reddit, youtube, facebook, snapchat, threads
+  case whatsapp, safari, chrome, messages, mail, gmail, telegram, spotify
+  case photos, maps, notes, linkedin, discord, netflix, other
   static let typeDisplayRepresentation: TypeDisplayRepresentation = "App"
   static let caseDisplayRepresentations: [TrackedApp: DisplayRepresentation] = [
     .instagram: "Instagram", .tiktok: "TikTok", .x: "X", .reddit: "Reddit", .youtube: "YouTube",
     .facebook: "Facebook", .snapchat: "Snapchat", .threads: "Threads",
+    .whatsapp: "WhatsApp", .safari: "Safari", .chrome: "Chrome", .messages: "Messages", .mail: "Mail",
+    .gmail: "Gmail", .telegram: "Telegram", .spotify: "Spotify", .photos: "Photos", .maps: "Maps",
+    .notes: "Notes", .linkedin: "LinkedIn", .discord: "Discord", .netflix: "Netflix", .other: "Other app",
   ]
 
-  /// The name the dashboard's doom list uses.
+  /// The name sent to the dashboard (Other app sends its typed name instead).
   var label: String {
     switch self {
     case .instagram: "Instagram"
@@ -57,6 +75,21 @@ enum TrackedApp: String, AppEnum {
     case .facebook: "Facebook"
     case .snapchat: "Snapchat"
     case .threads: "Threads"
+    case .whatsapp: "WhatsApp"
+    case .safari: "Safari"
+    case .chrome: "Chrome"
+    case .messages: "Messages"
+    case .mail: "Mail"
+    case .gmail: "Gmail"
+    case .telegram: "Telegram"
+    case .spotify: "Spotify"
+    case .photos: "Photos"
+    case .maps: "Maps"
+    case .notes: "Notes"
+    case .linkedin: "LinkedIn"
+    case .discord: "Discord"
+    case .netflix: "Netflix"
+    case .other: "Other app"
     }
   }
 }
