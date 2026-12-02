@@ -115,6 +115,9 @@ Future<void> main() async {
     networkUp: networkUp,
     mac: mac,
     resign: resign,
+    reminders: listener == null || reminderStatus == null || eyeClock == null
+        ? null
+        : MacReminders(listener: listener, status: reminderStatus, eyes: eyeClock),
     dayExtras: dayExtras,
     openWeb: mac == null ? null : (u) => unawaited(mac.openUrl(u)),
   );
@@ -176,6 +179,8 @@ Future<void> main() async {
       mac.events.where((e) => e.kind == 'wake').listen((_) => unawaited(listener.reconnect()));
       networkUp.listen((_) => unawaited(listener.reconnect()));
       unawaited(listener.start().catchError((Object e) => hearthLog('reminders: start failed (${e.runtimeType})')));
+      // macOS asks once whether Hearth may show notifications; better at launch than at the first reminder.
+      unawaited(mac.notifyAuth().then((a) => hearthLog('notifications: $a')).catchError((Object e) => hearthLog('notifications: ${e.runtimeType}')));
     }
   }
   // Already set up: make sure the hourly job is registered (keeps an existing one).
