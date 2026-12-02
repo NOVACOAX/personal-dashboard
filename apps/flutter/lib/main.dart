@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:http/http.dart' as http;
 
@@ -25,6 +26,7 @@ import 'mac/shell.dart';
 import 'mac/mac_runtime.dart';
 import 'mac/mac_widget_sink.dart';
 import 'mac/presence.dart';
+import 'mac/reminder_listener.dart';
 import 'mac/resign.dart';
 import 'sync/background.dart';
 import 'widgets/widget_actions.dart';
@@ -57,6 +59,24 @@ Future<void> main() async {
         );
   final networkUp = Connectivity().onConnectivityChanged.map((r) => r.any((c) => c != ConnectivityResult.none)).distinct().where((up) => up);
   final macSink = mac == null ? null : MacWidgetSink(mac, group: mac.appGroupDir);
+  Future<Api?> dashboardApi() async {
+    final c = await configs.load();
+    return c == null ? null : Api(c, client: client);
+  }
+
+  // The Mac's reminders: its own ntfy topic, shown as notifications (stage 3 build 3). The ntfy login stays in the
+  // login keychain, as the device token does.
+  final listener = mac == null
+      ? null
+      : ReminderListener(
+          api: dashboardApi,
+          client: http.Client.new,
+          channel: mac,
+          kv: DbKv(db),
+          secrets: const FlutterSecureStorage(mOptions: MacOsOptions(usesDataProtectionKeychain: false)),
+          now: DateTime.now,
+          log: hearthLog,
+        );
   final resign = mac == null ? null : ResignJob(shell: const ProcessShell(), kv: DbKv(db), now: DateTime.now, channel: mac, repo: hearthRepo());
   // The Mac widgets' taps: from the App Group's queue into the outbox, the same way as the iPhone's.
   Future<void> drainMacWidgets() async {
@@ -129,24 +149,20 @@ Future<void> main() async {
       },
       drainWidgets: drainMacWidgets,
       now: DateTime.now,
-      quickJobs: [HabitsRefreshJob(habits, log: hearthLog)],
+      quickJobs: [HabitsRefreshJob(habits, log: hearthLog), if (listener != null) ReminderClearJob(listener)],
       presenceJobs: [
-        PresenceJob(
-          channel: mac,
-          api: () async {
-            final c = await configs.load();
-            return c == null ? null : Api(c, client: client);
-          },
-          now: DateTime.now,
-          // The reminder listener comes with build 3's Task 4.
-          listening: () => false,
-          log: hearthLog,
-        ),
+        PresenceJob(channel: mac, api: dashboardApi, now: DateTime.now, listening: () => listener?.listening ?? false, log: hearthLog),
       ],
       jobs: [HelperMoveOver(const ProcessShell(), macHelperFiles(), mac), ?resign],
       networkUp: networkUp,
       log: hearthLog,
     ).start());
+    if (listener != null) {
+      // A stream that slept with the Mac, or lost its network, is likely dead without knowing it: connect again.
+      mac.events.where((e) => e.kind == 'wake').listen((_) => unawaited(listener.reconnect()));
+      networkUp.listen((_) => unawaited(listener.reconnect()));
+      unawaited(listener.start().catchError((Object e) => hearthLog('reminders: start failed (${e.runtimeType})')));
+    }
   }
   // Already set up: make sure the hourly job is registered (keeps an existing one).
   // Never in the way of the window: a keychain that won't answer only delays the job to the next start.
