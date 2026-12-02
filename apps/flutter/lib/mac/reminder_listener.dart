@@ -121,13 +121,23 @@ class ReminderListener {
   Stream<ListenerState> get changes => _changes.stream;
 
   /// The reminder ids of the notifications still showing, by ntfy id (for [ReminderClearJob]).
-  Future<Map<String, int>> shownReminders() async =>
-      {for (final e in (await _shownMap()).entries) if (e.value.reminderId != null) e.key: e.value.reminderId!};
+  Future<Map<String, int>> shownReminders() async => {
+    for (final e in (await _shownMap()).entries)
+      if (e.value.reminderId != null) e.key: e.value.reminderId!,
+  };
 
   Future<void> start() async {
     if (!_stopped) return;
     _stopped = false;
-    _taps = channel.events.where((e) => e.kind == 'notification' && e.tap != null).listen((e) => unawaited(_onTap(e.tap!)));
+    _taps = channel.events
+        .where((e) => e.kind == 'notification' && e.tap != null)
+        .listen((e) => unawaited(_onTap(e.tap!)));
+    // Taps reach Dart from now on, even with no window (Hearth runs as a login item with none).
+    try {
+      await channel.notificationsReady();
+    } catch (e) {
+      _logState('taps not connected (${e.runtimeType})');
+    }
     await _connect();
   }
 
@@ -166,49 +176,67 @@ class ReminderListener {
 
   void _logState(String line) => log?.call('reminders: $line');
 
-  Future<void> _connect() => _connecting ??= () async {
-        final gen = _gen;
-        _set(ListenerState.connecting);
-        final login = await _login();
-        if (gen != _gen || _stopped) return;
-        if (login == null) return; // _login set the state and the retry
-        final since = (await _seenIds()).lastOrNull ?? '10m';
-        final c = client();
-        _open = c;
-        final req = http.Request('GET', Uri.parse('${login.url.replaceAll(RegExp(r'/+$'), '')}/${login.topic}/json').replace(queryParameters: {'since': since}))
-          ..headers['authorization'] = 'Bearer ${login.token}';
-        final http.StreamedResponse res;
-        try {
-          res = await c.send(req);
-        } catch (e) {
-          if (gen == _gen) _dropped("can't reach ntfy (${e.runtimeType})");
-          return;
-        }
-        if (gen != _gen || _stopped) return;
-        if (res.statusCode != 200) {
-          unawaited(res.stream.drain<void>().catchError((_) {}));
-          _dropped('ntfy answered ${res.statusCode}');
-          return;
-        }
-        _attempt = 0;
-        _set(ListenerState.listening);
-        _logState('listening');
-        _armSilence(gen);
-        _lines = res.stream.transform(utf8.decoder).transform(const LineSplitter()).listen(
-              (line) {
-                if (gen != _gen) return;
-                _armSilence(gen);
-                unawaited(_onLine(line));
-              },
-              onError: (Object e) {
-                if (gen == _gen) _dropped('stream dropped (${e.runtimeType})');
-              },
-              onDone: () {
-                if (gen == _gen) _dropped('stream dropped');
-              },
-              cancelOnError: true,
-            );
-      }().whenComplete(() => _connecting = null);
+  Future<void> _connect() {
+    final running = _connecting;
+    if (running != null) return running;
+    late final Future<void> f;
+    f = _connectOnce().whenComplete(() {
+      // Only this connect's own guard: a newer connect may have replaced it.
+      if (identical(_connecting, f)) _connecting = null;
+    });
+    return _connecting = f;
+  }
+
+  Future<void> _connectOnce() async {
+    final gen = _gen;
+    _set(ListenerState.connecting);
+    final login = await _login(gen);
+    if (gen != _gen || _stopped) return;
+    if (login == null) return; // _login set the state and the retry
+    final since = (await _seenIds()).lastOrNull ?? '10m';
+    final c = client();
+    _open = c;
+    final req = http.Request(
+      'GET',
+      Uri.parse(
+        '${login.url.replaceAll(RegExp(r'/+$'), '')}/${login.topic}/json',
+      ).replace(queryParameters: {'since': since}),
+    )..headers['authorization'] = 'Bearer ${login.token}';
+    final http.StreamedResponse res;
+    try {
+      res = await c.send(req);
+    } catch (e) {
+      if (gen == _gen) _dropped("can't reach ntfy (${e.runtimeType})");
+      return;
+    }
+    if (gen != _gen || _stopped) return;
+    if (res.statusCode != 200) {
+      unawaited(res.stream.drain<void>().catchError((_) {}));
+      _dropped('ntfy answered ${res.statusCode}');
+      return;
+    }
+    _attempt = 0;
+    _set(ListenerState.listening);
+    _logState('listening');
+    _armSilence(gen);
+    _lines = res.stream
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .listen(
+          (line) {
+            if (gen != _gen) return;
+            _armSilence(gen);
+            unawaited(_onLine(line));
+          },
+          onError: (Object e) {
+            if (gen == _gen) _dropped('stream dropped (${e.runtimeType})');
+          },
+          onDone: () {
+            if (gen == _gen) _dropped('stream dropped');
+          },
+          cancelOnError: true,
+        );
+  }
 
   void _armSilence(int gen) {
     _silence?.cancel();
@@ -244,9 +272,10 @@ class ReminderListener {
 
   /// `/api/reminders/me`, kept in the keychain so a restart without the dashboard still listens. Null when there is
   /// nothing to listen with (the state and the next try are set).
-  Future<NtfyLogin?> _login() async {
+  Future<NtfyLogin?> _login(int gen) async {
     final stored = NtfyLogin.fromJson(_decode(await _read(kNtfy)));
     final a = await api();
+    if (gen != _gen) return null;
     if (a == null) {
       _set(ListenerState.notSetUp, 'Hearth is not set up');
       _later(_askAgain);
@@ -254,6 +283,8 @@ class ReminderListener {
     }
     try {
       final j = await a.get('/api/reminders/me');
+      // A newer connect started meanwhile: this answer is not ours to act on.
+      if (gen != _gen) return null;
       final login = NtfyLogin.fromJson(j);
       if (login == null) throw const FormatException('bad /me answer');
       if (stored?.token != login.token || stored?.topic != login.topic || stored?.url != login.url) {
@@ -261,10 +292,16 @@ class ReminderListener {
       }
       return login;
     } on ApiException catch (e) {
+      if (gen != _gen) return null;
       if (e.status == 409 || e.status == 503) {
         final kind = e.status == 409 ? ListenerState.noKind : ListenerState.notSetUp;
-        if (kind != _state) _logState(e.status == 409 ? "this Mac's kind isn't set" : "reminders aren't set up on the server");
-        _set(kind, e.status == 409 ? "Set this Mac's kind in Settings › Reminders" : "Reminders aren't set up on the server");
+        if (kind != _state) {
+          _logState(e.status == 409 ? "this Mac's kind isn't set" : "reminders aren't set up on the server");
+        }
+        _set(
+          kind,
+          e.status == 409 ? "Set this Mac's kind in Settings › Reminders" : "Reminders aren't set up on the server",
+        );
         _later(_askAgain);
         return null;
       }
@@ -272,6 +309,7 @@ class ReminderListener {
       _dropped('the dashboard answered ${e.status}');
       return null;
     } catch (e) {
+      if (gen != _gen) return null;
       if (stored != null) return stored;
       _dropped("can't reach the dashboard (${e.runtimeType})");
       return null;
@@ -296,8 +334,9 @@ class ReminderListener {
   }
 
   Future<List<String>> _seenIds() async => _seen ??= [
-        for (final v in (_decode(await kv.get(kSeen)) as List?) ?? const []) if (v is String) v,
-      ];
+    for (final v in (_decode(await kv.get(kSeen)) as List?) ?? const [])
+      if (v is String) v,
+  ];
 
   Future<Map<String, _Shown>> _shownMap() async {
     if (_shown != null) return _shown!;
@@ -335,7 +374,8 @@ class ReminderListener {
 
     final actions = [
       for (final a in (j['actions'] as List? ?? const []))
-        if (a is Map && a['action'] == 'http' && a['url'] is String) (label: a['label'] as String? ?? 'Open', url: a['url'] as String),
+        if (a is Map && a['action'] == 'http' && a['url'] is String)
+          (label: a['label'] as String? ?? 'Open', url: a['url'] as String),
     ];
     int? reminderId;
     for (final a in actions) {
@@ -437,7 +477,10 @@ class ReminderClearJob implements MacJob {
       for (final r in rows)
         if (r is Map && _done.contains(r['outcome']) && r['id'] is int) r['id'] as int,
     };
-    final ids = [for (final e in shown.entries) if (done.contains(e.value)) e.key];
+    final ids = [
+      for (final e in shown.entries)
+        if (done.contains(e.value)) e.key,
+    ];
     if (ids.isNotEmpty) await listener._forget(ids);
   }
 }

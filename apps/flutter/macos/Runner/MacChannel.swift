@@ -19,8 +19,14 @@ final class MacChannel: NSObject, UNUserNotificationCenterDelegate {
   private var awake: IOPMAssertionID = 0
   /// A widget link that started Hearth before Dart was listening.
   private var pendingUrl: String?
-  /// Notification taps that came before Dart was listening (a tap that launched Hearth).
+  /// Notification taps that came before the reminder listener was listening (a tap that launched Hearth).
   private var pendingTaps: [[String: Any]] = []
+  /// The reminder listener has subscribed to taps (`notificationsReady`). Not tied to the window: a login item starts
+  /// with none, and taps must still reach Dart.
+  private var tapsReady = false
+  /// Category registration and the `add` that uses it run in order here, so two notifications never race to
+  /// register their categories over each other.
+  private let notifyQueue = DispatchQueue(label: "hearth.notify")
   /// Each notification's click URL, by id, for a tap on its body.
   private var clickUrls: [String: String] = [:]
   private weak var app: AppDelegate?
@@ -82,23 +88,29 @@ final class MacChannel: NSObject, UNUserNotificationCenterDelegate {
     default:
       tap["buttonId"] = response.actionIdentifier
     }
-    if app?.dartReady ?? false { channel.invokeMethod("notification", arguments: tap) } else { pendingTaps.append(tap) }
+    if tapsReady { channel.invokeMethod("notification", arguments: tap) } else { pendingTaps.append(tap) }
     completionHandler()
   }
 
-  /// A category per distinct set of buttons; the id is the button ids and labels joined.
+  private func categories() -> Set<UNNotificationCategory> {
+    let sem = DispatchSemaphore(value: 0)
+    var have = Set<UNNotificationCategory>()
+    UNUserNotificationCenter.current().getNotificationCategories { have = $0; sem.signal() }
+    sem.wait()
+    return have
+  }
+
+  /// A category per distinct set of buttons; the id is the button ids and labels joined. Runs on `notifyQueue`.
   private func category(for buttons: [[String: String]]) -> String? {
     guard !buttons.isEmpty else { return nil }
     let id = "pd:" + buttons.map { "\($0["id"] ?? "")=\($0["label"] ?? "")" }.joined(separator: "|")
-    let center = UNUserNotificationCenter.current()
-    let sem = DispatchSemaphore(value: 0)
-    var have = Set<UNNotificationCategory>()
-    center.getNotificationCategories { have = $0; sem.signal() }
-    sem.wait()
+    var have = categories()
     if !have.contains(where: { $0.identifier == id }) {
       let actions = buttons.map { UNNotificationAction(identifier: $0["id"] ?? "", title: $0["label"] ?? "", options: []) }
       have.insert(UNNotificationCategory(identifier: id, actions: actions, intentIdentifiers: [], options: []))
-      center.setNotificationCategories(have)
+      UNUserNotificationCenter.current().setNotificationCategories(have)
+      // setNotificationCategories applies later: wait (briefly) until it reads back, or the banner shows no buttons.
+      for _ in 0..<20 where !categories().contains(where: { $0.identifier == id }) { Thread.sleep(forTimeInterval: 0.05) }
     }
     return id
   }
@@ -114,16 +126,21 @@ final class MacChannel: NSObject, UNUserNotificationCenterDelegate {
       clickUrls[id] = u
     }
     let buttons = (a["buttons"] as? [[String: String]]) ?? []
-    DispatchQueue.global(qos: .userInitiated).async {
+    notifyQueue.async {
       if let c = self.category(for: buttons) { content.categoryIdentifier = c }
+      let sem = DispatchSemaphore(value: 0)
       UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: nil)) { err in
         if let err { HearthLog.write("notify failed: \(err.localizedDescription)") }
         DispatchQueue.main.async { result(nil) }
+        sem.signal()
       }
+      // The next notification's categories wait for this one to be added.
+      sem.wait()
     }
   }
 
-  private func notifyAuth(_ result: @escaping FlutterResult) {
+  /// Whether Hearth may show notifications. With `ask`, a first call shows macOS's prompt; without, it only reads.
+  private func notifyAuth(ask: Bool, _ result: @escaping FlutterResult) {
     let center = UNUserNotificationCenter.current()
     let answer: (UNAuthorizationStatus) -> Void = { s in
       let str: String
@@ -135,7 +152,7 @@ final class MacChannel: NSObject, UNUserNotificationCenterDelegate {
       DispatchQueue.main.async { result(str) }
     }
     center.getNotificationSettings { settings in
-      guard settings.authorizationStatus == .notDetermined else { return answer(settings.authorizationStatus) }
+      guard ask, settings.authorizationStatus == .notDetermined else { return answer(settings.authorizationStatus) }
       center.requestAuthorization(options: [.alert, .sound]) { _, _ in
         center.getNotificationSettings { answer($0.authorizationStatus) }
       }
@@ -186,14 +203,17 @@ final class MacChannel: NSObject, UNUserNotificationCenterDelegate {
       app?.dartReady = true
       result(pendingUrl)
       pendingUrl = nil
+    case "notificationsReady":
+      tapsReady = true
       for t in pendingTaps { channel.invokeMethod("notification", arguments: t) }
       pendingTaps = []
+      result(nil)
     case "idleSeconds":
       result(idleSeconds())
     case "videoPlaying":
       result(videoPlaying())
     case "notifyAuth":
-      notifyAuth(result)
+      notifyAuth(ask: (call.arguments as? [String: Any])?["ask"] as? Bool ?? true, result)
     case "notify":
       notify(call.arguments as? [String: Any] ?? [:], result)
     case "withdraw":

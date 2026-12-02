@@ -63,6 +63,11 @@ void main() {
     expect(await mac.idleSeconds(), 42);
     expect(await mac.videoPlaying(), isTrue);
     expect(await mac.notifyAuth(), 'denied');
+    expect(calls.last.arguments, {'ask': true});
+    await mac.notifyAuth(ask: false);
+    expect(calls.last.arguments, {'ask': false});
+    await mac.notificationsReady();
+    expect(calls.last.method, 'notificationsReady');
     await mac.withdraw(['n1', 'eye-1']);
     expect(calls.last.method, 'withdraw');
     expect(calls.last.arguments, ['n1', 'eye-1']);

@@ -55,6 +55,24 @@ void main() {
     expect(bodies[1]['listening'], false);
   });
 
+  test('listening is reported false while macOS notifications are not allowed', () async {
+    final bodies = <Map<String, dynamic>>[];
+    final api = apiWith((req) async {
+      bodies.add(jsonDecode(req.body) as Map<String, dynamic>);
+      return http.Response('{"ok":true}', 200);
+    });
+    final channel = FakeMacChannel()..auth = 'denied';
+    final job = PresenceJob(channel: channel, api: () async => api, now: () => DateTime(2026, 12, 2), listening: () => true);
+    await job.step();
+    channel.auth = 'notDetermined';
+    await job.step();
+    channel.auth = 'authorized';
+    await job.step();
+    expect(bodies.map((b) => b['listening']), [false, false, true]);
+    // Reading the answer never asks: a prompt only comes from Hearth's launch.
+    expect(channel.authAsks, 0);
+  });
+
   test('an unreachable dashboard is logged once, not every minute, and once again when it answers', () async {
     var up = false;
     final api = apiWith((req) async {

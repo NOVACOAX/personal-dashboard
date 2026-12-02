@@ -12,11 +12,15 @@ import '../core/time.dart';
 ///
 /// A failed ping is dropped; the next one tries again. Not used on the Mac, whose Hearth reports real idle time.
 class ForegroundPing with WidgetsBindingObserver {
-  ForegroundPing({required this.api, required this.now, this.every = const Duration(seconds: 60)});
+  ForegroundPing({required this.api, required this.now, this.every = const Duration(seconds: 60), AppLifecycleState? Function()? lifecycle})
+      : _lifecycle = lifecycle ?? (() => WidgetsBinding.instance.lifecycleState);
 
   final Future<Api?> Function() api;
   final DateTime Function() now;
   final Duration every;
+
+  /// The app's lifecycle state now (null before the engine reported one).
+  final AppLifecycleState? Function() _lifecycle;
   Timer? _timer;
   bool _attached = false;
 
@@ -24,8 +28,10 @@ class ForegroundPing with WidgetsBindingObserver {
     if (_attached) return;
     _attached = true;
     WidgetsBinding.instance.addObserver(this);
-    final s = WidgetsBinding.instance.lifecycleState;
-    if (s == null || s == AppLifecycleState.resumed) _start();
+    final s = _lifecycle();
+    // Only an explicit resumed: a background launch (HealthKit delivery, BGAppRefresh) builds the app with no state
+    // yet, and must never ping. A later resume comes through didChangeAppLifecycleState.
+    if (s == AppLifecycleState.resumed) _start();
   }
 
   void detach() {

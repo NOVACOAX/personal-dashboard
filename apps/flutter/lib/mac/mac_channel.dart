@@ -99,9 +99,14 @@ class MacChannel {
   /// assertion, which is how video players stop the screen sleeping (spec §5.3).
   Future<bool> videoPlaying() async => await _channel.invokeMethod<bool>('videoPlaying') ?? false;
 
-  /// Asks for permission to show notifications (once; later calls only read it): `authorized`, `denied` or
-  /// `notDetermined`.
-  Future<String> notifyAuth() async => await _channel.invokeMethod<String>('notifyAuth') ?? 'notDetermined';
+  /// Whether Hearth may show notifications: `authorized`, `denied` or `notDetermined`. With [ask] (the default)
+  /// macOS asks the user the first time; without it the answer is only read.
+  Future<String> notifyAuth({bool ask = true}) async =>
+      await _channel.invokeMethod<String>('notifyAuth', {'ask': ask}) ?? 'notDetermined';
+
+  /// Dart now listens for `notification` events: Swift sends the taps it held (one that launched Hearth) and every
+  /// later one at once, whether or not the window and its widgets exist.
+  Future<void> notificationsReady() => _channel.invokeMethod<void>('notificationsReady');
 
   /// Shows a notification. A tap comes back as a `notification` event; a body tap with [clickUrl] also opens it.
   Future<void> notify({

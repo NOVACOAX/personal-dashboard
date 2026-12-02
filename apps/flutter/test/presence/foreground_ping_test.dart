@@ -76,6 +76,19 @@ void main() {
     });
   });
 
+  test('attached while the lifecycle state is still unknown (a background launch): no ping until resumed (RF5)', () {
+    fakeAsync((fa) {
+      final p = ForegroundPing(api: () async => api(), now: () => at, lifecycle: () => null);
+      p.attach();
+      fa.elapse(const Duration(minutes: 5));
+      expect(bodies, isEmpty);
+      p.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      fa.flushMicrotasks();
+      expect(bodies, hasLength(1));
+      p.detach();
+    });
+  });
+
   test('not set up: no ping, no error', () {
     fakeAsync((fa) {
       final p = ForegroundPing(api: () async => null, now: () => at);

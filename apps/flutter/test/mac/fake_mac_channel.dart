@@ -72,8 +72,15 @@ class FakeMacChannel implements MacChannel {
   Future<int> idleSeconds() async => idle;
   @override
   Future<bool> videoPlaying() async => video;
+  int authAsks = 0;
   @override
-  Future<String> notifyAuth() async => auth;
+  Future<String> notifyAuth({bool ask = true}) async {
+    if (ask) authAsks++;
+    return auth;
+  }
+
+  @override
+  Future<void> notificationsReady() async => calls.add('notificationsReady');
   @override
   Future<void> notify({
     required String id,

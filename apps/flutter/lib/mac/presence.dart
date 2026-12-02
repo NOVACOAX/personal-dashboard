@@ -4,7 +4,7 @@ import 'mac_channel.dart';
 import 'mac_runtime.dart';
 
 /// Tells the dashboard, once a minute, whether the Mac is in use (seconds since the last input), whether video is
-/// playing, and whether Hearth's reminder listener is open (spec §7.1). The server routes desk reminders to the Mac
+/// playing, and whether Hearth's reminder listener is open and macOS lets it show notifications (spec §7.1). The server routes desk reminders to the Mac
 /// only while these say it is in use and listening.
 ///
 /// A ping that fails is dropped: a stale one is worth nothing, so there is no outbox. Only a change between
@@ -27,7 +27,9 @@ class PresenceJob implements MacJob {
     try {
       final idle = await channel.idleSeconds();
       final video = await channel.videoPlaying();
-      await a.post('/api/ingest/presence', {'at': isoWithOffset(at), 'idleSec': idle.clamp(0, 86400), 'video': video, 'listening': listening()});
+      // A stream nobody can see (notifications not allowed) is not listening: the server should pick the phone.
+      final shown = listening() && await channel.notifyAuth(ask: false) == 'authorized';
+      await a.post('/api/ingest/presence', {'at': isoWithOffset(at), 'idleSec': idle.clamp(0, 86400), 'video': video, 'listening': shown});
       _state(true, null);
     } catch (e) {
       _state(false, e);

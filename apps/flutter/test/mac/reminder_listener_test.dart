@@ -18,6 +18,10 @@ const topic = 'pd-mac-abc123';
 class FakeNet extends http.BaseClient {
   int meStatus = 200;
   bool meUnreachable = false;
+
+  /// When set, the n-th /me waits for its completer, which gives its status.
+  List<Completer<int>> meGates = [];
+  int _meCalls = 0;
   List<Map<String, Object?>> history = [];
   final requests = <http.BaseRequest>[];
   final posts = <http.BaseRequest>[];
@@ -33,10 +37,12 @@ class FakeNet extends http.BaseClient {
     final u = request.url;
     if (u.path == '/api/reminders/me') {
       if (meUnreachable) throw http.ClientException('unreachable', u);
-      final body = meStatus == 200
+      final n = _meCalls++;
+      final status = n < meGates.length ? await meGates[n].future : meStatus;
+      final body = status == 200
           ? jsonEncode({'ntfyUrl': 'https://ntfy.example', 'topic': topic, 'token': ntfyToken})
           : jsonEncode({'statusMessage': 'nope'});
-      return http.StreamedResponse(Stream.value(utf8.encode(body)), meStatus);
+      return http.StreamedResponse(Stream.value(utf8.encode(body)), status);
     }
     if (u.path == '/api/reminders/history') {
       return http.StreamedResponse(Stream.value(utf8.encode(jsonEncode({'reminders': history}))), 200);
@@ -254,6 +260,35 @@ void main() {
     expect(net.posts.single.url.toString(), 'https://dash.example/api/reminders/act?r=41&a=snooze&s=sig2');
     expect(net.posts.single.headers.keys.map((k) => k.toLowerCase()), isNot(contains('authorization')));
     expect(channel.withdrawn, ['m1']);
+    await l.stop();
+  });
+
+  test('start tells the Mac side taps can come now, without waiting for the window', () async {
+    final l = listener();
+    unawaited(l.start());
+    await settle();
+    expect(channel.calls, contains('notificationsReady'));
+    await l.stop();
+  });
+
+  test('a stale connect that ends after a newer one opened leaves the newer stream alone', () async {
+    net.meGates = [Completer<int>(), Completer<int>()];
+    final l = listener();
+    unawaited(l.start());
+    await settle();
+    unawaited(l.reconnect());
+    await settle();
+    net.meGates[1].complete(200);
+    await settle();
+    net.ntfyAnswer!.complete(200);
+    await settle();
+    expect(l.listening, isTrue);
+    // The first /me answers late with 409: it must not touch the newer, open stream.
+    net.meGates[0].complete(409);
+    await settle();
+    expect(l.state, ListenerState.listening);
+    expect(l.listening, isTrue);
+    expect(net.requests.where((r) => r.url.host == 'ntfy.example'), hasLength(1));
     await l.stop();
   });
 
