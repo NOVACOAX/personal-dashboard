@@ -13,7 +13,10 @@ import '../habits/habits_repo.dart';
 import '../sync/sync_runner.dart';
 import 'platform.dart';
 import '../mac/day_extras.dart';
+import '../mac/eye_breaks.dart';
 import '../mac/mac_channel.dart';
+import '../mac/reminder_listener.dart';
+import '../mac/reminder_status.dart';
 import '../mac/resign.dart';
 import '../reader/services.dart';
 import 'services.dart';
@@ -62,6 +65,15 @@ class DbSyncService implements SyncService {
       }();
 }
 
+/// The Mac's reminders, for the Sync screen's Reminders card: the ntfy listener, the cached status and the eye-break
+/// clock.
+class MacReminders {
+  const MacReminders({required this.listener, required this.status, required this.eyes});
+  final ReminderListener listener;
+  final ReminderStatusRepo status;
+  final EyeBreakClock eyes;
+}
+
 /// Everything the screens need, in one place so tests can swap any of it.
 class AppDeps {
   AppDeps({
@@ -85,6 +97,7 @@ class AppDeps {
     this.openWeb,
     this.mac,
     this.resign,
+    this.reminders,
     Future<Directory> Function()? booksDir,
   }) : _booksDir = booksDir;
 
@@ -133,6 +146,9 @@ class AppDeps {
 
   /// The Mac: the iPhone's re-sign (the Sync screen's card).
   final ResignJob? resign;
+
+  /// The Mac: its reminders (the Sync screen's card); null on the phones.
+  final MacReminders? reminders;
 
   Api api(Config c) => Api(c, client: client);
 

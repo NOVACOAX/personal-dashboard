@@ -44,11 +44,13 @@ export const PresenceBody = z.object({
   at: z.string().datetime({ offset: true }),
   idleSec: z.number().int().min(0).max(86_400),
   video: z.boolean(),
+  /** Mac Hearth: its ntfy listener has the stream open. Left out reads as not listening. */
+  listening: z.boolean().optional(),
 })
 
 /** Store one ping. The device's kind is never taken from the body: it comes from `reminder_device` when read. */
 export async function storePresence(db: Db, deviceTokenId: number, body: z.infer<typeof PresenceBody>): Promise<void> {
-  await db.insert(presence).values({ deviceTokenId, at: new Date(body.at), idleSec: body.idleSec, video: body.video })
+  await db.insert(presence).values({ deviceTokenId, at: new Date(body.at), idleSec: body.idleSec, video: body.video, listening: body.listening ?? null })
 }
 
 /** In-use spans from pings in [from, to], for devices with a kind. Idle pings give none. */
@@ -67,6 +69,26 @@ export async function macVideoNow(db: Db, now: Date): Promise<boolean> {
     .where(and(eq(reminderDevice.kind, 'mac'), gte(presence.at, new Date(now.getTime() - MAC_ACTIVE)), lte(presence.at, now)))
     .orderBy(desc(presence.at)).limit(1)
   return row?.video ?? false
+}
+
+/**
+ * Whether Mac Hearth is listening now: the newest Mac ping, under MAC_ACTIVE old, says `listening: true`. A Mac whose
+ * listener is down (Tailscale off, ntfy unreachable, Hearth quit) must not take a reminder nobody will see.
+ */
+export async function macListeningNow(db: Db, now: Date): Promise<boolean> {
+  const [row] = await db.select({ listening: presence.listening }).from(presence)
+    .innerJoin(reminderDevice, eq(reminderDevice.deviceTokenId, presence.deviceTokenId))
+    .where(and(eq(reminderDevice.kind, 'mac'), gte(presence.at, new Date(now.getTime() - MAC_ACTIVE)), lte(presence.at, now)))
+    .orderBy(desc(presence.at)).limit(1)
+  return row?.listening === true
+}
+
+/** The newest ping per Mac device: when, and whether its listener was open (Settings › Reminders). */
+export async function newestMacPings(db: Db): Promise<Map<number, { at: Date, listening: boolean }>> {
+  const rows = await db.selectDistinctOn([presence.deviceTokenId], { id: presence.deviceTokenId, at: presence.at, listening: presence.listening })
+    .from(presence).innerJoin(reminderDevice, eq(reminderDevice.deviceTokenId, presence.deviceTokenId))
+    .where(eq(reminderDevice.kind, 'mac')).orderBy(presence.deviceTokenId, desc(presence.at))
+  return new Map(rows.map(r => [r.id, { at: r.at, listening: r.listening === true }]))
 }
 
 // ---- pure ----

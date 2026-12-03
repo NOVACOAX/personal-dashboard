@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../mac/helper.dart';
 import 'helper_card.dart';
+import 'reminders_card.dart';
 import 'resign_card.dart';
 import '../../mac/resign.dart';
 import '../../mac/shell.dart';
@@ -47,12 +48,26 @@ class _StatusScreenState extends State<StatusScreen> with WidgetsBindingObserver
 
   var _checkingHelper = false;
 
+  /// The Mac's Reminders card: macOS's notification answer, and a listener/clock that change on their own.
+  String? _notifyAuth;
+  StreamSubscription<Object?>? _reminderSub;
+  Timer? _reminderTick;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
     unawaited(_followRunning());
+    final r = widget.deps.reminders;
+    if (r != null) {
+      _reminderSub = r.listener.changes.listen((_) {
+        if (mounted) setState(() {});
+      });
+      _reminderTick = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (mounted) setState(() {});
+      });
+    }
   }
 
   /// A sync already running (Hearth syncs on open and resume) shows here when it ends, not only after a reload.
@@ -76,6 +91,8 @@ class _StatusScreenState extends State<StatusScreen> with WidgetsBindingObserver
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_reminderSub?.cancel());
+    _reminderTick?.cancel();
     super.dispose();
   }
 
@@ -84,6 +101,8 @@ class _StatusScreenState extends State<StatusScreen> with WidgetsBindingObserver
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     if (_helper?.fdaMissing == true) unawaited(_checkHelper());
+    // Back from System Settings › Notifications: read the answer again.
+    if (_notifyAuth == 'denied') unawaited(_load());
     if (_somethingOff && !_syncing) unawaited(_syncNow());
   }
 
@@ -115,8 +134,10 @@ class _StatusScreenState extends State<StatusScreen> with WidgetsBindingObserver
     final mac = widget.deps.mac;
     final HelperStatus? helper = mac == null ? null : await readHelperStatus(macHelperFiles(), mac, iphoneSyncedTo: iphoneSynced);
     final resign = await widget.deps.resign?.status();
+    final auth = widget.deps.reminders == null ? null : await mac?.notifyAuth().catchError((_) => 'notDetermined');
     if (!mounted) return;
     setState(() {
+      _notifyAuth = auth;
       _helper = helper;
       _resign = resign;
       _report = report;
@@ -244,6 +265,20 @@ class _StatusScreenState extends State<StatusScreen> with WidgetsBindingObserver
                 const SizedBox(height: 12),
                 WebCard(lastVisitAt: _webLast, now: now),
                 const SizedBox(height: 12),
+                if (widget.deps.reminders case final r?) ...[
+                  RemindersCard(
+                    listener: r.listener.state,
+                    notifications: _notifyAuth,
+                    status: r.status.current(now),
+                    nextEyeBreak: r.eyes.nextAt,
+                    now: now,
+                    onOpenDashboardSettings: () =>
+                        unawaited(widget.deps.mac?.openUrl(widget.config.urls.first.replace(path: '/settings', fragment: 'reminders'))),
+                    onOpenNotificationSettings: () => unawaited(
+                        widget.deps.mac?.openUrl(Uri.parse('x-apple.systempreferences:com.apple.Notifications-Settings.extension'))),
+                  ),
+                  const SizedBox(height: 12),
+                ],
               ],
               _StatusCard(
                 title: 'Waiting to send',

@@ -15,7 +15,10 @@ abstract class MacJob {
 /// [jobs] every 5 minutes. A 30-second ticker checks the clock, so a Mac that slept through the hour syncs at its
 /// next tick.
 ///
-/// The three run side by side, each one at a time: a sync that hangs (a request lost across a sleep) never holds up
+/// The [presenceJobs] (the presence ping) run every [presenceEvery], each given up after [presenceLimit]: a minute's
+/// ping is worth nothing a minute later.
+///
+/// The four lanes run side by side, each one at a time: a sync that hangs (a request lost across a sleep) never holds up
 /// the habits refresh, and each is given up after [limit], so nothing stays stuck until Hearth restarts.
 class MacRuntime {
   MacRuntime({
@@ -31,6 +34,10 @@ class MacRuntime {
     this.limit = const Duration(minutes: 2),
     this.jobs = const [],
     this.quickJobs = const [],
+    this.presenceJobs = const [],
+    this.presenceEvery = const Duration(seconds: 60),
+    this.presenceLimit = const Duration(seconds: 20),
+    this.onTick = const [],
     this.networkUp,
     this.log,
     this.ticker = true,
@@ -44,8 +51,12 @@ class MacRuntime {
   /// Moves the widgets' queued taps into the outbox, so the sync sends them.
   final Future<void> Function() drainWidgets;
   final DateTime Function() now;
-  final Duration every, retryEvery, quickEvery, jobEvery, tickEvery, limit;
-  final List<MacJob> jobs, quickJobs;
+  final Duration every, retryEvery, quickEvery, jobEvery, tickEvery, limit, presenceEvery, presenceLimit;
+  final List<MacJob> jobs, quickJobs, presenceJobs;
+
+  /// Run on every tick (the eye-break clock), each guarded: one that throws is logged once, never stops the tick.
+  final List<Future<void> Function()> onTick;
+  final _tickFailing = <int>{};
   final Stream<bool>? networkUp;
 
   /// Writes a line to Hearth's log (`~/Library/Logs/Hearth.log`): only changes and failures, not every tick.
@@ -58,9 +69,9 @@ class MacRuntime {
   /// "due at the next tick" never slips to the one after.
   static const _slack = Duration(seconds: 2);
 
-  DateTime? _lastSync, _lastQuick, _lastJobs;
+  DateTime? _lastSync, _lastQuick, _lastJobs, _lastPresence;
   bool? _lastOk;
-  Future<void>? _running, _quickRunning, _jobsRunning;
+  Future<void>? _running, _quickRunning, _jobsRunning, _presenceRunning;
   final _subs = <StreamSubscription<Object?>>[];
   Timer? _timer;
 
@@ -78,7 +89,7 @@ class MacRuntime {
     if (net != null) _subs.add(net.where((up) => up).listen((_) => unawaited(syncNow())));
     if (ticker) _timer = Timer.periodic(tickEvery, (_) => unawaited(tick()));
     final t = now();
-    await Future.wait([syncNow(), runQuick(t), runJobs(t)]);
+    await Future.wait([syncNow(), runQuick(t), runJobs(t), runPresence(t)]);
   }
 
   void stop() {
@@ -98,6 +109,8 @@ class MacRuntime {
       if (_due(_lastSync, _lastOk == false ? retryEvery : every, t)) syncNow(),
       if (_due(_lastQuick, quickEvery, t)) runQuick(t),
       if (_due(_lastJobs, jobEvery, t)) runJobs(t),
+      if (_due(_lastPresence, presenceEvery, t)) runPresence(t),
+      for (var i = 0; i < onTick.length; i++) _hook(i),
     ]);
   }
 
@@ -131,13 +144,26 @@ class MacRuntime {
   Future<void> runQuick([DateTime? at]) => _quickRunning ??= _run('refresh', quickJobs, () => _lastQuick = at ?? now()).whenComplete(() => _quickRunning = null);
   Future<void> runJobs([DateTime? at]) => _jobsRunning ??= _run('job', jobs, () => _lastJobs = at ?? now()).whenComplete(() => _jobsRunning = null);
 
-  Future<void> _run(String what, List<MacJob> list, void Function() mark) async {
+  Future<void> _hook(int i) async {
+    try {
+      await onTick[i]().timeout(limit);
+      _tickFailing.remove(i);
+    } catch (e) {
+      if (_tickFailing.add(i)) log?.call('tick hook $i failed: ${e.runtimeType}');
+    }
+  }
+
+  Future<void> runPresence([DateTime? at]) => _presenceRunning ??=
+      _run('presence', presenceJobs, () => _lastPresence = at ?? now(), presenceLimit).whenComplete(() => _presenceRunning = null);
+
+  Future<void> _run(String what, List<MacJob> list, void Function() mark, [Duration? within]) async {
     mark();
+    final max = within ?? limit;
     for (final j in list) {
       try {
-        await j.step().timeout(limit);
+        await j.step().timeout(max);
       } on TimeoutException {
-        log?.call('$what ${j.runtimeType}: still running after ${limit.inSeconds} s, given up');
+        log?.call('$what ${j.runtimeType}: still running after ${max.inSeconds} s, given up');
       } catch (e) {
         // One job's failure is its own card's business; the others still run.
         log?.call('$what ${j.runtimeType} failed: $e');

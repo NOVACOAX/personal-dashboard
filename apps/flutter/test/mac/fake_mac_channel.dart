@@ -61,4 +61,38 @@ class FakeMacChannel implements MacChannel {
   Future<Directory?> appGroupDir() async => group;
   @override
   Future<void> openUrl(Uri url) async => calls.add('openUrl $url');
+
+  int idle = 0;
+  bool video = false;
+  String auth = 'authorized';
+  final shown = <({String id, String title, String body, List<NotifyButton> buttons, String? clickUrl})>[];
+  final withdrawn = <String>[];
+
+  @override
+  Future<int> idleSeconds() async => idle;
+  @override
+  Future<bool> videoPlaying() async => video;
+  int authAsks = 0;
+  @override
+  Future<String> notifyAuth({bool ask = true}) async {
+    if (ask) authAsks++;
+    return auth;
+  }
+
+  @override
+  Future<void> notificationsReady() async => calls.add('notificationsReady');
+  @override
+  Future<void> notify({
+    required String id,
+    required String title,
+    required String body,
+    List<NotifyButton> buttons = const [],
+    String? clickUrl,
+  }) async =>
+      shown.add((id: id, title: title, body: body, buttons: buttons, clickUrl: clickUrl));
+  @override
+  Future<void> withdraw(List<String> ids) async => withdrawn.addAll(ids);
+
+  /// A tap on a notification, as Swift would send it.
+  void tap(String id, [String? buttonId]) => send(MacEvent('notification', null, NotificationTap(id, buttonId)));
 }

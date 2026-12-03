@@ -339,5 +339,7 @@ export const presence = pgTable('presence', {
   at: tsz('at').notNull(),
   idleSec: integer('idle_sec').notNull(),
   video: boolean('video').notNull(),
+  /** Mac Hearth: its ntfy stream is open. Null when the client left it out (phones, older Hearth). */
+  listening: boolean('listening'),
   receivedAt: tsz('received_at').notNull().defaultNow(),
 }, t => [index('presence_device_at').on(t.deviceTokenId, sql`${t.at} desc`)])

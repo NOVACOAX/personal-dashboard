@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type DeviceKind, KIND_LABELS, lastTestLine, type RecentReminder, type ReminderDevice, type ReminderSettings, settingsErrors } from '~/utils/reminders'
+import { type DeviceKind, KIND_LABELS, lastTestLine, listeningLine, type RecentReminder, type ReminderDevice, type ReminderSettings, settingsErrors } from '~/utils/reminders'
 
 // Settings › Reminders (stage 3): pause for today, the nights, each reminder's switch and numbers (one Save), the
 // devices (topic, kind and Send test), and what was sent in the last 7 days.
@@ -140,6 +140,10 @@ async function copy(text: string) {
                 v-if="lastTestLine(recent, d.deviceTokenId)" role="status"
                 :class="['rm-meta', `rm-${lastTestLine(recent, d.deviceTokenId)!.tone}`]"
               >{{ lastTestLine(recent, d.deviceTokenId)!.text }}</span>
+              <span
+                v-if="listeningLine(d, new Date())"
+                :class="['rm-meta', `rm-${listeningLine(d, new Date())!.tone}`]"
+              >{{ listeningLine(d, new Date())!.text }}</span>
             </div>
             <div class="rm-actions">
             <UiNativeSelect

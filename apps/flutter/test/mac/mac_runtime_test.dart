@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personal_dashboard/mac/mac_channel.dart';
 import 'package:personal_dashboard/app/platform.dart';
@@ -231,6 +232,90 @@ void main() {
     await started;
     r.stop();
   });
+
+  test('the presence lane runs every 60 s on the 30-s ticker and a hung ping does not hold up the sync', () async {
+    final hung = Completer<void>();
+    var pings = 0;
+    final ping = _FnJob(() async {
+      pings++;
+      if (pings == 2) await hung.future;
+    });
+    final rt = MacRuntime(
+      channel: channel,
+      sync: () async {
+        syncs++;
+        return true;
+      },
+      drainWidgets: () async {},
+      now: () => now,
+      presenceJobs: [ping],
+      ticker: false,
+      log: logged.add,
+    );
+    await rt.start();
+    expect(pings, 1);
+    now = now.add(const Duration(seconds: 30));
+    await rt.tick();
+    expect(pings, 1);
+    now = now.add(const Duration(seconds: 30));
+    // The second ping hangs: the tick doesn't wait for it past its 20-s limit, and the sync an hour on still runs.
+    unawaited(rt.tick());
+    await Future<void>.delayed(Duration.zero);
+    expect(pings, 2);
+    now = now.add(const Duration(hours: 1));
+    await rt.syncNow();
+    expect(syncs, 2);
+    rt.stop();
+  });
+
+  test('a ping that hangs is given up after 20 s and the next minute pings again', () {
+    fakeAsync((fa) {
+      var pings = 0;
+      final rt = MacRuntime(
+        channel: channel,
+        sync: () async => true,
+        drainWidgets: () async {},
+        now: () => now,
+        presenceJobs: [_FnJob(() async {
+          pings++;
+          if (pings == 1) await Completer<void>().future;
+        })],
+        ticker: false,
+        log: logged.add,
+      );
+      unawaited(rt.start());
+      fa.elapse(const Duration(seconds: 21));
+      expect(logged.where((l) => l.contains('still running after 20 s')), hasLength(1));
+      now = now.add(const Duration(seconds: 60));
+      unawaited(rt.tick());
+      fa.flushMicrotasks();
+      expect(pings, 2);
+      rt.stop();
+    });
+  });
+
+  test('the onTick hooks run on every tick, and one that throws stops neither the others nor the tick', () async {
+    final seen = <String>[];
+    final rt = MacRuntime(
+      channel: channel,
+      sync: () async => true,
+      drainWidgets: () async {},
+      now: () => now,
+      onTick: [
+        () async => throw StateError('boom'),
+        () async => seen.add('eye'),
+      ],
+      ticker: false,
+      log: logged.add,
+    );
+    await rt.start();
+    await rt.tick();
+    now = now.add(const Duration(seconds: 30));
+    await rt.tick();
+    expect(seen, ['eye', 'eye']);
+    expect(logged.where((l) => l.contains('tick')), hasLength(1));
+    rt.stop();
+  });
 }
 
 class _RecordingJob implements MacJob {
@@ -247,4 +332,11 @@ class _RecordingJob implements MacJob {
     if (hang) await Completer<void>().future;
     if (wait != null) await wait;
   }
+}
+
+class _FnJob implements MacJob {
+  _FnJob(this.fn);
+  final Future<void> Function() fn;
+  @override
+  Future<void> step() => fn();
 }

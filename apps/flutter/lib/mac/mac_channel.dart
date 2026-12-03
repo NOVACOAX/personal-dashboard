@@ -3,11 +3,27 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-/// Something the Mac side tells Dart: `wake` (the Mac woke from sleep) or `url` (a widget's `homewidget://` link).
+/// Something the Mac side tells Dart: `wake` (the Mac woke from sleep), `url` (a widget's `homewidget://` link) or
+/// `notification` (a tap on one of Hearth's notifications, in [tap]).
 class MacEvent {
-  const MacEvent(this.kind, [this.url]);
+  const MacEvent(this.kind, [this.url, this.tap]);
   final String kind;
   final Uri? url;
+  final NotificationTap? tap;
+}
+
+/// A button on a notification: [id] comes back in [NotificationTap.buttonId] when it is pressed.
+class NotifyButton {
+  const NotifyButton(this.id, this.label);
+  final String id;
+  final String label;
+}
+
+/// A tap on notification [id]: on button [buttonId], or on the body when that is null.
+class NotificationTap {
+  const NotificationTap(this.id, [this.buttonId]);
+  final String id;
+  final String? buttonId;
 }
 
 /// Hearth's own channel to its Swift side on the Mac (`pd/mac`, macos/Runner/MacChannel.swift): the login item, the
@@ -20,6 +36,10 @@ class MacChannel {
           _events.add(const MacEvent('wake'));
         case 'url':
           _events.add(MacEvent('url', Uri.tryParse(call.arguments as String? ?? '')));
+        case 'notification':
+          final a = (call.arguments as Map?) ?? const {};
+          final id = a['id'] as String?;
+          if (id != null) _events.add(MacEvent('notification', null, NotificationTap(id, a['buttonId'] as String?)));
       }
       return null;
     });
@@ -71,4 +91,39 @@ class MacChannel {
 
   /// Opens a web page (the dashboard) or a file (a log, in Console) the Mac's usual way.
   Future<void> openUrl(Uri url) => _channel.invokeMethod<void>('openUrl', url.toString());
+
+  /// Seconds since the last keyboard or mouse input (IOHIDSystem's HIDIdleTime).
+  Future<int> idleSeconds() async => await _channel.invokeMethod<int>('idleSeconds') ?? 0;
+
+  /// Whether another app (not Hearth: its reader keeps the display on too) holds a "keep the display awake"
+  /// assertion, which is how video players stop the screen sleeping (spec §5.3).
+  Future<bool> videoPlaying() async => await _channel.invokeMethod<bool>('videoPlaying') ?? false;
+
+  /// Whether Hearth may show notifications: `authorized`, `denied` or `notDetermined`. With [ask] (the default)
+  /// macOS asks the user the first time; without it the answer is only read.
+  Future<String> notifyAuth({bool ask = true}) async =>
+      await _channel.invokeMethod<String>('notifyAuth', {'ask': ask}) ?? 'notDetermined';
+
+  /// Dart now listens for `notification` events: Swift sends the taps it held (one that launched Hearth) and every
+  /// later one at once, whether or not the window and its widgets exist.
+  Future<void> notificationsReady() => _channel.invokeMethod<void>('notificationsReady');
+
+  /// Shows a notification. A tap comes back as a `notification` event; a body tap with [clickUrl] also opens it.
+  Future<void> notify({
+    required String id,
+    required String title,
+    required String body,
+    List<NotifyButton> buttons = const [],
+    String? clickUrl,
+  }) =>
+      _channel.invokeMethod<void>('notify', {
+        'id': id,
+        'title': title,
+        'body': body,
+        'buttons': [for (final b in buttons) {'id': b.id, 'label': b.label}],
+        'clickUrl': clickUrl,
+      });
+
+  /// Removes these notifications, shown or still pending.
+  Future<void> withdraw(List<String> ids) => _channel.invokeMethod<void>('withdraw', ids);
 }

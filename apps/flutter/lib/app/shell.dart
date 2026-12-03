@@ -10,6 +10,7 @@ import '../features/reading/library_screen.dart';
 import '../features/settings/live_tracking_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/status/status_screen.dart';
+import '../presence/foreground_ping.dart';
 import 'deps.dart';
 
 /// From this width a Mac window's bottom bar becomes a navigation rail and Today gets its second column. The phones
@@ -38,6 +39,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   StreamSubscription<bool>? _network;
   StreamSubscription<Object?>? _needs;
 
+  /// The phones' "in use now" ping while Hearth is in the foreground (the Mac reports real idle time instead).
+  ForegroundPing? _ping;
+
   @override
   void initState() {
     super.initState();
@@ -51,6 +55,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     });
     // The Mac: a job that needs the user opens Settings › Sync, where its card is.
     _needs = widget.deps.mac?.events.where((e) => e.kind == 'sync').listen((_) => unawaited(_openSync()));
+    if (!widget.deps.platform.isMac) {
+      _ping = ForegroundPing(api: () async => widget.deps.api(widget.config), now: widget.deps.now)..attach();
+    }
     unawaited(_onLaunch());
   }
 
@@ -88,6 +95,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     unawaited(_links?.cancel());
     unawaited(_network?.cancel());
     unawaited(_needs?.cancel());
+    _ping?.detach();
     super.dispose();
   }
 

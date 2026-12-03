@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:http/http.dart' as http;
 
@@ -24,6 +25,10 @@ import 'mac/inbox_watcher.dart';
 import 'mac/shell.dart';
 import 'mac/mac_runtime.dart';
 import 'mac/mac_widget_sink.dart';
+import 'mac/presence.dart';
+import 'mac/eye_breaks.dart';
+import 'mac/reminder_listener.dart';
+import 'mac/reminder_status.dart';
 import 'mac/resign.dart';
 import 'sync/background.dart';
 import 'widgets/widget_actions.dart';
@@ -56,6 +61,26 @@ Future<void> main() async {
         );
   final networkUp = Connectivity().onConnectivityChanged.map((r) => r.any((c) => c != ConnectivityResult.none)).distinct().where((up) => up);
   final macSink = mac == null ? null : MacWidgetSink(mac, group: mac.appGroupDir);
+  Future<Api?> dashboardApi() async {
+    final c = await configs.load();
+    return c == null ? null : Api(c, client: client);
+  }
+
+  // The Mac's reminders: its own ntfy topic, shown as notifications (stage 3 build 3). The ntfy login stays in the
+  // login keychain, as the device token does.
+  final listener = mac == null
+      ? null
+      : ReminderListener(
+          api: dashboardApi,
+          client: http.Client.new,
+          channel: mac,
+          kv: DbKv(db),
+          secrets: const FlutterSecureStorage(mOptions: MacOsOptions(usesDataProtectionKeychain: false)),
+          now: DateTime.now,
+          log: hearthLog,
+        );
+  final reminderStatus = mac == null ? null : ReminderStatusRepo(api: dashboardApi, kv: DbKv(db));
+  final eyeClock = mac == null ? null : EyeBreakClock(now: DateTime.now);
   final resign = mac == null ? null : ResignJob(shell: const ProcessShell(), kv: DbKv(db), now: DateTime.now, channel: mac, repo: hearthRepo());
   // The Mac widgets' taps: from the App Group's queue into the outbox, the same way as the iPhone's.
   Future<void> drainMacWidgets() async {
@@ -90,6 +115,9 @@ Future<void> main() async {
     networkUp: networkUp,
     mac: mac,
     resign: resign,
+    reminders: listener == null || reminderStatus == null || eyeClock == null
+        ? null
+        : MacReminders(listener: listener, status: reminderStatus, eyes: eyeClock),
     dayExtras: dayExtras,
     openWeb: mac == null ? null : (u) => unawaited(mac.openUrl(u)),
   );
@@ -128,11 +156,32 @@ Future<void> main() async {
       },
       drainWidgets: drainMacWidgets,
       now: DateTime.now,
-      quickJobs: [HabitsRefreshJob(habits, log: hearthLog)],
+      quickJobs: [HabitsRefreshJob(habits, log: hearthLog), ?reminderStatus, if (listener != null) ReminderClearJob(listener)],
+      onTick: [
+        if (eyeClock != null && reminderStatus != null)
+          EyeBreakJob(
+            channel: mac,
+            clock: eyeClock,
+            status: reminderStatus.current,
+            walkShownAt: () => listener?.walkShownAt,
+            now: DateTime.now,
+          ).step,
+      ],
+      presenceJobs: [
+        PresenceJob(channel: mac, api: dashboardApi, now: DateTime.now, listening: () => listener?.listening ?? false, log: hearthLog),
+      ],
       jobs: [HelperMoveOver(const ProcessShell(), macHelperFiles(), mac), ?resign],
       networkUp: networkUp,
       log: hearthLog,
     ).start());
+    if (listener != null) {
+      // A stream that slept with the Mac, or lost its network, is likely dead without knowing it: connect again.
+      mac.events.where((e) => e.kind == 'wake').listen((_) => unawaited(listener.reconnect()));
+      networkUp.listen((_) => unawaited(listener.reconnect()));
+      unawaited(listener.start().catchError((Object e) => hearthLog('reminders: start failed (${e.runtimeType})')));
+      // macOS asks once whether Hearth may show notifications; better at launch than at the first reminder.
+      unawaited(mac.notifyAuth().then((a) => hearthLog('notifications: $a')).catchError((Object e) => hearthLog('notifications: ${e.runtimeType}')));
+    }
   }
   // Already set up: make sure the hourly job is registered (keeps an existing one).
   // Never in the way of the window: a keychain that won't answer only delays the job to the next start.
