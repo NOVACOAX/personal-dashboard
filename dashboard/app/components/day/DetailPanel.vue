@@ -14,19 +14,20 @@ const props = defineProps<{
   trail: TrailPoint[]
   /** False while the trail loads or when it failed: distance is then not claimed. */
   trailOk: boolean
-  people: { id: string; name: string }[] | null
+  people: { id: string; name: string; personId?: number | null }[] | null
   immich: string | null
 }>()
 
 const SHOWN = 12
 const clockOf = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 const personThumb = (id: string) => `/api/people/${encodeURIComponent(id)}/thumbnail`
+const profileLink = (personId?: number | null) => (personId ? `/people/${personId}` : undefined)
 const placesLink = computed(() => `/places?from=${props.date}&to=${props.date}`)
 const hasPhoneData = computed(() => props.day.lanes.some(l => (l.key === 'iphone' || l.key === 'android') && l.blocks.length > 0))
 
 const named = (counts: { id: string; count?: number }[]) => {
-  const byId = new Map((props.people ?? []).map(p => [p.id, p.name]))
-  return counts.flatMap(c => (byId.has(c.id) ? [{ id: c.id, name: byId.get(c.id)!, count: c.count }] : []))
+  const byId = new Map((props.people ?? []).map(p => [p.id, p]))
+  return counts.flatMap(c => (byId.has(c.id) ? [{ id: c.id, name: byId.get(c.id)!.name, count: c.count, to: profileLink(byId.get(c.id)!.personId) }] : []))
 }
 
 // A calendar event picked on the lanes or in the list: whether it counts for reminders and is marked quiet.
@@ -92,7 +93,7 @@ const immichLink = computed(() => {
       </div>
       <p v-if="(selection.item.photoIds?.length ?? 0) > SHOWN" class="rest">+{{ selection.item.photoIds!.length - SHOWN }} more</p>
       <CalendarQuietToggle v-if="calendarEventId && quietState" :ev="quietState" :title="selection.item.title" @changed="refreshQuiet()" />
-      <div v-if="feedFaces.length" class="faces"><FaceChip v-for="f in feedFaces" :key="f.id" :src="personThumb(f.id)" :name="f.name" /></div>
+      <div v-if="feedFaces.length" class="faces"><FaceChip v-for="f in feedFaces" :key="f.id" :src="personThumb(f.id)" :name="f.name" :to="f.to" /></div>
     </template>
 
     <template v-else-if="selection.kind === 'stay'">
@@ -110,7 +111,7 @@ const immichLink = computed(() => {
         <div v-for="(id, i) in selection.cluster.photoIds.slice(0, SHOWN)" :key="id" class="ph"><MediaPhotoTile :ids="selection.cluster.photoIds" :index="i" :videos="day.photos.videos" /></div>
       </div>
       <p v-if="selection.cluster.photoIds.length > SHOWN" class="rest">+{{ selection.cluster.photoIds.length - SHOWN }} more</p>
-      <div v-if="clusterFaces.length" class="faces"><FaceChip v-for="f in clusterFaces" :key="f.id" :src="personThumb(f.id)" :name="f.name" :count="f.count" /></div>
+      <div v-if="clusterFaces.length" class="faces"><FaceChip v-for="f in clusterFaces" :key="f.id" :src="personThumb(f.id)" :name="f.name" :count="f.count" :to="f.to" /></div>
       <dl class="kv">
         <dt>Place</dt><dd>{{ selection.cluster.place ?? 'Unnamed spot' }}</dd>
         <dt>While here</dt>

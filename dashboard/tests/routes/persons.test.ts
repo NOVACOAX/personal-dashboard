@@ -48,8 +48,10 @@ test('contacts search leaves out contacts with a profile and deleted ones', asyn
   const { eq } = await import('drizzle-orm')
   await db.update(contact).set({ deletedAt: new Date() }).where(eq(contact.resourceName, 'people/c3'))
   await insertPerson(db, { name: 'Amani Test', contactResource: 'people/c1' })
-  const res = await callRoute<{ contacts: { resourceName: string; name: string; detail: string }[] }>('../../server/api/persons/contacts.get.ts', { params: {}, query: { q: 'amani' } })
+  const res = await callRoute<{ contacts: { resourceName: string; name: string; detail: string }[]; total: number }>('../../server/api/persons/contacts.get.ts', { params: {}, query: { q: 'amani' } })
   expect(res.contacts).toEqual([{ resourceName: 'people/c2', name: 'Amani Other', detail: 'other@example.com' }])
+  // How many contacts could be added at all, whatever the search (the section's count).
+  expect(res.total).toBe(2)
 })
 
 test('inbox lists unnamed faces with at least 5 photos, not 4', async () => {
