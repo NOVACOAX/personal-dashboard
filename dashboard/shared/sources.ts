@@ -17,7 +17,7 @@ export type SourceInfo = {
 export const SOURCES = {
   wakatime: { label: 'WakaTime', jobs: ['wakatime-recent', 'wakatime-backfill', 'wakatime-extras'], anchor: 'wakatime', reconnect: 'key' },
   spotify: { label: 'Spotify', jobs: ['spotify-recent', 'spotify-live', 'spotify-snapshot', 'spotify-artwork'], anchor: 'spotify', reconnect: 'oauth' },
-  google: { label: 'Google Calendar', jobs: ['calendar-sync', 'calendar-backfill', 'calendar-recheck'], anchor: 'google', reconnect: 'oauth' },
+  google: { label: 'Google Calendar', jobs: ['calendar-sync', 'calendar-backfill', 'calendar-recheck', 'contacts-sync'], anchor: 'google', reconnect: 'oauth' },
   jellyfin: { label: 'Jellyfin', jobs: ['jellyfin-plays', 'jellyfin-now', 'jellyfin-played-backfill', 'jellyfin-libraries'], anchor: 'jellyfin', reconnect: 'key' },
   immich: { label: 'Immich', jobs: ['immich-photos', 'immich-people', 'immich-resync'], anchor: 'immich', reconnect: 'key' },
   kavita: { label: 'Kavita', jobs: ['kavita-reading', 'kavita-library', 'kavita-backfill', 'kavita-annotations'], anchor: 'kavita', reconnect: 'key' },

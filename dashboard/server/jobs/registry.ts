@@ -1,5 +1,6 @@
 import { placesHome } from '../places/home'
 import { calendarBackfill, calendarRecheck, calendarSync } from '../sources/google/jobs'
+import { contactsSync } from '../sources/google/contactsJob'
 import { immichPeople, immichPhotos, immichPrune, immichResync } from '../sources/immich/jobs'
 import { jellyfinLibraries, jellyfinNow, jellyfinPlayedBackfill, jellyfinPlays } from '../sources/jellyfin/jobs'
 import { kavitaBackfill, kavitaReading } from '../sources/kavita/jobs'
@@ -29,7 +30,7 @@ export const jobs: JobDef[] = [
   jellyfinNow, jellyfinPlays, jellyfinPlayedBackfill, jellyfinLibraries,
   immichPhotos, immichPeople, immichResync, immichPrune,
   kavitaReading, kavitaBackfill, kavitaLibrary, kavitaAnnotations, notionBooks,
-  calendarSync, calendarBackfill, calendarRecheck,
+  calendarSync, calendarBackfill, calendarRecheck, contactsSync,
   opengymSync,
   owntracksStays,
   placesHome,

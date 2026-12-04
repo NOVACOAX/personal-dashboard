@@ -127,6 +127,13 @@
       "when": 1796207672801,
       "tag": "0017_presence_listening",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796342627969,
+      "tag": "0018_people",
+      "breakpoints": true
     }
   ]
 }

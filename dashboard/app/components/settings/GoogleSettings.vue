@@ -18,7 +18,7 @@ async function save() {
     <SettingsMore label="How to create the Google app (once)">
       <ol class="st-steps">
         <li>console.cloud.google.com → new project "Personal Dashboard".</li>
-        <li>APIs &amp; Services → Library → enable <strong>Google Calendar API</strong>.</li>
+        <li>APIs &amp; Services → Library → enable <strong>Google Calendar API</strong> and <strong>Google People API</strong> (for Contacts).</li>
         <li>OAuth consent screen → External → add yourself as a user → <strong>Publish app</strong> ("In production"), so the sign-in doesn't expire after 7 days. Google will warn that it's unverified; that's fine for your own use.</li>
         <li>Credentials → Create credentials → OAuth client ID → <strong>Desktop app</strong>. Copy the client ID and secret here.</li>
       </ol>

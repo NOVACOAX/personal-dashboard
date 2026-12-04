@@ -20,13 +20,13 @@ async function connected() {
 const gEvent = (id: string, start: string, end: string, over: Record<string, unknown> = {}) =>
   ({ id, status: 'confirmed', summary: `Event ${id}`, location: 'Office', start: { dateTime: start }, end: { dateTime: end }, attendees: [{}, {}], description: 'secret notes', ...over })
 
-test('authorize URL asks for offline calendar read access with the loopback redirect', async () => {
+test('authorize URL asks for offline calendar read and contacts access with the loopback redirect', async () => {
   const db = await connected()
   const url = new URL(await google.authorizeUrl(db))
   expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth')
   expect(Object.fromEntries(url.searchParams)).toMatchObject({
     client_id: 'gid', response_type: 'code', redirect_uri: 'http://127.0.0.1:8888/callback',
-    scope: 'https://www.googleapis.com/auth/calendar.readonly', access_type: 'offline', prompt: 'consent',
+    scope: 'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/contacts', access_type: 'offline', prompt: 'consent',
   })
   expect(await getSetting(db, 'google.oauthState')).toBe(url.searchParams.get('state'))
 })
