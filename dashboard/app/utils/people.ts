@@ -137,3 +137,29 @@ export function relationWords(kind: RelationKind, myGender?: string | null, othe
   const [theirSide, mySide] = kind === 'child' ? ['b', 'a'] as const : ['a', 'b'] as const
   return { theirWord: prefillWord(type, theirSide, otherGender ?? undefined), myWord: prefillWord(type, mySide, myGender ?? undefined) }
 }
+
+// —— Settings › People ——
+
+export type PeopleSettings = {
+  sendDefaults: Record<string, boolean>
+  contacts: { connected: boolean; permission: boolean; lastRun: string | null }
+  immich: { canRename: boolean | null }
+}
+const hourMinute = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
+/** The Google Contacts line: "Synced 14:05" (with the day when not today), "Not connected", or the reconnect ask. */
+export function contactsStatus(c: PeopleSettings['contacts'], now: Date = new Date()): { text: string; reconnect: boolean } {
+  if (!c.connected) return { text: 'Not connected', reconnect: false }
+  if (!c.permission) return { text: 'Reconnect Google to add Contacts', reconnect: true }
+  if (!c.lastRun) return { text: 'Not synced yet', reconnect: false }
+  const d = new Date(c.lastRun)
+  const time = hourMinute.format(d)
+  return { text: ymdNairobi.format(d) === ymdNairobi.format(now) ? `Synced ${time}` : `Synced ${dateLabel(c.lastRun, now)}, ${time}`, reconnect: false }
+}
+
+/** Whether names can be written into Immich, as the last rename found out. */
+export function immichRenameStatus(canRename: boolean | null): string {
+  return canRename === true ? 'Can rename people'
+    : canRename === false ? "The Immich key can't rename people — make a key with the person permission in Immich"
+      : 'Not checked yet'
+}

@@ -2,7 +2,7 @@
 import type { JobStatus } from '~/utils/diagnose'
 import type { SettingsStatus } from '~/utils/settingsSources'
 
-// Settings in six sections (spec, Phase 4 "Settings redesign"). A section nav sits on the left on wide screens and
+// Settings in seven sections (spec, Phase 4 "Settings redesign"). A section nav sits on the left on wide screens and
 // as a scrolling row on phones; the section in view is highlighted. Each source card has the id its pages link to.
 const { data: status, refresh: refreshStatus } = await useFetch<SettingsStatus>('/api/settings/status')
 const { data: jobs, refresh: refreshJobs } = await useFetch<JobStatus[]>('/api/jobs', { default: () => [] })
@@ -17,6 +17,7 @@ const SECTIONS = [
   { id: 'imports', label: 'Imports' },
   { id: 'devices', label: 'Screen time & devices' },
   { id: 'reminders', label: 'Reminders' },
+  { id: 'people', label: 'People' },
   { id: 'places', label: 'Places' },
   { id: 'account', label: 'Account' },
 ] as const
@@ -63,7 +64,7 @@ watch(current, (id) => {
     <div class="head">
       <div>
         <h1>Settings</h1>
-        <p>Sources, imports, devices and your account</p>
+        <p>Sources, imports, devices, people and your account</p>
       </div>
     </div>
 
@@ -82,6 +83,7 @@ watch(current, (id) => {
         <SettingsImportsSection :jobs="jobs ?? []" :now="now" @changed="refreshAll" />
         <SettingsDevicesSection :status="status" :jobs="jobs ?? []" :now="now" :origin="origin" @changed="refreshAll" />
         <SettingsRemindersSection />
+        <SettingsPeopleSection />
         <SettingsPlacesSection />
         <SettingsAccountSection :jobs="jobs ?? []" :now="now" :apps="status.apps" @changed="refreshAll" />
       </div>

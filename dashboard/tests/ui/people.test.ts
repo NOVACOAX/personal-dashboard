@@ -1,4 +1,4 @@
-import { ageLabel, birthdayLine, dateLabel, fieldMark, fieldText, relationWords, initialsOf, inboxSections, lastSeenLabel } from '../../app/utils/people'
+import { ageLabel, birthdayLine, contactsStatus, immichRenameStatus, dateLabel, fieldMark, fieldText, relationWords, initialsOf, inboxSections, lastSeenLabel } from '../../app/utils/people'
 
 const now = new Date('2026-12-04T09:00:00Z')
 
@@ -89,4 +89,25 @@ test('dateLabel: day and month this year, with the year otherwise; Nairobi days'
   expect(dateLabel('2026-03-12T10:00:00Z', now)).toBe('12 Mar')
   expect(dateLabel('2014-06-01T22:30:00Z', now)).toBe('2 Jun 2014')
   expect(dateLabel('', now)).toBe('')
+})
+
+describe('Settings › People', () => {
+  const now = new Date('2026-12-04T09:00:00Z')
+  const s = (contacts: { connected: boolean; permission: boolean; lastRun: string | null }) => contacts
+
+  test('contactsStatus: synced time, not connected, or reconnect for the Contacts permission', () => {
+    expect(contactsStatus(s({ connected: true, permission: true, lastRun: '2026-12-04T11:05:00Z' }), now)).toEqual({ text: 'Synced 14:05', reconnect: false })
+    expect(contactsStatus(s({ connected: true, permission: true, lastRun: '2026-12-02T11:05:00Z' }), now)).toEqual({ text: 'Synced 2 Dec, 14:05', reconnect: false })
+    expect(contactsStatus(s({ connected: true, permission: true, lastRun: null }), now)).toEqual({ text: 'Not synced yet', reconnect: false })
+    expect(contactsStatus(s({ connected: false, permission: false, lastRun: null }), now)).toEqual({ text: 'Not connected', reconnect: false })
+    expect(contactsStatus(s({ connected: true, permission: false, lastRun: null }), now)).toEqual({ text: 'Reconnect Google to add Contacts', reconnect: true })
+    // A token with the permission whose sign-in needs renewing is "not connected", not a permission problem.
+    expect(contactsStatus(s({ connected: false, permission: true, lastRun: '2026-12-04T11:05:00Z' }), now)).toEqual({ text: 'Not connected', reconnect: false })
+  })
+
+  test('immichRenameStatus', () => {
+    expect(immichRenameStatus(true)).toBe('Can rename people')
+    expect(immichRenameStatus(false)).toBe("The Immich key can't rename people — make a key with the person permission in Immich")
+    expect(immichRenameStatus(null)).toBe('Not checked yet')
+  })
 })
