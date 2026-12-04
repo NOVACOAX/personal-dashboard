@@ -100,3 +100,26 @@ test('a typed age shows as approximate; a missing or hidden profile is null', as
   const h = await insertPerson(db, { name: 'Gone', hiddenAt: new Date() })
   expect(await buildProfile(db, h.id, now)).toBeNull()
 })
+
+test('a profile carries the contact\'s Google gender (for relation words), or null', async () => {
+  const db = await createTestDb()
+  await contacts(db, gcontact('c1', 'Amani Test', { genders: [{ value: 'female' }] }), gcontact('c2', 'Baraka Sample'))
+  const a = await insertPerson(db, { name: 'Amani Test', contactResource: 'people/c1' })
+  const b = await insertPerson(db, { name: 'Baraka Sample', contactResource: 'people/c2' })
+  const c = await insertPerson(db, { name: 'Chiku Example' })
+  expect((await buildProfile(db, a.id, now))!.gender).toBe('female')
+  expect((await buildProfile(db, b.id, now))!.gender).toBeNull()
+  expect((await buildProfile(db, c.id, now))!.gender).toBeNull()
+})
+
+test('a name or photo that failed to reach Contacts shows as unsent', async () => {
+  const db = await createTestDb()
+  const at = '2026-12-01T00:00:00Z'
+  const a = await insertPerson(db, {
+    name: 'Amani T.', nameEdited: true,
+    local: { name: { value: 'Amani T.', editedAt: at, base: 'Amani Test', state: 'unsent' }, photo: { value: { kind: 'immich-person', id: 'i1' }, editedAt: at, base: null, state: 'unsent' } },
+  })
+  const b = await insertPerson(db, { name: 'Baraka Sample' })
+  expect((await buildProfile(db, a.id, now))!.unsent).toEqual({ name: true, photo: true })
+  expect((await buildProfile(db, b.id, now))!.unsent).toEqual({ name: false, photo: false })
+})

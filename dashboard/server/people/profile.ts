@@ -12,10 +12,14 @@ export type Profile = {
   name: string
   nameEdited: boolean
   relationToMe: string | null
+  /** The contact's Google gender, only to prefill relation words (no gender is stored on the profile). */
+  gender: string | null
   age: { age: number; approx: boolean } | null
   ageTyped: { age: number; at: string } | null
   birthday: FieldValues['birthday']
   photo: Person['photo']
+  /** A name or photo edit meant for Google that didn't get there (Send again). */
+  unsent: { name: boolean; photo: boolean }
   hasFace: boolean
   fields: Record<ContactField, EffectiveField>
   links: { contact: 'linked' | 'deleted' | null; immich: boolean }
@@ -112,6 +116,8 @@ async function relationsOf(db: Db, id: number) {
 }
 
 /** One profile, or null for a missing or removed one. */
+const isUnsent = (p: Person, f: 'name' | 'photo') => ((p.local ?? {}) as Record<string, Override | undefined>)[f]?.state === 'unsent'
+
 export async function buildProfile(db: Db, id: number, now: Date, tz = HOME_TZ): Promise<Profile | null> {
   const p = await getPerson(db, id)
   if (!p || p.hiddenAt) return null
@@ -123,10 +129,12 @@ export async function buildProfile(db: Db, id: number, now: Date, tz = HOME_TZ):
     name: p.name,
     nameEdited: p.nameEdited,
     relationToMe: p.relationToMe,
+    gender: (c && !c.deletedAt ? c.data.genders?.find(g => g.value)?.value : null) ?? null,
     age: ageOf({ birthday, ageTyped: p.ageTyped, ageTypedAt: p.ageTypedAt }, now, tz),
     ageTyped: p.ageTyped != null && p.ageTypedAt ? { age: p.ageTyped, at: p.ageTypedAt.toISOString() } : null,
     birthday,
     photo: p.photo ?? null,
+    unsent: { name: isUnsent(p, 'name'), photo: isUnsent(p, 'photo') },
     hasFace: (await facePath(db, p, c)) !== null,
     fields,
     links: { contact: !p.contactResource ? null : c && !c.deletedAt ? 'linked' : 'deleted', immich: Boolean(p.immichPersonId) },

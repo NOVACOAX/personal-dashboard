@@ -5,7 +5,7 @@ import { queryRows } from '../lib/sql'
 import { getSetting } from '../settings/store'
 import { matchCandidates, normName } from './match'
 import { toMatch } from './reconcile'
-import { googleRelationSuggestion, type RelationType } from './relations'
+import { googleRelationSuggestion, type RelationType } from '../../shared/relations'
 import { type ContactRow, immichPeople, isNamed, liveContacts } from './store'
 
 export type LinkSuggestion = {

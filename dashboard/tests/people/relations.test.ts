@@ -1,4 +1,4 @@
-import { ME_WORDS, RELATION_WORDS, googleRelationSuggestion, prefillWord } from '../../server/people/relations'
+import { ME_WORDS, RELATION_WORDS, googleRelationSuggestion, prefillWord } from '../../shared/relations'
 
 test('prefill by gender and neutral otherwise', () => {
   expect(prefillWord('parent', 'a', 'female')).toBe('mother')
