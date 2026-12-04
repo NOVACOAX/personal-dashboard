@@ -9,6 +9,7 @@ import { getSetting, setSetting } from '../../settings/store'
 import { putSnapshot } from '../../snapshots/store'
 import { type ImmichConfig, immichClient } from './client'
 import { assetToEvent } from './map'
+import { reconcilePeople } from '../../people/reconcile'
 
 const PAGE_SIZE = 250
 
@@ -65,16 +66,26 @@ export function makeImmichPhotos({ maxPagesPerRun = 40 } = {}) {
 
 export const immichPhotos = makeImmichPhotos()
 
+/**
+ * Read Immich's people into today's `immich/people` snapshot. Also called right after a name is written to Immich,
+ * so the new name shows on Today and Timeline at once (spec §7).
+ */
+export async function refreshImmichPeople(db: Db, fetchFn: typeof fetch, now: () => Date) {
+  const client = await clientFor(db, fetchFn)
+  if (!client) return NOT_CONFIGURED
+  const people = (await client.people()).map(p => ({ id: p.id, name: p.name, birthDate: p.birthDate ?? null, isHidden: p.isHidden }))
+  await putSnapshot(db, { source: 'immich', kind: 'people', takenOn: localDate(now()), data: people })
+  return { people: people.length, named: people.filter(p => p.name).length }
+}
+
 export const immichPeople = defineJob({
   name: 'immich-people',
   cron: '15 3 * * *',
   runOnBoot: true,
   async run({ db, fetch, now }) {
-    const client = await clientFor(db, fetch)
-    if (!client) return NOT_CONFIGURED
-    const people = (await client.people()).map(p => ({ id: p.id, name: p.name, birthDate: p.birthDate ?? null, isHidden: p.isHidden }))
-    await putSnapshot(db, { source: 'immich', kind: 'people', takenOn: localDate(now()), data: people })
-    return { people: people.length, named: people.filter(p => p.name).length }
+    const stats = await refreshImmichPeople(db, fetch, now)
+    if ('skipped' in stats) return stats
+    return { ...stats, ...await reconcilePeople(db) }
   },
 })
 

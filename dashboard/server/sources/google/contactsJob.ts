@@ -2,6 +2,7 @@ import { and, inArray, isNull, notInArray, sql } from 'drizzle-orm'
 import type { Db } from '../../db/client'
 import { contact } from '../../db/schema'
 import { defineJob } from '../../jobs/runner'
+import { reconcilePeople } from '../../people/reconcile'
 import { getSetting, setSetting } from '../../settings/store'
 import { google } from './auth'
 import { type GContact, SyncTokenExpired, contactDisplayName, contactsClient, hasContactsScope } from './contacts'
@@ -70,7 +71,6 @@ export const contactsSync = defineJob({
       deleted += await markDeleted(db, missing.map(m => m.r), at)
     }
     if (res.nextSyncToken) await setSetting(db, SYNC_TOKEN, res.nextSyncToken)
-    // Task 2: reconcile profiles with the contacts here.
-    return { changed: live.length, deleted, full }
+    return { changed: live.length, deleted, full, ...await reconcilePeople(db) }
   },
 })

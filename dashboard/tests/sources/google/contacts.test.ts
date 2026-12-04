@@ -42,7 +42,7 @@ test('first sync lists every contact and stores the sync token', async () => {
     'people/me/connections': { connections: [person('c1', 'Amani Test'), person('c2', 'Baraka Sample')], nextSyncToken: 'sync-1' },
   })
   const r = await runJob(db, contactsSync, { fetch, now })
-  expect(r.stats).toEqual({ changed: 2, deleted: 0, full: true })
+  expect(r.stats).toMatchObject({ changed: 2, deleted: 0, full: true })
   const url = new URL(fetch.calls[0].url)
   expect(url.searchParams.get('requestSyncToken')).toBe('true')
   expect(url.searchParams.get('personFields')).toContain('phoneNumbers')
@@ -59,7 +59,7 @@ test('pages are followed and the display name falls back to an email, then a pho
     'pageToken=p2': { connections: [person('c3', '', { names: undefined, phoneNumbers: [{ value: '+254 700 000 009' }] })], nextSyncToken: 'sync-2' },
     'people/me/connections': { connections: [person('c4', '', { names: [], emailAddresses: [{ value: 'someone@example.com' }] })], nextPageToken: 'p2' },
   })
-  expect((await runJob(db, contactsSync, { fetch, now })).stats).toEqual({ changed: 2, deleted: 0, full: true })
+  expect((await runJob(db, contactsSync, { fetch, now })).stats).toMatchObject({ changed: 2, deleted: 0, full: true })
   const stored = await rows(db)
   expect(stored['people/c4'].displayName).toBe('someone@example.com')
   expect(stored['people/c3'].displayName).toBe('+254 700 000 009')
@@ -78,7 +78,7 @@ test('a later sync sends the token and applies changes and deletions', async () 
       nextSyncToken: 'sync-2',
     },
   })
-  expect((await runJob(db, contactsSync, { fetch, now })).stats).toEqual({ changed: 1, deleted: 1, full: false })
+  expect((await runJob(db, contactsSync, { fetch, now })).stats).toMatchObject({ changed: 1, deleted: 1, full: false })
   expect(new URL(fetch.calls[0].url).searchParams.get('syncToken')).toBe('sync-1')
   const stored = await rows(db)
   expect(stored['people/c1'].etag).toBe('e-c1-2')
@@ -95,7 +95,7 @@ test('an expired sync token (410) runs one full list and marks the missing conta
     'syncToken=sync-1': { status: 410, body: { error: { code: 410, message: 'Sync token is expired.' } } },
     'people/me/connections': { connections: [person('c1', 'Amani Test')], nextSyncToken: 'sync-9' },
   })
-  expect((await runJob(db, contactsSync, { fetch, now })).stats).toEqual({ changed: 1, deleted: 1, full: true })
+  expect((await runJob(db, contactsSync, { fetch, now })).stats).toMatchObject({ changed: 1, deleted: 1, full: true })
   expect(fetch.calls).toHaveLength(2)
   const stored = await rows(db)
   expect(stored['people/c1'].deletedAt).toBeNull()
@@ -110,7 +110,7 @@ test('Google\'s 400 EXPIRED_SYNC_TOKEN counts as an expired token too', async ()
     'syncToken=old': { status: 400, body: { error: { code: 400, status: 'FAILED_PRECONDITION', message: 'Sync token is expired.', details: [{ reason: 'EXPIRED_SYNC_TOKEN' }] } } },
     'people/me/connections': { connections: [person('c1', 'Amani Test')], nextSyncToken: 'sync-9' },
   })
-  expect((await runJob(db, contactsSync, { fetch, now })).stats).toEqual({ changed: 1, deleted: 0, full: true })
+  expect((await runJob(db, contactsSync, { fetch, now })).stats).toMatchObject({ changed: 1, deleted: 0, full: true })
 })
 
 test('a contact that comes back after a deletion is no longer marked deleted', async () => {
