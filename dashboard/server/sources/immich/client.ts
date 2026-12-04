@@ -78,6 +78,10 @@ export function immichClient(cfg: ImmichConfig, fetchFn: typeof fetch) {
         headers: { 'x-api-key': cfg.apiKey, ...(range ? { Range: range } : {}) },
         signal,
       }),
+    /** Names a person (stage 3 people). Needs a key with the person.update permission, else HTTP 403. */
+    renamePerson: async (id: string, name: string): Promise<void> => {
+      await jsonFetch(`${base}/api/people/${encodeURIComponent(id)}`, { method: 'PUT', headers, body: JSON.stringify({ name }) }, fetchFn)
+    },
     personThumbnail: (id: string) =>
       fetchFn(`${base}/api/people/${encodeURIComponent(id)}/thumbnail`, { headers: { 'x-api-key': cfg.apiKey }, signal: AbortSignal.timeout(15_000) }),
   }
