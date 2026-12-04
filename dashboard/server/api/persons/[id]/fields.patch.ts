@@ -8,6 +8,7 @@ const Body = z.object({
   value: z.unknown(),
   sendToContacts: z.boolean().optional(),
   renameInImmich: z.boolean().optional(),
+  etag: z.string().max(500).optional(),
 })
 
 /** One edit on a profile: kept here, and sent to Google or Immich only when asked (spec §6.2, §7). */

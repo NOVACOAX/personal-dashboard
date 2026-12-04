@@ -74,6 +74,7 @@ export type Profile = {
   hasFace: boolean
   fields: { [K in ContactFieldKey]: Effective<FieldValue[K]> }
   links: { contact: 'linked' | 'deleted' | null; immich: boolean }
+  etag: string | null
   immichId: string | null
   relations: { id: number; otherId: number; otherName: string; word: string }[]
   together: { photos: number; first: string; last: string; recent: string[]; perYear: { year: number; photos: number }[] } | null
@@ -160,6 +161,6 @@ export function contactsStatus(c: PeopleSettings['contacts'], now: Date = new Da
 /** Whether names can be written into Immich, as the last rename found out. */
 export function immichRenameStatus(canRename: boolean | null): string {
   return canRename === true ? 'Can rename people'
-    : canRename === false ? "The Immich key can't rename people — make a key with the person permission in Immich"
+    : canRename === false ? "The Immich key can't rename people — make a key with the person.update permission in Immich"
       : 'Not checked yet'
 }

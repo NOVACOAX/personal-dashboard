@@ -165,3 +165,21 @@ test('the immich-people job refreshes the snapshot and makes the profiles', asyn
   expect(r.stats).toMatchObject({ people: 1, named: 1, created: 1 })
   expect((await listPeople(db)).map(p => p.name)).toEqual(['Amani Test'])
 })
+
+test('(#5) an Immich person gone from Immich (merged there): an untouched profile goes; one with its own data stays without it', async () => {
+  const db = await createTestDb()
+  await immich(db, [{ id: 'i1', name: 'Amani Test' }, { id: 'i2', name: 'Baraka Sample' }, { id: 'i3', name: 'Chiku Example' }])
+  await reconcilePeople(db)
+  await db.update(person).set({ relationToMe: 'friend', photo: { kind: 'immich-person', id: 'i3' } }).where(eq(person.immichPersonId, 'i3'))
+  await immich(db, [{ id: 'i1', name: 'Amani Test' }], '2026-12-05')
+  expect(await reconcilePeople(db)).toMatchObject({ removed: 1, unlinked: 1 })
+  const all = await db.select().from(person)
+  expect(all.map(p => [p.name, p.immichPersonId, p.photo]).sort()).toEqual([['Amani Test', 'i1', null], ['Chiku Example', null, null]])
+})
+
+test('(#5) no Immich snapshot at all: nothing is removed', async () => {
+  const db = await createTestDb()
+  await insertPerson(db, { name: 'Amani Test', immichPersonId: 'i1' })
+  expect(await reconcilePeople(db)).toMatchObject({ removed: 0, unlinked: 0 })
+  expect(await db.select().from(person)).toHaveLength(1)
+})

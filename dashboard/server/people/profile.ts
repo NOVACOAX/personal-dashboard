@@ -23,6 +23,8 @@ export type Profile = {
   hasFace: boolean
   fields: Record<ContactField, EffectiveField>
   links: { contact: 'linked' | 'deleted' | null; immich: boolean }
+  /** The stored contact's etag, sent back with an edit so a sync that ran while the form was open is noticed. */
+  etag: string | null
   immichId: string | null
   relations: { id: number; otherId: number; otherName: string; word: string }[]
   together: { photos: number; first: string; last: string; recent: string[]; perYear: { year: number; photos: number }[] } | null
@@ -138,6 +140,7 @@ export async function buildProfile(db: Db, id: number, now: Date, tz = HOME_TZ):
     hasFace: (await facePath(db, p, c)) !== null,
     fields,
     links: { contact: !p.contactResource ? null : c && !c.deletedAt ? 'linked' : 'deleted', immich: Boolean(p.immichPersonId) },
+    etag: c && !c.deletedAt ? c.etag : null,
     immichId: p.immichPersonId,
     relations: await relationsOf(db, p.id),
     together: p.immichPersonId ? await together(db, p.immichPersonId, tz) : null,

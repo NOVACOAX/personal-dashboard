@@ -52,13 +52,25 @@ export function fromContact(c: GContact): FieldValues {
   }
 }
 
-/** The body for `updateContact`: exactly one Google field. The photo has its own call (`updateContactPhoto`). */
-export function toContact(field: FieldKey, value: unknown): Partial<GContact> {
+/**
+ * The body for `updateContact`: exactly one Google field. The photo has its own call (`updateContactPhoto`). With the
+ * contact as Google has it (`current`), a list entry that wasn't changed goes back as Google's own object (its street,
+ * city and other parts kept), not rebuilt from the one line shown here.
+ */
+export function toContact(field: FieldKey, value: unknown, current?: GContact): Partial<GContact> {
+  const keep = <G extends { type?: string; metadata?: unknown }>(built: G, originals: G[] | undefined, text: (g: G) => string): G => {
+    const hit = (originals ?? []).find(o => text(o) === text(built) && (o.type ?? '') === (built.type ?? ''))
+    if (!hit) return built
+    const { metadata: _m, ...rest } = hit
+    return rest as G
+  }
+  const addrText = (a: { formattedValue?: string; streetAddress?: string; city?: string; country?: string }) =>
+    a.formattedValue ?? [a.streetAddress, a.city, a.country].filter(Boolean).join(', ')
   switch (field) {
     case 'name': return { names: [{ unstructuredName: String(value) }] }
-    case 'phone': return { phoneNumbers: (value as FieldValues['phone']).map(p => ({ value: p.value, ...typed(p) })) }
-    case 'email': return { emailAddresses: (value as FieldValues['email']).map(e => ({ value: e.value, ...typed(e) })) }
-    case 'address': return { addresses: (value as FieldValues['address']).map(a => ({ formattedValue: a.formatted, ...typed(a) })) }
+    case 'phone': return { phoneNumbers: (value as FieldValues['phone']).map(p => keep({ value: p.value, ...typed(p) }, current?.phoneNumbers, g => g.value)) }
+    case 'email': return { emailAddresses: (value as FieldValues['email']).map(e => keep({ value: e.value, ...typed(e) }, current?.emailAddresses, g => g.value)) }
+    case 'address': return { addresses: (value as FieldValues['address']).map(a => keep({ formattedValue: a.formatted, ...typed(a) }, current?.addresses, addrText)) }
     case 'birthday': return { birthdays: value ? [{ date: value as Birthday }] : [] }
     case 'notes': return { biographies: value ? [{ value: String(value), contentType: 'TEXT_PLAIN' }] : [] }
     case 'photo': return {}

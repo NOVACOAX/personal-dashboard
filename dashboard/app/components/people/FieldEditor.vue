@@ -19,6 +19,8 @@ const props = defineProps<{
   sendDefault?: boolean
   immich?: boolean
   hint?: string
+  /** The contact's etag when the profile was loaded (a stale one makes Google's write a conflict). */
+  etag?: string | null
 }>()
 const emit = defineEmits<{ changed: [] }>()
 
@@ -49,8 +51,17 @@ function reset() {
   }
   send.value = Boolean(props.sendDefault)
   rename.value = true
+  started = snapshot()
 }
-watch(() => [props.editing, props.value, props.sendDefault] as const, () => { if (!conflict.value) reset() }, { immediate: true, deep: true })
+// The form follows the profile only while nothing has been typed: saving another field reloads the profile, and
+// that must not wipe what's being typed here. After this field's own save it takes the saved value.
+const snapshot = () => JSON.stringify([rows.value, text.value, bday.value, send.value, rename.value])
+let started = ''
+let saved = false
+watch(() => props.editing, () => { conflict.value = ''; reset() }, { immediate: true })
+watch(() => [props.value, props.sendDefault] as const, () => {
+  if (saved || (!conflict.value && snapshot() === started)) { saved = false; reset() }
+}, { deep: true })
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -91,8 +102,10 @@ async function save() {
     const body: Record<string, unknown> = { field: props.field, value: draft() }
     if (showSend.value) body.sendToContacts = send.value
     if (props.field === 'name' && props.immich) body.renameInImmich = rename.value
+    if (props.etag && showSend.value && send.value) body.etag = props.etag
     const a = await $fetch<EditAnswer>(`/api/persons/${props.personId}/fields`, { method: 'PATCH', body })
     said(a)
+    saved = a.contacts !== 'conflict'
     emit('changed')
   } catch (e) { notify('error', errorText(e)) } finally { busy.value = false }
 }

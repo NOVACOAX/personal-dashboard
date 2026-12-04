@@ -57,7 +57,9 @@ export async function acceptSuggestion(
     survivor = face.id
   }
   let immich: ImmichOutcome | undefined
-  if (keep === 'immich' && s.names) {
+  if ((await getPerson(db, survivor))!.nameEdited) {
+    // A name edited here never changes by itself (spec §6.2): only the link is made.
+  } else if (keep === 'immich' && s.names) {
     await updatePerson(db, survivor, { name: s.names.immich, nameEdited: true })
   } else {
     await updatePerson(db, survivor, { name: s.contactName, nameEdited: false })

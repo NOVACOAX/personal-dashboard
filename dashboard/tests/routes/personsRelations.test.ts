@@ -130,3 +130,16 @@ test('dismissing hides it for good', async () => {
   expect(await statusOf(dismiss('nonsense'))).toBe(400)
   expect(await personByImmich(db, 'i1')).toMatchObject({ contactResource: null })
 })
+
+test('(#2) accepting a link keeps a name edited on the dashboard: no name choice, nothing renamed', async () => {
+  await immichSnap(db, [{ id: 'i1', name: 'Amani' }])
+  await contacts(db, gcontact('c1', 'Amani Test'))
+  const mum = await insertPerson(db, { name: 'Mum', nameEdited: true, immichPersonId: 'i1' })
+  const s = (await inbox()).find(x => x.key === `link:${mum.id}:people/c1`)!
+  expect(s.names).toBeNull()
+  const fetch = fakeFetch({ 'immich.test/api/people?': { people: [], hasNextPage: false } })
+  vi.stubGlobal('fetch', fetch)
+  await accept({ key: s.key })
+  expect(fetch.calls.filter(c => c.init?.method === 'PUT')).toHaveLength(0)
+  expect(await getPerson(db, mum.id)).toMatchObject({ name: 'Mum', nameEdited: true, contactResource: 'people/c1' })
+})

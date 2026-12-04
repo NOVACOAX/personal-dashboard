@@ -107,7 +107,7 @@ describe('Settings › People', () => {
 
   test('immichRenameStatus', () => {
     expect(immichRenameStatus(true)).toBe('Can rename people')
-    expect(immichRenameStatus(false)).toBe("The Immich key can't rename people — make a key with the person permission in Immich")
+    expect(immichRenameStatus(false)).toBe("The Immich key can't rename people — make a key with the person.update permission in Immich")
     expect(immichRenameStatus(null)).toBe('Not checked yet')
   })
 })

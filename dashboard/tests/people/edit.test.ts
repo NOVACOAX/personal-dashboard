@@ -239,3 +239,76 @@ test('hide keeps Google and Immich untouched', async () => {
   expect(await contactByResource(db, 'people/c1')).toEqual(before)
   expect(await buildProfile(db, p.id, now())).toBeNull()
 })
+
+describe('review fixes', () => {
+  test('(#1) a sync while the form was open: the form\'s etag is stale, so it\'s a conflict and nothing is sent', async () => {
+    const { db, p } = await setup()
+    // Opened with etag-1; the phone changed the number and a sync stored it.
+    await contacts(db, gcontact('c1', 'Amani Test', { etag: 'etag-2', phoneNumbers: PHONE3 }))
+    const fetch = fakeFetch({})
+    const r = await applyEdit(db, p.id, { field: 'phone', value: PHONE2, sendToContacts: true, etag: 'etag-1' }, { fetch, now })
+    expect(r).toEqual({ ok: true, contacts: 'conflict', contactNow: PHONE3 })
+    expect(fetch.calls).toHaveLength(0)
+    expect(await local(db, p.id)).toEqual({})
+    // Saved again from the reloaded form (etag-2): it goes, with that etag.
+    const ok = fakeFetch({ ':updateContact': { ...gcontact('c1', 'Amani Test'), etag: 'etag-3', phoneNumbers: PHONE2 } })
+    expect(await applyEdit(db, p.id, { field: 'phone', value: PHONE2, sendToContacts: true, etag: 'etag-2' }, { fetch: ok, now })).toEqual({ ok: true, contacts: 'sent' })
+    expect(body(ok)).toMatchObject({ etag: 'etag-2' })
+  })
+
+  test('(#1) a stale etag on an edit kept here is fine: nothing goes to Google', async () => {
+    const { db, p } = await setup()
+    await contacts(db, gcontact('c1', 'Amani Test', { etag: 'etag-2', phoneNumbers: PHONE3 }))
+    expect(await applyEdit(db, p.id, { field: 'notes', value: 'Likes tea', sendToContacts: false, etag: 'etag-1' }, { fetch: fakeFetch({}), now })).toEqual({ ok: true, contacts: 'kept' })
+  })
+
+  test('(#1) Send again after the contact changed in Google: conflict, and the value stays here as Edited here', async () => {
+    const { db, p } = await setup()
+    const down = (async () => { throw new TypeError('fetch failed') }) as unknown as typeof fetch
+    await applyEdit(db, p.id, { field: 'phone', value: PHONE2, sendToContacts: true }, { fetch: down, now })
+    await contacts(db, gcontact('c1', 'Amani Test', { etag: 'etag-2', phoneNumbers: PHONE3 }))
+    const fetch = fakeFetch({})
+    expect(await resendField(db, p.id, 'phone', { fetch, now })).toEqual({ ok: true, contacts: 'conflict', contactNow: PHONE3 })
+    expect(fetch.calls).toHaveLength(0)
+    expect((await buildProfile(db, p.id, now()))!.fields.phone).toEqual({ value: PHONE2, mark: 'edited-here', contactSays: PHONE3 })
+  })
+
+  test('(#1) the profile carries the contact\'s etag for the form', async () => {
+    const { db, p } = await setup()
+    expect((await buildProfile(db, p.id, now()))!.etag).toBe('etag-1')
+    const q = await insertPerson(db, { name: 'Chiku Example' })
+    expect((await buildProfile(db, q.id, now()))!.etag).toBeNull()
+  })
+
+  test('(#3) a later name edit that isn\'t sent drops the unsent one, so Send again can\'t push an old name', async () => {
+    const { db, p } = await setup()
+    const down = (async () => { throw new TypeError('fetch failed') }) as unknown as typeof fetch
+    expect(await applyEdit(db, p.id, { field: 'name', value: 'Amani A.', sendToContacts: true }, { fetch: down, now })).toMatchObject({ contacts: 'failed' })
+    expect((await buildProfile(db, p.id, now()))!.unsent.name).toBe(true)
+    await applyEdit(db, p.id, { field: 'name', value: 'Amani B.', sendToContacts: false }, { fetch: fakeFetch({}), now })
+    expect((await buildProfile(db, p.id, now()))!.unsent.name).toBe(false)
+    await expect(resendField(db, p.id, 'name', { fetch: fakeFetch({}), now })).rejects.toMatchObject({ status: 404 })
+  })
+
+  test('(#6) editing a list sends Google\'s own entries back unchanged for the ones that weren\'t changed', async () => {
+    const { db, p } = await setup()
+    const home = { formattedValue: '1 Example Road, Nairobi', streetAddress: '1 Example Road', city: 'Nairobi', type: 'home', metadata: { primary: true } }
+    await contacts(db, gcontact('c1', 'Amani Test', { etag: 'etag-1', addresses: [home], emailAddresses: [{ value: 'amani@example.com', displayName: 'Amani', type: 'home' } as never] }))
+    const fetch = fakeFetch({ ':updateContact': { ...gcontact('c1', 'Amani Test'), etag: 'etag-2' } })
+    await applyEdit(db, p.id, { field: 'address', value: [{ formatted: '1 Example Road, Nairobi', type: 'home' }, { formatted: '2 Example Lane' }], sendToContacts: true }, { fetch, now })
+    expect(body(fetch).addresses).toEqual([
+      { formattedValue: '1 Example Road, Nairobi', streetAddress: '1 Example Road', city: 'Nairobi', type: 'home' },
+      { formattedValue: '2 Example Lane' },
+    ])
+  })
+
+  test('(#5) naming a face group with the name of a profile that exists is refused: merge them in Immich', async () => {
+    const { db } = await setup()
+    await immichSnap(db, [{ id: 'u1', name: '' }])
+    const fetch = fakeFetch({})
+    const err = await createPerson(db, { immichId: 'u1', name: 'amani  test' }, { fetch, now }).catch(e => e as { status: number; message: string })
+    expect(err).toMatchObject({ status: 409 })
+    expect(err.message).toContain('Immich')
+    expect(fetch.calls).toHaveLength(0)
+  })
+})

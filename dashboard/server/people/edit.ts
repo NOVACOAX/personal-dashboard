@@ -9,9 +9,10 @@ import { type ContactsClient, type GContact, GoogleApiError, contactsClient, has
 import { storeContacts } from '../sources/google/contactsJob'
 import { type ImmichConfig, immichClient } from '../sources/immich/client'
 import { refreshImmichPeople } from '../sources/immich/jobs'
-import { type FieldKey, GOOGLE_FIELD, type Override, type PhotoPick, SEND_DEFAULTS, fromContact, toContact } from './fields'
+import { type FieldKey, GOOGLE_FIELD, type Override, type PhotoPick, SEND_DEFAULTS, fromContact, sameValue, toContact } from './fields'
+import { normName } from './match'
 import { reconcilePeople } from './reconcile'
-import { type ContactRow, type Person, contactByResource, getPerson, insertPerson, personByContact, personByImmich, updatePerson } from './store'
+import { type ContactRow, type Person, contactByResource, getPerson, insertPerson, listPeople, personByContact, personByImmich, updatePerson } from './store'
 
 export type Deps = { fetch: typeof fetch; now: () => Date }
 
@@ -91,7 +92,7 @@ async function sendField(db: Db, p: Person, c: ContactRow, field: FieldKey, valu
     client = await contactsFor(db, deps)
     const saved: GContact = field === 'photo'
       ? await client.updatePhoto(c.resourceName, await photoBytes(db, value as PhotoPick, deps))
-      : await client.update(c.resourceName, { etag: c.etag, ...toContact(field, value) }, GOOGLE_FIELD[field])
+      : await client.update(c.resourceName, { etag: c.etag, ...toContact(field, value, c.data) }, GOOGLE_FIELD[field])
     await storeContacts(db, [saved])
     await setOverride(db, p, field, null)
     return { ok: true, contacts: 'sent' }
@@ -152,7 +153,7 @@ async function livePerson(db: Db, id: number): Promise<Person> {
 /** One edit on a profile (spec §6.2): the dashboard always, Google and Immich only when asked. */
 export async function applyEdit(
   db: Db, id: number,
-  input: { field: EditField; value: unknown; sendToContacts?: boolean; renameInImmich?: boolean },
+  input: { field: EditField; value: unknown; sendToContacts?: boolean; renameInImmich?: boolean; etag?: string },
   deps: Deps,
 ): Promise<EditAnswer> {
   const p = await livePerson(db, id)
@@ -177,7 +178,11 @@ export async function applyEdit(
     const name = value as string
     await updatePerson(db, p.id, { name, nameEdited: true })
     const answer: EditAnswer = { ok: true, contacts: !c ? 'no-contact' : 'kept' }
-    if (send && liveContact(c)) Object.assign(answer, await sendField(db, p, c!, 'name', name, deps))
+    const live = liveContact(c)
+    if (send && live && staleForm(live, input.etag)) Object.assign(answer, staleConflict(live, 'name'))
+    else if (send && live) Object.assign(answer, await sendField(db, p, live, 'name', name, deps))
+    // A name kept here replaces any earlier one still waiting for Send again.
+    else await setOverride(db, p, 'name', null)
     if (input.renameInImmich && p.immichPersonId) answer.immich = await renameInImmich(db, p.immichPersonId, name, deps)
     return answer
   }
@@ -195,8 +200,16 @@ export async function applyEdit(
     await setOverride(db, p, field, { value, editedAt: deps.now().toISOString(), base: live ? currentValue(live, field) : null, state: 'local' })
     return { ok: true, contacts: live ? 'kept' : 'no-contact' }
   }
+  if (staleForm(live, input.etag)) {
+    await setOverride(db, p, field, null)
+    return staleConflict(live, field)
+  }
   return sendField(db, p, live, field, value, deps)
 }
+
+/** The form was filled from an older copy of the contact than the one stored now (a sync ran while it was open). */
+const staleForm = (c: ContactRow, etag?: string) => Boolean(etag) && etag !== c.etag
+const staleConflict = (c: ContactRow, field: FieldKey): EditAnswer => ({ ok: true, contacts: 'conflict', contactNow: currentValue(c, field) })
 
 /** Send again: an edit that couldn't reach Google, with the contact as it is now. */
 export async function resendField(db: Db, id: number, field: FieldKey, deps: Deps): Promise<EditAnswer> {
@@ -205,6 +218,11 @@ export async function resendField(db: Db, id: number, field: FieldKey, deps: Dep
   if (!o || o.state !== 'unsent') throw new PeopleError(404, 'Nothing waiting to be sent')
   const c = liveContact(p.contactResource ? await contactByResource(db, p.contactResource) : null)
   if (!c) return { ok: true, contacts: 'no-contact' }
+  // Changed in Google since the edit: don't write over it. The value stays here, with what Contacts says beside it.
+  if (field !== 'photo' && !sameValue(currentValue(c, field), o.base)) {
+    await setOverride(db, p, field, { ...o, state: 'local' })
+    return staleConflict(c, field)
+  }
   return sendField(db, p, c, field, o.value, deps)
 }
 
@@ -250,6 +268,10 @@ export async function createPerson(
   if (holder) throw new PeopleError(409, 'That contact is already on the People page')
   const name = contactRow ? contactRow.displayName : parseValue('name', input.name)
   if (!name) throw new PeopleError(400, 'A name is needed')
+  if (!contactRow) {
+    const same = (await listPeople(db)).find(x => normName(x.name) === normName(name as string))
+    if (same) throw new PeopleError(409, `${same.name} is already on the People page. If these are the same faces, merge them in Immich`)
+  }
   const p = await insertPerson(db, { name, immichPersonId: input.immichId, contactResource: contactRow?.resourceName ?? null })
   const immich = await renameInImmich(db, input.immichId, name, deps)
   return { id: p.id, immich }

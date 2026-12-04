@@ -54,8 +54,8 @@ export async function mergeInto(db: Db, keep: Person, gone: Person): Promise<voi
  *    is unique both ways; a contact that already has its own profile merges with it under the same rule;
  * 3. names not edited here follow the contact, else the Immich name.
  */
-export async function reconcilePeople(db: Db): Promise<{ created: number; linked: number; merged: number; renamed: number }> {
-  const stats = { created: 0, linked: 0, merged: 0, renamed: 0 }
+export async function reconcilePeople(db: Db): Promise<{ created: number; linked: number; merged: number; renamed: number; removed: number; unlinked: number }> {
+  const stats = { created: 0, linked: 0, merged: 0, renamed: 0, removed: 0, unlinked: 0 }
   const immich = await immichPeople(db)
   const immichById = new Map(immich.map(p => [p.id, p]))
 
@@ -66,6 +66,25 @@ export async function reconcilePeople(db: Db): Promise<{ created: number; linked
     await db.insert(person).values(fresh.map(p => ({ name: p.name.trim(), immichPersonId: p.id }))).onConflictDoNothing()
     stats.created = fresh.length
     all = await db.select().from(person)
+  }
+
+  // 1b. An Immich person no longer in Immich (merged or deleted there; the snapshot includes hidden people): a profile
+  // with nothing of its own goes, one with a contact or anything set here stays without the Immich person.
+  if (immich.length) {
+    const related = new Set((await db.select({ a: personRelation.aId, b: personRelation.bId }).from(personRelation)).flatMap(r => [r.a, r.b]))
+    for (const p of all.filter(x => x.immichPersonId && !immichById.has(x.immichPersonId))) {
+      const ownPhoto = p.photo && !(p.photo.kind === 'immich-person' && p.photo.id === p.immichPersonId) ? p.photo : null
+      const hasData = p.contactResource || p.nameEdited || p.relationToMe || p.ageTyped != null || ownPhoto
+        || Object.keys(p.local ?? {}).length || related.has(p.id)
+      if (hasData) {
+        await db.update(person).set({ immichPersonId: null, photo: ownPhoto }).where(eq(person.id, p.id))
+        stats.unlinked++
+      } else {
+        await db.delete(person).where(eq(person.id, p.id))
+        stats.removed++
+      }
+    }
+    if (stats.unlinked || stats.removed) all = await db.select().from(person)
   }
 
   // 2. Auto-link.

@@ -52,14 +52,14 @@ const photoChanged = async () => { faceVersion.value++; await refresh() }
                 <PeopleFieldEditor
                   :person-id="profile!.id" field="name" label="Name" :value="profile!.name" editing
                   :effective="{ value: profile!.name, mark: profile!.unsent.name ? 'not-sent' : null, contactSays: null }"
-                  :can-send="canSend" :send-default="sendDefault('name')" :immich="!!profile!.immichId" @changed="changed"
+                  :can-send="canSend" :etag="profile!.etag" :send-default="sendDefault('name')" :immich="!!profile!.immichId" @changed="changed"
                 />
                 <PeopleFieldEditor :person-id="profile!.id" field="relationToMe" label="To you" :value="profile!.relationToMe" editing @changed="changed" />
               </template>
               <PeopleFieldEditor
                 v-for="f in shownFields" :key="f.key" :person-id="profile!.id" :field="f.key" :label="f.label"
                 :value="profile!.fields[f.key].value" :effective="profile!.fields[f.key]" :editing="editing"
-                :can-send="canSend" :send-default="sendDefault(f.key)" @changed="changed"
+                :can-send="canSend" :etag="profile!.etag" :send-default="sendDefault(f.key)" @changed="changed"
               />
               <PeopleFieldEditor
                 v-if="editing && showAge" :person-id="profile!.id" field="age" label="Age, if you don't know the date"

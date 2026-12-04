@@ -41,7 +41,7 @@ const changed = () => emit('changed')
 
     <SettingsSourceCard source="immich" sub="Photos: time, place and people" :jobs="jobs" :now="now" :configured="status.immich.configured" disconnect @changed="changed">
       <SettingsPullSource source="immich" title="Immich" default-url="http://192.168.1.10:2283" :configured="status.immich.configured" :base-url="status.immich.baseUrl" @changed="changed">
-        <template #help>Create a key in Immich → Account settings → API keys (read access to assets and people). Photos stay in Immich; only their time, place and people are recorded.</template>
+        <template #help>Create a key in Immich → Account settings → API keys (read access to assets and people; add <code>person.update</code> so names you give faces on the dashboard can be written into Immich). Photos stay in Immich; only their time, place and people are recorded.</template>
       </SettingsPullSource>
     </SettingsSourceCard>
 

@@ -59,7 +59,8 @@ export async function listSuggestions(db: Db): Promise<Suggestion[]> {
       out.push({
         key: `link:${p.id}:${r}`, kind: 'link', text: `Is ${p.name} the contact ${c.displayName}?`,
         personId: p.id, personName: p.name, resourceName: r, contactName: c.displayName, contactDetail: contactDetail(c),
-        names: normName(iName) === normName(c.displayName) ? null : { immich: iName, contact: c.displayName },
+        // A name edited here is kept whatever is linked, so there's no name to choose.
+        names: p.nameEdited || normName(iName) === normName(c.displayName) ? null : { immich: iName, contact: c.displayName },
       })
     }
   }
