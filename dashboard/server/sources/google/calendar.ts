@@ -12,7 +12,7 @@ export type GEvent = {
   location?: string
   start: { dateTime?: string; date?: string }
   end: { dateTime?: string; date?: string }
-  attendees?: { self?: boolean; responseStatus?: string }[]
+  attendees?: { self?: boolean; responseStatus?: string; email?: string }[]
   recurringEventId?: string
   organizer?: { self?: boolean }
   creator?: { self?: boolean }
@@ -86,6 +86,8 @@ export function eventToEvent(calendarId: string, calendarName: string, e: GEvent
       status: e.status ?? 'confirmed',
       allDay,
       attendees: e.attendees?.length ?? 0,
+      // Guests' emails (not the owner's), so a profile can list the events with that person (stage 3 people).
+      guests: (e.attendees ?? []).filter(a => !a?.self && a?.email).map(a => a.email!.toLowerCase()),
       own: cal.own,
       response: responseOf(e),
       seriesId: e.recurringEventId ?? null,

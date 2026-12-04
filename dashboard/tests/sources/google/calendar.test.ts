@@ -131,3 +131,11 @@ describe('own, response and series (stage 3 reminders)', () => {
     expect(Object.fromEntries(rows.map(e => [e.externalId, e.data.own]))).toEqual({ 'cal1:a': true, 'cal2:a': false })
   })
 })
+
+test('guests are attendee emails without self, lower case', () => {
+  const e = eventToEvent('cal1', 'Work', gEvent('g1', '2026-11-18T10:00:00+03:00', '2026-11-18T11:00:00+03:00', {
+    attendees: [{ email: 'Amani@Example.com' }, { email: 'me@example.com', self: true }, { displayName: 'No email' }, { email: 'baraka@example.com' }],
+  }))!
+  expect(e.data.guests).toEqual(['amani@example.com', 'baraka@example.com'])
+  expect(eventToEvent('cal1', 'Work', gEvent('g2', '2026-11-18T10:00:00+03:00', '2026-11-18T11:00:00+03:00', { attendees: undefined }))!.data.guests).toEqual([])
+})
