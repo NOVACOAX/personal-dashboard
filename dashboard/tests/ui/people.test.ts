@@ -1,4 +1,4 @@
-import { type PersonRow, birthdaysSoon, cropFromView, latelyOf, seenShort, spanLabel, togetherBars, viewFromCrop, waLink } from '../../app/utils/people'
+import { type PersonRow, birthdaysSoon, cropFromView, latelyOf, linkResultText, seenShort, spanLabel, togetherBars, viewFromCrop, waLink } from '../../app/utils/people'
 import { ageLabel, birthdayLine, contactsStatus, immichRenameStatus, dateLabel, fieldMark, fieldText, relationWords, initialsOf, inboxSections, lastSeenLabel } from '../../app/utils/people'
 
 const now = new Date('2026-12-04T09:00:00Z')
@@ -206,5 +206,17 @@ describe('spanLabel', () => {
     expect(spanLabel('2026-01-05T08:00:00Z', '2026-12-01T08:00:00Z')).toBe('Jan – Dec 2026')
     expect(spanLabel('2025-12-31T22:30:00Z', '2026-03-01T08:00:00Z')).toBe('Jan – Mar 2026')
     expect(spanLabel('2024-06-01T08:00:00Z', '2026-03-01T08:00:00Z')).toBe('Jun 2024 – Mar 2026')
+  })
+})
+
+describe('linkResultText', () => {
+  test('just linked when nothing went to Google or Immich', () => {
+    expect(linkResultText('Amani Test', { fields: {} })).toEqual({ kind: 'ok', text: 'Linked Amani Test to the Google contact' })
+  })
+  test('names what Google took and what it didn\'t, and the Immich rename', () => {
+    expect(linkResultText('Amani Test', { fields: { phone: 'sent', name: 'sent' }, immich: 'renamed' }))
+      .toEqual({ kind: 'ok', text: 'Linked Amani Test to the Google contact · updated in Google: phone, name · renamed in Immich' })
+    expect(linkResultText('Amani Test', { fields: { phone: 'sent', email: 'conflict', notes: 'failed' }, immich: 'refused' }))
+      .toEqual({ kind: 'error', text: 'Linked Amani Test to the Google contact · updated in Google: phone · not sent to Google: email, notes (Send again from the field) · not renamed in Immich' })
   })
 })

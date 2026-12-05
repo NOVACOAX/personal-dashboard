@@ -38,7 +38,7 @@ const count = computed(() => `${props.total.toLocaleString('en-GB')} photo${prop
 .sum { margin: 0; display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; }
 .sum b { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
 .sum span { color: var(--text-muted); font-size: 13px; }
-.bars { display: grid; grid-template-columns: repeat(var(--n), minmax(22px, 1fr)); gap: 6px; height: 118px; overflow-x: auto; }
+.bars { display: grid; grid-template-columns: repeat(var(--n), minmax(22px, 1fr)); gap: 6px; height: 118px; overflow-x: auto; max-width: calc(var(--n) * 84px); }
 .bar { display: flex; flex-direction: column; align-items: stretch; gap: 3px; background: none; border: 0; padding: 0; cursor: pointer; min-width: 0; color: inherit; font: inherit; border-radius: 6px; }
 .bar:disabled { cursor: default; }
 .bar:focus-visible { outline: 2px solid var(--c-photo); outline-offset: 2px; }

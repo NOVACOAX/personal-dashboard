@@ -14,7 +14,11 @@ export type InboxSuggestion = {
   names?: { immich: string; contact: string } | null
 }
 export type Inbox = { faces: InboxFace[]; suggestions: InboxSuggestion[] }
-export type ContactHit = { resourceName: string; name: string; detail: string }
+export type ContactHit = { resourceName: string; name: string; detail: string; heldBy?: { id: number; name: string; blocking: boolean } | null }
+export type LinkField = 'name' | 'photo' | ContactFieldKey
+export type LinkRow = { field: LinkField; profile: unknown; contact: unknown; canBoth: boolean }
+export type LinkPreview = { rows: LinkRow[]; comes: LinkField[]; stays: LinkField[]; fillIns: string[]; immichName: string | null }
+export type LinkAnswer = { ok?: true; fields: Partial<Record<LinkField, EditAnswer['contacts']>>; immich?: EditAnswer['immich'] }
 
 const dayMonth = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', day: 'numeric', month: 'short' })
 const dayMonthYear = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', day: 'numeric', month: 'short', year: 'numeric' })
@@ -271,4 +275,17 @@ export function cropFromView(v: CropView): Crop {
 export function viewFromCrop(c: Crop, imgW: number, imgH: number, frame: number): { zoom: number; dx: number; dy: number } {
   const s = frame / (c.w * imgW)
   return { zoom: s / (frame / Math.min(imgW, imgH)), dx: -c.x * imgW * s, dy: -c.y * imgH * s }
+}
+
+/** The toast after a link: what Google took and didn't (each field went on its own), and the Immich rename. */
+export function linkResultText(name: string, r: LinkAnswer): { kind: 'ok' | 'error'; text: string } {
+  const parts = [`Linked ${name} to the Google contact`]
+  const entries = Object.entries(r.fields) as [LinkField, EditAnswer['contacts']][]
+  const sent = entries.filter(([, o]) => o === 'sent').map(([f]) => f)
+  const missed = entries.filter(([, o]) => o !== 'sent').map(([f]) => f)
+  if (sent.length) parts.push(`updated in Google: ${sent.join(', ')}`)
+  if (missed.length) parts.push(`not sent to Google: ${missed.join(', ')} (Send again from the field)`)
+  if (r.immich === 'renamed') parts.push('renamed in Immich')
+  else if (r.immich) parts.push('not renamed in Immich')
+  return { kind: missed.length || (r.immich && r.immich !== 'renamed') ? 'error' : 'ok', text: parts.join(' · ') }
 }

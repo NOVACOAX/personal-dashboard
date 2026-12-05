@@ -43,6 +43,7 @@ const photoChanged = async () => { faceVersion.value++; await refresh() }
           <PeopleSeenCard v-if="profile!.seen.events.length" :events="profile!.seen.events" />
         </div>
       </div>
+      <PeopleLinkDialog v-if="profile!.links.contact !== 'linked'" v-model:open="linking" :profile="profile!" @linked="changed" />
       <PeoplePhotoPicker v-model:open="picking" :profile="profile!" :send-default="settings?.sendDefaults.photo ?? false" @changed="photoChanged" />
     </LoadState>
   </div>
