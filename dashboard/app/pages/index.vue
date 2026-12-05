@@ -35,7 +35,7 @@ const bounds = computed(() => dayBounds(date.value))
 const { data: todayRaw, error: todayError, refresh: refreshToday } = useFetch<TodayView>('/api/today', { ...opts, query: dateQuery })
 const { data: dayRaw, error: dayError, refresh: refreshDay } = useFetch<DayView>('/api/timeline/day', { ...opts, query: dateQuery })
 const { data: trailRaw, error: trailError, status: trailStatus } = useFetch<TrailPoint[]>('/api/places/trail', { ...opts, query: bounds })
-const { data: people, error: peopleError } = useFetch<{ id: string; name: string }[]>('/api/people', opts)
+const { data: people, error: peopleError } = useFetch<{ id: string; name: string; personId?: number | null }[]>('/api/people', opts)
 const { data: links } = useFetch<{ jellyfin: string | null; immich: string | null; kavita: string | null }>('/api/sources/links', opts)
 const { data: jobs, refresh: refreshJobs } = useFetch<JobStatus[]>('/api/jobs', { ...opts, default: () => [] })
 // Today keeps itself current: the numbers, "Your day" (with what's playing now) and the sync notes, each minute.

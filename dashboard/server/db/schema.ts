@@ -343,3 +343,48 @@ export const presence = pgTable('presence', {
   listening: boolean('listening'),
   receivedAt: tsz('received_at').notNull().defaultNow(),
 }, t => [index('presence_device_at').on(t.deviceTokenId, sql`${t.at} desc`)])
+
+/**
+ * The dashboard's copy of Google Contacts (stage 3 people, spec §6.1), kept in step with the People API's sync tokens.
+ * `data` is the contact as Google sent it (only the fields asked for); a contact deleted in Google keeps its row with
+ * `deleted_at` set, so a profile can say so.
+ */
+export const contact = pgTable('contact', {
+  resourceName: text('resource_name').primaryKey(),
+  etag: text('etag').notNull(),
+  displayName: text('display_name').notNull(),
+  data: jsonb('data').$type<Record<string, unknown>>().notNull(),
+  deletedAt: tsz('deleted_at'),
+  updatedAt: tsz('updated_at').notNull().defaultNow(),
+})
+
+/**
+ * A person on the People page (spec §5): at most one contact and one Immich person. `name` follows the contact (or
+ * Immich) until edited here (`name_edited`). `local` holds field overrides (see server/people/fields.ts). `hidden_at`:
+ * removed from People, remembered so a named Immich person doesn't come back.
+ */
+export const person = pgTable('person', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  nameEdited: boolean('name_edited').notNull().default(false),
+  contactResource: text('contact_resource').unique(),
+  immichPersonId: text('immich_person_id').unique(),
+  relationToMe: text('relation_to_me'),
+  photo: jsonb('photo').$type<{ kind: 'immich-person' | 'immich-asset' | 'google-contact'; id: string; crop?: { x: number; y: number; w: number } } | null>(),
+  ageTyped: integer('age_typed'),
+  ageTypedAt: tsz('age_typed_at'),
+  local: jsonb('local').$type<Record<string, unknown>>().notNull().default({}),
+  /** Contacts unlinked from this profile by hand: never linked again by itself, nor suggested. */
+  notContacts: text('not_contacts').array().notNull().default(sql`'{}'::text[]`),
+  hiddenAt: tsz('hidden_at'),
+  createdAt: tsz('created_at').notNull().defaultNow(),
+})
+
+/** A relation between two people: `a_word` is what A is to B ("mother"), `b_word` what B is to A ("daughter"). */
+export const personRelation = pgTable('person_relation', {
+  id: serial('id').primaryKey(),
+  aId: integer('a_id').notNull().references(() => person.id, { onDelete: 'cascade' }),
+  bId: integer('b_id').notNull().references(() => person.id, { onDelete: 'cascade' }),
+  aWord: text('a_word').notNull(),
+  bWord: text('b_word').notNull(),
+}, t => [uniqueIndex('person_relation_pair').on(t.aId, t.bId)])

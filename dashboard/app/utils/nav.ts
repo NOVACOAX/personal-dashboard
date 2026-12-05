@@ -11,6 +11,7 @@ export type NavItem = {
 export const NAV: NavItem[] = [
   { to: '/', label: 'Today', icon: 'Sun', group: 'main' },
   { to: '/timeline', label: 'Timeline', icon: 'ChartGantt', group: 'main' },
+  { to: '/people', label: 'People', icon: 'Users', group: 'main' },
   { to: '/coding', label: 'Coding', icon: 'Code', color: 'var(--c-coding)', group: 'sources' },
   { to: '/music', label: 'Music', icon: 'Music', color: 'var(--c-music)', group: 'sources' },
   { to: '/watching', label: 'Watching', icon: 'Tv', color: 'var(--c-watch)', group: 'sources' },

@@ -12,8 +12,9 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ImageFetchError } from './cache'
 import { hostIn, safeFetch } from '../lib/safeFetch'
+import { personFaceFetcher } from '../people/faceImage'
 
-export const IMAGE_KINDS = ['spotify-artist', 'spotify-album', 'spotify-playlist', 'jellyfin', 'jellyfin-series', 'kavita-series', 'kavita-volume', 'book-file', 'youtube-thumb', 'openlibrary', 'immich-person'] as const
+export const IMAGE_KINDS = ['spotify-artist', 'spotify-album', 'spotify-playlist', 'jellyfin', 'jellyfin-series', 'kavita-series', 'kavita-volume', 'book-file', 'youtube-thumb', 'openlibrary', 'immich-person', 'google-contact', 'person-face'] as const
 export type ImageKind = typeof IMAGE_KINDS[number]
 
 export const isImageKind = (v: string): v is ImageKind => (IMAGE_KINDS as readonly string[]).includes(v)
@@ -40,6 +41,16 @@ function spotifyImageUrl(raw: unknown): string | null {
   if (url.protocol !== 'https:') return null
   const host = url.hostname.toLowerCase()
   return SPOTIFY_HOSTS.some(h => host === h || host.endsWith(`.${h}`)) ? url.href : null
+}
+
+const GOOGLE_PHOTO_HOSTS = ['googleusercontent.com']
+
+/** Only Google's own photo host, over https (the stored contact is Google's answer, but never a fetch-anything proxy). */
+function googlePhotoUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  let url: URL
+  try { url = new URL(raw) } catch { return null }
+  return url.protocol === 'https:' && hostIn(GOOGLE_PHOTO_HOSTS)(url.hostname) ? url.href : null
 }
 
 /** How to get one image from its source. Throws `ImageFetchError(404)` when the source can't name it. */
@@ -133,6 +144,18 @@ export async function imageFetcher(db: Db, kind: ImageKind, id: string, fetchFn:
       const cfg = await getSourceConfig<ImmichConfig>(db, 'immich')
       if (!cfg) throw new ImageFetchError(404, 'Immich is not connected')
       return () => immichClient(cfg, fetchFn).personThumbnail(id)
+    }
+    case 'person-face':
+      return personFaceFetcher(db, id, fetchFn)
+    case 'google-contact': {
+      // A contact's own photo (Google's generated letter avatars are skipped). `id`: the resource id after `people/`.
+      const [row] = await queryRows<{ url: string | null }>(db, sql`
+        select (select p->>'url' from jsonb_array_elements(coalesce(data->'photos', '[]'::jsonb)) p
+                where coalesce((p->>'default')::boolean, false) = false limit 1) as url
+        from contact where resource_name = ${`people/${id}`}`)
+      const url = googlePhotoUrl(row?.url)
+      if (!url) throw new ImageFetchError(404, 'No photo for this contact')
+      return () => safeFetch(url, hostIn(GOOGLE_PHOTO_HOSTS), fetchFn, { signal: AbortSignal.timeout(TIMEOUT_MS) })
     }
   }
 }

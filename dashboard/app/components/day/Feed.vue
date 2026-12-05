@@ -5,7 +5,7 @@ import { LANE_LABELS, laneColor } from '~/utils/lanes'
 // The day in order (chart-gallery "Everything, in order"): time, source colour with its name, title, sub-line,
 // duration; photo entries add up to four thumbnails and the named people in them. Each entry is a button, so the
 // feed is also the keyboard way to pick something for the detail panel.
-const props = defineProps<{ items: FeedItem[]; selected: FeedItem | null; people: { id: string; name: string }[] | null }>()
+const props = defineProps<{ items: FeedItem[]; selected: FeedItem | null; people: { id: string; name: string; personId?: number | null }[] | null }>()
 defineEmits<{ select: [item: FeedItem] }>()
 
 const SHOWN = 4

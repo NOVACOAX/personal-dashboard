@@ -20,13 +20,13 @@ async function connected() {
 const gEvent = (id: string, start: string, end: string, over: Record<string, unknown> = {}) =>
   ({ id, status: 'confirmed', summary: `Event ${id}`, location: 'Office', start: { dateTime: start }, end: { dateTime: end }, attendees: [{}, {}], description: 'secret notes', ...over })
 
-test('authorize URL asks for offline calendar read access with the loopback redirect', async () => {
+test('authorize URL asks for offline calendar read and contacts access with the loopback redirect', async () => {
   const db = await connected()
   const url = new URL(await google.authorizeUrl(db))
   expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth')
   expect(Object.fromEntries(url.searchParams)).toMatchObject({
     client_id: 'gid', response_type: 'code', redirect_uri: 'http://127.0.0.1:8888/callback',
-    scope: 'https://www.googleapis.com/auth/calendar.readonly', access_type: 'offline', prompt: 'consent',
+    scope: 'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/contacts', access_type: 'offline', prompt: 'consent',
   })
   expect(await getSetting(db, 'google.oauthState')).toBe(url.searchParams.get('state'))
 })
@@ -130,4 +130,12 @@ describe('own, response and series (stage 3 reminders)', () => {
     const rows = await listEvents(db, all)
     expect(Object.fromEntries(rows.map(e => [e.externalId, e.data.own]))).toEqual({ 'cal1:a': true, 'cal2:a': false })
   })
+})
+
+test('guests are attendee emails without self, lower case', () => {
+  const e = eventToEvent('cal1', 'Work', gEvent('g1', '2026-11-18T10:00:00+03:00', '2026-11-18T11:00:00+03:00', {
+    attendees: [{ email: 'Amani@Example.com' }, { email: 'me@example.com', self: true }, { displayName: 'No email' }, { email: 'baraka@example.com' }],
+  }))!
+  expect(e.data.guests).toEqual(['amani@example.com', 'baraka@example.com'])
+  expect(eventToEvent('cal1', 'Work', gEvent('g2', '2026-11-18T10:00:00+03:00', '2026-11-18T11:00:00+03:00', { attendees: undefined }))!.data.guests).toEqual([])
 })

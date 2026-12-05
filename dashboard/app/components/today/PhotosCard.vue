@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DayView } from '~~/shared/types/insights'
 
-const props = defineProps<{ day: DayView | null; failed: boolean; people: { id: string; name: string }[] | null; peopleFailed: boolean }>()
+const props = defineProps<{ day: DayView | null; failed: boolean; people: { id: string; name: string; personId?: number | null }[] | null; peopleFailed: boolean }>()
 
 const SHOWN = 12
 // Time order: clusters by start, then the photos with no place (their times are not in the cluster list).
@@ -16,10 +16,11 @@ const shown = computed(() => ids.value.slice(0, SHOWN))
 // People counted across clusters; only the ones Immich has named.
 const faces = computed(() => {
   const names = new Map((props.people ?? []).map(p => [p.id, p.name]))
+  const profiles = new Map((props.people ?? []).map(p => [p.id, p.personId ?? null]))
   const counts = new Map<string, number>()
   for (const c of props.day?.photos.clusters ?? []) for (const p of c.people) counts.set(p.id, (counts.get(p.id) ?? 0) + p.count)
   return [...counts.entries()]
-    .flatMap(([id, count]) => (names.has(id) ? [{ id, name: names.get(id)!, count }] : []))
+    .flatMap(([id, count]) => (names.has(id) ? [{ id, name: names.get(id)!, count, personId: profiles.get(id) ?? null }] : []))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
     .slice(0, 8)
 })
@@ -37,7 +38,7 @@ const more = computed(() => (props.day ? `${ids.value.length} ${ids.value.length
         <p v-if="ids.length > shown.length" class="m-0 text-[13px] text-muted-foreground rest">+{{ ids.length - shown.length }} more</p>
         <template v-if="faces.length">
           <h3 class="sub-h">People in these photos</h3>
-          <div class="faces"><FaceChip v-for="f in faces" :key="f.id" :src="`/api/people/${encodeURIComponent(f.id)}/thumbnail`" :name="f.name" :count="f.count" /></div>
+          <div class="faces"><FaceChip v-for="f in faces" :key="f.id" :src="`/api/people/${encodeURIComponent(f.id)}/thumbnail`" :name="f.name" :count="f.count" :to="f.personId ? `/people/${f.personId}` : undefined" /></div>
         </template>
         <p v-else-if="peopleFailed" class="m-0 text-[13px] text-muted-foreground rest">Names of people couldn't load.</p>
       </template>

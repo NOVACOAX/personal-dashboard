@@ -274,3 +274,24 @@ describe('imageFetcher', () => {
     expect(seen).toEqual(['http://im:2283/api/people/p1/thumbnail'])
   })
 })
+
+describe('google-contact images', () => {
+  it('fetches the contact\'s own photo from Google, and nothing else', async () => {
+    const { createTestDb } = await import('../helpers/db')
+    const { storeContacts } = await import('../../server/sources/google/contactsJob')
+    const db = await createTestDb()
+    await storeContacts(db, [
+      { resourceName: 'people/c1', etag: 'e', photos: [{ url: 'https://lh3.googleusercontent.com/contact/abc' }] },
+      { resourceName: 'people/c2', etag: 'e', photos: [{ url: 'https://lh3.googleusercontent.com/contact/def', default: true }] },
+      { resourceName: 'people/c3', etag: 'e', photos: [{ url: 'https://evil.example.com/x.jpg' }] },
+    ])
+    const seen: string[] = []
+    const f = (async (u: string) => { seen.push(u); return new Response('x') }) as unknown as typeof fetch
+    await (await imageFetcher(db, 'google-contact', 'c1', f))()
+    expect(seen).toEqual(['https://lh3.googleusercontent.com/contact/abc'])
+    await expect(imageFetcher(db, 'google-contact', 'c2', f)).rejects.toMatchObject({ status: 404 })
+    await expect(imageFetcher(db, 'google-contact', 'nobody', f)).rejects.toMatchObject({ status: 404 })
+    await expect(imageFetcher(db, 'google-contact', 'c3', f)).rejects.toMatchObject({ status: 404 })
+    expect(seen).toHaveLength(1)
+  })
+})

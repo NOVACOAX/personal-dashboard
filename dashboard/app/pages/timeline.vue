@@ -82,7 +82,7 @@ const { data: rangeRaw, error: rangeError } = useAsyncData(
   () => (isDay.value ? Promise.resolve(null) : $fetch<RangeView>('/api/timeline/range', { query: { from: view.value.from, to: view.value.to } })),
   opts,
 )
-const { data: people, error: peopleError } = useFetch<{ id: string; name: string }[]>('/api/people', opts)
+const { data: people, error: peopleError } = useFetch<{ id: string; name: string; personId?: number | null }[]>('/api/people', opts)
 const { data: links } = useFetch<{ jellyfin: string | null; immich: string | null; kavita: string | null }>('/api/sources/links', opts)
 
 // Data for another date never shows under this one while the new one loads.
@@ -203,8 +203,8 @@ const placeRows = computed(() => {
 })
 const PHOTOS_SHOWN = 12
 const rangeFaces = computed(() => {
-  const names = new Map((people.value ?? []).map(p => [p.id, p.name]))
-  return (range.value?.people ?? []).flatMap(p => (names.has(p.id) ? [{ ...p, name: names.get(p.id)! }] : [])).slice(0, 8)
+  const names = new Map((people.value ?? []).map(p => [p.id, p]))
+  return (range.value?.people ?? []).flatMap(p => (names.has(p.id) ? [{ ...p, name: names.get(p.id)!.name, personId: names.get(p.id)!.personId ?? null }] : [])).slice(0, 8)
 })
 const rangeEnlarge = computed(() => `/places?from=${view.value.from}&to=${view.value.to}`)
 </script>
@@ -319,7 +319,7 @@ const rangeEnlarge = computed(() => `/places?from=${view.value.from}&to=${view.v
                   <div v-for="(id, i) in range.photoIds.slice(0, PHOTOS_SHOWN)" :key="id" class="ph"><MediaPhotoTile :ids="range.photoIds" :index="i" :videos="range.videos" /></div>
                 </div>
                 <p v-if="range.photoIds.length > PHOTOS_SHOWN" class="m-0 text-[13px] text-muted-foreground rest">+{{ range.photoIds.length - PHOTOS_SHOWN }} more</p>
-                <div v-if="rangeFaces.length" class="faces"><FaceChip v-for="f in rangeFaces" :key="f.id" :src="`/api/people/${encodeURIComponent(f.id)}/thumbnail`" :name="f.name" :count="f.count" /></div>
+                <div v-if="rangeFaces.length" class="faces"><FaceChip v-for="f in rangeFaces" :key="f.id" :src="`/api/people/${encodeURIComponent(f.id)}/thumbnail`" :name="f.name" :count="f.count" :to="f.personId ? `/people/${f.personId}` : undefined" /></div>
               </template>
             </LoadState>
           </Card>
