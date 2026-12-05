@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { ContactHit, Inbox, InboxSuggestion } from '~/utils/people'
 
-// The People page's to-dos (spec §10.1): Add from contacts, Faces to name and Suggestions, each with its count,
+// The People page's to-dos (spec §10.1; on the Review page since the redesign, opened when `open`): Add from contacts, Faces to name and Suggestions, each with its count,
 // folded until opened, and left out when empty.
-const props = defineProps<{ inbox: Inbox | null; contactsToAdd: number }>()
+const props = defineProps<{ inbox: Inbox | null; contactsToAdd: number; open?: boolean }>()
 const emit = defineEmits<{ changed: [] }>()
 const sections = computed(() => inboxSections(props.inbox, props.contactsToAdd))
 const busy = ref(false)
@@ -35,7 +35,7 @@ const faceNamed = () => emit('changed')
 
 <template>
   <div v-if="sections.length" class="inbox">
-    <details v-for="s in sections" :key="s.id" class="sec">
+    <details v-for="s in sections" :key="s.id" class="sec" :open="open && s.id !== 'add' ? true : undefined">
       <summary><span>{{ s.title }}</span><span class="count">{{ s.count }}</span></summary>
       <div class="body">
         <PeopleContactSearch v-if="s.id === 'add'" label="Search your contacts" :busy="busy" @pick="add" />
