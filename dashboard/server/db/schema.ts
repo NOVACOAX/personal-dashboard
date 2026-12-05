@@ -370,10 +370,12 @@ export const person = pgTable('person', {
   contactResource: text('contact_resource').unique(),
   immichPersonId: text('immich_person_id').unique(),
   relationToMe: text('relation_to_me'),
-  photo: jsonb('photo').$type<{ kind: 'immich-person' | 'immich-asset'; id: string } | null>(),
+  photo: jsonb('photo').$type<{ kind: 'immich-person' | 'immich-asset' | 'google-contact'; id: string; crop?: { x: number; y: number; w: number } } | null>(),
   ageTyped: integer('age_typed'),
   ageTypedAt: tsz('age_typed_at'),
   local: jsonb('local').$type<Record<string, unknown>>().notNull().default({}),
+  /** Contacts unlinked from this profile by hand: never linked again by itself, nor suggested. */
+  notContacts: text('not_contacts').array().notNull().default(sql`'{}'::text[]`),
   hiddenAt: tsz('hidden_at'),
   createdAt: tsz('created_at').notNull().defaultNow(),
 })

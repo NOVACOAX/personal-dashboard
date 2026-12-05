@@ -312,3 +312,30 @@ describe('review fixes', () => {
     expect(fetch.calls).toHaveLength(0)
   })
 })
+
+describe('photo picks', () => {
+  const pick = async (value: unknown) => {
+    const { db, p } = await setup()
+    await applyEdit(db, p.id, { field: 'photo', value, sendToContacts: false }, { fetch: fakeFetch({}), now })
+    return (await getPerson(db, p.id))!.photo
+  }
+
+  test('a crop is stored with the photo', async () => {
+    const value = { kind: 'immich-asset', id: 'a-1', crop: { x: 0.1, y: 0.2, w: 0.5 } }
+    expect(await pick(value)).toEqual(value)
+  })
+
+  test('the contact\'s own photo can be the pick', async () => {
+    expect(await pick({ kind: 'google-contact', id: 'c1' })).toEqual({ kind: 'google-contact', id: 'c1' })
+  })
+
+  test.each([
+    ['too small', { kind: 'immich-asset', id: 'a-1', crop: { x: 0, y: 0, w: 0.01 } }],
+    ['off the left', { kind: 'immich-asset', id: 'a-1', crop: { x: -0.1, y: 0, w: 0.5 } }],
+    ['past the right', { kind: 'immich-asset', id: 'a-1', crop: { x: 0.7, y: 0, w: 0.5 } }],
+    ['a resource name', { kind: 'google-contact', id: 'people/c1' }],
+  ])('a bad pick is refused: %s', async (_, value) => {
+    const { db, p } = await setup()
+    await expect(applyEdit(db, p.id, { field: 'photo', value }, { fetch: fakeFetch({}), now })).rejects.toMatchObject({ status: 400 })
+  })
+})

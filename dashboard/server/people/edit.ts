@@ -29,7 +29,15 @@ const Phone = z.array(z.object({ value: z.string().trim().min(1).max(60), type: 
 const Email = z.array(z.object({ value: z.string().trim().min(3).max(200), type: z.string().max(40).optional() })).max(20)
 const Address = z.array(z.object({ formatted: z.string().trim().min(1).max(500), type: z.string().max(40).optional() })).max(10)
 const Birthday = z.object({ year: z.number().int().min(1800).max(2200).optional(), month: z.number().int().min(1).max(12), day: z.number().int().min(1).max(31) }).nullable()
-const Photo = z.object({ kind: z.enum(['immich-person', 'immich-asset']), id: z.string().regex(/^[A-Za-z0-9-]{1,64}$/) }).nullable()
+// A crop is a square in the source's pixels: x, y and w are fractions of its width and height (the height check waits
+// for the image, where an overrun is clamped).
+const Crop = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1), w: z.number().min(0.02).max(1) })
+  .refine(c => c.x + c.w <= 1 + 1e-9, 'The crop runs past the right edge')
+const Photo = z.object({
+  kind: z.enum(['immich-person', 'immich-asset', 'google-contact']),
+  id: z.string().regex(/^[A-Za-z0-9-]{1,64}$/),
+  crop: Crop.optional(),
+}).strict().nullable()
 const VALUES = {
   name: z.string().trim().min(1).max(120),
   phone: Phone, email: Email, address: Address, birthday: Birthday,

@@ -16,7 +16,10 @@ export const GOOGLE_FIELD: Record<FieldKey, string> = {
 }
 
 export type Birthday = { year?: number; month: number; day: number }
-export type PhotoPick = { kind: 'immich-person' | 'immich-asset'; id: string }
+/** Fractions of the source image's width (x, w) and height (y); the crop is square in pixels. */
+export type Crop = { x: number; y: number; w: number }
+/** The profile's chosen face. `google-contact`: the linked contact's own photo, `id` without `people/`. */
+export type PhotoPick = { kind: 'immich-person' | 'immich-asset' | 'google-contact'; id: string; crop?: Crop }
 export type FieldValues = {
   name: string
   phone: { value: string; type?: string }[]

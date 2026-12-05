@@ -1,0 +1,1 @@
+ALTER TABLE "person" ADD COLUMN "not_contacts" text[] DEFAULT '{}'::text[] NOT NULL;
