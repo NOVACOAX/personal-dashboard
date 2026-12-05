@@ -216,6 +216,12 @@ const addLabel = computed(() => ({ phone: 'Add a phone', email: 'Add an email', 
 .fe-marks { grid-column: 2; display: flex; gap: 6px 10px; align-items: center; flex-wrap: wrap; font-size: 12.5px; }
 .tag.warn { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 45%, transparent); }
 .says { color: var(--soft); overflow-wrap: anywhere; }
+/* stacked in a narrow column (the profile's side column) as on a phone */
+@container (max-width: 420px) {
+  .fe { grid-template-columns: minmax(0, 1fr); }
+  .fe.editing .fe-label { padding-top: 0; }
+  .fe-marks { grid-column: 1; }
+}
 @media (max-width: 859.98px) {
   .fe { grid-template-columns: minmax(0, 1fr); }
   .fe.editing .fe-label { padding-top: 0; }

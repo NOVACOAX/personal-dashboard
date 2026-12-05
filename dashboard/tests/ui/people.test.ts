@@ -1,4 +1,4 @@
-import { type PersonRow, birthdaysSoon, cropFromView, latelyOf, seenShort, togetherBars, viewFromCrop, waLink } from '../../app/utils/people'
+import { type PersonRow, birthdaysSoon, cropFromView, latelyOf, seenShort, spanLabel, togetherBars, viewFromCrop, waLink } from '../../app/utils/people'
 import { ageLabel, birthdayLine, contactsStatus, immichRenameStatus, dateLabel, fieldMark, fieldText, relationWords, initialsOf, inboxSections, lastSeenLabel } from '../../app/utils/people'
 
 const now = new Date('2026-12-04T09:00:00Z')
@@ -197,5 +197,14 @@ describe('the profile', () => {
     const c = cropFromView({ ...img, zoom: 1, dx: 50, dy: -9999 })
     expect(c.x).toBe(0)
     expect(c.y * 1200 + c.w * 1600).toBeCloseTo(1200, 6)
+  })
+})
+
+describe('spanLabel', () => {
+  test('one month, months of one year, or across years, in Nairobi time', () => {
+    expect(spanLabel('2026-11-02T08:00:00Z', '2026-11-20T08:00:00Z')).toBe('Nov 2026')
+    expect(spanLabel('2026-01-05T08:00:00Z', '2026-12-01T08:00:00Z')).toBe('Jan – Dec 2026')
+    expect(spanLabel('2025-12-31T22:30:00Z', '2026-03-01T08:00:00Z')).toBe('Jan – Mar 2026')
+    expect(spanLabel('2024-06-01T08:00:00Z', '2026-03-01T08:00:00Z')).toBe('Jun 2024 – Mar 2026')
   })
 })

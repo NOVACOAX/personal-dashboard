@@ -73,7 +73,7 @@ export type Profile = {
   age: { age: number; approx: boolean } | null
   ageTyped: { age: number; at: string } | null
   birthday: Birthday | null
-  photo: { kind: 'immich-person' | 'immich-asset'; id: string } | null
+  photo: { kind: 'immich-person' | 'immich-asset' | 'google-contact'; id: string; crop?: Crop } | null
   unsent: { name: boolean; photo: boolean }
   hasFace: boolean
   fields: { [K in ContactFieldKey]: Effective<FieldValue[K]> }
@@ -81,12 +81,13 @@ export type Profile = {
   etag: string | null
   immichId: string | null
   relations: { id: number; otherId: number; otherName: string; word: string }[]
-  together: { photos: number; first: string; last: string; recent: string[]; perYear: { year: number; photos: number }[] } | null
-  seen: { events: { title: string; start: string }[]; places: { place: string; photos: number }[] }
+  isMe: boolean
+  together: { photos: number; first: string; last: string; recent: string[]; perYear: { year: number; photos: number }[]; perMonth: { month: string; photos: number }[] } | null
+  seen: { events: { title: string; start: string }[]; places: { key: string; place: string; photos: number }[] }
 }
 export type EditAnswer = { ok: true; contacts: 'sent' | 'kept' | 'failed' | 'conflict' | 'no-contact'; immich?: 'renamed' | 'refused' | 'failed'; contactNow?: unknown }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const DAY_MS = 86_400_000
 
 /** "12 Mar (in 99 days)", "(today)", "(tomorrow)": the next birthday counted in Nairobi days. 29 Feb falls on 1 Mar. */
@@ -210,6 +211,14 @@ export function seenShort(iso: string | null, now: Date): string {
   if (!iso) return ''
   const days = (nairobiDay(now) - nairobiDay(new Date(iso))) / DAY_MS
   return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : dateLabel(iso, now)
+}
+
+/** The span of photos together: "Nov 2026", "Jan – Dec 2026" or "Jun 2024 – Mar 2026" (Nairobi months). */
+export function spanLabel(first: string, last: string): string {
+  const ym = (iso: string) => { const d = ymdNairobi.format(new Date(iso)); return { m: MONTHS[Number(d.slice(5, 7)) - 1]!, y: d.slice(0, 4) } }
+  const a = ym(first), b = ym(last)
+  if (a.y !== b.y) return `${a.m} ${a.y} – ${b.m} ${b.y}`
+  return a.m === b.m ? `${a.m} ${a.y}` : `${a.m} – ${b.m} ${a.y}`
 }
 
 export type TogetherBar = { key: string; label: string; photos: number; pct: number; filter: { month?: string; year?: number } }

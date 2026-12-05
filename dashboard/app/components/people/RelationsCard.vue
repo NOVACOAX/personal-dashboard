@@ -3,8 +3,8 @@ import { X } from 'lucide-vue-next'
 import { RELATION_WORDS } from '~~/shared/relations'
 import type { PersonRow, Profile, RelationKind } from '~/utils/people'
 
-// Relations between people (spec §9): each line is the other person and what they are to this one, linking to their
-// profile. + Add picks a person and the word for each side, prefilled from each one's Google gender.
+// Their people (spec §9, people redesign §2): each line is the other person's face and what they are to this one,
+// linking to their profile. + Add picks a person and the word for each side, prefilled from each one's Google gender.
 const props = defineProps<{ profile: Profile; editing: boolean }>()
 const emit = defineEmits<{ changed: [] }>()
 
@@ -60,7 +60,7 @@ async function remove(rid: number, name: string) {
   busy.value = true
   try {
     await $fetch(`/api/persons/${props.profile.id}/relations/${rid}`, { method: 'DELETE' })
-    notify('ok', `Removed ${name} from relations`)
+    notify('ok', `Removed ${name} from their people`)
     emit('changed')
   } catch (e) { notify('error', errorText(e)) } finally { busy.value = false }
 }
@@ -68,17 +68,20 @@ const id = useId()
 </script>
 
 <template>
-  <Card title="Relations">
+  <Card title="Their people">
     <template #more>
       <UiButton v-if="!adding" type="button" size="sm" variant="ghost" @click="open">+ Add</UiButton>
     </template>
     <ul v-if="profile.relations.length" class="rels">
       <li v-for="r in profile.relations" :key="r.id">
-        <NuxtLink :to="`/people/${r.otherId}`">{{ r.otherName }}</NuxtLink><span class="w">: {{ r.word }}</span>
-        <UiButton v-if="editing" type="button" variant="ghost" size="icon-sm" :aria-label="`Remove ${r.otherName} from relations`" :disabled="busy" @click="remove(r.id, r.otherName)"><X /></UiButton>
+        <NuxtLink :to="`/people/${r.otherId}`" class="rel">
+          <span class="rf"><ImgTile :src="`/api/persons/${r.otherId}/face`" :letter="initialsOf(r.otherName)" /></span>
+          <span class="rt"><b>{{ r.otherName }}</b><small>{{ r.word }}</small></span>
+        </NuxtLink>
+        <UiButton v-if="editing" type="button" variant="ghost" size="icon-sm" :aria-label="`Remove ${r.otherName} from their people`" :disabled="busy" @click="remove(r.id, r.otherName)"><X /></UiButton>
       </li>
     </ul>
-    <p v-else-if="!adding" class="m-0 text-[13px] text-muted-foreground">No relations yet.</p>
+    <p v-else-if="!adding" class="m-0 text-[13px] text-muted-foreground">No one yet.</p>
 
     <div v-if="adding" class="add">
       <template v-if="!other">
@@ -119,21 +122,22 @@ const id = useId()
 </template>
 
 <style scoped>
-.rels { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; }
-.rels li { display: inline-flex; align-items: center; min-height: 32px; }
-.rels li button { margin-left: 2px; }
-.rels a { color: var(--text); }
-.w { color: var(--soft); }
+.rels { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.rels li { display: flex; align-items: center; gap: 4px; }
+.rel { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 4px; margin: 0 -4px; border-radius: 8px; color: inherit; text-decoration: none; min-height: 44px; }
+.rel:hover { background: var(--panel2); }
+.rel:focus-visible { outline: 2px solid var(--c-photo); outline-offset: 0; }
+.rf { flex: none; width: 36px; height: 36px; border-radius: 30%; overflow: hidden; }
+.rf :deep(.imgtile) { border: 0; border-radius: 0; font-size: 13px; background: color-mix(in oklab, var(--c-photo) 14%, var(--panel2)); }
+.rt { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.rt b { font-weight: 500; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rt small { color: var(--text-muted); font-size: 12px; }
 .add { display: flex; flex-direction: column; gap: 8px; }
 .hits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .hits button { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 6px 8px; min-height: 44px; border: 0; border-radius: 6px; background: none; font: inherit; color: inherit; cursor: pointer; }
 .hits button:hover { background: var(--panel2); }
 .words { display: flex; flex-direction: column; gap: 10px; }
-.row { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 4px 12px; align-items: center; font-size: 13.5px; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; font-size: 13.5px; }
 .row span { color: var(--soft); overflow-wrap: anywhere; }
 .btns { display: flex; gap: 6px; flex-wrap: wrap; }
-@media (max-width: 859.98px) {
-  .row { grid-template-columns: minmax(0, 1fr); }
-  .rels li { min-height: 44px; }
-}
 </style>
