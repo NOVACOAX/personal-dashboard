@@ -138,3 +138,16 @@ test('photos together per month, in Nairobi days', async () => {
     { month: '2026-01', photos: 1 }, { month: '2026-02', photos: 1 }, { month: '2026-03', photos: 2 },
   ])
 })
+
+test('contactPhoto: the linked contact\'s own photo id; none for a letter avatar or no contact', async () => {
+  const db = await createTestDb()
+  await contacts(db,
+    gcontact('c1', 'Amani Test', { photos: [{ url: 'https://lh3.googleusercontent.com/a/x', default: false }] } as never),
+    gcontact('c2', 'Baraka Sample', { photos: [{ url: 'https://lh3.googleusercontent.com/a/y', default: true }] } as never))
+  const a = await insertPerson(db, { name: 'Amani Test', contactResource: 'people/c1' })
+  const b = await insertPerson(db, { name: 'Baraka Sample', contactResource: 'people/c2' })
+  const c = await insertPerson(db, { name: 'Chiku Test', immichPersonId: 'i3' })
+  expect((await buildProfile(db, a.id, now))!.contactPhoto).toBe('c1')
+  expect((await buildProfile(db, b.id, now))!.contactPhoto).toBeNull()
+  expect((await buildProfile(db, c.id, now))!.contactPhoto).toBeNull()
+})

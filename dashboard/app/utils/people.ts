@@ -82,6 +82,7 @@ export type Profile = {
   hasFace: boolean
   fields: { [K in ContactFieldKey]: Effective<FieldValue[K]> }
   links: { contact: 'linked' | 'deleted' | null; immich: boolean }
+  contactPhoto: string | null
   etag: string | null
   immichId: string | null
   relations: { id: number; otherId: number; otherName: string; word: string }[]
@@ -269,6 +270,13 @@ export function cropFromView(v: CropView): Crop {
   const dx = clampTo(v.dx, v.frame - v.imgW * s, 0)
   const dy = clampTo(v.dy, v.frame - v.imgH * s, 0)
   return { x: -dx / s / v.imgW + 0, y: -dy / s / v.imgH + 0, w: v.frame / s / v.imgW }
+}
+
+/** Where the whole image sits (px) inside a `size`² box so that the crop fills the box: for small previews. */
+export function cropBox(c: Crop, imgW: number, imgH: number, size: number): { width: number; height: number; left: number; top: number } {
+  const width = size / c.w
+  const height = width * (imgH / imgW)
+  return { width, height, left: -c.x * width + 0, top: -c.y * height + 0 }
 }
 
 /** The view that shows a stored crop. */

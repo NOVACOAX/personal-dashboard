@@ -1,4 +1,4 @@
-import { type PersonRow, birthdaysSoon, cropFromView, latelyOf, linkResultText, seenShort, spanLabel, togetherBars, viewFromCrop, waLink } from '../../app/utils/people'
+import { type PersonRow, birthdaysSoon, cropBox, cropFromView, latelyOf, linkResultText, seenShort, spanLabel, togetherBars, viewFromCrop, waLink } from '../../app/utils/people'
 import { ageLabel, birthdayLine, contactsStatus, immichRenameStatus, dateLabel, fieldMark, fieldText, relationWords, initialsOf, inboxSections, lastSeenLabel } from '../../app/utils/people'
 
 const now = new Date('2026-12-04T09:00:00Z')
@@ -218,5 +218,12 @@ describe('linkResultText', () => {
       .toEqual({ kind: 'ok', text: 'Linked Amani Test to the Google contact · updated in Google: phone, name · renamed in Immich' })
     expect(linkResultText('Amani Test', { fields: { phone: 'sent', email: 'conflict', notes: 'failed' }, immich: 'refused' }))
       .toEqual({ kind: 'error', text: 'Linked Amani Test to the Google contact · updated in Google: phone · not sent to Google: email, notes (Send again from the field) · not renamed in Immich' })
+  })
+})
+
+describe('cropBox', () => {
+  test('places the image so the crop fills a square of that size', () => {
+    // a 2000×1000 image, crop from x 0.25 (500 px), y 0.1 (100 px), 0.4 wide (800 px)
+    expect(cropBox({ x: 0.25, y: 0.1, w: 0.4 }, 2000, 1000, 80)).toEqual({ width: 200, height: 100, left: -50, top: -10 })
   })
 })
