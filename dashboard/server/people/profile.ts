@@ -5,6 +5,7 @@ import { HOME_TZ } from '../lib/dates'
 import { queryRows } from '../lib/sql'
 import { ageOf } from './age'
 import { CONTACT_FIELDS, type ContactField, type EffectiveField, type FieldValues, type Override, effectiveField, fromContact } from './fields'
+import { faceKey } from './faceImage'
 import { type ContactRow, type Person, contactByResource, getPerson } from './store'
 
 export type Profile = {
@@ -60,6 +61,8 @@ const contactPhoto = (c: ContactRow | null) => c && !c.deletedAt ? (c.data.photo
 
 /** Where the person's face comes from (spec §10.1): the picked photo, else the Immich crop, else the contact photo. */
 export async function facePath(db: Db, p: Person, c?: ContactRow | null): Promise<string | null> {
+  if (p.photo?.crop) return `/api/images/person-face/${faceKey(p.id, p.photo)}`
+  if (p.photo?.kind === 'google-contact') return `/api/images/google-contact/${p.photo.id}`
   if (p.photo?.kind === 'immich-asset') return `/api/photos/${p.photo.id}/thumbnail`
   if (p.photo?.kind === 'immich-person') return `/api/images/immich-person/${p.photo.id}`
   if (p.immichPersonId) return `/api/images/immich-person/${p.immichPersonId}`

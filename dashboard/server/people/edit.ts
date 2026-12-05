@@ -1,4 +1,3 @@
-import sharp from 'sharp'
 import { z } from 'zod'
 import type { Db } from '../db/client'
 import { HttpError } from '../lib/http'
@@ -10,6 +9,7 @@ import { storeContacts } from '../sources/google/contactsJob'
 import { type ImmichConfig, immichClient } from '../sources/immich/client'
 import { refreshImmichPeople } from '../sources/immich/jobs'
 import { type FieldKey, GOOGLE_FIELD, type Override, type PhotoPick, SEND_DEFAULTS, fromContact, sameValue, toContact } from './fields'
+import { cropFace, sourceBytes } from './faceImage'
 import { normName } from './match'
 import { reconcilePeople } from './reconcile'
 import { type ContactRow, type Person, contactByResource, getPerson, insertPerson, listPeople, personByContact, personByImmich, updatePerson } from './store'
@@ -76,17 +76,9 @@ async function setOverride(db: Db, p: Person, field: string, o: Override | null)
   p.local = local
 }
 
-/** A square JPEG for a contact photo, from an Immich preview or face crop. */
+/** A square JPEG for a contact photo: the pick's crop (or centred square) of its full source, at most 720 px. */
 async function photoBytes(db: Db, pick: PhotoPick, deps: Deps): Promise<string> {
-  const cfg = await getSourceConfig<ImmichConfig>(db, 'immich')
-  if (!cfg?.apiKey) throw new Error('Immich is not connected')
-  const client = immichClient(cfg, deps.fetch)
-  const res = pick.kind === 'immich-asset' ? await client.thumbnail(pick.id, 'preview') : await client.personThumbnail(pick.id)
-  if (!res.ok) throw new HttpError(res.status, 'Immich image')
-  const img = sharp(Buffer.from(await res.arrayBuffer())).rotate()
-  const meta = await img.metadata()
-  const side = Math.min(meta.width ?? 512, meta.height ?? 512, 720)
-  return (await img.resize(side, side, { fit: 'cover' }).jpeg({ quality: 85 }).toBuffer()).toString('base64')
+  return (await cropFace(await sourceBytes(db, pick, deps.fetch), pick.crop, 720, 'jpeg', false)).toString('base64')
 }
 
 /**

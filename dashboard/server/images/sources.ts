@@ -12,8 +12,9 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ImageFetchError } from './cache'
 import { hostIn, safeFetch } from '../lib/safeFetch'
+import { personFaceFetcher } from '../people/faceImage'
 
-export const IMAGE_KINDS = ['spotify-artist', 'spotify-album', 'spotify-playlist', 'jellyfin', 'jellyfin-series', 'kavita-series', 'kavita-volume', 'book-file', 'youtube-thumb', 'openlibrary', 'immich-person', 'google-contact'] as const
+export const IMAGE_KINDS = ['spotify-artist', 'spotify-album', 'spotify-playlist', 'jellyfin', 'jellyfin-series', 'kavita-series', 'kavita-volume', 'book-file', 'youtube-thumb', 'openlibrary', 'immich-person', 'google-contact', 'person-face'] as const
 export type ImageKind = typeof IMAGE_KINDS[number]
 
 export const isImageKind = (v: string): v is ImageKind => (IMAGE_KINDS as readonly string[]).includes(v)
@@ -144,6 +145,8 @@ export async function imageFetcher(db: Db, kind: ImageKind, id: string, fetchFn:
       if (!cfg) throw new ImageFetchError(404, 'Immich is not connected')
       return () => immichClient(cfg, fetchFn).personThumbnail(id)
     }
+    case 'person-face':
+      return personFaceFetcher(db, id, fetchFn)
     case 'google-contact': {
       // A contact's own photo (Google's generated letter avatars are skipped). `id`: the resource id after `people/`.
       const [row] = await queryRows<{ url: string | null }>(db, sql`
