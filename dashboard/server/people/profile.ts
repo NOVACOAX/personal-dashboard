@@ -30,8 +30,9 @@ export type Profile = {
   immichId: string | null
   relations: { id: number; otherId: number; otherName: string; word: string }[]
   isMe: boolean
-  together: { photos: number; first: string; last: string; recent: string[]; perYear: { year: number; photos: number }[] } | null
-  seen: { events: { title: string; start: string }[]; places: { place: string; photos: number }[] }
+  together: { photos: number; first: string; last: string; recent: string[]; perYear: { year: number; photos: number }[]; perMonth: { month: string; photos: number }[] } | null
+  /** `key`: what the photos endpoint's `place` takes. */
+  seen: { events: { title: string; start: string }[]; places: { key: string; place: string; photos: number }[] }
 }
 
 const EMPTY: FieldValues = { name: '', phone: [], email: [], address: [], birthday: null, notes: '', photo: null }
@@ -55,7 +56,10 @@ export function effectiveEmails(fields: Record<ContactField, EffectiveField>): s
   return ((fields.email.value ?? []) as FieldValues['email']).map(e => e.value.trim().toLowerCase()).filter(Boolean)
 }
 
-const hasPerson = (immichId: string) => sql`data->'personIds' @> ${JSON.stringify([immichId])}::jsonb`
+/** A place as the photos endpoint's `place` filter takes it: city and country (empty for none), URL-encoded. */
+export const placeKey = (city: string, country: string | null) => encodeURIComponent(`${city}|${country ?? ''}`)
+
+export const hasPerson = (immichId: string) => sql`data->'personIds' @> ${JSON.stringify([immichId])}::jsonb`
 const anyGuest = (emails: string[]): SQL => sql`(${sql.join(emails.map(e => sql`data->'guests' @> ${JSON.stringify([e])}::jsonb`), sql` or `)})`
 
 /** The contact's own photo: not one of Google's generated letter avatars. */
@@ -76,13 +80,16 @@ export async function facePath(db: Db, p: Person, c?: ContactRow | null): Promis
 async function together(db: Db, immichId: string, tz: string): Promise<Profile['together']> {
   const [sum] = await queryRows<{ n: number; first: string | Date | null; last: string | Date | null }>(db, sql`
     select count(*)::int as n, min(start_at) as first, max(start_at) as last from event where source = 'immich' and ${hasPerson(immichId)}`)
-  if (!sum?.n) return { photos: 0, first: '', last: '', recent: [], perYear: [] }
+  if (!sum?.n) return { photos: 0, first: '', last: '', recent: [], perYear: [], perMonth: [] }
   const recent = await queryRows<{ id: string }>(db, sql`
     select data->>'assetId' as id from event where source = 'immich' and ${hasPerson(immichId)} order by start_at desc limit 12`)
   const perYear = await queryRows<{ year: number; photos: number }>(db, sql`
     select extract(year from start_at at time zone ${tz})::int as year, count(*)::int as photos
     from event where source = 'immich' and ${hasPerson(immichId)} group by 1 order by 1`)
-  return { photos: sum.n, first: new Date(sum.first!).toISOString(), last: new Date(sum.last!).toISOString(), recent: recent.map(r => r.id), perYear }
+  const perMonth = await queryRows<{ month: string; photos: number }>(db, sql`
+    select to_char(start_at at time zone ${tz}, 'YYYY-MM') as month, count(*)::int as photos
+    from event where source = 'immich' and ${hasPerson(immichId)} group by 1 order by 1`)
+  return { photos: sum.n, first: new Date(sum.first!).toISOString(), last: new Date(sum.last!).toISOString(), recent: recent.map(r => r.id), perYear, perMonth }
 }
 
 async function seen(db: Db, immichId: string | null, emails: string[], now: Date): Promise<Profile['seen']> {
@@ -104,7 +111,7 @@ async function seen(db: Db, immichId: string | null, emails: string[], now: Date
   const home = [...byCountry].sort((a, b) => b[1] - a[1])[0]?.[0]
   return {
     events: events.map(e => ({ title: e.title, start: new Date(e.start).toISOString() })),
-    places: rows.map(r => ({ place: r.country && r.country !== home ? `${r.city}, ${r.country}` : r.city, photos: r.n })),
+    places: rows.map(r => ({ key: placeKey(r.city, r.country), place: r.country && r.country !== home ? `${r.city}, ${r.country}` : r.city, photos: r.n })),
   }
 }
 

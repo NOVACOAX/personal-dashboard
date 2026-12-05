@@ -42,7 +42,10 @@ test('seen lists past calendar events where a guest is one of their emails and p
   await photo(db, '2026-05-03T10:00:00Z', ['i9'], { city: 'Mombasa', country: 'Kenya' })
   const prof = (await buildProfile(db, p.id, now))!
   expect(prof.seen.events.map(e => e.title)).toEqual(['Dinner', 'Lunch'])
-  expect(prof.seen.places).toEqual([{ place: 'Nairobi', photos: 3 }, { place: 'Kampala, Uganda', photos: 1 }])
+  expect(prof.seen.places).toEqual([
+    { key: encodeURIComponent('Nairobi|Kenya'), place: 'Nairobi', photos: 3 },
+    { key: encodeURIComponent('Kampala|Uganda'), place: 'Kampala, Uganda', photos: 1 },
+  ])
 })
 
 test('a profile\'s fields come from the contact, with the age from a full birthday', async () => {
@@ -122,4 +125,16 @@ test('a name or photo that failed to reach Contacts shows as unsent', async () =
   const b = await insertPerson(db, { name: 'Baraka Sample' })
   expect((await buildProfile(db, a.id, now))!.unsent).toEqual({ name: true, photo: true })
   expect((await buildProfile(db, b.id, now))!.unsent).toEqual({ name: false, photo: false })
+})
+
+test('photos together per month, in Nairobi days', async () => {
+  const db = await createTestDb()
+  const p = await insertPerson(db, { name: 'Amani Test', immichPersonId: 'i1' })
+  await photo(db, '2026-01-10T10:00:00Z', ['i1'])
+  await photo(db, '2026-01-31T22:30:00Z', ['i1']) // 1 Feb in Nairobi
+  await photo(db, '2026-03-05T10:00:00Z', ['i1'])
+  await photo(db, '2026-03-06T10:00:00Z', ['i1'])
+  expect((await buildProfile(db, p.id, now))!.together!.perMonth).toEqual([
+    { month: '2026-01', photos: 1 }, { month: '2026-02', photos: 1 }, { month: '2026-03', photos: 2 },
+  ])
 })
