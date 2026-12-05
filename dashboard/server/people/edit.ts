@@ -86,7 +86,7 @@ async function photoBytes(db: Db, pick: PhotoPick, deps: Deps): Promise<string> 
  * drops the override. A changed contact (etag) is read again and nothing is written or kept: the caller shows the new
  * value and asks again. Any other failure keeps the value here as "Not sent to Contacts".
  */
-async function sendField(db: Db, p: Person, c: ContactRow, field: FieldKey, value: unknown, deps: Deps): Promise<EditAnswer> {
+export async function sendField(db: Db, p: Person, c: ContactRow, field: FieldKey, value: unknown, deps: Deps): Promise<EditAnswer> {
   let client: ContactsClient
   try {
     client = await contactsFor(db, deps)

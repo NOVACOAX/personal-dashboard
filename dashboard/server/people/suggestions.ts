@@ -53,7 +53,7 @@ export async function listSuggestions(db: Db): Promise<Suggestion[]> {
     const m = exactOf.get(p.id)!
     // A unique exact match is the auto-link's (it runs at each sync).
     const auto = m.exact.length === 1 && claims.get(m.exact[0]) === 1
-    for (const r of auto ? m.near : [...m.exact, ...m.near]) {
+    for (const r of (auto ? m.near : [...m.exact, ...m.near]).filter(r => !(p.notContacts ?? []).includes(r))) {
       const c = contactBy.get(r)!
       const iName = immichName.get(p.immichPersonId!) || p.name
       out.push({

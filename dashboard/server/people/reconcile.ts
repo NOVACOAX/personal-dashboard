@@ -97,7 +97,8 @@ export async function reconcilePeople(db: Db): Promise<{ created: number; linked
     return !owner || (!owner.immichPersonId && !owner.hiddenAt)
   }).map(toMatch)
   const nameFor = (p: Person) => immichById.get(p.immichPersonId!)?.name || p.name
-  const exactOf = new Map(unlinked.map(p => [p.id, matchCandidates(nameFor(p), candidates).exact]))
+  // A contact unlinked from a profile by hand is never linked to it again by itself.
+  const exactOf = new Map(unlinked.map(p => [p.id, matchCandidates(nameFor(p), candidates).exact.filter(r => !(p.notContacts ?? []).includes(r))]))
   const claims = new Map<string, number>()
   for (const ids of exactOf.values()) for (const r of ids) claims.set(r, (claims.get(r) ?? 0) + 1)
   for (const p of unlinked) {
