@@ -2,7 +2,11 @@ import { prefillWord, type RelationType } from '~~/shared/relations'
 
 // The People page and profiles (stage 3 people): labels and small rules the pages share. All dates are Nairobi days.
 
-export type PersonRow = { id: number; name: string; relation: string | null; hasFace: boolean; lastSeenAt: string | null }
+export type PersonRow = {
+  id: number; name: string; relation: string | null; hasFace: boolean; lastSeenAt: string | null
+  /** Photos together (0 without an Immich face); the effective birthday; whether this profile is you. */
+  photos: number; birthday: { year?: number; month: number; day: number } | null; isMe: boolean
+}
 export type InboxFace = { immichId: string; photos: number }
 export type InboxSuggestion = {
   key: string; kind: 'link' | 'relation'; text: string
@@ -163,4 +167,99 @@ export function immichRenameStatus(canRename: boolean | null): string {
   return canRename === true ? 'Can rename people'
     : canRename === false ? "The Immich key can't rename people — make a key with the person.update permission in Immich"
       : 'Not checked yet'
+}
+
+// —— The redesigned People page and profile (people redesign §1, §2, §5) ——
+
+/** The Nairobi day of `d` as a UTC midnight, for whole-day arithmetic. */
+function nairobiDay(d: Date): number {
+  const [y, m, day] = ymdNairobi.format(d).split('-').map(Number) as [number, number, number]
+  return Date.UTC(y, m - 1, day)
+}
+
+/** Lately: seen in the last 30 Nairobi days (today is 0), newest first, at most 8; you're left out. */
+export function latelyOf(rows: PersonRow[], now: Date): PersonRow[] {
+  const today = nairobiDay(now)
+  return rows
+    .filter(r => !r.isMe && r.lastSeenAt && (today - nairobiDay(new Date(r.lastSeenAt))) / DAY_MS <= 30)
+    .sort((a, b) => b.lastSeenAt!.localeCompare(a.lastSeenAt!))
+    .slice(0, 8)
+}
+
+const weekdayDayMonth = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })
+
+/** Birthdays in the next 30 Nairobi days (today counts), soonest first; 29 Feb falls on 1 Mar; you're left out. */
+export function birthdaysSoon(rows: PersonRow[], now: Date): { person: PersonRow; days: number; label: string }[] {
+  const today = nairobiDay(now)
+  const y = new Date(today).getUTCFullYear()
+  const out: { person: PersonRow; days: number; label: string }[] = []
+  for (const r of rows) {
+    if (r.isMe || !r.birthday) continue
+    let next = Date.UTC(y, r.birthday.month - 1, r.birthday.day)
+    if (next < today) next = Date.UTC(y + 1, r.birthday.month - 1, r.birthday.day)
+    const days = Math.round((next - today) / DAY_MS)
+    if (days > 30) continue
+    const label = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${weekdayDayMonth.format(new Date(next)).replace(',', '')} · in ${days} days`
+    out.push({ person: r, days, label })
+  }
+  return out.sort((a, b) => a.days - b.days || a.person.name.localeCompare(b.person.name))
+}
+
+/** "Today", "Yesterday", "28 Nov", "2 Jun 2025" (Nairobi days); empty when never. */
+export function seenShort(iso: string | null, now: Date): string {
+  if (!iso) return ''
+  const days = (nairobiDay(now) - nairobiDay(new Date(iso))) / DAY_MS
+  return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : dateLabel(iso, now)
+}
+
+export type TogetherBar = { key: string; label: string; photos: number; pct: number; filter: { month?: string; year?: number } }
+
+/** The profile's strip: a bar per month from the first to the last (gaps as 0), or per year past 24 months. */
+export function togetherBars(perMonth: { month: string; photos: number }[]): TogetherBar[] {
+  if (!perMonth.length) return []
+  const sorted = [...perMonth].sort((a, b) => a.month.localeCompare(b.month))
+  const idx = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1
+  const first = idx(sorted[0]!.month), last = idx(sorted.at(-1)!.month)
+  const bars: Omit<TogetherBar, 'pct'>[] = []
+  if (last - first + 1 > 24) {
+    const byYear = new Map<number, number>()
+    for (const m of sorted) byYear.set(Number(m.month.slice(0, 4)), (byYear.get(Number(m.month.slice(0, 4))) ?? 0) + m.photos)
+    for (let yr = Math.floor(first / 12); yr <= Math.floor(last / 12); yr++) bars.push({ key: String(yr), label: String(yr), photos: byYear.get(yr) ?? 0, filter: { year: yr } })
+  } else {
+    const byMonth = new Map(sorted.map(m => [m.month, m.photos]))
+    for (let i = first; i <= last; i++) {
+      const key = `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`
+      bars.push({ key, label: MONTHS[i % 12]!, photos: byMonth.get(key) ?? 0, filter: { month: key } })
+    }
+  }
+  const max = Math.max(1, ...bars.map(b => b.photos))
+  return bars.map(b => ({ ...b, pct: (b.photos / max) * 100 }))
+}
+
+/** A WhatsApp chat link: digits only, a leading 0 read as Kenya (254); null for anything too short to be a number. */
+export function waLink(phone: string): string | null {
+  let digits = phone.replace(/\D/g, '')
+  if (digits.startsWith('0')) digits = `254${digits.slice(1)}`
+  return digits.length >= 7 ? `https://wa.me/${digits}` : null
+}
+
+/** A crop: fractions of the image's width (x, w) and height (y); square in pixels. */
+export type Crop = { x: number; y: number; w: number }
+/** The cropper's view: the image covers the square frame at zoom 1; dx/dy: the image's top-left in frame pixels (≤ 0). */
+export type CropView = { imgW: number; imgH: number; frame: number; zoom: number; dx: number; dy: number }
+
+const clampTo = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
+
+/** The stored crop for what the frame shows (panned back inside the image when it runs over). */
+export function cropFromView(v: CropView): Crop {
+  const s = (v.frame / Math.min(v.imgW, v.imgH)) * Math.max(1, v.zoom)
+  const dx = clampTo(v.dx, v.frame - v.imgW * s, 0)
+  const dy = clampTo(v.dy, v.frame - v.imgH * s, 0)
+  return { x: -dx / s / v.imgW + 0, y: -dy / s / v.imgH + 0, w: v.frame / s / v.imgW }
+}
+
+/** The view that shows a stored crop. */
+export function viewFromCrop(c: Crop, imgW: number, imgH: number, frame: number): { zoom: number; dx: number; dy: number } {
+  const s = frame / (c.w * imgW)
+  return { zoom: s / (frame / Math.min(imgW, imgH)), dx: -c.x * imgW * s, dy: -c.y * imgH * s }
 }

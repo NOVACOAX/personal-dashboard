@@ -1,3 +1,4 @@
+import { type PersonRow, birthdaysSoon, cropFromView, latelyOf, seenShort, togetherBars, viewFromCrop, waLink } from '../../app/utils/people'
 import { ageLabel, birthdayLine, contactsStatus, immichRenameStatus, dateLabel, fieldMark, fieldText, relationWords, initialsOf, inboxSections, lastSeenLabel } from '../../app/utils/people'
 
 const now = new Date('2026-12-04T09:00:00Z')
@@ -109,5 +110,92 @@ describe('Settings › People', () => {
     expect(immichRenameStatus(true)).toBe('Can rename people')
     expect(immichRenameStatus(false)).toBe("The Immich key can't rename people — make a key with the person.update permission in Immich")
     expect(immichRenameStatus(null)).toBe('Not checked yet')
+  })
+})
+
+const row = (id: number, over: Partial<PersonRow> = {}): PersonRow =>
+  ({ id, name: `Person ${id}`, relation: null, hasFace: true, lastSeenAt: null, photos: 0, birthday: null, isMe: false, ...over })
+
+describe('the People page', () => {
+  test('Lately: seen in the last 30 Nairobi days, newest first, at most 8, never you', () => {
+    const rows = [
+      row(1, { lastSeenAt: '2026-11-04T10:00:00Z' }), // 30 days ago: in
+      row(2, { lastSeenAt: '2026-11-03T10:00:00Z' }), // 31 days: out
+      row(3, { lastSeenAt: '2026-12-04T05:00:00Z', isMe: true }),
+      row(4, { lastSeenAt: '2026-12-03T22:30:00Z' }), // today in Nairobi
+      ...Array.from({ length: 9 }, (_, i) => row(10 + i, { lastSeenAt: `2026-11-${String(20 + i).padStart(2, '0')}T10:00:00Z` })),
+    ]
+    const ids = latelyOf(rows, now).map(r => r.id)
+    expect(ids).toHaveLength(8)
+    expect(ids[0]).toBe(4)
+    expect(ids).not.toContain(2)
+    expect(ids).not.toContain(3)
+    expect(latelyOf([row(1, { lastSeenAt: '2026-11-04T10:00:00Z' })], now).map(r => r.id)).toEqual([1])
+  })
+
+  test('Birthdays soon: the next 30 days, soonest first, with day names', () => {
+    const rows = [
+      row(1, { birthday: { month: 12, day: 12 } }),
+      row(2, { birthday: { month: 12, day: 4 } }),
+      row(3, { birthday: { month: 12, day: 5 } }),
+      row(4, { birthday: { month: 1, day: 3 } }),
+      row(5, { birthday: { month: 1, day: 4 } }), // 31 days
+      row(6, { birthday: { month: 12, day: 6 }, isMe: true }),
+      row(7),
+    ]
+    expect(birthdaysSoon(rows, now).map(b => [b.person.id, b.days, b.label])).toEqual([
+      [2, 0, 'Today'], [3, 1, 'Tomorrow'], [1, 8, 'Sat 12 Dec · in 8 days'], [4, 30, 'Sun 3 Jan · in 30 days'],
+    ])
+  })
+
+  test('29 Feb counts on 1 Mar in other years', () => {
+    expect(birthdaysSoon([row(1, { birthday: { month: 2, day: 29 } })], new Date('2027-02-10T09:00:00Z'))[0]).toMatchObject({ days: 19, label: 'Mon 1 Mar · in 19 days' })
+  })
+
+  test('seenShort', () => {
+    expect(seenShort('2026-12-03T22:30:00Z', now)).toBe('Today')
+    expect(seenShort('2026-12-03T10:00:00Z', now)).toBe('Yesterday')
+    expect(seenShort('2026-11-28T10:00:00Z', now)).toBe('28 Nov')
+    expect(seenShort('2025-06-02T10:00:00Z', now)).toBe('2 Jun 2025')
+    expect(seenShort(null, now)).toBe('')
+  })
+})
+
+describe('the profile', () => {
+  test('one bar per month across the span, gaps included', () => {
+    const bars = togetherBars([{ month: '2026-01', photos: 8 }, { month: '2026-03', photos: 16 }])
+    expect(bars).toEqual([
+      { key: '2026-01', label: 'Jan', photos: 8, pct: 50, filter: { month: '2026-01' } },
+      { key: '2026-02', label: 'Feb', photos: 0, pct: 0, filter: { month: '2026-02' } },
+      { key: '2026-03', label: 'Mar', photos: 16, pct: 100, filter: { month: '2026-03' } },
+    ])
+    expect(togetherBars([])).toEqual([])
+  })
+
+  test('one bar per year once the span passes 24 months', () => {
+    const bars = togetherBars([{ month: '2023-11', photos: 2 }, { month: '2024-02', photos: 1 }, { month: '2026-01', photos: 4 }])
+    expect(bars.map(b => [b.label, b.photos, b.filter])).toEqual([
+      ['2023', 2, { year: 2023 }], ['2024', 1, { year: 2024 }], ['2025', 0, { year: 2025 }], ['2026', 4, { year: 2026 }],
+    ])
+  })
+
+  test('WhatsApp links from Kenyan numbers', () => {
+    expect(waLink('+254 700 000 001')).toBe('https://wa.me/254700000001')
+    expect(waLink('0700 000 001')).toBe('https://wa.me/254700000001')
+    expect(waLink('12345')).toBeNull()
+  })
+
+  test('the cropper\'s view and the stored crop turn into each other', () => {
+    const img = { imgW: 1600, imgH: 1200, frame: 300 }
+    expect(cropFromView({ ...img, zoom: 1, dx: 0, dy: 0 })).toEqual({ x: 0, y: 0, w: 0.75 })
+    const v = { ...img, zoom: 2.5, dx: -120, dy: -80 }
+    const back = viewFromCrop(cropFromView(v), img.imgW, img.imgH, img.frame)
+    expect(back.zoom).toBeCloseTo(2.5, 6)
+    expect(back.dx).toBeCloseTo(-120, 6)
+    expect(back.dy).toBeCloseTo(-80, 6)
+    // Panned past the image: kept inside it.
+    const c = cropFromView({ ...img, zoom: 1, dx: 50, dy: -9999 })
+    expect(c.x).toBe(0)
+    expect(c.y * 1200 + c.w * 1600).toBeCloseTo(1200, 6)
   })
 })
