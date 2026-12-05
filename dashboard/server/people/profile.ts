@@ -3,6 +3,7 @@ import type { Db } from '../db/client'
 import { contact, person, personRelation } from '../db/schema'
 import { HOME_TZ } from '../lib/dates'
 import { queryRows } from '../lib/sql'
+import { getSetting } from '../settings/store'
 import { ageOf } from './age'
 import { CONTACT_FIELDS, type ContactField, type EffectiveField, type FieldValues, type Override, effectiveField, fromContact } from './fields'
 import { faceKey } from './faceImage'
@@ -28,6 +29,7 @@ export type Profile = {
   etag: string | null
   immichId: string | null
   relations: { id: number; otherId: number; otherName: string; word: string }[]
+  isMe: boolean
   together: { photos: number; first: string; last: string; recent: string[]; perYear: { year: number; photos: number }[] } | null
   seen: { events: { title: string; start: string }[]; places: { place: string; photos: number }[] }
 }
@@ -142,6 +144,7 @@ export async function buildProfile(db: Db, id: number, now: Date, tz = HOME_TZ):
     unsent: { name: isUnsent(p, 'name'), photo: isUnsent(p, 'photo') },
     hasFace: (await facePath(db, p, c)) !== null,
     fields,
+    isMe: (await getSetting<number>(db, ME_KEY)) === p.id,
     links: { contact: !p.contactResource ? null : c && !c.deletedAt ? 'linked' : 'deleted', immich: Boolean(p.immichPersonId) },
     etag: c && !c.deletedAt ? c.etag : null,
     immichId: p.immichPersonId,
@@ -182,3 +185,23 @@ export async function facesAll(db: Db, people: Person[]): Promise<Map<number, bo
     : [])
   return new Map(people.map(p => [p.id, Boolean(p.photo || p.immichPersonId || contactPhoto(contacts.get(p.contactResource ?? '') ?? null))]))
 }
+
+/** Photos together per profile (0 without an Immich person), from one grouped query. */
+export async function photosAll(db: Db, people: Person[]): Promise<Map<number, number>> {
+  const rows = await queryRows<{ pid: string; n: number }>(db, sql`
+    select pid, count(*)::int as n from event, jsonb_array_elements_text(data->'personIds') as pid
+    where source = 'immich' and jsonb_typeof(data->'personIds') = 'array' group by pid`)
+  const byImmich = new Map(rows.map(r => [r.pid, r.n]))
+  return new Map(people.map(p => [p.id, p.immichPersonId ? byImmich.get(p.immichPersonId) ?? 0 : 0]))
+}
+
+/** Each profile's effective birthday (the contact's, or one edited here), from one contacts query. */
+export async function birthdaysAll(db: Db, people: Person[]): Promise<Map<number, FieldValues['birthday']>> {
+  const linked = people.map(p => p.contactResource).filter((r): r is string => Boolean(r))
+  const contacts = new Map(linked.length
+    ? (await db.select().from(contact).where(inArray(contact.resourceName, linked)) as ContactRow[]).map(c => [c.resourceName, c])
+    : [])
+  return new Map(people.map(p => [p.id, profileFields(p, p.contactResource ? contacts.get(p.contactResource) ?? null : null).birthday.value as FieldValues['birthday']]))
+}
+
+export const ME_KEY = 'people.me'

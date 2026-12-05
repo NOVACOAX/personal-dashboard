@@ -20,6 +20,7 @@ test('sendDefaults default and saved', async () => {
     sendDefaults: { name: false, phone: true, email: true, address: true, birthday: true, notes: true, photo: false },
     contacts: { connected: false, permission: false, lastRun: null },
     immich: { canRename: null },
+    me: null,
   })
   await callRoute('../../server/api/settings/people.put.ts', { params: {}, body: { sendDefaults: { name: true, phone: false } } })
   expect((await get()).sendDefaults).toMatchObject({ name: true, phone: false, email: true })
@@ -59,4 +60,16 @@ test('POST /api/persons and hide go through the routes', async () => {
   expect(await statusOf(callRoute('../../server/api/persons/index.post.ts', { params: {}, body: {} }))).toBe(400)
   await callRoute('../../server/api/persons/[id]/hide.post.ts', { params: { id: String(id) } })
   expect(await statusOf(callRoute('../../server/api/persons/[id].get.ts', { params: { id: String(id) } }))).toBe(404)
+})
+
+test('This is me: saved, cleared, and only for a visible profile', async () => {
+  const p = await insertPerson(db, { name: 'Amani Test' })
+  const removed = await insertPerson(db, { name: 'Baraka Sample', hiddenAt: new Date() })
+  const put = (b: unknown) => callRoute<Settings>('../../server/api/settings/people.put.ts', { params: {}, body: b })
+  expect((await put({ me: p.id })).me).toBe(p.id)
+  expect((await callRoute<{ isMe: boolean }>('../../server/api/persons/[id].get.ts', { params: { id: String(p.id) } })).isMe).toBe(true)
+  expect((await put({ sendDefaults: { name: true } })).me).toBe(p.id)
+  expect((await put({ me: null })).me).toBeNull()
+  expect(await statusOf(put({ me: 999 }))).toBe(400)
+  expect(await statusOf(put({ me: removed.id }))).toBe(400)
 })

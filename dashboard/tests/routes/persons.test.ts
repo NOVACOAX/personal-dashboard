@@ -9,7 +9,7 @@ import { callRoute, statusOf } from '../helpers/route'
 let db: Db
 vi.mock('../../server/db/client', () => ({ getDb: () => db }))
 
-type ListRow = { id: number; name: string; relation: string | null; hasFace: boolean; lastSeenAt: string | null }
+type ListRow = { id: number; name: string; relation: string | null; hasFace: boolean; lastSeenAt: string | null; photos: number; birthday: { year?: number; month: number; day: number } | null; isMe: boolean }
 const list = (query: Record<string, string> = {}) =>
   callRoute<{ people: ListRow[] }>('../../server/api/persons/index.get.ts', { params: {}, query }).then(r => r.people)
 
@@ -31,7 +31,7 @@ test('list sorted by last seen with nulls last, and A–Z', async () => {
 
   const seen = await list()
   expect(seen.map(p => p.name)).toEqual(['Baraka Sample', 'Amani Test', 'Chiku Example'])
-  expect(seen[0]).toEqual({ id: b.id, name: 'Baraka Sample', relation: null, hasFace: false, lastSeenAt: '2026-11-01T10:00:00.000Z' })
+  expect(seen[0]).toEqual({ id: b.id, name: 'Baraka Sample', relation: null, hasFace: false, lastSeenAt: '2026-11-01T10:00:00.000Z', photos: 0, birthday: null, isMe: false })
   expect(seen[1]).toMatchObject({ id: a.id, relation: 'friend', hasFace: true, lastSeenAt: '2026-10-01T10:00:00.000Z' })
   expect(seen[2]).toMatchObject({ id: c.id, lastSeenAt: null, hasFace: false })
   expect((await list({ sort: 'az' })).map(p => p.name)).toEqual(['Amani Test', 'Baraka Sample', 'Chiku Example'])
@@ -121,4 +121,19 @@ test('the face is the picked photo, else the Immich crop, else the contact photo
   expect(await facePath(db, await insertPerson(db, { name: 'D', contactResource: 'people/c1' }))).toBe('/api/images/google-contact/c1')
   expect(await facePath(db, await insertPerson(db, { name: 'E', contactResource: 'people/c2' }))).toBeNull()
   expect(await facePath(db, await insertPerson(db, { name: 'F' }))).toBeNull()
+})
+
+test('rows carry photos together, the effective birthday and you; sort by most photos', async () => {
+  await contacts(db, gcontact('c1', 'Baraka Sample', { birthdays: [{ date: { year: 1990, month: 3, day: 12 } }] }))
+  const a = await insertPerson(db, { name: 'Amani Test', immichPersonId: 'i1' })
+  const b = await insertPerson(db, { name: 'Baraka Sample', contactResource: 'people/c1', immichPersonId: 'i2' })
+  const c = await insertPerson(db, { name: 'Chiku Example', local: { birthday: { value: { month: 12, day: 9 }, editedAt: '2026-12-01T00:00:00Z', base: null, state: 'local' } } })
+  await photo(db, '2026-10-01T10:00:00Z', ['i1', 'i2'])
+  await photo(db, '2026-10-02T10:00:00Z', ['i1'])
+  await setSetting(db, 'people.me', c.id)
+  const rows = await list({ sort: 'photos' })
+  expect(rows.map(r => [r.name, r.photos])).toEqual([['Amani Test', 2], ['Baraka Sample', 1], ['Chiku Example', 0]])
+  expect(rows.find(r => r.id === b.id)!.birthday).toEqual({ year: 1990, month: 3, day: 12 })
+  expect(rows.find(r => r.id === c.id)).toMatchObject({ birthday: { month: 12, day: 9 }, isMe: true })
+  expect(rows.find(r => r.id === a.id)).toMatchObject({ birthday: null, isMe: false })
 })

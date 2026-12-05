@@ -15,5 +15,6 @@ export async function peopleSettings(db: Db) {
     sendDefaults: await sendDefaults(db),
     contacts: { connected: await google.status(db) === 'connected', permission: await hasContactsScope(db), lastRun: real?.at?.toISOString() ?? null },
     immich: { canRename: await getSetting<boolean>(db, 'immich.canRename') },
+    me: await getSetting<number>(db, 'people.me') ?? null,
   }
 }
