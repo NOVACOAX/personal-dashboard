@@ -3,6 +3,11 @@ import type { Db } from '../db/client'
 import { queryRows } from '../lib/sql'
 import { hasPerson } from './profile'
 
+/** A place key from the address bar; one that isn't valid percent-encoding is taken as typed (it then matches nothing). */
+function decoded(s: string): string {
+  try { return decodeURIComponent(s) } catch { return s }
+}
+
 export type PhotoFilter = { month?: string; year?: number; place?: string; offset: number; limit: number }
 
 /**
@@ -15,7 +20,7 @@ export async function personPhotos(db: Db, immichId: string | null, f: PhotoFilt
   if (f.month) where.push(sql`to_char(start_at at time zone ${tz}, 'YYYY-MM') = ${f.month}`)
   if (f.year) where.push(sql`extract(year from start_at at time zone ${tz})::int = ${f.year}`)
   if (f.place != null) {
-    const raw = decodeURIComponent(f.place)
+    const raw = decoded(f.place)
     const cut = raw.lastIndexOf('|')
     const city = cut < 0 ? raw : raw.slice(0, cut)
     const country = cut < 0 ? '' : raw.slice(cut + 1)

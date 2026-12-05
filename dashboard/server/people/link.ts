@@ -167,6 +167,13 @@ export async function linkContact(db: Db, id: number, input: LinkInput, deps: De
       const fresh = (await getPerson(db, p.id))!
       const row = (await contactByResource(db, c.resourceName))!
       fields[s.field] = (await sendField(db, fresh, row, s.field, s.value, deps)).contacts
+      // A conflict drops the field's override (an open form would ask again); there is no form here, so the kept
+      // value goes back as Edited here, with the base it was chosen against: the profile then shows "Contacts says"
+      // with Google's newer value.
+      if (fields[s.field] === 'conflict' && local[s.field]) {
+        const after = (await getPerson(db, p.id))!
+        await db.update(person).set({ local: { ...(after.local ?? {}), [s.field]: local[s.field] } }).where(eq(person.id, p.id))
+      }
     }
   }
   let immich: ImmichOutcome | undefined

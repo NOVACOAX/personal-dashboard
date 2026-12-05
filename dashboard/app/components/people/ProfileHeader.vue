@@ -73,7 +73,7 @@ const resend = (field: 'name' | 'photo') => run(async () => {
           </UiDropdownMenuTrigger>
           <UiDropdownMenuContent align="end">
             <UiDropdownMenuItem @select="emit('photo')">Change photo</UiDropdownMenuItem>
-            <UiDropdownMenuItem v-if="!linked && profile.immichId" @select="emit('link')">Link to a contact</UiDropdownMenuItem>
+            <UiDropdownMenuItem v-if="!linked" @select="emit('link')">Link to a contact</UiDropdownMenuItem>
             <UiDropdownMenuItem v-if="canUnlink" @select="asking = 'unlink'">Unlink contact</UiDropdownMenuItem>
             <UiDropdownMenuItem @select="setMe(!profile.isMe)">{{ profile.isMe ? 'Not me' : 'This is me' }}</UiDropdownMenuItem>
             <UiDropdownMenuSeparator />

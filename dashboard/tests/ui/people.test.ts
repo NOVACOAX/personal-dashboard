@@ -1,4 +1,4 @@
-import { type PersonRow, birthdaysSoon, cropBox, cropFromView, latelyOf, linkResultText, seenShort, spanLabel, togetherBars, viewFromCrop, waLink } from '../../app/utils/people'
+import { type PersonRow, birthdaysSoon, cropBox, cropFromView, latelyOf, linkResultText, linkPhotoLabel, seenShort, spanLabel, togetherBars, viewFromCrop, waLink } from '../../app/utils/people'
 import { ageLabel, birthdayLine, contactsStatus, immichRenameStatus, dateLabel, fieldMark, fieldText, relationWords, initialsOf, inboxSections, lastSeenLabel } from '../../app/utils/people'
 
 const now = new Date('2026-12-04T09:00:00Z')
@@ -225,5 +225,13 @@ describe('cropBox', () => {
   test('places the image so the crop fills a square of that size', () => {
     // a 2000×1000 image, crop from x 0.25 (500 px), y 0.1 (100 px), 0.4 wide (800 px)
     expect(cropBox({ x: 0.25, y: 0.1, w: 0.4 }, 2000, 1000, 80)).toEqual({ width: 200, height: 100, left: -50, top: -10 })
+  })
+})
+
+describe('linkPhotoLabel (M-7)', () => {
+  test('names the photo by where it comes from, not always the Immich face', () => {
+    expect(linkPhotoLabel('/api/images/immich-person/i1')).toBe('Face from Immich')
+    expect(linkPhotoLabel('/api/images/google-contact/c1')).toBe('Contact photo')
+    expect(linkPhotoLabel('/api/images/person-face/4-0a1b2c3d4e')).toBe('Photo chosen on People')
   })
 })

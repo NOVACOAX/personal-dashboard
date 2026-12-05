@@ -17,24 +17,30 @@ const keep = ref<Partial<Record<LinkField, Keep>>>({})
 const writeToGoogle = ref(false)
 const renameInImmich = ref(false)
 const busy = ref(false)
-watch(open, (o) => { if (o) back() })
+// Opening starts afresh, and closing drops any preview still on its way, so a reopen never shows a stale one.
+watch(open, () => back())
+let asked = 0
 
 function back() {
+  asked++
+  busy.value = false
   contact.value = null
   preview.value = null
   failed.value = null
 }
 async function pick(h: ContactHit) {
+  const ask = ++asked
   contact.value = h
   failed.value = null
   busy.value = true
   try {
     const p = await $fetch<LinkPreview>(`/api/persons/${props.profile.id}/link-preview`, { query: { contact: h.resourceName } })
+    if (ask !== asked) return
     preview.value = p
     keep.value = Object.fromEntries(p.rows.map(r => [r.field, r.field === 'photo' ? 'profile' : 'contact']))
     writeToGoogle.value = false
     renameInImmich.value = false
-  } catch (e) { failed.value = errorText(e) } finally { busy.value = false }
+  } catch (e) { if (ask === asked) failed.value = errorText(e) } finally { if (ask === asked) busy.value = false }
 }
 
 const LABEL: Record<LinkField, string> = { name: 'Name', photo: 'Photo', phone: 'Phone', email: 'Email', address: 'Address', birthday: 'Birthday', notes: 'Notes' }
@@ -46,7 +52,8 @@ const keptName = computed(() => {
   return row && keep.value.name === 'contact' ? String(row.contact) : props.profile.name
 })
 const canRename = computed(() => preview.value?.immichName != null && keptName.value.trim() !== preview.value.immichName)
-const fromPeople = computed(() => Object.values(keep.value).some(k => k !== 'contact'))
+const keptHere = computed(() => (Object.keys(keep.value) as LinkField[]).filter(f => keep.value[f] !== 'contact'))
+const fromPeople = computed(() => keptHere.value.length > 0)
 const setBoth = (f: LinkField, on: boolean) => { keep.value[f] = on ? 'both' : 'contact' }
 
 async function link() {
@@ -67,7 +74,7 @@ async function link() {
 
 <template>
   <UiDialog v-model:open="open">
-    <UiDialogContent class="ld sm:max-w-[720px]">
+    <UiDialogContent class="ld max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[720px]">
       <UiDialogHeader>
         <UiDialogTitle>{{ preview ? 'Choose what to keep' : 'Link to a contact' }}</UiDialogTitle>
         <UiDialogDescription v-if="!preview">Find {{ profile.name }} in your Google contacts.</UiDialogDescription>
@@ -88,7 +95,7 @@ async function link() {
             <label v-for="side in (['profile', 'contact'] as const)" :key="side" class="opt" :class="{ on: keep[r.field] === side }">
               <input v-model="keep[r.field]" type="radio" :name="`keep-${r.field}`" :value="side" :aria-label="`${LABEL[r.field]}: keep ${side === 'profile' ? 'On People' : 'Google contact'}`">
               <span v-if="r.field === 'photo'" class="oimg"><ImgTile :src="String(side === 'profile' ? r.profile : r.contact)" /></span>
-              <span class="v">{{ r.field === 'photo' ? (side === 'profile' ? 'Face from Immich' : 'Contact photo') : show(r.field, side === 'profile' ? r.profile : r.contact) }}</span>
+              <span class="v">{{ r.field === 'photo' ? linkPhotoLabel(String(side === 'profile' ? r.profile : r.contact)) : show(r.field, side === 'profile' ? r.profile : r.contact) }}</span>
             </label>
             <div v-if="r.canBoth" class="both">
               <label><UiCheckbox :aria-label="`Keep both ${PLURAL[r.field]}`" :model-value="keep[r.field] === 'both'" @update:model-value="setBoth(r.field, $event === true)" /> Keep both {{ PLURAL[r.field] }}</label>
@@ -101,8 +108,8 @@ async function link() {
           <li v-if="preview.fillIns.length">Also comes over from its profile: {{ preview.fillIns.join(', ') }}.</li>
         </ul>
         <label v-if="fromPeople" class="check">
-          <UiCheckbox v-model="writeToGoogle" aria-label="Also write what I kept from People into the Google contact" />
-          <span>Also write what I kept from People into the Google contact<br><small>Off: Google stays as it is, and the profile marks what differs.</small></span>
+          <UiCheckbox v-model="writeToGoogle" :aria-label="`Also write what I kept from People into the Google contact: ${words(keptHere)}`" />
+          <span>Also write what I kept from People into the Google contact: {{ words(keptHere) }}<br><small>Off: Google stays as it is, and the profile marks what differs.</small></span>
         </label>
         <label v-if="canRename" class="check">
           <UiCheckbox v-model="renameInImmich" :aria-label="`Also rename the face in Immich to ${keptName}`" />
@@ -136,7 +143,7 @@ async function link() {
 .check { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; cursor: pointer; }
 .check small { color: var(--text-muted); font-size: 12.5px; }
 .check :deep(button) { margin-top: 2px; }
-.foot { gap: 8px; }
+.foot { gap: 8px; position: sticky; bottom: -1.5rem; margin: 0 -1.5rem -1.5rem; padding: 12px 1.5rem 1.5rem; background: var(--background); border-top: 1px solid var(--line); z-index: 1; }
 @media (max-width: 859.98px) {
   .cmp { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .cmp > .h:first-child { display: none; }

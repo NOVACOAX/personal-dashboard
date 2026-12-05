@@ -285,6 +285,13 @@ export function viewFromCrop(c: Crop, imgW: number, imgH: number, frame: number)
   return { zoom: s / (frame / Math.min(imgW, imgH)), dx: -c.x * imgW * s, dy: -c.y * imgH * s }
 }
 
+/** What a photo in the link comparison is, from its image path: their Immich face, the contact's photo, or one picked on People. */
+export function linkPhotoLabel(path: string): string {
+  if (path.includes('/immich-person/')) return 'Face from Immich'
+  if (path.includes('/google-contact/')) return 'Contact photo'
+  return 'Photo chosen on People'
+}
+
 /** The toast after a link: what Google took and didn't (each field went on its own), and the Immich rename. */
 export function linkResultText(name: string, r: LinkAnswer): { kind: 'ok' | 'error'; text: string } {
   const parts = [`Linked ${name} to the Google contact`]

@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import type { Db } from '../../server/db/client'
-import { personRelation } from '../../server/db/schema'
+import { contact, personRelation } from '../../server/db/schema'
 import { linkContact, linkPreview, unlinkContact } from '../../server/people/link'
 import { buildProfile } from '../../server/people/profile'
 import { reconcilePeople } from '../../server/people/reconcile'
@@ -93,6 +93,20 @@ describe('link', () => {
     expect(fetch.calls.filter(c => c.init?.method === 'PATCH')).toHaveLength(1)
   })
 
+  test('(I-1) a Google conflict on a kept value keeps it here as Edited here, against what Google says now', async () => {
+    const { db, p } = await setup()
+    const PHONE3 = [{ value: '+254 700 000 003', type: 'mobile' }]
+    const fetch = fakeFetch({
+      ':updateContact': { status: 400, body: { error: { code: 400, status: 'FAILED_PRECONDITION', message: 'Request person.etag is different than the current person.etag.' } } },
+      'people/c1?personFields': { ...gcontact('c1', 'Amani W. Test'), etag: 'etag-9', phoneNumbers: PHONE3, emailAddresses: EMAIL },
+    })
+    const r = await linkContact(db, p.id, { contact: 'people/c1', keep: { phone: 'profile' }, writeToGoogle: true, renameInImmich: false }, deps(fetch))
+    expect(r.fields).toEqual({ phone: 'conflict' })
+    expect(((await getPerson(db, p.id))!.local as Record<string, unknown>).phone).toMatchObject({ value: PHONE1, base: PHONE2, state: 'local' })
+    const prof = (await buildProfile(db, p.id, now()))!
+    expect(prof.fields.phone).toMatchObject({ value: PHONE1, mark: 'edited-here', contactSays: PHONE3 })
+  })
+
   test('Keep both joins the lists without repeats; only lists can be kept both', async () => {
     const { db, p } = await setup()
     await linkContact(db, p.id, { contact: 'people/c1', keep: { phone: 'both' }, writeToGoogle: false, renameInImmich: false }, deps())
@@ -124,6 +138,18 @@ describe('link', () => {
     expect((after.local as Record<string, { value: unknown }>).notes.value).toBe('From the contact profile')
     const rels = await db.select().from(personRelation).where(eq(personRelation.bId, friend.id))
     expect(rels.map(r => r.aId)).toEqual([p.id])
+  })
+
+  test('(M-1) a contact-only profile whose contact was deleted can be linked to another contact', async () => {
+    const { db } = await setup()
+    await contacts(db, gcontact('c9', 'Baraka Sample', { phoneNumbers: PHONE1 }))
+    await db.update(contact).set({ deletedAt: new Date() }).where(eq(contact.resourceName, 'people/c9'))
+    const p = await insertPerson(db, { name: 'Baraka Sample', contactResource: 'people/c9' })
+    expect((await buildProfile(db, p.id, now()))!.links.contact).toBe('deleted')
+    const pv = await linkPreview(db, p.id, 'people/c1')
+    expect(pv.rows.find(r => r.field === 'photo')).toBeUndefined()
+    await linkContact(db, p.id, { contact: 'people/c1', keep: {}, writeToGoogle: false, renameInImmich: false }, deps())
+    expect((await buildProfile(db, p.id, now()))!.links.contact).toBe('linked')
   })
 
   test('a contact held by a removed profile is taken from it; that one stays removed', async () => {

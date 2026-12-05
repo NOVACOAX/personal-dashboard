@@ -151,3 +151,10 @@ test('contactPhoto: the linked contact\'s own photo id; none for a letter avatar
   expect((await buildProfile(db, b.id, now))!.contactPhoto).toBeNull()
   expect((await buildProfile(db, c.id, now))!.contactPhoto).toBeNull()
 })
+
+test('(M-6) photos by place: a place key that is not valid percent-encoding is matched as typed, not a server error', async () => {
+  const { personPhotos } = await import('../../server/people/photos')
+  const db = await createTestDb()
+  await photo(db, '2026-05-01T10:00:00Z', ['i1'])
+  await expect(personPhotos(db, 'i1', { place: '%E0%A4%A', offset: 0, limit: 60 }, 'Africa/Nairobi')).resolves.toEqual({ ids: [], total: 0 })
+})

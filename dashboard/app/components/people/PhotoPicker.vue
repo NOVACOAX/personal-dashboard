@@ -82,6 +82,8 @@ const crop = computed({
   get: () => chosen.value?.crop,
   set: (c) => { if (chosen.value && c) chosen.value = { ...chosen.value, crop: c } },
 })
+// A photo from the library is only ever used cropped: until the cropper has framed it (its image loaded), it can't be saved.
+const ready = computed(() => !!chosen.value && (chosen.value.kind !== 'immich-asset' || !!chosen.value.crop))
 const unchanged = computed(() => {
   const a = chosen.value, b = props.profile.photo
   const r = (c?: Crop) => (c ? [c.x, c.y, c.w].map(v => v.toFixed(4)).join() : '')
@@ -92,7 +94,7 @@ async function save(value: Pick | null) {
   busy.value = true
   try {
     const a = await $fetch<EditAnswer>(`/api/persons/${props.profile.id}/fields`, {
-      method: 'PATCH', body: { field: 'photo', value, ...(canSend.value ? { sendToContacts: send.value } : {}) },
+      method: 'PATCH', body: { field: 'photo', value, ...(canSend.value ? { sendToContacts: send.value && value?.kind !== 'google-contact' } : {}) },
     })
     notify(a.contacts === 'failed' ? 'error' : 'ok', a.contacts === 'failed' ? "Saved here. Couldn't update the Google contact, so it's marked Not sent to Contacts." : a.contacts === 'sent' ? 'Photo changed, and updated in the Google contact' : 'Photo changed')
     open.value = false
@@ -103,7 +105,7 @@ async function save(value: Pick | null) {
 
 <template>
   <UiDialog v-model:open="open">
-    <UiDialogContent class="pp sm:max-w-[920px]">
+    <UiDialogContent class="pp max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[920px]">
       <UiDialogHeader>
         <UiDialogTitle>Change photo</UiDialogTitle>
         <UiDialogDescription>Pick any photo with {{ profile.name }}, then move and zoom to frame their face.</UiDialogDescription>
@@ -134,13 +136,13 @@ async function save(value: Pick | null) {
         <div class="right">
           <PeopleCropper v-if="chosen" :key="`${chosen.kind}:${chosen.id}`" v-model="crop" :src="srcOf(chosen, true)" />
           <p v-else class="none">Pick a photo to frame their face.</p>
-          <label v-if="canSend" class="check"><UiCheckbox v-model="send" aria-label="Also use it as the Google contact's photo" /> Also use it as the Google contact's photo</label>
+          <label v-if="canSend && chosen?.kind !== 'google-contact'" class="check"><UiCheckbox v-model="send" aria-label="Also use it as the Google contact's photo" /> Also use it as the Google contact's photo</label>
         </div>
       </div>
       <UiDialogFooter class="foot">
         <UiButton v-if="profile.photo" type="button" variant="ghost" class="sm:mr-auto" :disabled="busy" @click="save(null)">Use the usual face</UiButton>
         <UiButton type="button" variant="ghost" @click="open = false">Cancel</UiButton>
-        <UiButton type="button" :disabled="busy || !chosen || unchanged" @click="save(chosen)">Use this photo</UiButton>
+        <UiButton type="button" :disabled="busy || !ready || unchanged" @click="save(chosen)">Use this photo</UiButton>
       </UiDialogFooter>
     </UiDialogContent>
   </UiDialog>
@@ -164,9 +166,8 @@ async function save(value: Pick | null) {
 .none { margin: 0; display: grid; place-items: center; aspect-ratio: 1; border: 1px dashed var(--line); border-radius: 12px; color: var(--text-muted); font-size: 13px; text-align: center; padding: 16px; }
 .check { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; min-height: 36px; cursor: pointer; }
 .retry { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
-.foot { gap: 8px; }
+.foot { gap: 8px; position: sticky; bottom: -1.5rem; margin: 0 -1.5rem -1.5rem; padding: 12px 1.5rem 1.5rem; background: var(--background); border-top: 1px solid var(--line); z-index: 1; }
 @media (max-width: 859.98px) {
-  :global(.pp) { max-height: 100dvh; overflow-y: auto; }
   .body { grid-template-columns: minmax(0, 1fr); }
   .right :deep(.frame) { max-width: 280px; width: 100%; align-self: center; }
   .pgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }

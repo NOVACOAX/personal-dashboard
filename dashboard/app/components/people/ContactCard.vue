@@ -17,7 +17,8 @@ const shownFields = computed(() => FIELDS.filter((f) => {
   return (Array.isArray(v) ? v.length : v) || e.mark || e.contactSays != null
 }))
 const linked = computed(() => props.profile.links.contact === 'linked')
-const canLink = computed(() => !linked.value && !!props.profile.immichId)
+// Any profile without a live contact can link one: a face, or a contact-only profile whose contact was deleted.
+const canLink = computed(() => !linked.value)
 const first = computed(() => props.profile.name.trim().split(/\s+/)[0] ?? props.profile.name)
 const sendDefault = (k: string) => props.sendDefaults[k] ?? false
 const ageHint = computed(() => {

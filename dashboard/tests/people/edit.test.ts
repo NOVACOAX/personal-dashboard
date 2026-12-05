@@ -329,6 +329,16 @@ describe('photo picks', () => {
     expect(await pick({ kind: 'google-contact', id: 'c1' })).toEqual({ kind: 'google-contact', id: 'c1' })
   })
 
+  test('(I-2) the contact\'s own photo is never sent back to Google, so its crop is never applied twice', async () => {
+    const { db, p } = await setup()
+    const fetch = fakeFetch({})
+    const value = { kind: 'google-contact', id: 'c1', crop: { x: 0.25, y: 0.25, w: 0.5 } }
+    const r = await applyEdit(db, p.id, { field: 'photo', value, sendToContacts: true }, { fetch, now })
+    expect(r).toEqual({ ok: true, contacts: 'kept' })
+    expect(fetch.calls).toHaveLength(0)
+    expect((await getPerson(db, p.id))!.photo).toEqual(value)
+  })
+
   test.each([
     ['too small', { kind: 'immich-asset', id: 'a-1', crop: { x: 0, y: 0, w: 0.01 } }],
     ['off the left', { kind: 'immich-asset', id: 'a-1', crop: { x: -0.1, y: 0, w: 0.5 } }],

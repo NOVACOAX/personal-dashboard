@@ -192,7 +192,9 @@ export async function applyEdit(
     await updatePerson(db, p.id, { photo: pick })
     await setOverride(db, p, 'photo', null)
     if (!liveContact(c)) return { ok: true, contacts: 'no-contact' }
-    return send && pick ? sendField(db, p, c!, 'photo', pick, deps) : { ok: true, contacts: 'kept' }
+    // The contact's own photo is already Google's: sending a crop of it back would make Google's copy the crop, and
+    // the stored crop would then cut it again. Its crop stays a dashboard framing.
+    return send && pick && pick.kind !== 'google-contact' ? sendField(db, p, c!, 'photo', pick, deps) : { ok: true, contacts: 'kept' }
   }
 
   const live = liveContact(c)
