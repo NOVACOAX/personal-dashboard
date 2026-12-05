@@ -42,7 +42,8 @@ test('the key changes with the crop and is a safe image id', () => {
   const a = { kind: 'immich-asset' as const, id: 'a-1', crop: { x: 0.1, y: 0.2, w: 0.5 } }
   expect(faceKey(7, a)).toBe(faceKey(7, { ...a, crop: { ...a.crop } }))
   expect(faceKey(7, a)).not.toBe(faceKey(7, { ...a, crop: { ...a.crop, x: 0.2 } }))
-  expect(faceKey(7, a)).toMatch(/^7_[0-9a-f]{10}$/)
+  // The image cache's keys take letters, digits and dashes only.
+  expect(faceKey(7, a)).toMatch(/^7-[0-9a-f]{10}$/)
 })
 
 test('the face path follows the pick', async () => {
@@ -58,6 +59,6 @@ test('a face key that no longer matches the pick is not found', async () => {
   const p = await insertPerson(db, { name: 'Amani Test', photo: { kind: 'immich-asset', id: 'a-1', crop: { x: 0, y: 0, w: 0.5 } } })
   const stale = faceKey(p.id, { kind: 'immich-asset', id: 'a-1', crop: { x: 0.1, y: 0, w: 0.5 } })
   await expect(imageFetcher(db, 'person-face', stale)).rejects.toBeInstanceOf(ImageFetchError)
-  await expect(imageFetcher(db, 'person-face', `${p.id + 1}_0000000000`)).rejects.toMatchObject({ status: 404 })
+  await expect(imageFetcher(db, 'person-face', `${p.id + 1}-0000000000`)).rejects.toMatchObject({ status: 404 })
   expect((await getPerson(db, p.id))!.photo).toBeTruthy()
 })

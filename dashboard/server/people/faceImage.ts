@@ -11,10 +11,10 @@ import { getPerson } from './store'
 // A profile's chosen face, cut from the source at full size (people redesign §5): served as image kind `person-face`
 // and sent to Google the same way.
 
-/** `<personId>_<10 hex>`: the hash follows the pick, so a new crop is a new cached file. */
+/** `<personId>-<10 hex>` (the image cache takes letters, digits and dashes): the hash follows the pick, so a new crop is a new cached file. */
 export function faceKey(personId: number, pick: PhotoPick): string {
   const canon = JSON.stringify([pick.kind, pick.id, pick.crop?.x ?? null, pick.crop?.y ?? null, pick.crop?.w ?? null])
-  return `${personId}_${createHash('sha1').update(canon).digest('hex').slice(0, 10)}`
+  return `${personId}-${createHash('sha1').update(canon).digest('hex').slice(0, 10)}`
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
@@ -54,7 +54,7 @@ export async function sourceBytes(db: Db, pick: PhotoPick, fetchFn: typeof fetch
 
 /** Image kind `person-face`: only the current crop of a visible profile; anything else is not found. */
 export async function personFaceFetcher(db: Db, id: string, fetchFn: typeof fetch = fetch): Promise<() => Promise<Response>> {
-  const m = /^(\d+)_[0-9a-f]{10}$/.exec(id)
+  const m = /^(\d+)-[0-9a-f]{10}$/.exec(id)
   const p = m ? await getPerson(db, Number(m[1])) : null
   const pick = p?.photo
   if (!p || p.hiddenAt || !pick?.crop || faceKey(p.id, pick) !== id) throw new ImageFetchError(404, 'No such face')
