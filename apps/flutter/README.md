@@ -69,8 +69,8 @@ tool/ios_resign.sh
 Builds a release with automatic signing (your team from `Signing.xcconfig`; the bundle ids `app.hearth.dashboard`
 and `app.hearth.dashboard.widgets`, App Group `group.app.hearth.dashboard`: keep them once installed, a free account
 allows only 10 new App IDs a week) and installs it over the app on the iPhone found by `xcrun devicectl`, unlocked and plugged in
-or on the same Wi-Fi. It drops a cached profile with under 3 days left, so each run gives 7 more days, and prints the
-new end. The app keeps its data and token. From 2 days before, the app's Today screen and the dashboard's
+or on the same Wi-Fi. It drops a cached profile with under 3 days left, so each run gives 7 more days, checks that the
+widgets share the app's App Group, and prints the new end (kept in `~/.config/personal-dashboard/signed-until-hearth`). The app keeps its data and token. From 2 days before, the app's Today screen and the dashboard's
 Settings › Account say when it stops.
 
 - **If it lapsed:** iOS won't open Hearth until it's re-signed. Run the script; nothing is lost (the dashboard has the
@@ -78,9 +78,14 @@ Settings › Account say when it stops.
 - **First install on a phone:** Settings › General › VPN & Device Management › the Apple Development entry ›
   **Trust**, then **Verify App** (online). Trust alone fails with "invalid code signature, inadequate entitlements…".
 - **Re-signing from the Mac:** Hearth on the Mac does it (see below): every day at 20:00 (or at the first moment after
-  a missed 20:00) it checks, and with 3 days or less left it re-signs. Its Sync screen has "iPhone signature" with
+  a missed 20:00) it checks, and with 3 days or less left it re-signs. Its Sync screen has "Hearth's iPhone signature" with
   Re-sign now and Show Log (`~/Library/Logs/Hearth Re-sign.log`). The older Hearth Re-sign app is removed by Hearth
   built from `main` after its first check.
+- **Chirp Journal too** (optional): put the path of its checkout in `~/.config/personal-dashboard/chirp-repo` and reopen
+  Hearth on the Mac. It then re-signs Chirp and its widgets on the same days, with a card of its own. By hand:
+  `tool/ios_resign.sh --app chirp`. It builds Chirp's committed `main` in a copy
+  (`~/Library/Caches/app.hearth.dashboard.chirp`, about 2 GB, safe to delete), never the checkout's unfinished work.
+  After changing Chirp's `native/`, run its `scripts/build_ios_ai.sh` first.
 - **New Xcode targets** (once): `ruby tool/ios_add_widgets.rb` adds the widget extension and the Shortcuts action.
   `swift tool/ios_icon.swift out.png` draws the 1024 px icon.
 

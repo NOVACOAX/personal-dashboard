@@ -81,7 +81,12 @@ Future<void> main() async {
         );
   final reminderStatus = mac == null ? null : ReminderStatusRepo(api: dashboardApi, kv: DbKv(db));
   final eyeClock = mac == null ? null : EyeBreakClock(now: DateTime.now);
-  final resign = mac == null ? null : ResignJob(shell: const ProcessShell(), kv: DbKv(db), now: DateTime.now, channel: mac, repo: hearthRepo());
+  final resignLock = ScriptLock();
+  final resign = [
+    if (mac != null)
+      for (final app in resignApps())
+        ResignJob(app: app, lock: resignLock, shell: const ProcessShell(), kv: DbKv(db), now: DateTime.now, channel: mac, repo: hearthRepo()),
+  ];
   // The Mac widgets' taps: from the App Group's queue into the outbox, the same way as the iPhone's.
   Future<void> drainMacWidgets() async {
     final group = await mac?.appGroupDir();
@@ -170,7 +175,7 @@ Future<void> main() async {
       presenceJobs: [
         PresenceJob(channel: mac, api: dashboardApi, now: DateTime.now, listening: () => listener?.listening ?? false, log: hearthLog),
       ],
-      jobs: [HelperMoveOver(const ProcessShell(), macHelperFiles(), mac), ?resign],
+      jobs: [HelperMoveOver(const ProcessShell(), macHelperFiles(), mac), ...resign],
       networkUp: networkUp,
       log: hearthLog,
     ).start());

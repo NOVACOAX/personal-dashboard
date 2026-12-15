@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -42,8 +43,9 @@ void main() {
   late DateTime now;
   late ResignShell shell;
 
-  ResignJob job({String? repo = '/repo'}) =>
-      ResignJob(shell: shell, kv: kv, now: () => now, channel: channel, repo: repo, home: home.path);
+  final lock = ScriptLock();
+  ResignJob job({String? repo = '/repo', ResignApp app = ResignApp.hearth}) =>
+      ResignJob(app: app, lock: lock, shell: shell, kv: kv, now: () => now, channel: channel, repo: repo, home: home.path);
 
   setUp(() {
     home = Directory.systemTemp.createTempSync('hearth-home');
@@ -186,9 +188,58 @@ void main() {
     Process.runSync('chmod', ['600', f.path]);
   });
 
+  group('Chirp', () {
+    test('has its own check, days left and failure, and leaves Hearth alone', () async {
+      await kv.set('resign.movedOver', 'yes');
+      final hearth = job(), chirp = job(app: ResignApp.chirp);
+      await hearth.step();
+      await chirp.step();
+      shell
+        ..secondsLeft = 2 * 86400
+        ..resignFails = true;
+      now = DateTime(2026, 11, 25, 20, 0);
+      await chirp.step();
+      expect(shell.calls.where((c) => c.endsWith('ios_resign.sh --app chirp')), hasLength(1));
+      expect(shell.calls.where((c) => c.endsWith('ios_resign.sh')), isEmpty);
+      expect((await chirp.status()).failed, contains('No iPhone reachable'));
+      expect((await hearth.status()).failed, isNull);
+      shell.resignFails = false;
+      await chirp.resignNow();
+      expect(shell.calls.where((c) => c.endsWith('ios_resign.sh --app chirp --force')), hasLength(1));
+      expect((await chirp.status()).lastResign, isNotNull);
+      expect((await hearth.status()).lastResign, isNull);
+    });
+
+    test('never removes Hearth Re-sign: that is Hearth\'s own move-over', () async {
+      await job(app: ResignApp.chirp).step();
+      expect(shell.count('bootout'), 0);
+      expect(Directory('${home.path}/Applications/Hearth Re-sign.app').existsSync(), isTrue);
+    });
+
+    test('waits for Hearth\'s re-sign instead of building beside it', () async {
+      final hold = Completer<void>();
+      shell.hold = hold.future;
+      final a = job().resignNow();
+      final b = job(app: ResignApp.chirp).resignNow();
+      await pumpEventQueue();
+      expect(shell.calls.where((c) => c.endsWith('--force')), hasLength(1));
+      hold.complete();
+      await Future.wait([a, b]);
+      expect(shell.calls.where((c) => c.endsWith('--force')), ['/repo/apps/flutter/tool/ios_resign.sh --force', '/repo/apps/flutter/tool/ios_resign.sh --app chirp --force']);
+    });
+
+    test('only with its checkout on this Mac', () {
+      expect(resignApps(home: home.path), [ResignApp.hearth]);
+      File('${home.path}/.config/personal-dashboard/chirp-repo')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('/chirp\n');
+      expect(resignApps(home: home.path), [ResignApp.hearth, ResignApp.chirp]);
+    });
+  });
+
   testWidgets('the card says when Hearth was built from a branch', (t) async {
     final s = ResignStatus(secondsLeft: 6 * 86400, checkedAt: DateTime(2026, 11, 25, 20), lastResign: null, failed: null, onMain: false, repo: '/repo');
-    await t.pumpWidget(MaterialApp(home: Scaffold(body: ResignCard(status: s, now: DateTime(2026, 11, 25, 21), onResign: () {}, onShowLog: () {}))));
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: ResignCard(app: ResignApp.hearth, status: s, now: DateTime(2026, 11, 25, 21), onResign: () {}, onShowLog: () {}))));
     expect(find.text('Hearth was built from a branch: re-signing stays with Hearth Re-sign'), findsOneWidget);
     expect(find.text('6 days left'), findsOneWidget);
   });
@@ -196,7 +247,7 @@ void main() {
   testWidgets('a failure shows the reason and Retry', (t) async {
     var retried = 0;
     final s = ResignStatus(secondsLeft: 2 * 86400, checkedAt: DateTime(2026, 11, 25, 20), lastResign: null, failed: 'No iPhone reachable', onMain: true, repo: '/repo');
-    await t.pumpWidget(MaterialApp(home: Scaffold(body: ResignCard(status: s, now: DateTime(2026, 11, 25, 21), onResign: () => retried++, onShowLog: () {}))));
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: ResignCard(app: ResignApp.hearth, status: s, now: DateTime(2026, 11, 25, 21), onResign: () => retried++, onShowLog: () {}))));
     expect(find.textContaining('No iPhone reachable'), findsOneWidget);
     await t.tap(find.text('Retry'));
     expect(retried, 1);

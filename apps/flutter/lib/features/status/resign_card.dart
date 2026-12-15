@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import '../../app/format.dart';
 import '../../mac/resign.dart';
 
-/// "iPhone signature" on the Mac's Sync screen (approved build 4 mockup (d)): the days left, the last re-sign, Re-sign
+/// An app's "iPhone signature" on the Mac's Sync screen (approved build 4 mockup (d)): the days left, the last re-sign, Re-sign
 /// now and Show Log; a failure in red with Retry. Built from a branch, it only shows the days left.
 class ResignCard extends StatelessWidget {
-  const ResignCard({super.key, required this.status, required this.now, required this.onResign, required this.onShowLog, this.busy = false});
+  const ResignCard({super.key, required this.app, required this.status, required this.now, required this.onResign, required this.onShowLog, this.busy = false});
+  final ResignApp app;
   final ResignStatus? status;
   final DateTime now;
   final VoidCallback onResign, onShowLog;
@@ -38,7 +39,7 @@ class ResignCard extends StatelessWidget {
           Row(children: [
             Icon(Icons.phone_iphone, color: sc.onSurfaceVariant),
             const SizedBox(width: 10),
-            Expanded(child: Text('iPhone signature', style: t.textTheme.titleMedium)),
+            Expanded(child: Text("${app.label}'s iPhone signature", style: t.textTheme.titleMedium)),
             if (days != null)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -49,7 +50,7 @@ class ResignCard extends StatelessWidget {
           const SizedBox(height: 8),
           if (s != null && s.repo == null) Text("Hearth doesn't know its checkout yet: install it with tool/install_mac_app.sh.", style: small),
           if (s != null && s.repo != null && !s.onMain) ...[
-            Text('Hearth was built from a branch: re-signing stays with Hearth Re-sign', style: small),
+            Text(app == ResignApp.hearth ? 'Hearth was built from a branch: re-signing stays with Hearth Re-sign' : 'Hearth was built from a branch: ${app.label} is re-signed only from here', style: small),
             const SizedBox(height: 4),
           ],
           if (failed != null) ...[

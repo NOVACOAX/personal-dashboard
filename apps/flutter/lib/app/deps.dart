@@ -96,7 +96,7 @@ class AppDeps {
     this.dayExtras,
     this.openWeb,
     this.mac,
-    this.resign,
+    this.resign = const [],
     this.reminders,
     Future<Directory> Function()? booksDir,
   }) : _booksDir = booksDir;
@@ -144,8 +144,8 @@ class AppDeps {
   /// The Mac's own channel (window, widgets, the helper); null on the phones.
   final MacChannel? mac;
 
-  /// The Mac: the iPhone's re-sign (the Sync screen's card).
-  final ResignJob? resign;
+  /// The Mac: the iPhone apps it re-signs (the Sync screen's cards); empty on the phones.
+  final List<ResignJob> resign;
 
   /// The Mac: its reminders (the Sync screen's card); null on the phones.
   final MacReminders? reminders;

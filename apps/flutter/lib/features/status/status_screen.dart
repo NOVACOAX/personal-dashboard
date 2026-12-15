@@ -39,8 +39,8 @@ class _StatusScreenState extends State<StatusScreen> with WidgetsBindingObserver
 
   /// The Mac: the Screen Time helper inside Hearth.
   HelperStatus? _helper;
-  ResignStatus? _resign;
-  var _resigning = false;
+  Map<ResignApp, ResignStatus> _resign = const {};
+  final _resigning = <ResignApp>{};
   var _syncing = false;
 
   /// The iPhone app's signature end (free Apple account: 7 days).
@@ -133,7 +133,7 @@ class _StatusScreenState extends State<StatusScreen> with WidgetsBindingObserver
     }
     final mac = widget.deps.mac;
     final HelperStatus? helper = mac == null ? null : await readHelperStatus(macHelperFiles(), mac, iphoneSyncedTo: iphoneSynced);
-    final resign = await widget.deps.resign?.status();
+    final resign = {for (final r in widget.deps.resign) r.app: await r.status()};
     final auth = widget.deps.reminders == null ? null : await mac?.notifyAuth().catchError((_) => 'notDetermined');
     if (!mounted) return;
     setState(() {
@@ -165,14 +165,13 @@ class _StatusScreenState extends State<StatusScreen> with WidgetsBindingObserver
   }
 
   /// The iPhone re-sign takes a few minutes (a release build and the install over Wi-Fi or the cable).
-  Future<void> _resignNow() async {
-    final r = widget.deps.resign;
-    if (r == null || _resigning) return;
-    setState(() => _resigning = true);
+  Future<void> _resignNow(ResignJob r) async {
+    if (_resigning.contains(r.app)) return;
+    setState(() => _resigning.add(r.app));
     try {
       await r.resignNow();
     } finally {
-      if (mounted) setState(() => _resigning = false);
+      if (mounted) setState(() => _resigning.remove(r.app));
     }
     await _load();
   }
@@ -255,14 +254,17 @@ class _StatusScreenState extends State<StatusScreen> with WidgetsBindingObserver
                   onCheckAgain: _checkingHelper ? null : () => unawaited(_checkHelper()),
                 ),
                 const SizedBox(height: 12),
-                ResignCard(
-                  status: _resign,
-                  now: now,
-                  busy: _resigning,
-                  onResign: () => unawaited(_resignNow()),
-                  onShowLog: () => unawaited(widget.deps.mac?.openUrl(Uri.file(widget.deps.resign!.log.path))),
-                ),
-                const SizedBox(height: 12),
+                for (final r in widget.deps.resign) ...[
+                  ResignCard(
+                    app: r.app,
+                    status: _resign[r.app],
+                    now: now,
+                    busy: _resigning.contains(r.app),
+                    onResign: () => unawaited(_resignNow(r)),
+                    onShowLog: () => unawaited(widget.deps.mac?.openUrl(Uri.file(r.log.path))),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 WebCard(lastVisitAt: _webLast, now: now),
                 const SizedBox(height: 12),
                 if (widget.deps.reminders case final r?) ...[
