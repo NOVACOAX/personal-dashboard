@@ -5,6 +5,7 @@ import { NOT_CONFIGURED, getSourceConfig } from '../../lib/sourceConfig'
 import { defineJob } from '../../jobs/runner'
 import type { HighlightColor } from '../../../shared/types/books'
 import { type KavitaConfig, kavitaClient } from './client'
+import { pushJournalSoon } from '../chirp/push'
 
 /** Kavita 0.9.1 `AnnotationDto`, the fields used here (checked against the user's Kavita, `docs/handoff-kavita-check.md`). */
 export type AnnotationDto = {
@@ -101,6 +102,8 @@ export const kavitaAnnotations = defineJob({
       await db.update(bookHighlight).set({ deletedAt: new Date() }).where(and(eq(bookHighlight.id, r.id)))
       deleted++
     }
+    // Changed highlights may belong in Chirp Journal (their book's switch).
+    if (added || updated || deleted) pushJournalSoon(db)
     return { added, updated, deleted, skipped: list.length - rows.length }
   },
 })
