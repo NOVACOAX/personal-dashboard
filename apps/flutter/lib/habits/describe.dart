@@ -18,6 +18,9 @@ String habitSubtitle(HabitCard h, {int plants = 0}) {
   return streak;
 }
 
+/// What the Journaling habit counts.
+const journalDescription = 'Days you write in Chirp. Book entries and vault entries don\'t count.';
+
 /// The detail screen's goal line.
 String goalLine(HabitCard h, int glassMl) => switch (h.kind) {
       'water' => 'Goal ${grouped(h.goal.target)} ml a day · glass $glassMl ml',
@@ -26,6 +29,7 @@ String goalLine(HabitCard h, int glassMl) => switch (h.kind) {
       'doom' => 'At most ${minutes(h.goal.target)} a day',
       'plants' => 'Each plant on its own days',
       'workouts' => 'Follows your openGym plan',
+      'journal' => journalDescription,
       _ => scheduleText(h.schedule),
     };
 
@@ -36,6 +40,7 @@ String dayValueText(HabitCard h, HabitDay d) => switch (h.kind) {
       'reading' => '${d.value.round()} of ${d.goal.round()} min',
       'doom' => '${minutes(d.value)} of ${minutes(d.goal)}',
       'plants' => d.value > 0 ? 'Watered ${plural(d.value.toInt(), 'plant')}' : '—',
+      'journal' => d.value > 0 ? plural(d.value.toInt(), 'entry', 'entries') : '—',
       _ => d.value > 0 ? 'Done' : '—',
     };
 

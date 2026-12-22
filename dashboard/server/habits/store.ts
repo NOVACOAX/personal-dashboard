@@ -32,6 +32,7 @@ const BUILTINS: { key: BuiltinKey; name: string; icon: string; target: number; p
   { key: 'doom', name: 'Doom-scrolling', icon: 'swipe_vertical', target: 60, position: 4 },
 ]
 export const WORKOUTS = { key: 'workouts' as const, name: 'Workouts', icon: 'fitness_center', target: 1, position: 5 }
+export const JOURNAL = { key: 'journal' as const, name: 'Journaling', icon: 'edit_note', target: 1, position: 6 }
 
 /**
  * Creates the built-in habits (spec §5) that don't exist yet, each with its default goal from the first goal date.

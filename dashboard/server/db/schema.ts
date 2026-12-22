@@ -257,7 +257,7 @@ export const healthBucket = pgTable('health_bucket', {
 }, t => [primaryKey({ columns: [t.deviceId, t.metric, t.startAt] }), index('health_bucket_metric_start').on(t.metric, t.startAt)])
 
 /**
- * Habits (stage 2 build 2). Built-ins carry a `key` ('water' | 'plants' | 'steps' | 'reading' | 'doom' | 'workouts');
+ * Habits (stage 2 build 2). Built-ins carry a `key` ('water' | 'plants' | 'steps' | 'reading' | 'doom' | 'workouts' | 'journal');
  * The user's own habits have none. The dashboard keeps the score: values, statuses and streaks are worked out on the
  * server (`server/habits/`), the phone only shows them.
  */

@@ -12,6 +12,7 @@ Map<String, dynamic> todayJson({
   List<Map<String, dynamic>>? plants,
   Map<String, dynamic>? timer,
   String date = '2026-11-23',
+  bool journal = false,
 }) {
   final plantList = plants ??
       [
@@ -31,6 +32,7 @@ Map<String, dynamic> todayJson({
         card(5, 'doom', 'doom', 'Doom-scrolling', 'swipe_vertical', doom, 60, 'min', 'open', '42m of 1h', const []),
         card(6, null, 'custom', 'Stretch', 'self_improvement', stretchDone ? 1 : 0, 1, 'times', stretchDone ? 'met' : 'open', stretchDone ? 'Done' : 'Mon, Wed, Fri', stretchDone ? (stretchIds ?? ['t1']) : const [],
             schedule: {'type': 'weekdays', 'days': [1, 3, 5]}),
+        if (journal) card(7, 'journal', 'journal', 'Journaling', 'edit_note', 2, 1, 'times', 'met', 'Done', const [], streak: 3),
       ],
       'plants': plantList,
       'timer': timer,
