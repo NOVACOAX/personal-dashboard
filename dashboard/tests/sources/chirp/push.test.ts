@@ -8,6 +8,7 @@ import { setSourceConfig } from '../../../server/lib/sourceConfig'
 import { md5Hex } from '../../../server/sources/chirp/crypto'
 import { makeChirpPush } from '../../../server/sources/chirp/push'
 import { plainText } from '../../../server/sources/chirp/entry'
+import { explainError } from '../../../app/utils/diagnose'
 
 const COVER = Buffer.from('fake cover bytes')
 let clock = new Date('2026-12-22T17:00:00Z')
@@ -202,6 +203,50 @@ describe('chirp-push', () => {
     expect((await links())[0]).toMatchObject({ state: 'sent', error: null })
   })
 
+  it('a put Chirp stored but whose answer was lost is not taken for an edit made in Chirp', async () => {
+    const { db, chirp, run, book, links } = await setUp()
+    const h = await addHighlight(db, book.id, { quote: 'A line', note: 'first' })
+    await updateBook(db, book.id, { journalAuto: true })
+    await run()
+    tick()
+    await updateHighlight(db, book.id, h.id, { note: 'second' })
+    chirp.lose.nextPut = true
+    expect((await run()).stats).toMatchObject({ failed: 1 })
+    tick()
+    let r = await run()
+    expect(r.stats).toMatchObject({ refused: 0 })
+    expect((await links())[0]).toMatchObject({ state: 'sent', error: null })
+    // Switched off, its tombstone answer lost too: still the dashboard's own entry.
+    tick()
+    await updateBook(db, book.id, { journalAuto: false })
+    chirp.lose.nextPut = true
+    await run()
+    tick()
+    r = await run()
+    expect(r.stats).toMatchObject({ refused: 0 })
+    expect((await links())[0]).toMatchObject({ state: 'removed' })
+    const [link] = await links()
+    expect(chirp.entryPayload(link!.entryId)!.entry.deletedAt).toBeTruthy()
+  })
+
+  it('an entry moved into the vault in Chirp (403 locked) is left to Chirp, not retried', async () => {
+    const { db, chirp, run, book, links } = await setUp()
+    const h = await addHighlight(db, book.id, { quote: 'A line', note: 'first' })
+    await updateBook(db, book.id, { journalAuto: true })
+    await run()
+    const [link] = await links()
+    chirp.lock(link!.entryId)
+    tick()
+    await updateHighlight(db, book.id, h.id, { note: 'second' })
+    const r = await run()
+    expect(r.stats).toMatchObject({ refused: 1, failed: 0 })
+    expect((await links())[0]).toMatchObject({ state: 'edited-in-chirp', error: null })
+    const puts = chirp.log.filter(l => l.method === 'PUT' && l.path.startsWith('/v1/records/')).length
+    tick()
+    await run()
+    expect(chirp.log.filter(l => l.method === 'PUT' && l.path.startsWith('/v1/records/')).length).toBe(puts)
+  })
+
   it('a key deleted in Chirp fails the run as "key refused", leaving items waiting', async () => {
     const { db, chirp, run, book, links } = await setUp()
     await addNote(db, book.id, 'A thought')
@@ -211,6 +256,8 @@ describe('chirp-push', () => {
     const r = await run()
     expect(r.ok).toBe(false)
     expect(r.error).toMatch(/key refused/)
+    // Settings reads it as a key that stopped working, with its Reconnect link.
+    expect(explainError('Chirp Journal', '/settings#chirp', r.error!, 0, null).title).toBe(explainError('Chirp Journal', '/settings#chirp', 'HTTP 401: x', 0, null).title)
     expect((await links())[0]).toMatchObject({ state: 'pending' })
   })
 

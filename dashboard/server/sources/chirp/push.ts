@@ -42,19 +42,22 @@ async function cachedCover(db: Db, ref: string | null, fetchFn: typeof fetch): P
 }
 
 class KeyRefused extends Error {
-  constructor() { super('key refused: Chirp turned the API key down (deleted on its web page?); make a new one and paste it in Settings') }
+  // "HTTP 401" lets Settings read it as a key that stopped working, with its Reconnect link.
+  constructor() { super('HTTP 401: key refused: Chirp turned the API key down (deleted on its web page?); make a new one and paste it in Settings') }
 }
 
 /** A short reason kept on the link ("Not sent yet" shows it); never any entry text. */
 const reasonOf = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 300)
 
 /**
- * Marks links whose entry was changed in Chirp: a record of theirs listed with an `updatedAt` other than the one the
- * dashboard last sent. Only ids and times are read, nothing is decrypted.
+ * Marks links whose entry was changed in Chirp: a record of theirs listed with an `updatedAt` other than the ones the
+ * dashboard sent (its last answered put, or one whose answer never came back). Only ids and times are read, nothing
+ * is decrypted.
  */
 async function noticeEditsInChirp(db: Db, client: ChirpClient, cipher: JournalCipher): Promise<number> {
   const links = await db.select().from(journalLink).where(inArray(journalLink.state, ['sent', 'removed', 'pending']))
-  const byRecord = new Map(links.filter(l => l.pushedAt).map(l => [cipher.recordId(l.entryId), l]))
+  const byRecord = new Map(links.filter(l => l.pushedAt || l.attemptAt).map(l => [cipher.recordId(l.entryId), l]))
+  const ours = (l: LinkRow, updatedAt: number) => updatedAt === l.pushedAt?.getTime() || updatedAt === l.attemptAt?.getTime()
   let cursor = (await getSetting<string>(db, PUSH_CURSOR)) ?? undefined
   let marked = 0
   for (;;) {
@@ -70,7 +73,7 @@ async function noticeEditsInChirp(db: Db, client: ChirpClient, cipher: JournalCi
     }
     for (const r of page.records) {
       const link = byRecord.get(r.id)
-      if (link && r.updatedAt !== link.pushedAt!.getTime()) {
+      if (link && !ours(link, r.updatedAt)) {
         await db.update(journalLink).set({ state: 'edited-in-chirp', error: null }).where(eq(journalLink.id, link.id))
         byRecord.delete(r.id)
         marked++
@@ -138,11 +141,21 @@ export async function pushJournal(db: Db, fetchFn: typeof fetch, now: () => Date
     }
 
     /** This put's `updatedAt`: later than anything sent before for the entry, so Chirp (newest wins) takes it. */
-    const putTime = (link: LinkRow) => new Date(Math.max(now().getTime(), (link.pushedAt?.getTime() ?? 0) + 1))
-    /** Puts a record; false when Chirp holds a newer copy (the link is then edited in Chirp). */
+    const putTime = (link: LinkRow) => new Date(Math.max(now().getTime(), (link.pushedAt?.getTime() ?? 0) + 1, (link.attemptAt?.getTime() ?? 0) + 1))
+    /**
+     * Puts a record; false when Chirp holds a newer copy, or the entry is now in the vault (403 locked): the user took
+     * it over in Chirp, so the link is edited in Chirp. The time is saved first, in case the answer never comes.
+     */
     const put = async (link: LinkRow, at: Date, payload: unknown): Promise<boolean> => {
       const id = cipher.recordId(link.entryId)
-      const { stored } = await client.putRecord(id, at.getTime(), cipher.sealRecord(id, Buffer.from(JSON.stringify(payload))))
+      await db.update(journalLink).set({ attemptAt: at }).where(eq(journalLink.id, link.id))
+      let stored: boolean
+      try {
+        ;({ stored } = await client.putRecord(id, at.getTime(), cipher.sealRecord(id, Buffer.from(JSON.stringify(payload)))))
+      } catch (err) {
+        if (!(err instanceof ChirpError && err.status === 403 && err.code === 'locked')) throw err
+        stored = false
+      }
       if (!stored) {
         await db.update(journalLink).set({ state: 'edited-in-chirp', error: null }).where(eq(journalLink.id, link.id))
         stats.refused++
@@ -175,15 +188,15 @@ export async function pushJournal(db: Db, fetchFn: typeof fetch, now: () => Date
           const { payload, signature } = bookEntry({ entryId: link!.entryId, book: { title: bk.title }, item: it.entry, cover: coverRef, updatedAt: at })
           const was = link!.state
           if (!(await put(link!, at, payload))) continue
-          await db.update(journalLink).set({ state: 'sent', signature, coverHash: cover?.md5 ?? null, pushedAt: at, error: null }).where(eq(journalLink.id, link!.id))
+          await db.update(journalLink).set({ state: 'sent', signature, coverHash: cover?.md5 ?? null, pushedAt: at, attemptAt: null, error: null }).where(eq(journalLink.id, link!.id))
           if (was === 'sent') stats.updated++
           else stats.created++
-        } else if (link && (link.state === 'sent' || (link.state === 'pending' && link.pushedAt))) {
+        } else if (link && (link.state === 'sent' || (link.state === 'pending' && (link.pushedAt || link.attemptAt)))) {
           const at = putTime(link)
           const entry: BookItem = item?.entry ?? { kind: 'note', text: '', createdAt: timeOfEntryId(link.entryId) }
           const { payload } = bookEntry({ entryId: link.entryId, book: { title: '' }, item: entry, cover: null, updatedAt: at, deletedAt: at })
           if (!(await put(link, at, payload))) continue
-          await db.update(journalLink).set({ state: 'removed', signature: null, pushedAt: at, error: null }).where(eq(journalLink.id, link.id))
+          await db.update(journalLink).set({ state: 'removed', signature: null, pushedAt: at, attemptAt: null, error: null }).where(eq(journalLink.id, link.id))
           stats.removed++
         } else if (link && link.state === 'pending') {
           // Never reached Chirp: nothing to take back. The id is kept for when it is switched on again.

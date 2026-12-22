@@ -19,6 +19,10 @@ export function fakeChirp(opts: { scopes?: string[]; pageSize?: number } = {}) {
   let epoch = 1
   /** Set to make every request answer this status (401 for a deleted key, 503 for a server that's down). */
   const fail: { status: number | null; paths: RegExp | null } = { status: null, paths: null }
+  /** Set to store the next record put and then lose the answer (a timeout, a dropped connection, a restart). */
+  const lose = { nextPut: false }
+  /** Records in the vault: like the real server, a key without records:read-locked never lists them and may not change them. */
+  const locked = new Set<string>()
 
   const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
@@ -59,17 +63,22 @@ export function fakeChirp(opts: { scopes?: string[]; pageSize?: number } = {}) {
       const [e, n] = (since ?? `${epoch}:0`).split(':')
       if (Number(e) !== epoch) return json(410, { error: 'cursor_expired', message: 'List again.' })
       const from = Number(n)
-      const changed = [...records.values()].filter(r => r.seq > from).sort((a, b) => a.seq - b.seq)
+      const changed = [...records.values()].filter(r => r.seq > from && !locked.has(r.id)).sort((a, b) => a.seq - b.seq)
       const page = changed.slice(0, opts.pageSize ?? 500)
       const cursor = `${epoch}:${page.length ? page[page.length - 1]!.seq : Math.max(from, seq)}`
       return json(200, { records: page.map(({ id, updatedAt, data }) => ({ id, updatedAt, data })), cursor, more: page.length < changed.length })
     }
     const rec = /^\/v1\/records\/([^/]+)$/.exec(path)
     if (rec && method === 'PUT') {
+      if (locked.has(rec[1]!)) return json(403, { error: 'locked', message: 'This API key may not change that entry.' })
       const body = JSON.parse(String(init?.body)) as { updatedAt: number; data: string }
       const prev = records.get(rec[1]!)
       if (prev && prev.updatedAt > body.updatedAt) return json(200, { stored: false })
       records.set(rec[1]!, { id: rec[1]!, updatedAt: body.updatedAt, data: body.data, seq: ++seq })
+      if (lose.nextPut) {
+        lose.nextPut = false
+        throw new TypeError('fetch failed')
+      }
       return json(200, { stored: true })
     }
     if (rec && method === 'DELETE') {
@@ -96,6 +105,14 @@ export function fakeChirp(opts: { scopes?: string[]; pageSize?: number } = {}) {
     putEntry,
     putOther,
     entryPayload,
+    lose,
+    /** Moves an entry into the vault, as the phone does: a new version, locked. */
+    lock(entryId: string) {
+      const id = chirpCipher.recordId(entryId)
+      const r = records.get(id)
+      if (r) records.set(id, { ...r, updatedAt: r.updatedAt + 1, seq: ++seq })
+      locked.add(id)
+    },
     /** Like a restore: every cursor handed out so far is now expired. */
     expireCursors() { epoch++ },
   }

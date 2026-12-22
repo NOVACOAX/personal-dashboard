@@ -211,6 +211,8 @@ export const journalLink = pgTable('journal_link', {
   coverHash: text('cover_hash'),
   signature: text('signature'),
   pushedAt: tsz('pushed_at'),
+  /** The `updatedAt` of a put sent but not yet answered: if Chirp stored it, its listing shows this time, not an edit. */
+  attemptAt: tsz('attempt_at'),
   state: text('state').notNull(),
   error: text('error'),
 }, t => [uniqueIndex('journal_link_item').on(t.itemKind, t.itemId)])

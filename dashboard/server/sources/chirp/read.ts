@@ -10,6 +10,10 @@ import type { JournalCipher } from './crypto'
 import { type ChirpEntry, firstLine, parsePayload } from './entry'
 
 export const CHIRP_CURSOR = 'chirp.cursor'
+/** When everything was last listed. A key without records:read-locked never sees an entry move into the vault (Chirp
+ * leaves locked records out of its list), so once a day the whole journal is listed and rows it no longer names go. */
+export const CHIRP_FULL_LIST = 'chirp.fullListAt'
+const FULL_LIST_MS = 24 * 3600_000
 
 /** One decrypted entry per record changed since [since], in change order; records that aren't entries are left out. */
 export async function changedEntries(client: ChirpClient, cipher: JournalCipher, since: string | undefined): Promise<{ entries: { record: ChirpRecord; entry: ChirpEntry }[]; cursor: string | undefined; relisted: boolean }> {
@@ -60,13 +64,15 @@ const shown = (e: ChirpEntry) => !e.deletedAt && e.kind !== 'clip' && !e.vault
 /**
  * Mirrors the user's Chirp entries into `event` (`chirp/entry`): time, first line (80 characters at most) and mood,
  * nothing else of the text. Deleted entries (tombstones) remove their row. Only changes since the last cursor are
- * listed; a 410 lists everything again.
+ * listed; a 410, and the first run of each day, list everything again.
  */
-export async function readChirpEntries(db: Db, fetchFn: typeof fetch): Promise<Record<string, unknown>> {
+export async function readChirpEntries(db: Db, fetchFn: typeof fetch, now: () => Date = () => new Date()): Promise<Record<string, unknown>> {
   const cfg = await getSourceConfig<ChirpConfig>(db, 'chirp')
   if (!cfg?.apiKey) return NOT_CONFIGURED
   const { client, cipher } = await openChirp(cfg, fetchFn)
-  const since = (await getSetting<string>(db, CHIRP_CURSOR)) ?? undefined
+  const lastFull = await getSetting<string>(db, CHIRP_FULL_LIST)
+  const daily = !lastFull || now().getTime() - Date.parse(lastFull) >= FULL_LIST_MS
+  const since = daily ? undefined : (await getSetting<string>(db, CHIRP_CURSOR)) ?? undefined
   const { entries, cursor, relisted } = await changedEntries(client, cipher, since)
 
   // The latest copy of each entry wins (a list can name an entry once per change).
@@ -95,6 +101,7 @@ export async function readChirpEntries(db: Db, fetchFn: typeof fetch): Promise<R
   const gone = removed.length ? await deleteEvents(db, 'chirp', [...new Set(removed)]) : 0
   const { inserted, updated } = await upsertEvents(db, upserts)
   if (cursor !== undefined) await setSetting(db, CHIRP_CURSOR, cursor)
+  if (since === undefined) await setSetting(db, CHIRP_FULL_LIST, now().toISOString())
   return { saved: inserted + updated, removed: gone, ...(relisted ? { relisted: true } : {}) }
 }
 
@@ -102,5 +109,5 @@ export const chirpEntries = defineJob({
   name: 'chirp-entries',
   cron: '*/15 * * * *',
   runOnBoot: true,
-  run: ({ db, fetch }) => readChirpEntries(db, fetch),
+  run: ({ db, fetch, now }) => readChirpEntries(db, fetch, now),
 })

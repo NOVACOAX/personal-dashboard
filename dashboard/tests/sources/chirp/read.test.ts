@@ -73,6 +73,23 @@ describe('chirp-entries', () => {
     expect(await events()).toHaveLength(0)
   })
 
+  it('an entry moved into the vault leaves the Timeline by the next daily full list', async () => {
+    const db = await createTestDb()
+    await setSourceConfig(db, 'chirp', CHIRP_CFG)
+    const chirp = fakeChirp()
+    let at = new Date('2026-12-22T20:00:00Z')
+    const run = () => runJob(db, chirpEntries, { fetch: chirp.fetch, now: () => at })
+    chirp.putEntry(phoneEntry('1766421000000000'), 1)
+    chirp.putEntry(phoneEntry('1766421000000001'), 1)
+    await run()
+    chirp.lock('1766421000000000')
+    at = new Date('2026-12-22T20:15:00Z')
+    await run()
+    at = new Date('2026-12-23T20:30:00Z')
+    await run()
+    expect((await listEvents(db, { ...ALL, sources: ['chirp'] })).map(e => e.externalId)).toEqual(['1766421000000001'])
+  })
+
   it('skips let-go and badges records, clips, and vault entries', async () => {
     const { chirp, run, events } = await setUp()
     chirp.putOther('stats-letgo', { format: 2, kind: 'letgo', times: [1], updatedAt: '2026-12-22T10:00:00Z' }, 1)
