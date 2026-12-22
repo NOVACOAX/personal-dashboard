@@ -36,6 +36,7 @@ export const BookPatchBody = z.union([
     status: z.enum(BOOK_STATUSES as [string, ...string[]]),
     rating: z.number().int().min(1).max(5).nullable(),
     progressPage: page.nullable(),
+    journalAuto: z.boolean(),
   }).partial().strict(),
 ])
 
@@ -48,7 +49,9 @@ export const HighlightBody = z.object({
   color: z.enum(HIGHLIGHT_COLORS as [string, ...string[]]).nullable().optional(),
   note: z.string().trim().max(10_000).nullable().optional(),
 })
-export const HighlightPatch = HighlightBody.partial()
+export const HighlightPatch = HighlightBody.partial().extend({ journal: z.boolean().nullable().optional() })
+/** A note's switch to Chirp Journal: on, off, or null to follow the book. */
+export const NotePatch = z.object({ journal: z.boolean().nullable() }).strict()
 
 /** The phone sends its own time and a client id with every timer action (spec §7.2a); the web sends neither. */
 const fromPhone = { clientId: z.string().trim().min(1).max(100).optional(), at: z.iso.datetime({ offset: true }).optional() }

@@ -38,10 +38,20 @@ export type Book = {
   lastReadAt?: string | null
   /** `/api/images/...` path of the cover, or null. */
   cover?: string | null
+  /** Send every note and highlight to Chirp Journal (each can override it). */
+  journalAuto: boolean
 }
 
-export type BookNote = { id: number; bookId: number; text: string; createdAt: string }
-export type BookHighlight = { id: number; bookId: number; quote: string; page: number | null; chapter: string | null; color: HighlightColor | null; note: string | null; createdAt: string }
+/**
+ * Where a note or highlight stands with Chirp Journal: 'off' (its switch is off), 'pending' (to be sent, or the last
+ * try failed: see `journalError`), 'sent' (in the journal), 'edited-in-chirp' (changed in Chirp, left alone since).
+ */
+export type JournalState = 'off' | 'pending' | 'sent' | 'edited-in-chirp'
+/** `journal`: the item's own switch; null follows the book's `journalAuto`. */
+export type JournalFields = { journal: boolean | null; journalState: JournalState; journalError?: string | null }
+
+export type BookNote = { id: number; bookId: number; text: string; createdAt: string } & JournalFields
+export type BookHighlight = { id: number; bookId: number; quote: string; page: number | null; chapter: string | null; color: HighlightColor | null; note: string | null; createdAt: string } & JournalFields
 
 /** A split Kavita series (e.g. Goosebumps) across its books. `pagesRead` counts a finished book's pages whole. */
 export type SeriesSummary = { id: number; title: string; authors: string[]; cover: string | null; books: number; finished: number; pages: number; pagesRead: number; lastReadAt: string | null }
