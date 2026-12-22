@@ -19,3 +19,6 @@ CLAUDE.local.md
 # Local settings (copy the committed examples)
 apps/flutter/Signing.xcconfig
 apps/flutter/hearth.local.json
+
+# Written by the Chirp crypto test for chirp_vectors.dart to open
+dashboard/tests/fixtures/chirp/from-ts.*
