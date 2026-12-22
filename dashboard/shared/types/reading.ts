@@ -36,4 +36,6 @@ export type BookDetail = {
   sessions: BookSession[]
   stats: { minutes: number; sessions: number; pages: number; pagesPerHour: number | null; startedAt: string | null; lastReadAt: string | null; highlights: number }
   highlights: BookHighlight[]
+  /** Chirp Journal is connected: the page shows its send-to-journal switches. */
+  journalConnected: boolean
 }
