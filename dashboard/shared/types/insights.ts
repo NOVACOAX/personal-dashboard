@@ -1,7 +1,8 @@
-export type LaneKey = 'calendar' | 'coding' | 'music' | 'watching' | 'reading' | 'workout' | 'mac' | 'iphone' | 'android' | 'web' | 'photos' | 'weighin'
+export type LaneKey = 'calendar' | 'coding' | 'music' | 'watching' | 'reading' | 'workout' | 'mac' | 'iphone' | 'android' | 'web' | 'photos' | 'journal' | 'weighin'
 export type EventRef = { source: string; id: number }
 export type Block = { start: string; end: string; label: string; detail?: string; doom?: boolean; refs: EventRef[] }
-export type Pin = { at: string; label: string; refs: EventRef[] }
+/** `detail`: a line under the label (a journal entry's mood); `book`: a journal entry the dashboard made from a book. */
+export type Pin = { at: string; label: string; detail?: string; book?: boolean; refs: EventRef[] }
 export type Lane = { key: LaneKey; label: string; minutes: number; count: number; blocks: Block[]; pins: Pin[] }
 export type StayView = { id: number; start: string; end: string; minutes: number; lat: number; lon: number; name: string; placeId: number | null; isHome: boolean; running: boolean }
 export type FeedItem = { at: string; lane: LaneKey | 'place'; title: string; sub: string; minutes: number | null; photoIds?: string[]; personIds?: string[]; refs: EventRef[] }

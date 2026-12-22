@@ -2,7 +2,7 @@ import type { DayView, LaneKey } from '../../shared/types/insights'
 
 /** `pin` is what the entry is, not how long it is: a pin is a point in time (a photo, a weigh-in), a block has a duration. */
 /** `eventId`: a calendar block's event row, for "Quiet during this" in the detail panel. */
-export type LaneBlock = { start: number; end: number; label: string; detail?: string; doom: boolean; pin: boolean; stayId?: number; eventId?: number }
+export type LaneBlock = { start: number; end: number; label: string; detail?: string; doom: boolean; pin: boolean; stayId?: number; eventId?: number; book?: boolean }
 export type LaneRow = { key: LaneKey | 'places'; label: string; color: string; blocks: LaneBlock[] }
 
 /** Which entry of which row was picked: the row's key and the entry's place in it (rows are sorted by start). */
@@ -23,18 +23,19 @@ const LANE_COLORS: Record<LaneKey, string> = {
   android: 'var(--c-screen)',
   web: 'var(--c-web)',
   photos: 'var(--c-photo)',
+  journal: 'var(--c-journal)',
 }
 
 export const LANE_LABELS: Record<LaneKey | 'place', string> = {
   calendar: 'Calendar', coding: 'Coding', music: 'Music', watching: 'Watching', reading: 'Reading', workout: 'Workouts',
-  mac: 'Mac', iphone: 'iPhone', android: 'Android', web: 'Websites', photos: 'Photos', weighin: 'Weigh-in', place: 'Places',
+  mac: 'Mac', iphone: 'iPhone', android: 'Android', web: 'Websites', photos: 'Photos', journal: 'Journal', weighin: 'Weigh-in', place: 'Places',
 }
 
 /** The source colour of a lane (feed items from stays use the place colour). */
 export const laneColor = (lane: LaneKey | 'place'): string => (lane === 'place' ? 'var(--c-place)' : LANE_COLORS[lane])
 
 /** Lane order on the Today page; the stays row ("Places") is drawn first by DayLanes. */
-export const TODAY_LANE_ORDER: LaneKey[] = ['calendar', 'coding', 'music', 'watching', 'reading', 'workout', 'mac', 'iphone', 'android', 'web', 'photos', 'weighin']
+export const TODAY_LANE_ORDER: LaneKey[] = ['calendar', 'coding', 'music', 'watching', 'reading', 'workout', 'mac', 'iphone', 'android', 'web', 'photos', 'journal', 'weighin']
 
 // Day boundaries are Nairobi time, whatever zone the browser is in.
 const parts = new Intl.DateTimeFormat('en-GB', {
@@ -77,7 +78,7 @@ export function laneRows(day: DayView, order: LaneKey[]): LaneRow[] {
       }),
       ...lane.pins.map((p): LaneBlock => {
         const at = minuteOfDay(p.at, day.date)
-        return { start: at, end: at, label: p.label, doom: false, pin: true }
+        return { start: at, end: at, label: p.label, ...(p.detail ? { detail: p.detail } : {}), ...(p.book ? { book: true } : {}), doom: false, pin: true }
       }),
     ].sort((a, b) => a.start - b.start)
     rows.push({ key, label: lane.label, color: LANE_COLORS[key], blocks })

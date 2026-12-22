@@ -153,6 +153,8 @@ export const book = pgTable('book', {
   startedOn: date('started_on', { mode: 'string' }),
   finishedOn: date('finished_on', { mode: 'string' }),
   edited: jsonb('edited').$type<Record<string, true>>().notNull().default({}),
+  /** Send every note and highlight of this book to Chirp Journal (each can override it with its own `journal`). */
+  journalAuto: boolean('journal_auto').notNull().default(false),
   createdAt: tsz('created_at').notNull().defaultNow(),
   updatedAt: tsz('updated_at').notNull().defaultNow(),
 }, t => [index('book_kavita_series_id').on(t.kavitaSeriesId)])
@@ -166,6 +168,8 @@ export const bookNote = pgTable('book_note', {
   deletedAt: tsz('deleted_at'),
   /** Where an imported note came from (e.g. `notion:<block id>`), so a re-import skips it. */
   sourceId: text('source_id'),
+  /** In Chirp Journal: true, false, or null to follow the book's `journalAuto`. */
+  journal: boolean('journal'),
 }, t => [
   index('book_note_book_id').on(t.bookId),
   uniqueIndex('book_note_book_source').on(t.bookId, t.sourceId).where(sql`source_id is not null`),
@@ -183,10 +187,33 @@ export const bookHighlight = pgTable('book_highlight', {
   createdAt: tsz('created_at').notNull().defaultNow(),
   deletedAt: tsz('deleted_at'),
   sourceId: text('source_id'),
+  /** In Chirp Journal: true, false, or null to follow the book's `journalAuto`. */
+  journal: boolean('journal'),
 }, t => [
   index('book_highlight_book_id').on(t.bookId),
   uniqueIndex('book_highlight_book_source').on(t.bookId, t.sourceId).where(sql`source_id is not null`),
 ])
+
+/**
+ * A book note or highlight sent to Chirp Journal as an entry. The entry id (microseconds since the epoch, Chirp's
+ * id format) is chosen once and never changes. `pushed_at` is the `updatedAt` sent with the last put, so a record
+ * in Chirp with another `updatedAt` was changed there. `signature` covers what was sent, but not `updatedAt`.
+ * `state`: 'pending' (to send, or failed: see `error`) | 'sent' | 'removed' (a tombstone was put) |
+ * 'edited-in-chirp' (changed in Chirp: never written again).
+ * No foreign key: the row outlives a deleted note, highlight or book until its tombstone is sent.
+ */
+export const journalLink = pgTable('journal_link', {
+  id: serial('id').primaryKey(),
+  /** 'note' | 'highlight' */
+  itemKind: text('item_kind').notNull(),
+  itemId: integer('item_id').notNull(),
+  entryId: text('entry_id').notNull().unique(),
+  coverHash: text('cover_hash'),
+  signature: text('signature'),
+  pushedAt: tsz('pushed_at'),
+  state: text('state').notNull(),
+  error: text('error'),
+}, t => [uniqueIndex('journal_link_item').on(t.itemKind, t.itemId)])
 
 /** Genres per artist from MusicBrainz (Spotify stopped sharing them). `key` is the lower-cased artist name. */
 export const artistGenre = pgTable('artist_genre', {
