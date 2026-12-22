@@ -51,6 +51,12 @@ const changed = () => emit('changed')
       </SettingsPullSource>
     </SettingsSourceCard>
 
+    <SettingsSourceCard source="chirp" sub="Journal: entries on the Timeline, the Journaling habit, book notes" :jobs="jobs" :now="now" :configured="status.chirp.configured" disconnect @changed="changed">
+      <SettingsPullSource source="chirp" title="Chirp Journal" default-url="http://192.168.1.10:8795" :configured="status.chirp.configured" :base-url="status.chirp.baseUrl" @changed="changed">
+        <template #help>Make a key on your Chirp server's web page with Read entries, Write entries and Upload media. Leave out locked entries: the vault stays on your phone. The dashboard keeps only each entry's time, first line and mood.</template>
+      </SettingsPullSource>
+    </SettingsSourceCard>
+
     <SettingsSourceCard
       source="opengym" sub="Workouts and weigh-ins" :jobs="jobs" :now="now"
       :configured="status.opengym.files.length > 0 && !status.opengym.disabled" disconnect @changed="changed"

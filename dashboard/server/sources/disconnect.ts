@@ -12,6 +12,7 @@ const DISCONNECT: Record<string, (db: ReturnType<typeof getDb>) => Promise<void>
   jellyfin: db => setSourceConfig(db, 'jellyfin', null),
   immich: db => setSourceConfig(db, 'immich', null),
   kavita: db => setSourceConfig(db, 'kavita', null),
+  chirp: db => setSourceConfig(db, 'chirp', null),
   // openGym is read from disk and needs no key, so "disconnected" is remembered (its job skips as disconnected).
   opengym: db => setSourceConfig(db, 'opengym', { disabled: true }),
   wakatime: db => setSetting(db, 'wakatime.apiKey', null),

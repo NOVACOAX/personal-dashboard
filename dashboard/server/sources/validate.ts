@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { checkChirp } from './chirp/client'
 import { immichClient } from './immich/client'
 import { jellyfinClient } from './jellyfin/client'
 import { kavitaClient } from './kavita/client'
@@ -9,7 +10,6 @@ const key = z.string().trim().min(8)
 
 /**
  * Connection settings per pull source, and a live check that runs before saving.
- * Later tasks add immich, kavita and opengym here.
  */
 export const SOURCE_CONFIGS = {
   jellyfin: {
@@ -31,6 +31,11 @@ export const SOURCE_CONFIGS = {
     check: async (c: { file: string }) => {
       if (!(await listStateFiles()).includes(c.file)) throw new Error(`no openGym profile file named ${c.file}`)
     },
+  },
+  chirp: {
+    // `cjk_<id>.<auth secret>.<unlock secret>`, made on the Chirp server's web page.
+    schema: z.object({ baseUrl: url, apiKey: z.string().trim().regex(/^cjk_[^.\s]+\.[^.\s]+\.[^.\s]+$/, 'not a Chirp API key (cjk_…)') }),
+    check: (c: { baseUrl: string; apiKey: string }, fetchFn: typeof fetch) => checkChirp(c, fetchFn),
   },
 } satisfies Record<string, { schema: z.ZodType; check: (c: never, f: typeof fetch) => Promise<void> }>
 
