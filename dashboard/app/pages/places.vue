@@ -139,8 +139,9 @@ onMounted(() => {
   window.addEventListener('resize', read)
   onBeforeUnmount(() => window.removeEventListener('resize', read))
 })
-// Full screen on a phone: the viewport minus the top bar and the tab bar.
-const mapHeight = computed(() => (narrow.value ? Math.max(320, viewportH.value - 150) : 660))
+// Full screen on a phone: the viewport minus the top bar and the tab bar. On a desktop the map card stays in view while
+// the page scrolls, so the map is short enough for the whole card (title and notes too) to fit the window.
+const mapHeight = computed(() => (narrow.value ? Math.max(320, viewportH.value - 150) : Math.min(660, Math.max(380, viewportH.value - 220))))
 const mapFailed = computed(() => !!trailError.value && !trailRaw.value)
 
 // ---- notices ----
@@ -217,7 +218,7 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
         <p class="map-note m-0 text-[13px] text-muted-foreground">Satellite is the one view that can't come from your server: it loads imagery from Esri, which then sees the area you're looking at. It stays off until you pick it.</p>
       </Card>
       <div class="s4 col">
-        <Card title="Places you went" color="var(--c-place)" :more="phrase">
+        <Card class="went" title="Places you went" color="var(--c-place)" :more="phrase">
           <LoadState :ready="!!summary && !!stays" :failed="summaryFailed || (!!staysError && !stays)" what="places">
             <PlacesPlaceList v-if="summary" :named="summary.places" :unnamed="unnamed" :stays="stays ?? []" :picked="pickedRow" @changed="changed" @focus="highlight = $event" />
           </LoadState>
@@ -263,6 +264,12 @@ const years = (c: CountryGroup) => (c.first.slice(0, 4) === c.last.slice(0, 4) ?
 .hrow small { color: var(--text-muted); font-size: 11.5px; overflow-wrap: anywhere; }
 .hrow .t { color: var(--soft); white-space: nowrap; font-size: 12px; }
 .sub-h { border-top: 1px solid var(--line); padding-top: 10px; }
+/* "Places you went" scrolls inside its card; the side padding keeps an open row's background from being clipped. */
+.went :deep(.pl) { max-height: min(560px, 65vh); overflow-y: auto; overscroll-behavior: contain; margin: 0 -8px; padding: 0 8px; }
+@media (min-width: 860px) {
+  /* the map stays in view while the lists beside it scroll the page */
+  .map-card { position: sticky; top: 28px; align-self: start; }
+}
 @media (max-width: 859.98px) {
   .tools { width: 100%; }
   .tools :deep(.range-trigger) { flex: 1 1 auto; }
