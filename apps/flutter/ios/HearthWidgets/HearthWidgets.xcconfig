@@ -1,4 +1,6 @@
 // The widget extension's version follows the app's (FLUTTER_BUILD_NAME / FLUTTER_BUILD_NUMBER from pubspec.yaml).
 #include "../Flutter/Generated.xcconfig"
-// Signing: DEVELOPMENT_TEAM, from the gitignored apps/flutter/Signing.xcconfig (see Signing.example.xcconfig).
+// Signing: DEVELOPMENT_TEAM and your own IOS_BUNDLE_ID, from the gitignored apps/flutter/Signing.xcconfig (see
+// Signing.example.xcconfig). The id here is only the default: the include comes after it, so yours wins.
+IOS_BUNDLE_ID = app.hearth.dashboard
 #include? "../../Signing.xcconfig"

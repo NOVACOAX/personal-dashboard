@@ -178,6 +178,7 @@ class ResignJob implements MacJob {
       }();
 
   Future<void> _resignOnce({required bool force}) async {
+    await _noticeInstall();
     await _log('re-signing ${app.label} ${force ? '--force' : '(due)'}');
     final r = await shell.run(_script, [...app.args, if (force) '--force'], env: _env);
     await _append(r.out);
@@ -227,7 +228,30 @@ class ResignJob implements MacJob {
     if (check.code == 0 && left != null) await _saveLeft(left);
   }
 
+  /// A re-sign done outside Hearth (the script run by hand): the script records each install in `signed-until-<app>`.
+  /// One newer than the last re-sign known here is the news: it gives the days left and ends an earlier failure.
+  Future<void> _noticeInstall() async {
+    final DateTime at;
+    final int? until;
+    try {
+      final f = File('$home/.config/personal-dashboard/signed-until-${app.name}');
+      if (!f.existsSync()) return;
+      at = f.lastModifiedSync();
+      until = int.tryParse(f.readAsStringSync().trim());
+    } on FileSystemException {
+      return;
+    }
+    if (until == null) return;
+    final last = await kv.get(_kLast);
+    if (last != null && !at.isAfter(DateTime.parse((jsonDecode(last) as Map<String, dynamic>)['at'] as String))) return;
+    final end = DateTime.fromMillisecondsSinceEpoch(until * 1000, isUtc: true);
+    await kv.set(_kLast, jsonEncode({'at': at.toIso8601String(), 'until': end.toIso8601String()}));
+    await kv.set(_kFailed, '');
+    await _saveLeft(end.difference(now()).inSeconds);
+  }
+
   Future<ResignStatus> status() async {
+    await _noticeInstall();
     await _freshLeft();
     final failed = await kv.get(_kFailed);
     final last = await kv.get(_kLast);

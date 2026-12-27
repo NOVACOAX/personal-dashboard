@@ -1,3 +1,6 @@
 // Copy to Signing.xcconfig (gitignored) and put your Apple team id in it: Xcode → Settings → Accounts, or the
 // "Team ID" in developer.apple.com → Membership. The iOS and macOS targets include it; nothing else needs changing.
 DEVELOPMENT_TEAM = YOUR_TEAM_ID
+// The iPhone app's bundle id: one of your own, since Apple gives each id to a single account (its widgets get
+// <id>.widgets). Keep it once installed: a new id is a new app on the phone, set up from scratch.
+IOS_BUNDLE_ID = com.example.hearth

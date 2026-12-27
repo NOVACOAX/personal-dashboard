@@ -25,7 +25,8 @@ Settings › Account › Device tokens, then:
 The tool scripts use `$FLUTTER`, or `~/develop/flutter/bin/flutter` without it. These local files hold what is specific to
 you; neither is committed:
 
-- **`Signing.xcconfig`** (iPhone and Mac): copy `Signing.example.xcconfig` and put your Apple team id in it. Every
+- **`Signing.xcconfig`** (iPhone and Mac): copy `Signing.example.xcconfig` and put your Apple team id in it, and
+  a bundle id of your own for the iPhone app (`IOS_BUNDLE_ID`: Apple gives each id to a single account). Every
   Xcode target and the tool scripts read it; the Mac's App Group becomes `<team id>.app.hearth.dashboard`.
 - **`android/local.properties`** (Android): `hearth.lanHost=<your server's LAN address>`, the one address Android may
   reach over plain http (everything else must be https, e.g. Tailscale). It can also be passed per build:
@@ -66,8 +67,8 @@ health backfill position; the dashboard keeps all data).
 tool/ios_resign.sh
 ```
 
-Builds a release with automatic signing (your team from `Signing.xcconfig`; the bundle ids `app.hearth.dashboard`
-and `app.hearth.dashboard.widgets`, App Group `group.app.hearth.dashboard`: keep them once installed, a free account
+Builds a release with automatic signing (your team from `Signing.xcconfig`; the bundle ids are its
+`IOS_BUNDLE_ID` and `<that id>.widgets`, App Group `group.app.hearth.dashboard`: keep them once installed, a free account
 allows only 10 new App IDs a week) and installs it over the app on the iPhone found by `xcrun devicectl`, unlocked and plugged in
 or on the same Wi-Fi. It drops a cached profile with under 3 days left, so each run gives 7 more days, checks that the
 widgets share the app's App Group, and prints the new end (kept in `~/.config/personal-dashboard/signed-until-hearth`). The app keeps its data and token. From 2 days before, the app's Today screen and the dashboard's

@@ -23,7 +23,10 @@ case "$WHICH" in
     NAME=Hearth
     TEAM=$(sed -n 's/^DEVELOPMENT_TEAM *= *\([A-Z0-9]*\).*/\1/p' Signing.xcconfig 2>/dev/null || true)
     [ -n "$TEAM" ] || { echo "Set DEVELOPMENT_TEAM in apps/flutter/Signing.xcconfig first." >&2; exit 1; }
-    IDS="$TEAM.app.hearth.dashboard $TEAM.app.hearth.dashboard.widgets"
+    # Your own id for the iPhone app: Apple gives each one to a single account.
+    ID=$(sed -n 's/^IOS_BUNDLE_ID *= *\([A-Za-z0-9.-]*\).*/\1/p' Signing.xcconfig)
+    ID=${ID:-app.hearth.dashboard}
+    IDS="$TEAM.$ID $TEAM.$ID.widgets"
     ;;
   chirp)
     NAME=Chirp

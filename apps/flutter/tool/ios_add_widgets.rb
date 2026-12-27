@@ -1,7 +1,7 @@
 # Adds the HearthWidgets WidgetKit extension (ios/HearthWidgets/) to ios/Runner.xcodeproj and embeds it in the app,
 # and the Shortcuts action (ios/Runner/LogAppEventIntent.swift) to the app. Run from apps/flutter:
 # ruby tool/ios_add_widgets.rb (each part is skipped when it's already there).
-# Bundle id app.hearth.dashboard.widgets, App Group group.app.hearth.dashboard, your team (free account: keep
+# Bundle id $(IOS_BUNDLE_ID).widgets (Signing.xcconfig), App Group group.app.hearth.dashboard, your team (free account: keep
 # the ids; it allows 10 new App IDs a week).
 require 'xcodeproj'
 # The Apple team, from the gitignored Signing.xcconfig (copy Signing.example.xcconfig).
@@ -37,7 +37,7 @@ ext.add_system_framework(%w[WidgetKit SwiftUI AppIntents])
 ext.build_configurations.each do |c|
   c.base_configuration_reference = xcconfig
   s = c.build_settings
-  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'app.hearth.dashboard.widgets'
+  s['PRODUCT_BUNDLE_IDENTIFIER'] = '$(IOS_BUNDLE_ID).widgets'
   s['PRODUCT_NAME'] = '$(TARGET_NAME)'
   s['INFOPLIST_FILE'] = 'HearthWidgets/Info.plist'
   s['GENERATE_INFOPLIST_FILE'] = 'NO'

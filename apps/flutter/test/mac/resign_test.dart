@@ -119,6 +119,29 @@ void main() {
     expect((await j.status()).failed, isNull);
   });
 
+  test('a re-sign run by hand after a failure clears it, and a later failure still shows', () async {
+    shell.resignFails = true;
+    final j = job();
+    await j.resignNow();
+    expect((await j.status()).failed, isNotNull);
+
+    // tool/ios_resign.sh in a terminal: it records when the installed app's signature ends.
+    final installed = now.add(const Duration(minutes: 10));
+    final until = installed.add(const Duration(days: 7));
+    now = installed.add(const Duration(minutes: 1));
+    File('${home.path}/.config/personal-dashboard/signed-until-hearth')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('${until.millisecondsSinceEpoch ~/ 1000}\n')
+      ..setLastModifiedSync(installed);
+    final s = await j.status();
+    expect(s.failed, isNull);
+    expect(s.lastResign!.at, installed);
+    expect(s.checkedAt!.add(Duration(seconds: s.secondsLeft!)), until);
+
+    await j.resignNow();
+    expect((await j.status()).failed, contains('No iPhone reachable'));
+  });
+
   test('built from a branch: it only checks, never re-signs or removes Hearth Re-sign', () async {
     shell
       ..branch = 'claude/stage2-build4-mac'
