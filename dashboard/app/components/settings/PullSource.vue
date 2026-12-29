@@ -1,7 +1,7 @@
 <script setup lang="ts">
-/** Address + API key for a self-hosted source (Jellyfin, Immich, Kavita). The server checks the key before saving it. */
+/** Address + API key for a self-hosted source (Jellyfin, Immich, Kavita, Chirp Journal). The server checks the key before saving it. */
 const props = defineProps<{
-  source: 'jellyfin' | 'immich' | 'kavita'
+  source: 'jellyfin' | 'immich' | 'kavita' | 'chirp'
   title: string
   defaultUrl: string
   configured: boolean

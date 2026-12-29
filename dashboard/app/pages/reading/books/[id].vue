@@ -60,6 +60,27 @@ async function fill() {
   filling.value = false
 }
 
+// Chirp Journal: the book's "Send to journal" (optimistic; it goes back if the change fails). The push runs just
+// after a change, so the items' states are looked at again a moment later.
+const autoMine = ref<boolean | null>(null)
+watch(() => book.value?.journalAuto, () => { autoMine.value = null })
+const journal = computed(() => (data.value?.journalConnected && book.value ? { auto: autoMine.value ?? book.value.journalAuto } : null))
+const journalBusy = ref(false)
+function refreshSoon() { void refresh(); setTimeout(() => { void refresh() }, 2500) }
+async function setJournalAuto(v: boolean) {
+  autoMine.value = v
+  journalBusy.value = true
+  try {
+    await $fetch<Book>(`/api/books/${id.value}`, { method: 'PATCH', body: { journalAuto: v } })
+    refreshSoon()
+  } catch (e) {
+    autoMine.value = null
+    notify('error', errorText(e))
+  } finally {
+    journalBusy.value = false
+  }
+}
+
 const startPage = ref<number | null>(null)
 async function startTimer() {
   if (await start(id.value, startPage.value ?? undefined)) startPage.value = null
@@ -172,10 +193,17 @@ const sessionOption = computed<EChartsOption>(() => {
 
       <div class="grid">
         <Card class="s7" title="Highlights and notes on passages" sub="From your reader app, or typed here with the page number. Physical books work the same way.">
-          <ReadingHighlights :book-id="book.id" :highlights="data!.highlights" @changed="refresh" />
+          <template v-if="journal" #more>
+            <label class="jr-book"><UiSwitch :model-value="journal.auto" :disabled="journalBusy" aria-label="Send this book's notes and highlights to your journal" @update:model-value="v => setJournalAuto(!!v)" />Send to journal</label>
+          </template>
+          <ReadingHighlights :book-id="book.id" :highlights="data!.highlights" :journal="journal" @changed="refreshSoon" />
         </Card>
         <Card class="s5" title="Your notes on the book">
-          <ReadingNotes :book-id="book.id" />
+          <!-- The same switch: shown here only when the cards stack (on a phone). -->
+          <template v-if="journal" #more>
+            <label class="jr-book jr-dup"><UiSwitch :model-value="journal.auto" :disabled="journalBusy" aria-label="Send this book's notes and highlights to your journal" @update:model-value="v => setJournalAuto(!!v)" />Send to journal</label>
+          </template>
+          <ReadingNotes :book-id="book.id" :journal="journal" />
         </Card>
         <Card class="s12" title="Reading sessions" :more="String(data!.sessions.length)">
           <p v-if="!data!.sessions.length" class="m-0 text-[13px] text-muted-foreground">{{ book.source === 'kavita' ? 'No sessions yet. They appear after you read this in Kavita.' : 'No sessions yet. Start the reading timer when you pick it up.' }}</p>
@@ -224,5 +252,9 @@ h1 { margin: 0; font-size: 26px; font-weight: 600; }
   .cover { width: 120px; }
 }
 .series-link { color: var(--brand-text); font-size: 13px; text-decoration: none; align-self: flex-start; }
+.jr-book { display: inline-flex; align-items: center; gap: 8px; flex: none; font-size: 13px; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
+@media (min-width: 860px) {
+  .jr-dup { display: none; }
+}
 .series-link:hover { text-decoration: underline; }
 </style>

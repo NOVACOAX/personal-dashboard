@@ -2,7 +2,8 @@
 import type { BookHighlight, HighlightColor } from '~~/shared/types/books'
 
 // Highlights on passages: add, edit and delete; each has a quote (in a serif face), page, chapter, colour and note.
-const props = defineProps<{ bookId: number; highlights: BookHighlight[] }>()
+// `journal`: the book's send-to-journal switch when Chirp Journal is connected, else null (no switches shown).
+const props = defineProps<{ bookId: number; highlights: BookHighlight[]; journal?: { auto: boolean } | null }>()
 const emit = defineEmits<{ changed: [] }>()
 const COLORS: { id: HighlightColor; css: string; label: string }[] = [
   { id: 'amber', css: 'var(--c-read)', label: 'Amber' }, { id: 'green', css: 'var(--c-music)', label: 'Green' },
@@ -76,7 +77,10 @@ const meta = (h: BookHighlight) => [h.page !== null ? `Page ${h.page}` : null, h
       <p v-if="h.note" class="note">{{ h.note }}</p>
       <div class="foot">
         <small>{{ meta(h) }}</small>
-        <span class="acts"><UiButton type="button" variant="link" class="link h-auto p-0" @click="edit(h)">Edit</UiButton><UiButton type="button" variant="link" class="link h-auto p-0" @click="ask(h)">Delete</UiButton></span>
+        <span class="right">
+          <ReadingJournalSwitch v-if="journal" :item="h" :book-auto="journal.auto" :url="`/api/books/${bookId}/highlights/${h.id}`" what="highlight" @changed="emit('changed')" />
+          <span class="acts"><UiButton type="button" variant="link" class="link h-auto p-0" @click="edit(h)">Edit</UiButton><UiButton type="button" variant="link" class="link h-auto p-0" @click="ask(h)">Delete</UiButton></span>
+        </span>
       </div>
     </article>
     <ReadingConfirmDelete :open="asking" what="highlight" :preview="confirming?.quote ?? ''" @confirm="remove" @cancel="asking = false" />
@@ -101,7 +105,9 @@ const meta = (h: BookHighlight) => [h.page !== null ? `Page ${h.page}` : null, h
 .quote { border-left: 3px solid; padding: 4px 0 4px 12px; display: flex; flex-direction: column; gap: 4px; }
 blockquote { margin: 0; font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif; font-size: 15px; line-height: 1.5; white-space: pre-line; }
 .note { margin: 0; color: var(--soft); font-size: 13px; }
-.foot { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.foot { display: flex; justify-content: space-between; gap: 4px 8px; align-items: center; flex-wrap: wrap; }
+/* The journal switch and the actions move together, kept to the right. */
+.foot .right { display: inline-flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 12px; margin-left: auto; }
 small { color: var(--text-muted); font-size: 12px; }
 .acts { display: flex; gap: 10px; }
 .link { background: none; border: 0; padding: 0; color: var(--text-muted); cursor: pointer; font: inherit; font-size: 12px; min-height: 0; }

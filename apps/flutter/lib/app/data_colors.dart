@@ -19,6 +19,7 @@ class DataColors extends ThemeExtension<DataColors> {
     required this.bad,
     this.place = const Color(0xFF74820E),
     this.photo = const Color(0xFFD13A82),
+    this.journal = const Color(0xFF8B5A3C),
   });
 
   final Color coding, music, watch, read, workout, screen, doom, water, steps, plant, good, bad;
@@ -28,6 +29,9 @@ class DataColors extends ThemeExtension<DataColors> {
 
   /// Pink, the reader's fourth highlight colour (tokens.css --c-photo, as the web's highlights use it).
   final Color photo;
+
+  /// Chirp Journal (tokens.css --c-journal): the Journaling habit.
+  final Color journal;
 
   static const light = DataColors(
     coding: Color(0xFF3C55E4),
@@ -60,6 +64,7 @@ class DataColors extends ThemeExtension<DataColors> {
     bad: Color(0xFFFF6B6B),
     place: Color(0xFFC6D35C),
     photo: Color(0xFFFF72B2),
+    journal: Color(0xFFC99A7B),
   );
 
   @override

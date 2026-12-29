@@ -70,6 +70,7 @@ export function dayValueText(kind: HabitKind, d: HabitDay): string {
     case 'reading': return `${Math.round(d.value)} of ${Math.round(d.goal)} min`
     case 'doom': return `${hearthMinutes(d.value)} of ${hearthMinutes(d.goal)}`
     case 'plants': return d.value > 0 ? `Watered ${d.value} ${d.value === 1 ? 'plant' : 'plants'}` : '—'
+    case 'journal': return d.value > 0 ? `${d.value} ${d.value === 1 ? 'entry' : 'entries'}` : '—'
     default: return d.value > 0 ? 'Done' : '—'
   }
 }

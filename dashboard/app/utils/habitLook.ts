@@ -4,7 +4,7 @@ import type { DayStatus, HabitCard, HabitSchedule, PlantRow, Streak } from '~~/s
 
 const COLORS = {
   water: 'var(--c-water)', plants: 'var(--c-plant)', steps: 'var(--c-steps)', reading: 'var(--c-read)',
-  doom: 'var(--c-doom)', workouts: 'var(--c-workout)', custom: 'var(--brand)',
+  doom: 'var(--c-doom)', workouts: 'var(--c-workout)', journal: 'var(--c-journal)', custom: 'var(--brand)',
 } satisfies Record<HabitCard['kind'], string>
 export const habitColor = (card: Pick<HabitCard, 'kind'>): string => COLORS[card.kind]
 

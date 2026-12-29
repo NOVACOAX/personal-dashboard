@@ -11,7 +11,8 @@ import { readingMinutesByDay } from '../insights/reading'
 import type { HabitSchedule } from '../../shared/types/habits'
 import { type DayValue, dueOn } from './engine'
 import { type WorkoutPlan, readPlan } from './opengymPlan'
-import { type HabitRow, WORKOUTS, addBuiltin } from './store'
+import { getSourceConfig } from '../lib/sourceConfig'
+import { type HabitRow, JOURNAL, WORKOUTS, addBuiltin } from './store'
 
 export interface ValueContext { plan?: WorkoutPlan | null }
 
@@ -28,13 +29,27 @@ export async function ensureWorkouts(db: Db, plan: WorkoutPlan | null): Promise<
   if (plan) await addBuiltin(db, WORKOUTS, WORKOUTS.target)
 }
 
+/** Whether Chirp Journal is connected: the Journaling habit appears, and shows, only then. */
+export const chirpConnected = async (db: Db) => Boolean(await getSourceConfig(db, 'chirp'))
+
+/** The Journaling habit appears by itself the first time Chirp Journal is connected. */
+export async function ensureJournal(db: Db, connected: boolean): Promise<void> {
+  if (connected) await addBuiltin(db, JOURNAL, JOURNAL.target)
+}
+
+/**
+ * Chirp entries the user wrote, by their local day: entries the dashboard sent from a book (`fromDashboard`) don't
+ * count. Clip and vault entries never reach the event table.
+ */
+export const JOURNAL_ENTRIES = sql`source = 'chirp' and kind = 'entry' and coalesce((data->>'fromDashboard')::boolean, false) = false`
+
 /** A habit's schedule as it applies now (Workouts: the openGym plan). */
 export const scheduleOf = (h: HabitRow, plan: WorkoutPlan | null) => (h.key === 'workouts' ? planSchedule(plan) : h.schedule)
 
 /**
  * Each day's value from `from` to `to` (local days, every day present): water ml and own-habit ticks from the logs
  * (by the local day of the tap, not of its arrival), steps as Today counts them, reading minutes as the Reading page
- * counts them, doom-scrolling minutes as Today's doom tile counts them, openGym workouts. `due` follows the schedule;
+ * counts them, doom-scrolling minutes as Today's doom tile counts them, openGym workouts, Chirp entries written. `due` follows the schedule;
  * `hasData` is false only for a doom day with no screen time at all.
  */
 export async function dayValues(db: Db, h: HabitRow, from: string, to: string, ctx: ValueContext = {}): Promise<Map<string, DayValue>> {
@@ -71,6 +86,14 @@ export async function dayValues(db: Db, h: HabitRow, from: string, to: string, c
       const rows = await queryRows<{ d: string; n: number }>(db, sql`
         select to_char(start_at at time zone ${HOME_TZ}, 'YYYY-MM-DD') as d, count(*)::int as n
         from event where source = 'opengym' and kind = 'workout' and start_at >= ${fromAt}::timestamptz and start_at < ${toAt}::timestamptz
+        group by 1`)
+      for (const r of rows) set(r.d, Number(r.n))
+      break
+    }
+    case 'journal': {
+      const rows = await queryRows<{ d: string; n: number }>(db, sql`
+        select to_char(start_at at time zone ${HOME_TZ}, 'YYYY-MM-DD') as d, count(*)::int as n
+        from event where ${JOURNAL_ENTRIES} and start_at >= ${fromAt}::timestamptz and start_at < ${toAt}::timestamptz
         group by 1`)
       for (const r of rows) set(r.d, Number(r.n))
       break

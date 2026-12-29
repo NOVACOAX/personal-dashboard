@@ -26,6 +26,7 @@ export default defineEventHandler(async () => {
     jellyfin: { ...(await pull('jellyfin')), reportingSince: await getSetting<string>(db, 'jellyfin.reportingSince') },
     immich: await pull('immich'),
     kavita: await pull('kavita'),
+    chirp: await pull('chirp'),
     opengym: await (async () => {
       const cfg = await getSourceConfig<{ webUrl?: string; disabled?: boolean }>(db, 'opengym')
       return { ...(await pull('opengym')), files: await listStateFiles(), webUrl: cfg?.webUrl ?? null, disabled: Boolean(cfg?.disabled) }

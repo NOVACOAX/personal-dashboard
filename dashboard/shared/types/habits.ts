@@ -1,6 +1,6 @@
 /** Habits (stage 2 build 2): shared by the dashboard API and its tests. The phone parses the same JSON. */
 
-export type BuiltinKey = 'water' | 'plants' | 'steps' | 'reading' | 'doom' | 'workouts'
+export type BuiltinKey = 'water' | 'plants' | 'steps' | 'reading' | 'doom' | 'workouts' | 'journal'
 export type HabitKind = BuiltinKey | 'custom'
 
 /** Weekdays are 1 = Monday … 7 = Sunday. `perWeek` weeks run Monday to Sunday. */

@@ -56,6 +56,7 @@ export type SettingsStatus = {
   jellyfin: Pull & { reportingSince: string | null }
   immich: Pull
   kavita: Pull
+  chirp: Pull
   opengym: Pull & { files: string[]; webUrl: string | null; disabled: boolean }
   screentime: { lastIngestAt: string | null; devices: { id: string; name: string; platform: string }[] }
   youtube: { keySet: boolean; import: { state: string; finishedAt?: string } }

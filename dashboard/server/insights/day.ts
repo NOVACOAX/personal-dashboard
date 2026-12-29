@@ -11,6 +11,7 @@ import { clusterPhotos, photoOf, videoLengths } from './photos'
 import { dayWindow } from './window'
 import { liveEvents } from './live'
 import { readingEventsCountedOnce } from './readingOverlap'
+import { moodLabel } from '../sources/chirp/entry'
 
 const MIN = 60_000
 const MERGE_GAP_MS = 5 * MIN
@@ -153,6 +154,13 @@ function mergeMeta(into: { personIds: string[]; cities: string[] }, d: Record<st
   }
 }
 
+/** A journal entry: its first line, its mood, and whether the dashboard made it from a book note or highlight. */
+function journalPin(e: EventRow): Pin {
+  const d = dataOf(e)
+  const mood = moodLabel(typeof d.mood === 'number' ? d.mood : null)
+  return { at: iso(e.startAt), label: str(d.firstLine) || 'No text', ...(mood ? { detail: mood } : {}), ...(d.fromDashboard === true ? { book: true } : {}), refs: [ref(e)] }
+}
+
 function weighInPin(e: EventRow): Pin {
   const d = dataOf(e)
   return { at: iso(e.startAt), label: `${d.weight} ${str(d.unit) ?? 'kg'}`, refs: [ref(e)] }
@@ -202,6 +210,12 @@ export async function buildDay(db: Db, date: string, now = new Date()): Promise<
       for (const { photoIds, personIds, cities, ...pin } of photoPins(rows)) {
         lane.pins.push(pin)
         feed.push({ at: pin.at, lane: key, title: pin.label, sub: cities.join(', '), minutes: null, photoIds, personIds, refs: pin.refs })
+      }
+    } else if (key === 'journal') {
+      for (const e of rows) {
+        const pin = journalPin(e)
+        lane.pins.push(pin)
+        feed.push({ at: pin.at, lane: key, title: pin.label, sub: [pin.book ? 'From a book' : 'Journal', pin.detail].filter(Boolean).join(' · '), minutes: null, refs: pin.refs })
       }
     } else if (key === 'weighin') {
       for (const e of rows) {

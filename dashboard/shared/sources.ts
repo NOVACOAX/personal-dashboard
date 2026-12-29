@@ -3,7 +3,7 @@
 
 export type SourceId =
   | 'wakatime' | 'spotify' | 'google' | 'jellyfin' | 'immich' | 'kavita' | 'opengym' | 'owntracks'
-  | 'youtube' | 'screentime' | 'tv' | 'musicbrainz' | 'openlibrary' | 'notion'
+  | 'youtube' | 'screentime' | 'tv' | 'musicbrainz' | 'openlibrary' | 'notion' | 'chirp'
 
 export type SourceInfo = {
   label: string
@@ -29,6 +29,7 @@ export const SOURCES = {
   musicbrainz: { label: 'MusicBrainz', jobs: ['musicbrainz-genres'], anchor: 'jobs', reconnect: 'none' },
   openlibrary: { label: 'Open Library', jobs: [], anchor: 'jobs', reconnect: 'none' },
   notion: { label: 'Notion import', jobs: ['notion-books'], anchor: 'notion', reconnect: 'none' },
+  chirp: { label: 'Chirp Journal', jobs: ['chirp-entries', 'chirp-push'], anchor: 'chirp', reconnect: 'key' },
 } satisfies Record<SourceId, SourceInfo>
 
 /** Jobs that feed no source: house-keeping, and the reminders job (stage 3). */

@@ -68,6 +68,7 @@ export async function changeGoal(db: Db, id: number, b: { clientId?: string; tar
   const h = await habitOr404(db, id)
   if (h.kind === 'plants') throw new HabitError(400, 'Plants follow each plant\'s days')
   if (h.kind === 'workouts') throw new HabitError(400, 'Workouts follow your openGym plan')
+  if (h.kind === 'journal') throw new HabitError(400, 'Journaling counts the days you write')
   // The phone's own day, if it's within a day of the server's; a change that waited offline longer counts from today.
   let from = b.fromDate ?? today
   if (from > addDays(today, 1)) throw new HabitError(400, 'A new goal starts today')

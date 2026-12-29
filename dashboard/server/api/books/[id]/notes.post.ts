@@ -1,6 +1,7 @@
 import { getDb } from '../../../db/client'
 import { IdParam, NoteBody } from '../../../books/params'
 import { addNote, findNoteBySource, getBook } from '../../../books/store'
+import { pushJournalSoon } from '../../../sources/chirp/push'
 
 /** A free note on the book. */
 export default defineEventHandler(async (event) => {
@@ -15,5 +16,7 @@ export default defineEventHandler(async (event) => {
     if (known) return known
   }
   setResponseStatus(event, 201)
-  return addNote(db, id, text, { sourceId })
+  const note = await addNote(db, id, text, { sourceId })
+  pushJournalSoon(db)
+  return note
 })

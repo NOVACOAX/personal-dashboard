@@ -7,6 +7,7 @@ import { previousRange, rangeWindow } from '../places/range'
 import { datesBetween } from './coding/range'
 import { withoutKavitaOverlap } from './readingOverlap'
 import type { BookDetail, ReadingDay, ReadingSummary } from '../../shared/types/reading'
+import { getSourceConfig } from '../lib/sourceConfig'
 
 type Row = {
   source: string; start_at: Date | string; end_at: Date | string | null; data: Record<string, unknown>
@@ -215,5 +216,6 @@ export async function buildBookDetail(db: Db, id: number): Promise<BookDetail | 
       highlights: highlights.length,
     },
     highlights,
+    journalConnected: Boolean(await getSourceConfig(db, 'chirp')),
   }
 }

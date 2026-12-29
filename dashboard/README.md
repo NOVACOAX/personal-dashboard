@@ -40,6 +40,10 @@ pnpm test        # vitest; each test gets an in-memory Postgres (PGlite), no dat
 pnpm test:pg     # the same against a real Postgres at TEST_DATABASE_URL
 ```
 
+The Chirp Journal crypto tests read vectors made by the Chirp app's own code. To make them again, or to check that
+the app opens what the dashboard seals, run `tests/scripts/chirp_vectors.dart` from the Chirp app checkout (the
+commands are at the top of that file).
+
 ## Settings
 
 | Variable | Needed | What it is |

@@ -141,6 +141,20 @@
       "when": 1796466570045,
       "tag": "0019_people_redesign",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797927074974,
+      "tag": "0020_journal",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797933015074,
+      "tag": "0021_journal_attempt",
+      "breakpoints": true
     }
   ]
 }

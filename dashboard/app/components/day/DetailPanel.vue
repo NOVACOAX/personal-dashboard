@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BookOpen } from 'lucide-vue-next'
 import type { DayView } from '~~/shared/types/insights'
 import { LANE_LABELS, laneColor } from '~/utils/lanes'
 import type { TrailPoint } from '~/utils/mapTrail'
@@ -46,6 +47,8 @@ watch(calendarEventId, (id) => { if (id) void refreshQuiet(); else quietState.va
 const panel = computed(() => {
   const s = props.selection
   if (!s) return null
+  // A journal entry: its time and mood up top, its first line as the title.
+  if (s.kind === 'block' && s.lane === 'journal') return { title: s.block.label, color: laneColor(s.lane), more: [clockOf(s.block.start), s.block.detail].filter(Boolean).join(' · ') }
   if (s.kind === 'block') return { title: s.block.label, color: laneColor(s.lane), more: s.block.pin ? clockOf(s.block.start) : `${clockOf(s.block.start)}–${clockOf(s.block.end)}` }
   if (s.kind === 'feed') return { title: s.item.title, color: laneColor(s.item.lane), more: fmtClock(s.item.at) }
   if (s.kind === 'stay') return { title: s.stay.name, color: 'var(--c-place)', more: s.stay.running ? `Since ${fmtClock(s.stay.start)}` : `${fmtClock(s.stay.start)}–${fmtClock(s.stay.end)}` }
@@ -75,8 +78,9 @@ const immichLink = computed(() => {
           <dt>Time</dt><dd>{{ clockOf(selection.block.start) }}–{{ clockOf(selection.block.end) }}</dd>
           <dt>Duration</dt><dd>{{ fmtMinutes(selection.block.end - selection.block.start) }}</dd>
         </template>
-        <template v-if="selection.block.detail"><dt>Detail</dt><dd>{{ selection.block.detail }}</dd></template>
+        <template v-if="selection.block.detail"><dt>{{ selection.lane === 'journal' ? 'Mood' : 'Detail' }}</dt><dd>{{ selection.block.detail }}</dd></template>
       </dl>
+      <p v-if="selection.block.book" class="book"><BookOpen :size="14" aria-hidden="true" />From a book note or highlight</p>
       <CalendarQuietToggle v-if="calendarEventId && quietState" :ev="quietState" :title="selection.block.label" @changed="refreshQuiet()" />
       <p v-if="selection.block.doom" class="note"><i class="d" aria-hidden="true" />Counts as doom-scrolling: this app or site is on your doom list (Settings).</p>
     </template>
@@ -135,6 +139,7 @@ const immichLink = computed(() => {
 .kv dt { color: var(--text-muted); }
 .kv dd { margin: 0; overflow-wrap: anywhere; }
 .here { display: flex; flex-direction: column; gap: 2px; }
+.book { margin: 8px 0 0; display: flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 12.5px; }
 .photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .ph { aspect-ratio: 1; min-width: 0; }
 .rest { margin: 0; color: var(--text-muted); font-size: 12px; }

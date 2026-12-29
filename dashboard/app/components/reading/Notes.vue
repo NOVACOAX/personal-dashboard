@@ -2,9 +2,14 @@
 import type { BookNote } from '~~/shared/types/books'
 
 // Free notes on a book, newest first.
-const props = defineProps<{ bookId: number }>()
+// `journal`: the book's send-to-journal switch when Chirp Journal is connected, else null (no switches shown).
+const props = defineProps<{ bookId: number; journal?: { auto: boolean } | null }>()
 const { data: notes, refresh, error: loadError } = useFetch<BookNote[]>(() => `/api/books/${props.bookId}/notes`, { server: false, lazy: true })
+// The book's switch moved: each note's state changes with it.
+watch(() => props.journal?.auto, () => { void refresh() })
 const text = ref('')
+// The push to Chirp runs just after a change; look again once it has had a moment.
+function refreshSoon() { void refresh(); setTimeout(() => { void refresh() }, 2500) }
 async function add() {
   if (!text.value.trim()) return
   try {
@@ -45,7 +50,11 @@ async function remove() {
       <p v-if="!notes?.length" class="m-0 text-[13px] text-muted-foreground">No notes yet.</p>
       <ul v-else class="list">
         <li v-for="n in notes" :key="n.id">
-          <div class="note-head"><small>{{ fmtShortDate(localDateOf(n.createdAt)) }}</small><UiButton type="button" variant="link" class="note-del h-auto p-0" @click="ask(n)">Delete</UiButton></div>
+          <div class="note-head">
+            <small>{{ fmtShortDate(localDateOf(n.createdAt)) }}</small>
+            <ReadingJournalSwitch v-if="journal" :item="n" :book-auto="journal.auto" :url="`/api/books/${bookId}/notes/${n.id}`" what="note" class="jr" @changed="refreshSoon" />
+            <UiButton type="button" variant="link" class="note-del h-auto p-0" @click="ask(n)">Delete</UiButton>
+          </div>
           <span>{{ n.text }}</span>
         </li>
       </ul>
@@ -61,7 +70,8 @@ async function remove() {
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .list li { display: flex; flex-direction: column; gap: 2px; white-space: pre-line; }
 small { color: var(--text-muted); font-size: 12px; }
-.note-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; white-space: normal; }
+.note-head { display: flex; justify-content: space-between; gap: 4px 8px; align-items: center; white-space: normal; flex-wrap: wrap; }
+.note-head .jr { margin-left: auto; }
 .note-del { background: none; border: 0; padding: 0; color: var(--text-muted); cursor: pointer; font: inherit; font-size: 12px; min-height: 0; }
 .note-del:hover { color: var(--text); }
 </style>

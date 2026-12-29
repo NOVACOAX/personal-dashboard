@@ -82,7 +82,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
     final s = t.colorScheme;
     final h = _habit;
     final color = habitColor(context, h);
-    final canChangeGoal = h.kind != 'plants' && h.kind != 'workouts';
+    final canChangeGoal = h.kind != 'plants' && h.kind != 'workouts' && h.kind != 'journal';
     final muted = t.textTheme.bodyMedium?.copyWith(color: s.onSurfaceVariant);
     final streak = h.streak;
 

@@ -48,7 +48,7 @@ class HabitCard {
   /// Negative for an own habit made on the phone and not yet sent.
   final int id;
 
-  /// The built-in's key ('water', 'plants', 'steps', 'reading', 'doom', 'workouts'), null for own habits.
+  /// The built-in's key ('water', 'plants', 'steps', 'reading', 'doom', 'workouts', 'journal'), null for own habits.
   final String? key;
   final String kind, name, icon;
   final Map<String, dynamic> schedule;

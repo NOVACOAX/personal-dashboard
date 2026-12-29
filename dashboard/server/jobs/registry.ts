@@ -20,6 +20,8 @@ import { youtubeLengths } from '../sources/youtube/lengths'
 import { youtubeDerive, youtubeReread } from '../sources/youtube/derive'
 import { musicbrainzGenres } from '../sources/musicbrainz/genres'
 import { remindersJob } from '../reminders/job'
+import { chirpEntries } from '../sources/chirp/read'
+import { chirpPush } from '../sources/chirp/push'
 import { imageCachePrune } from './imageCachePrune'
 import { jobRunPrune } from './prune'
 import type { JobDef } from './runner'
@@ -30,6 +32,7 @@ export const jobs: JobDef[] = [
   jellyfinNow, jellyfinPlays, jellyfinPlayedBackfill, jellyfinLibraries,
   immichPhotos, immichPeople, immichResync, immichPrune,
   kavitaReading, kavitaBackfill, kavitaLibrary, kavitaAnnotations, notionBooks,
+  chirpEntries, chirpPush,
   calendarSync, calendarBackfill, calendarRecheck, contactsSync,
   opengymSync,
   owntracksStays,

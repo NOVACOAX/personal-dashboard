@@ -1,0 +1,1 @@
+ALTER TABLE "journal_link" ADD COLUMN "attempt_at" timestamp with time zone;

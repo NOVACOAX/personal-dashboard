@@ -33,6 +33,7 @@ const goalLine = computed(() => {
     case 'doom': return `At most ${hearthMinutes(t)} a day`
     case 'plants': return 'Each plant on its own days'
     case 'workouts': return 'Follows your openGym plan'
+    case 'journal': return 'Days you write in Chirp. Book entries and vault entries don\'t count.'
     default: return `${scheduleWords(x.schedule)} · your own habit`
   }
 })

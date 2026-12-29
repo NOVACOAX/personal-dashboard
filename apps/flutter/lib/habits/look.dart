@@ -40,6 +40,7 @@ Color habitColor(BuildContext context, HabitCard h) {
     'reading' => c.read,
     'doom' => c.doom,
     'workouts' => c.workout,
+    'journal' => c.journal,
     _ => Theme.of(context).colorScheme.primary,
   };
 }

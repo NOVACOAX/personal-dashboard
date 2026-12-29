@@ -9,7 +9,7 @@ import { type JudgedDay, judge, plantsDay, streak, weekStart, weekStreak } from 
 import { activePlants, logIdsOn, plantLogs, plantRows } from './logs'
 import { type WorkoutPlan, readPlan } from './opengymPlan'
 import { type HabitRow, ensureBuiltins, glassMl, goalOn, listHabits } from './store'
-import { dayValues, doomAppsByDay, ensureWorkouts, scheduleOf } from './values'
+import { JOURNAL_ENTRIES, chirpConnected, dayValues, doomAppsByDay, ensureJournal, ensureWorkouts, scheduleOf } from './values'
 
 /** Streaks look back at most this many days. */
 const WINDOW_DAYS = 400
@@ -32,13 +32,13 @@ export function scheduleText(s: HabitSchedule): string {
   return s.days.length === 7 ? 'Every day' : s.days.map(d => DAY_NAMES[d - 1]).join(', ')
 }
 
-interface Context { today: string; plan: WorkoutPlan | null; glassMl: number; plants: Awaited<ReturnType<typeof activePlants>>; plantLogs: Awaited<ReturnType<typeof plantLogs>> }
+interface Context { today: string; plan: WorkoutPlan | null; journal: boolean; glassMl: number; plants: Awaited<ReturnType<typeof activePlants>>; plantLogs: Awaited<ReturnType<typeof plantLogs>> }
 
 interface Scored { card: HabitCard; days: JudgedDay[] }
 
 /**
- * The first day a habit is judged: log-kept habits from the day they were added, steps from the first step data, the
- * other data-kept ones up to a window back.
+ * The first day a habit is judged: log-kept habits from the day they were added, steps from the first step data,
+ * Journaling from the first entry, the other data-kept ones up to a window back.
  */
 async function firstDay(db: Db, h: HabitRow, ctx: Context): Promise<string | null> {
   const windowStart = addDays(ctx.today, -(WINDOW_DAYS - 1))
@@ -53,6 +53,11 @@ async function firstDay(db: Db, h: HabitRow, ctx: Context): Promise<string | nul
   if (h.kind === 'steps') {
     // From the first day a phone sent steps: days before the app existed have no data and are never "missed".
     const [first] = await queryRows<{ at: Date | string | null }>(db, sql`select min(start_at) as at from health_bucket where metric = 'steps'`)
+    from = first?.at ? localDate(new Date(first.at)) : ctx.today
+  }
+  if (h.kind === 'journal') {
+    // From the first entry written in Chirp: days before it are never "missed".
+    const [first] = await queryRows<{ at: Date | string | null }>(db, sql`select min(start_at) as at from event where ${JOURNAL_ENTRIES}`)
     from = first?.at ? localDate(new Date(first.at)) : ctx.today
   }
   if (h.kind === 'plants') {
@@ -103,7 +108,7 @@ async function score(db: Db, h: HabitRow, ctx: Context): Promise<Scored> {
   const value = todayDay?.value ?? 0
   let status: DayStatus = todayDay?.status ?? 'notDue'
   if (perWeek && status !== 'met' && weekCount >= n && n > 0) status = 'met'
-  const goal = perWeek ? n : h.kind === 'plants' || h.key === 'workouts' ? 1 : goalOn(h.goals, today)
+  const goal = perWeek ? n : h.kind === 'plants' || h.key === 'workouts' || h.key === 'journal' ? 1 : goalOn(h.goals, today)
 
   const byDate = new Map(days.map(d => [d.date, d.status]))
   const monday = weekStart(today)
@@ -142,6 +147,7 @@ function progressText(h: HabitRow, schedule: HabitSchedule, d: { value: number; 
       if (schedule.type === 'perWeek') return `${d.weekCount} of ${d.n} this week`
       if (d.status === 'met') return 'Done'
       if (h.kind === 'workouts') return d.status === 'notDue' ? 'Rest day' : 'Planned today'
+      if (h.kind === 'journal') return 'Not yet today'
       return scheduleText(schedule)
   }
 }
@@ -150,16 +156,18 @@ async function context(db: Db, today: string): Promise<Context> {
   await ensureBuiltins(db)
   const plan = await readPlan()
   await ensureWorkouts(db, plan)
+  const journal = await chirpConnected(db)
+  await ensureJournal(db, journal)
   const [glass, plants, logs] = await Promise.all([glassMl(db), activePlants(db), plantLogs(db)])
-  return { today, plan, glassMl: glass, plants, plantLogs: logs }
+  return { today, plan, journal, glassMl: glass, plants, plantLogs: logs }
 }
 
-/** Habits shown now: not archived, and Workouts only while openGym has a plan. */
-const shown = (hs: HabitRow[], plan: WorkoutPlan | null) => hs.filter(h => h.key !== 'workouts' || plan !== null)
+/** Habits shown now: not archived, Workouts only while openGym has a plan, Journaling only while Chirp is connected. */
+const shown = (hs: HabitRow[], ctx: Context) => hs.filter(h => (h.key !== 'workouts' || ctx.plan !== null) && (h.key !== 'journal' || ctx.journal))
 
 export async function buildHabitCards(db: Db, today: string): Promise<HabitCard[]> {
   const ctx = await context(db, today)
-  return Promise.all(shown(await listHabits(db), ctx.plan).map(h => score(db, h, ctx).then(s => s.card)))
+  return Promise.all(shown(await listHabits(db), ctx).map(h => score(db, h, ctx).then(s => s.card)))
 }
 
 export async function buildHabitCard(db: Db, h: HabitRow, today: string): Promise<HabitCard> {
@@ -174,7 +182,7 @@ export function timerView(t: Awaited<ReturnType<typeof getTimer>>): TimerView | 
 /** Everything the phone's Today screen and widgets show (`GET /api/habits/today`). */
 export async function buildHabitsToday(db: Db, today: string): Promise<HabitsToday> {
   const ctx = await context(db, today)
-  const habits = await Promise.all(shown(await listHabits(db), ctx.plan).map(h => score(db, h, ctx).then(s => s.card)))
+  const habits = await Promise.all(shown(await listHabits(db), ctx).map(h => score(db, h, ctx).then(s => s.card)))
   return { date: today, habits, plants: plantRows(ctx.plants, ctx.plantLogs, today), glassMl: ctx.glassMl, timer: timerView(await getTimer(db)) }
 }
 
@@ -188,7 +196,7 @@ export async function buildHistory(db: Db, h: HabitRow, from: string, to: string
 
 /**
  * Lines for a calendar day's dialog: each glass with its time and size, the own habit's ticks, the plants watered,
- * the books read, the doom-list apps, the workouts. Days with nothing to say are left out.
+ * the books read, the doom-list apps, the workouts, the journal entries' first lines. Days with nothing to say are left out.
  */
 export async function dayDetails(db: Db, h: HabitRow, from: string, to: string): Promise<Record<string, string[]>> {
   const out: Record<string, string[]> = {}
@@ -220,6 +228,12 @@ export async function dayDetails(db: Db, h: HabitRow, from: string, to: string):
       from event where source = 'opengym' and kind = 'workout' and start_at >= ${fromAt}::timestamptz and start_at < ${toAt}::timestamptz
       order by start_at`)
     for (const r of rows) add(r.d, r.name || 'Workout')
+  } else if (h.kind === 'journal') {
+    const rows = await queryRows<{ d: string; t: string; line: string | null }>(db, sql`
+      select to_char(start_at at time zone ${HOME_TZ}, 'YYYY-MM-DD') as d, to_char(start_at at time zone ${HOME_TZ}, 'HH24:MI') as t, data->>'firstLine' as line
+      from event where ${JOURNAL_ENTRIES} and start_at >= ${fromAt}::timestamptz and start_at < ${toAt}::timestamptz
+      order by start_at, id`)
+    for (const r of rows) add(r.d, r.line ? `${r.t} · ${r.line}` : r.t)
   }
   return out
 }

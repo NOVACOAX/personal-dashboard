@@ -1,9 +1,9 @@
-import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { Db } from '../db/client'
-import { book, bookHighlight, bookNote, bookSeries } from '../db/schema'
+import { book, bookHighlight, bookNote, bookSeries, journalLink } from '../db/schema'
 import type { KavitaVolume } from '../sources/kavita/volumes'
 import { queryRows } from '../lib/sql'
-import type { Book, BookHighlight, BookNote, BookSort, BookSource, BookStatus, HighlightColor } from '../../shared/types/books'
+import type { Book, BookHighlight, BookNote, BookSort, BookSource, BookStatus, HighlightColor, JournalFields, JournalState } from '../../shared/types/books'
 
 type BookRow = typeof book.$inferSelect
 
@@ -27,6 +27,7 @@ function toBook(r: BookRow, lastReadAt?: Date | string | null, seriesTitle?: str
     title: r.title, authors: r.authors, year: r.year, pages: r.pages, genres: r.genres, description: r.description, coverRef: r.coverRef,
     status: r.status as BookStatus, rating: r.rating, progressPage: r.progressPage, edited: r.edited ?? {},
     createdAt: iso(r.createdAt), updatedAt: iso(r.updatedAt), lastReadAt: lastReadAt ? iso(lastReadAt) : null, cover: coverPath(r.coverRef),
+    journalAuto: r.journalAuto,
   }
 }
 
@@ -108,7 +109,11 @@ export async function upsertKavitaVolumes(db: Db, s: KavitaSeries, volumes: Kavi
 export type BookPatch = Partial<{
   title: string; authors: string[]; year: number | null; pages: number | null; genres: string[]; description: string | null
   status: BookStatus; rating: number | null; progressPage: number | null; openLibraryKey: string | null; coverRef: string | null
+  journalAuto: boolean
 }>
+
+/** Settings of the dashboard's own, not the book's details: changing them isn't an edit the Kavita sync must keep. */
+const NOT_EDITS = new Set(['journalAuto'])
 
 /** Changes a book and records each changed field in `edited`, so the Kavita sync leaves it alone from now on. */
 export async function updateBook(db: Db, id: number, p: BookPatch, opts: { markEdited?: boolean } = {}): Promise<Book | null> {
@@ -116,7 +121,7 @@ export async function updateBook(db: Db, id: number, p: BookPatch, opts: { markE
   if (!existing) return null
   const keys = Object.keys(p).filter(k => (p as Record<string, unknown>)[k] !== undefined)
   const edited = { ...(existing.edited ?? {}) }
-  if (opts.markEdited !== false) for (const k of keys) edited[k] = true
+  if (opts.markEdited !== false) for (const k of keys) if (!NOT_EDITS.has(k)) edited[k] = true
   const [row] = await db.update(book).set({ ...p, edited, updatedAt: new Date() }).where(eq(book.id, id)).returning()
   return toBook(row!)
 }
@@ -185,23 +190,61 @@ export async function listBooks(db: Db, q: { status?: BookStatus; source?: BookS
   return rows.map(r => toBook(r.b, r.last, r.series))
 }
 
-const noteOf = (r: typeof bookNote.$inferSelect): BookNote => ({ id: r.id, bookId: r.bookId, text: r.text, createdAt: iso(r.createdAt) })
-const hlOf = (r: typeof bookHighlight.$inferSelect): BookHighlight => ({
-  id: r.id, bookId: r.bookId, quote: r.quote, page: r.page, chapter: r.chapter, color: r.color as HighlightColor | null, note: r.note, createdAt: iso(r.createdAt),
+type LinkRow = { state: string; error: string | null } | null
+
+/** Where an item stands with Chirp: edited there wins (the dashboard never touches it again), then its switch, then the link. */
+export function journalFields(journal: boolean | null, journalAuto: boolean, link: LinkRow): JournalFields {
+  let journalState: JournalState
+  if (link?.state === 'edited-in-chirp') journalState = 'edited-in-chirp'
+  else if (!(journal ?? journalAuto)) journalState = 'off'
+  else journalState = link?.state === 'sent' ? 'sent' : 'pending'
+  return { journal, journalState, ...(journalState === 'pending' && link?.error ? { journalError: link.error } : {}) }
+}
+
+const noteOf = (r: typeof bookNote.$inferSelect, journalAuto = false, link: LinkRow = null): BookNote => ({
+  id: r.id, bookId: r.bookId, text: r.text, createdAt: iso(r.createdAt), ...journalFields(r.journal, journalAuto, link),
 })
+const hlOf = (r: typeof bookHighlight.$inferSelect, journalAuto = false, link: LinkRow = null): BookHighlight => ({
+  id: r.id, bookId: r.bookId, quote: r.quote, page: r.page, chapter: r.chapter, color: r.color as HighlightColor | null, note: r.note, createdAt: iso(r.createdAt),
+  ...journalFields(r.journal, journalAuto, link),
+})
+
+/** The book's switch and each item's link, to finish notes or highlights read on their own. */
+async function journalContext(db: Db, bookId: number, kind: 'note' | 'highlight', ids: number[]) {
+  const [b] = await db.select({ journalAuto: book.journalAuto }).from(book).where(eq(book.id, bookId))
+  const links = ids.length
+    ? await db.select({ itemId: journalLink.itemId, state: journalLink.state, error: journalLink.error }).from(journalLink)
+      .where(and(eq(journalLink.itemKind, kind), inArray(journalLink.itemId, ids)))
+    : []
+  const byId = new Map(links.map(l => [l.itemId, { state: l.state, error: l.error }]))
+  return { journalAuto: b?.journalAuto ?? false, link: (id: number) => byId.get(id) ?? null }
+}
+async function notesOut(db: Db, bookId: number, rows: (typeof bookNote.$inferSelect)[]): Promise<BookNote[]> {
+  const c = await journalContext(db, bookId, 'note', rows.map(r => r.id))
+  return rows.map(r => noteOf(r, c.journalAuto, c.link(r.id)))
+}
+async function highlightsOut(db: Db, bookId: number, rows: (typeof bookHighlight.$inferSelect)[]): Promise<BookHighlight[]> {
+  const c = await journalContext(db, bookId, 'highlight', rows.map(r => r.id))
+  return rows.map(r => hlOf(r, c.journalAuto, c.link(r.id)))
+}
 
 /** `sourceId` and `createdAt` are for imports (e.g. Notion), so a re-import can skip what it added before. */
 export type ImportedRow = { sourceId?: string | null; createdAt?: Date }
 export async function addNote(db: Db, bookId: number, text: string, o: ImportedRow = {}): Promise<BookNote> {
   const [row] = await db.insert(bookNote).values({ bookId, text, sourceId: o.sourceId ?? null, ...(o.createdAt ? { createdAt: o.createdAt } : {}) }).returning()
-  return noteOf(row!)
+  return (await notesOut(db, bookId, [row!]))[0]!
 }
 export async function findNoteBySource(db: Db, bookId: number, sourceId: string): Promise<BookNote | null> {
   const [row] = await db.select().from(bookNote).where(and(eq(bookNote.bookId, bookId), eq(bookNote.sourceId, sourceId)))
-  return row ? noteOf(row) : null
+  return row ? (await notesOut(db, bookId, [row]))[0]! : null
 }
 export async function listNotes(db: Db, bookId: number): Promise<BookNote[]> {
-  return (await db.select().from(bookNote).where(and(eq(bookNote.bookId, bookId), isNull(bookNote.deletedAt))).orderBy(sql`${bookNote.createdAt} desc`)).map(noteOf)
+  return notesOut(db, bookId, await db.select().from(bookNote).where(and(eq(bookNote.bookId, bookId), isNull(bookNote.deletedAt))).orderBy(sql`${bookNote.createdAt} desc`))
+}
+/** Switches one note to Chirp Journal on (true), off (false), or back to following its book (null). */
+export async function setNoteJournal(db: Db, bookId: number, id: number, journal: boolean | null): Promise<BookNote | null> {
+  const [row] = await db.update(bookNote).set({ journal }).where(and(eq(bookNote.id, id), eq(bookNote.bookId, bookId), isNull(bookNote.deletedAt))).returning()
+  return row ? (await notesOut(db, bookId, [row]))[0]! : null
 }
 /** Soft-deletes a note. False when it's not this book's, or already deleted. */
 export async function deleteNote(db: Db, bookId: number, id: number): Promise<boolean> {
@@ -212,23 +255,23 @@ export async function deleteNote(db: Db, bookId: number, id: number): Promise<bo
 export async function restoreNote(db: Db, bookId: number, id: number): Promise<BookNote | null> {
   await db.update(bookNote).set({ deletedAt: null }).where(and(eq(bookNote.id, id), eq(bookNote.bookId, bookId), isNotNull(bookNote.deletedAt)))
   const [row] = await db.select().from(bookNote).where(and(eq(bookNote.id, id), eq(bookNote.bookId, bookId)))
-  return row ? noteOf(row) : null
+  return row ? (await notesOut(db, bookId, [row]))[0]! : null
 }
 
-export type HighlightInput = { quote: string; page?: number | null; chapter?: string | null; color?: HighlightColor | null; note?: string | null }
+export type HighlightInput = { quote: string; page?: number | null; chapter?: string | null; color?: HighlightColor | null; note?: string | null; journal?: boolean | null }
 export async function addHighlight(db: Db, bookId: number, h: HighlightInput, o: ImportedRow = {}): Promise<BookHighlight> {
   const [row] = await db.insert(bookHighlight).values({
     bookId, quote: h.quote, page: h.page ?? null, chapter: h.chapter ?? null, color: h.color ?? null, note: h.note ?? null,
     sourceId: o.sourceId ?? null, ...(o.createdAt ? { createdAt: o.createdAt } : {}),
   }).returning()
-  return hlOf(row!)
+  return (await highlightsOut(db, bookId, [row!]))[0]!
 }
 export async function listHighlights(db: Db, bookId: number): Promise<BookHighlight[]> {
-  return (await db.select().from(bookHighlight).where(and(eq(bookHighlight.bookId, bookId), isNull(bookHighlight.deletedAt))).orderBy(sql`${bookHighlight.page} nulls last, ${bookHighlight.createdAt}`)).map(hlOf)
+  return highlightsOut(db, bookId, await db.select().from(bookHighlight).where(and(eq(bookHighlight.bookId, bookId), isNull(bookHighlight.deletedAt))).orderBy(sql`${bookHighlight.page} nulls last, ${bookHighlight.createdAt}`))
 }
 export async function updateHighlight(db: Db, bookId: number, id: number, h: Partial<HighlightInput>): Promise<BookHighlight | null> {
   const [row] = await db.update(bookHighlight).set(h).where(and(eq(bookHighlight.id, id), eq(bookHighlight.bookId, bookId), isNull(bookHighlight.deletedAt))).returning()
-  return row ? hlOf(row) : null
+  return row ? (await highlightsOut(db, bookId, [row]))[0]! : null
 }
 /** Soft-deletes a highlight. False when it's not this book's, or already deleted. */
 export async function deleteHighlight(db: Db, bookId: number, id: number): Promise<boolean> {
@@ -238,7 +281,7 @@ export async function deleteHighlight(db: Db, bookId: number, id: number): Promi
 export async function restoreHighlight(db: Db, bookId: number, id: number): Promise<BookHighlight | null> {
   await db.update(bookHighlight).set({ deletedAt: null }).where(and(eq(bookHighlight.id, id), eq(bookHighlight.bookId, bookId), isNotNull(bookHighlight.deletedAt)))
   const [row] = await db.select().from(bookHighlight).where(and(eq(bookHighlight.id, id), eq(bookHighlight.bookId, bookId)))
-  return row ? hlOf(row) : null
+  return row ? (await highlightsOut(db, bookId, [row]))[0]! : null
 }
 
 /** Counts for the library filters. */

@@ -13,6 +13,9 @@ final onePixelPng = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAA
 
 class FakeDashboard {
   bool online = true;
+
+  /// Chirp Journal is connected: the Journaling habit is in the list.
+  bool journal = false;
   final glasses = <String>[]; // client ids, not undone
   final ticks = <String>[];
   final requests = <String>[];
@@ -58,6 +61,7 @@ class FakeDashboard {
         stretchIds: [...ticks],
         timer: timer,
         date: r.url.queryParameters['date'] ?? '2026-11-23',
+        journal: journal,
         plants: plantsWatered.isEmpty
             ? null
             : [
@@ -77,7 +81,7 @@ class FakeDashboard {
     }
     final hist = RegExp(r'^/api/habits/(\d+)/history$').firstMatch(p);
     if (r.method == 'GET' && hist != null) {
-      final t = todayJson(water: glasses.length * 250, waterIds: [...glasses]);
+      final t = todayJson(water: glasses.length * 250, waterIds: [...glasses], journal: journal);
       final habit = (t['habits'] as List).firstWhere((h) => (h as Map)['id'] == int.parse(hist[1]!));
       return _json({
         'habit': habit,

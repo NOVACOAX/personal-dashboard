@@ -2,7 +2,7 @@ import type { EventRow } from '../events/store'
 import type { LaneKey } from '../../shared/types/insights'
 import { watchKind } from './watchKind'
 
-export const LANE_ORDER: LaneKey[] = ['calendar', 'coding', 'music', 'watching', 'reading', 'workout', 'mac', 'iphone', 'android', 'web', 'photos', 'weighin']
+export const LANE_ORDER: LaneKey[] = ['calendar', 'coding', 'music', 'watching', 'reading', 'workout', 'mac', 'iphone', 'android', 'web', 'photos', 'journal', 'weighin']
 
 export const LANE_LABELS: Record<LaneKey, string> = {
   calendar: 'Calendar',
@@ -16,11 +16,12 @@ export const LANE_LABELS: Record<LaneKey, string> = {
   android: 'Android',
   web: 'Websites',
   photos: 'Photos',
+  journal: 'Journal',
   weighin: 'Weigh-in',
 }
 
 /** Lanes with no duration: they show pins, never blocks. */
-export const PIN_LANES: ReadonlySet<LaneKey> = new Set<LaneKey>(['photos', 'weighin'])
+export const PIN_LANES: ReadonlySet<LaneKey> = new Set<LaneKey>(['photos', 'journal', 'weighin'])
 
 /** Which timeline lane an event belongs to. Stays (owntracks) have their own row, so they are null. */
 export function laneOf(e: EventRow): LaneKey | null {
@@ -47,6 +48,7 @@ export function laneOf(e: EventRow): LaneKey | null {
     case 'web/visit': return 'web'
     case 'immich/photo':
     case 'immich/video': return 'photos'
+    case 'chirp/entry': return 'journal'
     default: return null
   }
 }
