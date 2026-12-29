@@ -140,8 +140,16 @@ export async function pushJournal(db: Db, fetchFn: typeof fetch, now: () => Date
       uploaded.add(id)
     }
 
-    /** This put's `updatedAt`: later than anything sent before for the entry, so Chirp (newest wins) takes it. */
-    const putTime = (link: LinkRow) => new Date(Math.max(now().getTime(), (link.pushedAt?.getTime() ?? 0) + 1, (link.attemptAt?.getTime() ?? 0) + 1))
+    /**
+     * This put's `updatedAt`. A new entry takes the time now. A change to one already sent takes 1 ms after the
+     * dashboard's own last copy, not the time now: Chirp (server and phones alike) keeps the copy with the later
+     * `updatedAt`, so a phone edit made since then, even one not synced yet, stays newer and wins. Its put then
+     * marks the link edited in Chirp, instead of the dashboard's copy overwriting it.
+     */
+    const putTime = (link: LinkRow) => {
+      const last = Math.max(link.pushedAt?.getTime() ?? 0, link.attemptAt?.getTime() ?? 0)
+      return new Date(last ? last + 1 : now().getTime())
+    }
     /**
      * Puts a record; false when Chirp holds a newer copy, or the entry is now in the vault (403 locked): the user took
      * it over in Chirp, so the link is edited in Chirp. The time is saved first, in case the answer never comes.

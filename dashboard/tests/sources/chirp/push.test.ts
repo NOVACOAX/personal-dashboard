@@ -162,6 +162,48 @@ describe('chirp-push', () => {
     expect(puts().length).toBe(before)
   })
 
+  it('an edit on a phone that has not synced yet beats a later dashboard edit, and the entry is then left to Chirp', async () => {
+    const { db, chirp, run, book, links } = await setUp()
+    const h = await addHighlight(db, book.id, { quote: 'A line', note: 'mine' })
+    await updateBook(db, book.id, { journalAuto: true })
+    await run()
+    const [link] = await links()
+    const id = chirpCipher.recordId(link!.entryId)
+    // The phone edits the entry while offline: it keeps its copy, stamped with the time of the edit.
+    tick()
+    const p = chirp.entryPayload(link!.entryId)!
+    const phoneEdit = { ...p, entry: { ...p.entry, json: JSON.stringify([{ insert: 'Edited on the phone\n' }]) } }
+    const phoneAt = clock.getTime()
+    // Later the dashboard's copy changes and goes up first.
+    tick(10)
+    await updateHighlight(db, book.id, h.id, { note: 'changed on the dashboard' })
+    expect((await run()).stats).toMatchObject({ updated: 1 })
+    const dashboardAt = chirp.records.get(id)!.updatedAt
+    // Older than the phone's edit, by Chirp's own rule (record and entry time): the phone keeps its copy on its next pull…
+    expect(dashboardAt).toBeLessThan(phoneAt)
+    expect(Date.parse(chirp.entryPayload(link!.entryId)!.entry.updatedAt as string)).toBe(dashboardAt)
+    // …and the server takes the phone's when it syncs.
+    expect(chirp.putEntry(phoneEdit as never, phoneAt)).toBe(true)
+    tick()
+    expect((await run()).stats).toMatchObject({ refused: 1, updated: 0 })
+    expect((await links())[0]!.state).toBe('edited-in-chirp')
+    expect(plainText(chirp.entryPayload(link!.entryId)!.entry.json as string)).toBe('Edited on the phone\n')
+  })
+
+  it('a tombstone also loses to a phone edit that has not synced yet', async () => {
+    const { db, chirp, run, book, links } = await setUp()
+    await addNote(db, book.id, 'A thought')
+    await updateBook(db, book.id, { journalAuto: true })
+    await run()
+    const [link] = await links()
+    tick()
+    const phoneAt = clock.getTime()
+    tick(10)
+    await updateBook(db, book.id, { journalAuto: false })
+    expect((await run()).stats).toMatchObject({ removed: 1 })
+    expect(chirp.records.get(chirpCipher.recordId(link!.entryId))!.updatedAt).toBeLessThan(phoneAt)
+  })
+
   it('stored:false (Chirp holds a newer copy) marks the link edited in Chirp', async () => {
     const { db, chirp, run, book, links } = await setUp()
     await addNote(db, book.id, 'A thought')
